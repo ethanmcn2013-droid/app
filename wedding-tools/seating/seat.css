@@ -38,7 +38,7 @@
 .hero { position: relative; flex: 1; min-height: 0; }
 .hero-in { position: absolute; width: 0; height: 0; }
 .hero-ring { position: absolute; transform: translate(-50%, -50%); }
-.hero .rt-body { fill: #29292b; }
+.hero .rt-body { fill: var(--table-card); }
 .mid { position: absolute; transform: translate(-50%, -50%); display: flex; flex-direction: column; align-items: center; text-align: center; line-height: 1.25; white-space: nowrap; pointer-events: none; }
 .mid.out { transform: translate(-100%, -50%); align-items: flex-end; text-align: right; }
 .mid.row { flex-direction: row; gap: 8px; } .mid.row b { max-width: none; }
@@ -57,17 +57,17 @@
 .btn-keep { position: relative; height: 44px; border-radius: 8px; background: var(--accent); color: var(--ink); font-size: 15px; line-height: 20px; font-weight: 600; display: flex; align-items: center; justify-content: center; gap: 10px; padding: 0 16px; transition: transform 120ms var(--ease); }
 .btn-keep:hover { background: var(--accent-hi); }
 /* only seating somebody is indigo. Going back is not */
-.btn-keep.quiet { background: var(--wash); box-shadow: var(--ring); color: var(--fg); }
+.btn-keep.quiet { background: var(--btn); box-shadow: var(--ring); color: var(--fg); }
 .btn-keep.quiet:hover { background: var(--fill); }
 .btn-keep.quiet kbd { background: var(--fill); color: var(--fg-2); }
 .btn-keep:active, .btn-2:active { transform: scale(.985); }
 .btn-keep .lb { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* in a button as wide as the card the words stand alone in the middle and the sign at the right end: it comes and goes, and nothing moves */
 :is(.btn-keep:not(.near), .btn-2) kbd { position: absolute; right: 12px; top: 50%; translate: 0 -50%; }
-.btn-keep kbd { flex: none; padding: 0 8px; line-height: 22px; border-radius: 4px; background: rgba(17, 17, 17, .14); } .btn-keep.nokey kbd { display: none; }
+.btn-keep kbd { flex: none; padding: 0 8px; line-height: 22px; border-radius: 4px; background: var(--key); } .btn-keep.nokey kbd { display: none; }
 .acts-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .acts-2.one { grid-template-columns: 1fr; }
-.btn-2 { position: relative; height: 44px; border-radius: 8px; background: var(--wash); box-shadow: var(--ring); font-size: 15px; line-height: 20px; font-weight: 600; display: flex; align-items: center; justify-content: center; gap: 10px; transition: transform 120ms var(--ease); }
+.btn-2 { position: relative; height: 44px; border-radius: 8px; background: var(--btn); box-shadow: var(--ring); font-size: 15px; line-height: 20px; font-weight: 600; display: flex; align-items: center; justify-content: center; gap: 10px; transition: transform 120ms var(--ease); }
 .btn-2:hover { background: var(--fill); }
 .btn-2 kbd { padding: 0 8px; line-height: 22px; border-radius: 4px; background: var(--fill); color: var(--fg-2); }
 .foot { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 16px; height: 40px; margin: 5px 0 4px; font-size: var(--read); line-height: 20px; color: var(--fg-2); }
@@ -75,7 +75,7 @@
 .foot p { flex: 1; min-width: 0; height: 20px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .foot p:has(.warn) { height: auto; } .foot .warn { align-items: flex-start; line-height: 20px; white-space: normal; text-wrap: pretty; } .foot .warn i { margin-top: 6px; }
 .foot b { font-weight: 400; color: var(--fg); }
-.inked { position: absolute; z-index: 1; border-radius: 24px; background: rgba(16, 185, 129, .9); pointer-events: none; } /* it lies on the sign at .45, so what is seen of it is .4 */
+.inked { position: absolute; z-index: 1; border-radius: 24px; background: var(--mark); pointer-events: none; } /* it lies on the sign at .45, so what is seen of it is .4 */
 /* room to spare: a wider card, and a bigger table on it */
 @media (min-width: 1700px) and (min-height: 980px) { .seat:is(.on, .bye) { grid-template-columns: 560px minmax(0, 1fr); } .hh { --sh: 112px; } }
 
@@ -85,7 +85,7 @@
 .right { container-type: inline-size; }
 .lk2 { display: flex; gap: 20px; }
 /* off: no fill. On: a tick and a fill nobody can take for the pointer's. One width, so nothing beside it moves */
-.every { min-width: 124px; } .every[aria-pressed="true"] { background: rgba(255, 255, 255, .14) !important; }
+.every { min-width: 124px; } .every[aria-pressed="true"] { background: var(--chosen) !important; }
 /* what a press on a table does is said as a whole or not at all: where it finds no room beside the numbers it falls on a second line, which nobody sees */
 @media (min-width: 1280px) { .seat .r-head .hint:not(.need) { flex: 1 1 0; min-width: 0; height: 20px; overflow: hidden; display: flex; flex-wrap: wrap; justify-content: flex-end; } .seat .r-head .hint:not(.need)::before { content: ""; height: 20px; } }
 @container (max-width: 420px) { .r-head .gl-n .tail { display: none; } }
@@ -100,7 +100,7 @@
 
 .segs { display: flex; gap: 2px; width: 200px; }
 .segs i { flex: 1; height: 4px; border-radius: 2px; background: var(--tile); }
-.segs .sd { background: rgba(255, 255, 255, .66); }
+.segs .sd { background: var(--said); }
 .segs .sp { background: var(--accent); }
 .segs.one i { flex: 0 1 0px; min-width: 0; }
 .segs.one .sp { flex: none; width: 6px; }

@@ -4,6 +4,7 @@
      Core.note(next)             something to remember that is no step, such as the table Seating suggests next
      Core.undo(), redo()         the last step of whichever tool, back or again. Gives the step: its part says where it was done
      Core.arrived(house, x)      an answer from a guest's own phone (live.js). It is no step, and it is written into every older version too: no Undo takes it back
+     Core.told(t, said)          the number the venue was told (venue.js). No step either, and in every older version too
      Core.load(made, how)        another wedding, in all three. A step like any other
      Core.on(f)                  f(why) after all of these, and after a change made in another window. why.before: the wedding as it was, for followed()
    A step: { part, at, text, said, far, was, again, op, a, keep }. part: guests, money or seating. at: the screen it was done on. said: the whole sentence, when text is only what the step is called ("Orla and Tom at
@@ -69,6 +70,7 @@ const Core = (() => {
   const go = (from, to, kind) => {
     if (pull()) return null; forget(); const h = from().pop(); if (!h) return null; const was = W; let is = { ...W, ...h.keep };
     if (is.room !== W.room && is.room.every !== W.room.every) is.room = { ...is.room, every: W.room.every }; // how much they want to see is no step
+    if (is.room !== W.room && !is.room.house && !!is.room.passed !== !!W.room.passed && !W.room.house) { const { passed, ...r } = is.room; is.room = W.room.passed ? { ...r, passed: true } : r; } // nor is that they don't want a room of the venue's
     /* the old quarters, and then the same rules once more: a guest may have answered since */
     try { is = settle(is); const bad = wrong(is); if (bad.length) throw new Error(bad[0]); } catch (e) { console.error("a step that can not be taken:", e.message); from().length = 0; save(); return null; }
     const s = { ...h, ...(kind === "redo" && { when: Date.now() }), keep: h.load ? pick(W, PARTS) : kept(was, is), ...(h.load && { name, top }) }; to().push(s); if (h.load) ({ name, top } = h); now(is); save(); tell({ kind, part: h.part, op: h.op, text: h.text, step: s, load: !!h.load, before: was }); return h;
@@ -91,9 +93,17 @@ const Core = (() => {
     const is = into(W.people, W.day), older = (l) => { let day = W.day; for (let i = l.length - 1; i >= 0 && !l[i].load; i--) { day = l[i].keep.day || day; const o = l[i].keep.people, n = o && into(o, day); if (n && n !== o) l[i] = { ...l[i], keep: { ...l[i].keep, people: n } }; } }; older(back); older(fwd);
     if (![...done].some(([a, b]) => a !== b)) return there ? "" : null; const was = W; now(settle({ ...W, people: is })); save(); if (said) tell({ kind: "other", part: "guests", op: "send", a: [hid, x], text: said, far: apart, before: was }); return said || "";
   };
+  /* ---------- the number the venue has ----------
+     It has been told, and nothing takes that back there. So this is no step either: it is in every older version of the list too, and whoever isn't on the list in one of them isn't in its number there. t: what is kept of it (Venue.written), said: the sentence */
+  const told = (t, said) => {
+    const into = once((people) => { const on = new Set(people.households.flatMap((h) => h.people.map((p) => p.id))), ids = t.ids.filter((id) => on.has(id)); return { ...people, told: { ...t, ids, food: pick(t.food, ids.filter((id) => t.food[id])) } }; });
+    for (const l of [back, fwd]) for (let i = l.length - 1; i >= 0 && !l[i].load; i--) if (l[i].keep.people) l[i] = { ...l[i], keep: { ...l[i].keep, people: into(l[i].keep.people) } };
+    const was = W; now(settle({ ...W, people: into(W.people) })); save(); tell({ kind: "other", part: "seating", op: "told", text: said, before: was });
+  };
   return {
+    ways: {}, /* where in the app the date, the names and the money are set: { date, name, money }, addresses. The frame fills them in. Here they are nowhere, and then there is no link, only the words */
     get W() { return W; }, get name() { return name; }, get saved() { return saved; }, get back() { return back; }, get fwd() { return fwd; }, get top() { return top; }, get still() { return still(); }, get before() { return before(); },
-    put, note, fresh, pull, forget, load, arrived, asNew: () => (!back.length || !!back.at(-1).load) && equal(made(name).W, W), /* nothing has been done in it yet, or all of it was taken back */ kept: () => !!read(), undo: () => go(() => back, () => fwd, "undo"), redo: () => go(() => fwd, () => back, "redo"), on: (f) => { seen.add(f); return () => seen.delete(f); },
+    put, note, fresh, pull, forget, load, arrived, told, asNew: () => (!back.length || !!back.at(-1).load) && equal(made(name).W, W), /* nothing has been done in it yet, or all of it was taken back */ kept: () => !!read(), undo: () => go(() => back, () => fwd, "undo"), redo: () => go(() => fwd, () => back, "redo"), on: (f) => { seen.add(f); return () => seen.delete(f); },
     /* w: the wedding the address asks for, own: the samples only the asking tool has. Without w it is the one that was saved here, and without that Mara and Finn's. The first tool that starts opens it, for all three.
        A wedding from the address goes on counting from the saved one, or that older one would look like the newer and take its place. It is only saved once something in it has changed */
     start: (w, own) => {

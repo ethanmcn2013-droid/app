@@ -368,6 +368,13 @@ const fitName = (s, z, f, max, least = .86) => {
   return { z: z * max / w, l: [s] };
 };
 
+/* what the wedding is called, in the room a paper has for it, where one line is not enough. Names can be long, and what they call it can be a whole sentence: over as many lines as it takes, as large as it can be there and all of them about as wide. w and h: that room.      z: the largest it may be */
+const inRoom = (s, f, w, h, z) => {
+  for (;; z *= .96) { let l = inLines(s, z, f, w); if (l.length * z * 1.1 > h || l.some((t) => wideOf(t, z, f) > w)) continue; for (let k = w * .96; k > w / 2; k *= .96) { const q = inLines(s, z, f, k); if (q.length > l.length) break; l = q; } return { z, l }; }
+};
+/* those lines on the paper: the last of them stands at y */
+const putLines = (pg, { z, l }, x, y, q) => l.forEach((t, i) => pg.text(t, x, y - (l.length - 1 - i) * z * 1.1, z, "p", q));
+
 /* ----- the painting on the sign, and where it is -----
    How far in from its own edge each spray reaches, measured on the painting in bands of 6mm from the top of the spray */
 const SPRAY = { a: [284.9, 229.7], b: [308, 225.2], c: [202.7, 131.2], d: [210, 131.2] };
@@ -385,18 +392,24 @@ const between = (y0, y1, W, H, ts, fs) => {
 /* the largest size the foot sprays can be with every box clear of the painting; 0 when even small ones would touch */
 const roomFor = (boxes) => { for (const fs of [1, .92, .84, .76, .68, .6]) if (boxes.every(([x0, x1, a, b]) => { const low = a > 420, [L, R] = between(a - (low ? 4 : 0), b + (low ? 9 : 0), ...A1, 1, fs), g = low ? 10 : 5; return x0 >= L + g && x1 <= R - g; })) return fs; return 0; };
 const paint = (pg, ts, fs) => { for (const [k, s] of [["a", ts], ["b", ts], ["c", fs], ["d", fs]]) if (s) pg.art(k, k === "a" || k === "c" ? 0 : pg.w - SPRAY[k][0] * s, k === "a" || k === "b" ? 0 : pg.h - SPRAY[k][1] * s, SPRAY[k][0] * s, SPRAY[k][1] * s); };
-const couple = () => COUPLE.map((id) => P[id].n), dayPlace = () => [DATE, PLACE].filter(Boolean).join(", ");
+/* Whose wedding it is, over a print: "Mara & Finn". Without their names it is what the wedding is called, and "Our wedding" for guests, who would only find one name of two in "Orla's wedding". venue: over a paper that only the venue reads */
+const over = (venue) => (Couple.known(DAY1) ? DAY1.couple.join(" & ") : venue ? Couple.title(DAY1) : Couple.ours(DAY1)), dayPlace = () => [DATE, PLACE].filter(Boolean).join(", ");
+/* And the two of them in a list of names. Without theirs, guests read "The couple", once for both. The venue reads "One of the couple", and "The couple" where both stand there for the same reason. "Orla" and "Orla's partner" will do for the venue */
+const onPaper = (l, guests = false) => {
+  if (Couple.known(DAY1) || !guests && Couple.apart(DAY1)) return l; const two = l.filter((p) => COUPLE.includes(p.id)), both = two.length > 1 && (guests || two[0].diet === two[1].diet);
+  return l.flatMap((p) => (!two.includes(p) ? [p] : both && p === two[1] ? [] : [{ ...p, n: guests || both ? "The couple" : "One of the couple" }]));
+};
 
 /* ===== 1. the seating sign, A1 ===== */
 const onSign = (p) => !p.guest && (!p.nr || S.print.nr);
-const listed = (t) => t.seats.filter(Boolean).map((id) => P[id]).filter(onSign);
+const listed = (t) => onPaper(t.seats.filter(Boolean).map((id) => P[id]).filter(onSign), true);
 const A1 = [594, 841], FLOOR = 18 * PT;
 const signHead = (pg) => {
-  const [a, b] = couple(), s = `${a} & ${b}`; let z = 72; while (z > 24 && wideOf(s, z, "p") > (z > 60 ? 268 : 312)) z -= 1;
+  const s = over(); let z = 72; while (z > 24 && wideOf(s, z, "p") > (z > 60 ? 268 : 312)) z -= 1;
   pg.text("TAKE A SEAT", 297, 96, 25 * PT, "s", { at: "m", ls: .32, c: SOFT });
-  pg.text(s, 297, 160, z, "p", { at: "m" });
-  const y = 188, k = 30 * PT, w1 = wideOf(DATE, k), w2 = PLACE ? wideOf(PLACE, k) : 0, g = PLACE ? 12 : 0, x = 297 - (w1 + g + w2) / 2;
-  pg.text(DATE, x, y, k); if (PLACE) { pg.dot(x + w1 + g / 2, y - k * .24, .75, SOFT); pg.text(PLACE, x + w1 + g, y, k); }
+  if (wideOf(s, z, "p") > 312) putLines(pg, inRoom(s, "p", 330, 54, 26), 297, 166, { at: "m" }); else pg.text(s, 297, 160, z, "p", { at: "m" });
+  const y = 188, g = DATE && PLACE ? 12 : 0, k = 30 * PT * Math.min(1, (500 - g) / Math.max(1, wideOf(DATE || "", 30 * PT) + wideOf(PLACE || "", 30 * PT))), w1 = DATE ? wideOf(DATE, k) : 0, w2 = PLACE ? wideOf(PLACE, k) : 0, x = 297 - (w1 + g + w2) / 2;
+  if (DATE) pg.text(DATE, x, y, k); if (g) pg.dot(x + w1 + g / 2, y - k * .24, .75, SOFT); if (PLACE) pg.text(PLACE, x + w1 + g, y, k);
 };
 const signFoot = (pg, i, n) => { pg.text(n > 1 ? `${i + 1} of ${n}` : "Find your name, then follow your leaf.", 297, 808, 36 * PT, "i", { at: "m", c: SOFT, n: n > 1 ? "sheet" : undefined }); };
 /* a list cut into rows as even as they can be, the longer rows first */
@@ -500,7 +513,7 @@ const signPages = (style = S.style) => {
 /* ===== 2. a card for each table, A6, or four of them on an A4 ===== */
 const A6 = [105, 148], A4 = [210, 297];
 const cardOn = (pg, t, ox = 0, oy = 0) => {
-  const cx = ox + 52.5, who = listed(t), [a, b] = couple(), X = (x) => ox + x;
+  const cx = ox + 52.5, who = listed(t), X = (x) => ox + x;
   pg.leaf(treeOf(t), cx, oy + 52, t.id === "top" ? 84 : 66, 41);
   // the name of the table, as large as it can stand
   let big = fitName(t.name, 38 * PT, "s", 84, .74), y = oy + 52 + (big.l.length > 1 ? 11 : 15); if (big.l.length > 1) big = { ...big, z: Math.min(big.z, 28 * PT) };
@@ -514,7 +527,7 @@ const cardOn = (pg, t, ox = 0, oy = 0) => {
     for (let k = 0; k < c; k++) { let v = y0; const x = c === 1 ? cx : cx + (k ? 21.5 : -21.5); for (const p of who.slice(k * n, k * n + n)) { const f = fitName(p.n, z, "r", w); f.l.forEach((l, j) => { v += j ? z : 1.32 * z; pg.text(l, x, v - .2 * z, f.z, "r", { at: "m", pid: p.id, part: j }); }); } }
   }
   const s = .2; for (const k of ["c", "d"]) pg.art(k, k === "c" ? ox : ox + 105 - SPRAY.d[0] * s, oy + 148 - SPRAY[k][1] * s, SPRAY[k][0] * s, SPRAY[k][1] * s);
-  let z = 19 * PT; const nm = `${a} & ${b}`; while (z > 9 * PT && wideOf(nm, z, "p") > 40) z -= .3; pg.text(nm, cx, oy + 134.5, z, "p", { at: "m" }); pg.text(DATE, cx, oy + 140.6, 7.6 * PT, "r", { at: "m", c: SOFT });
+  let z = 19 * PT; const nm = over(); while (z > 9 * PT && wideOf(nm, z, "p") > 40) z -= .3; if (wideOf(nm, z, "p") > 52) putLines(pg, inRoom(nm, "p", 52, 11, 9 * PT), cx, oy + 134.5, { at: "m" }); else pg.text(nm, cx, oy + 134.5, z, "p", { at: "m" }); if (DATE) pg.text(DATE, cx, oy + 140.6, 7.6 * PT, "r", { at: "m", c: SOFT });
 };
 const cardPages = () => {
   const l = S.tables.filter((t) => listed(t).length);
@@ -534,8 +547,9 @@ const BLACK = "#0b1a13", GREY = "#55645c", HAIR = "#c3cdc7";
 const seatedAll = (t) => t.seats.filter(Boolean).map((id) => P[id]);
 const looseIds = () => S.queue.flatMap((h) => HH[h].people);
 const docHead = (pg, title, x0, x1, y) => {
-  pg.text(title, x0, y, 24 * PT, "s", { c: BLACK }); const [a, b] = couple(), r = dayPlace(), w = wideOf(r, 10.5 * PT); pg.text(r, x1, y, 10.5 * PT, "r", { at: "e", c: BLACK });
-  const nm = `${a} & ${b}`, z = Math.min(21 * PT, 21 * PT * 60 / wideOf(nm, 21 * PT, "p")); pg.text(nm, x1 - w - 5, y + .4, z, "p", { at: "e", c: BLACK });
+  pg.text(title, x0, y, 24 * PT, "s", { c: BLACK }); const nm = over(true), z = Math.min(21 * PT, 21 * PT * 60 / wideOf(nm, 21 * PT, "p")), left = x1 - x0 - wideOf(title, 24 * PT, "s") - 4, wide = (t) => t ? wideOf(t, 10.5 * PT) + 5 : 0;
+  /* a venue with a long name isn't told its own name, and a long name for the wedding goes over two lines and more */ const r = wide(dayPlace()) + wideOf(nm, z, "p") > left ? DATE || "" : dayPlace(), w = wide(r); if (r) pg.text(r, x1, y, 10.5 * PT, "r", { at: "e", c: BLACK });
+  if (z < 9 * PT) putLines(pg, inRoom(nm, "p", Math.max(60, left - w), 9, 11 * PT), x1 - w, y + .4, { at: "e", c: BLACK }); else pg.text(nm, x1 - w, y + .4, z, "p", { at: "e", c: BLACK });
 };
 /* how many of its chairs are laid. The plan draws all of them, so both are said */
 const lay = (n, t) => n === t.cap ? `lay all ${n}` : `lay ${n} of ${t.cap}`;
@@ -554,17 +568,18 @@ const venuePages = inFigures(() => {
   for (let r = rows + 1; r <= 14 && list.some(({ t, c }) => nameIn(t, c, rows) < 8 * PT); r++) if (colsOf(r) < colsOf(rows)) rows = r;
   const cols = colsOf(rows), rh = clamp(left / rows, low, 7.2), listTop = foot - 9.5 - rows * rh, k = Math.min((R - L) / RW, (listTop - 7 - y0) / RH), rw = RW * k, rhh = RH * k, ox = L + (R - L - rw) / 2, oy = y0 + clamp((listTop - 7 - y0 - rhh) / 2, 0, 6), at = (x, y) => [ox + x * k, oy + y * k];
   // the walls, and the double door Room draws: two leaves standing open into the room, that meet in the middle when they are shut
-  const D = 46 * k, mx = ox + rw / 2, my = oy + rhh;
-  pg.shape(`M${f2(mx + D)} ${f2(my)}H${f2(ox + rw)}V${f2(oy)}H${f2(ox)}V${f2(my)}H${f2(mx - D)}`, 0, BLACK, .9, { cap: "square" });
-  pg.shape(`M${f2(mx - D)} ${f2(my)}v${f2(-D)}M${f2(mx + D)} ${f2(my)}v${f2(-D)}`, 0, BLACK, .45); pg.shape(`M${f2(mx - D)} ${f2(my - D)}a${f2(D)} ${f2(D)} 0 0 1 ${f2(D)} ${f2(D)}M${f2(mx + D)} ${f2(my - D)}a${f2(D)} ${f2(D)} 0 0 0 ${f2(-D)} ${f2(D)}`, 0, GREY, .2, { dash: "1 .8" });
-  { const z = 8 * PT, w = wideOf("Door", z) / k + 10, top = RH - 46 - 4.6 / k, stood = [...S.tables.map((t) => [t.x, t.y, ...half(t, t.shape === "long" ? (t.rot || 0) / 90 : 0)]), ...(S.dance.on && S.dance.w ? [[S.dance.x, S.dance.y, S.dance.w / 2, S.dance.h / 2]] : [])].some(([x, y, hw, hh]) => Math.abs(x - RW / 2) < hw + w / 2 && y + hh > top); if (!stood) pg.text("Door", mx, my - D - 1.5, z, "r", { at: "m", c: BLACK }); }
+  const D = 46 * k, mx = ox + rw / 2, my = oy + rhh, no1 = numbers();
+  if (S.house) wallsOnPaper(pg, S.house, at, k, RW, RH, [BLACK, GREY], 9 * PT, (s, z) => wideOf(s, z));
+  else { pg.shape(`M${f2(mx + D)} ${f2(my)}H${f2(ox + rw)}V${f2(oy)}H${f2(ox)}V${f2(my)}H${f2(mx - D)}`, 0, BLACK, .9, { cap: "square" });
+  pg.shape(`M${f2(mx - D)} ${f2(my)}v${f2(-D)}M${f2(mx + D)} ${f2(my)}v${f2(-D)}`, 0, BLACK, .45); pg.shape(`M${f2(mx - D)} ${f2(my - D)}a${f2(D)} ${f2(D)} 0 0 1 ${f2(D)} ${f2(D)}M${f2(mx + D)} ${f2(my - D)}a${f2(D)} ${f2(D)} 0 0 0 ${f2(-D)} ${f2(D)}`, 0, GREY, .2, { dash: "1 .8" }); }
+  if (!S.house) { const z = 8 * PT, w = wideOf("Door", z) / k + 10, top = RH - 46 - 4.6 / k, stood = [...S.tables.map((t) => [t.x, t.y, ...half(t, t.shape === "long" ? (t.rot || 0) / 90 : 0)]), ...(S.dance.on && S.dance.w ? [[S.dance.x, S.dance.y, S.dance.w / 2, S.dance.h / 2]] : [])].some(([x, y, hw, hh]) => Math.abs(x - RW / 2) < hw + w / 2 && y + hh > top); if (!stood) pg.text("Door", mx, my - D - 1.5, z, "r", { at: "m", c: BLACK }); }
   if (S.dance.on && S.dance.w) { const d = S.dance, [x, y] = at(d.x - d.w / 2, d.y - d.h / 2), w = d.w * k, h = d.h * k, nx = Math.max(2, Math.round(w / 7)), ny = Math.max(2, Math.round(h / 7)); let g = ""; for (let i = 1; i < nx; i++) g += `M${f2(x + w * i / nx)} ${f2(y)}v${f2(h)}`; for (let i = 1; i < ny; i++) g += `M${f2(x)} ${f2(y + h * i / ny)}h${f2(w)}`; pg.shape(g, 0, HAIR, .15); pg.box(x, y, w, h, 0, 0, BLACK, .3); const lw = wideOf("Dance floor", 11 * PT) + 5; pg.box(x + w / 2 - lw / 2, y + h / 2 - 3.2, lw, 6.4, 0, "#fff"); pg.text("Dance floor", x + w / 2, y + h / 2 + 1.3, 11 * PT, "r", { at: "m", c: BLACK }); }
   S.tables.forEach((t, i) => {
     const [cx, cy] = at(t.x, t.y), turn = t.shape === "long" ? t.rot || 0 : 0, up = turn % 180, a = turn * Math.PI / 180, c = Math.cos(a), s = Math.sin(a), cr = 7.4 * k;
     chairs(t).forEach(([x, y], j) => { const X = cx + (x * c - y * s) * k, Y = cy + (x * s + y * c) * k; t.seats[j] ? pg.dot(X, Y, cr, BLACK) : pg.dot(X, Y, cr * .84, "#fff", GREY, .18); });
-    const from = pg.it.length; let iw, ih; if (t.shape === "round") { pg.dot(cx, cy, U.R * k, "#fff", BLACK, .5); iw = U.R * k * 1.5; ih = U.R * k * 1.5; } else { const l = longLen(t) * k, d = U.D * k; pg.box(cx - (up ? d : l) / 2, cy - (up ? l : d) / 2, up ? d : l, up ? l : d, .8, "#fff", BLACK, .5); iw = (up ? d : l) - 2.4; ih = (up ? l : d) - 1.4; }
+    const from = pg.it.length; let iw, ih; if (t.shape === "round") { pg.dot(cx, cy, U.R * k, "#fff", BLACK, .5); iw = U.R * k * 1.5; ih = U.R * k * 1.5; } else if (turn % 90) { const l = longLen(t) * k / 2, d = U.D * k / 2, q = (x, y) => `${f2(cx + x * c - y * s)} ${f2(cy + x * s + y * c)}`; pg.shape(`M${q(-l, -d)}L${q(l, -d)}L${q(l, d)}L${q(-l, d)}Z`, "#fff", BLACK, .5); iw = ih = d * 1.8; } else { const l = longLen(t) * k, d = U.D * k; pg.box(cx - (up ? d : l) / 2, cy - (up ? l : d) / 2, up ? d : l, up ? l : d, .8, "#fff", BLACK, .5); iw = (up ? d : l) - 2.4; ih = (up ? l : d) - 1.4; }
     // the number is what the staff look for; the name goes in when there is room to read it. The rings of a very big room are too small for most names, so none of them has one and the list gives them
-    const flat = t.shape === "long" && !up, nz = Math.min(ih * .78, 17 * PT), beside = flat && fitName(t.name, clamp(nz * .68, 7.2 * PT, 10.5 * PT), "r", iw - wideOf(String(i + 1), nz, "b") - 2, .7), nm = fitName(t.name, 8.5 * PT, "r", iw, .83), ok = (t.shape !== "round" || U.R * k > 6.5) && nm.z >= 7 * PT && ih > nz * .6 + nm.l.length * nm.z + 1.6, no = String(i + 1);
+    const no = String(no1.get(t.id)), flat = t.shape === "long" && !up, nz = Math.min(ih * .78, 17 * PT), beside = flat && fitName(t.name, clamp(nz * .68, 7.2 * PT, 10.5 * PT), "r", iw - wideOf(no, nz, "b") - 2, .7), nm = fitName(t.name, 8.5 * PT, "r", iw, .83), ok = !(turn % 90) && (t.shape !== "round" || U.R * k > 6.5) && nm.z >= 7 * PT && ih > nz * .6 + nm.l.length * nm.z + 1.6;
     if (beside && beside.l.length < 2 && beside.z >= 7 * PT) { const nw = wideOf(no, nz, "b"), x = cx - (nw + 1.8 + wideOf(beside.l[0], beside.z)) / 2, y = cy + nz * .3; pg.text(no, x, y, nz, "b", { c: BLACK, tid: t.id, n: "number" }); pg.text(beside.l[0], x + nw + 1.8, y, beside.z, "r", { c: BLACK, tid: t.id }); }
     else if (ok) { const h = nz * .62 + 1.1 + nm.l.length * nm.z * .92; let y = cy - h / 2 + nz * .62; pg.text(no, cx, y, nz, "b", { at: "m", c: BLACK, tid: t.id, n: "number" }); y += 1.1; nm.l.forEach((l) => { y += nm.z * .86; pg.text(l, cx, y, nm.z, "r", { at: "m", c: BLACK, tid: t.id }); }); }
     else pg.text(no, cx, cy + nz * .29, nz, "b", { at: "m", c: BLACK, tid: t.id, n: "number" });
@@ -573,9 +588,9 @@ const venuePages = inFigures(() => {
   if (!n) pg.text("There are no tables in the room yet.", ox + rw / 2, oy + rhh * .28, 20 * PT, "i", { at: "m", c: GREY, say: true });
   // what the dots mean stands in the corner of the list
   const cw = (R - L + 7) / cols, z = sizeIn(rows);
-  list.forEach(({ i, t, c }) => { const x = L + Math.floor(i / rows) * cw, y = listTop + (i % rows) * rh + rh * .68, r = x + cw - 7; pg.text(i + 1, x + 6, y, z, "b", { at: "e", c: BLACK }); pg.text(t.name, x + 9, y, nameIn(t, c, rows), "r", { c: BLACK, tid: t.id }); pg.text(lay(c, t), r, y, z, "r", { at: "e", c: BLACK, n: "chairs" }); pg.line(x, y + rh * .3, r, y + rh * .3, HAIR, .15); });
-  const fy = foot + 1.4, tot = `${plural(all.everyone, "chair")} in all`; pg.line(L, foot - 5.6, R, foot - 5.6, BLACK, .45);
-  const tw = wideOf(tot, 13 * PT, "b"); pg.text(tot, R, fy, 13 * PT, "b", { at: "e", c: BLACK, n: "everyone" });
+  list.forEach(({ i, t, c }) => { const x = L + Math.floor(i / rows) * cw, y = listTop + (i % rows) * rh + rh * .68, r = x + cw - 7; pg.text(no1.get(t.id), x + 6, y, z, "b", { at: "e", c: BLACK }); pg.text(t.name, x + 9, y, nameIn(t, c, rows), "r", { c: BLACK, tid: t.id }); pg.text(lay(c, t), r, y, z, "r", { at: "e", c: BLACK, n: "chairs" }); pg.line(x, y + rh * .3, r, y + rh * .3, HAIR, .15); });
+  const fy = foot + 1.4, tot = all.everyone ? `${plural(all.everyone, "chair")} in all` : ""; pg.line(L, foot - 5.6, R, foot - 5.6, BLACK, .45);
+  const tw = wideOf(tot, 13 * PT, "b"); if (tot) pg.text(tot, R, fy, 13 * PT, "b", { at: "e", c: BLACK, n: "everyone" });
   const kx = R - tw - 58, z0 = 10.5 * PT, off = `. ${plural(ids.length, "chair")}.`, wait = all.waiting ? `${all.waiting} of the ${all.everyone} ${all.waiting === 1 ? "has" : "have"} not replied yet.` : ""; let x = L;
   // the names stop where the words after them need the room: how many have not replied is never what gets left out
   let n0 = pg.it.length; if (ids.length) { const h = "Not at a table yet:"; pg.text(h, x, fy, z0, "s", { c: BLACK }); n0++; x += wideOf(h, z0, "s") + 1.6; const end = kx - 6 - wideOf(off, z0) - (wait ? wideOf(wait, z0) + 2 : 0); if (x + wideOf(P[ids[0]].n, z0) + (ids.length > 1 ? wideOf(` and ${ids.length - 1} more`, z0) : 0) > end) { const s = plural(ids.length, "guest"); pg.text(s, x, fy, z0, "r", { c: BLACK }); x += wideOf(s, z0); } else x = runOf(pg, ids, x, fy, z0, end, BLACK); pg.text(off, x, fy, z0, "r", { c: BLACK, n: "loose" }); x += wideOf(off, z0) + 2; }
@@ -598,7 +613,7 @@ const inLines = (s, z, f, max) => s.split(" ").reduce((l, w) => { const t = l.le
 /* a name where it stands for a plate: with the child behind it, and with what they eat when that is something else than vegetarian */
 const eats = (p, diet = true) => { const t = [p.child && "child", diet && p.diet !== "vegetarian" && p.diet].filter(Boolean).join(", "); return t ? { ...p, n: `${p.n} (${t})` } : p; };
 const kitchenAt = (k) => {
-  const c = counts(), L = 16, R = 194, W = R - L, END = 279, ids = looseIds(), pages = [], everyone = [...placed().map((o) => ({ p: o.p, t: o.t })), ...ids.map((id) => ({ p: P[id], t: null }))], al = everyone.filter((o) => o.p.al), veg = everyone.filter((o) => o.p.veg), kids = everyone.filter((o) => o.p.child), all = everyone.map((o) => o.p), also = dietSays(all), num = new Map(S.tables.map((t, i) => [t.id, i + 1]));
+  const c = counts(), L = 16, R = 194, W = R - L, END = 279, ids = looseIds(), pages = [], everyone = [...placed().map((o) => ({ p: o.p, t: o.t })), ...ids.map((id) => ({ p: P[id], t: null }))], al = everyone.filter((o) => o.p.al), veg = everyone.filter((o) => o.p.veg), kids = everyone.filter((o) => o.p.child), all = everyone.map((o) => o.p), also = dietSays(all), num = numbers();
   let pg, y; const ink = { c: BLACK }, open = () => { pg = paper(...A4); pages.push(pg); docHead(pg, "Kitchen list", L, R, 22); pg.line(L, 26.4, R, 26.4, BLACK, .45); y = 32; };
   const small = (s, x, yy, z, f, max, q) => pg.text(s, x, yy, Math.min(z, z * max / Math.max(.1, wideOf(s, z, f))), f, { c: BLACK, ...q });
   open();
@@ -611,7 +626,7 @@ const kitchenAt = (k) => {
   while (i < al.length) {
     if (y + 10 + high(i) + (i + 1 < al.length ? high(i + 1) : rh) > END) open();
     let n = 0, h = 10; while (i + n < al.length && (!n || y + h + high(i + n) <= END - 1)) h += high(i + n++); const z = za; let yy = y + 10; pg.box(L, y, W, h, 0, "#fff", BLACK, 1.1); pg.box(L, y, W, 10, 0, BLACK); pg.text(i ? "ALLERGIES, CONTINUED" : "ALLERGIES", L + 5, y + 6.9, 14.5 * PT, "b", { c: "#fff", ls: .1 }); pg.text(plural(al.length, "person", "people"), R - 5, y + 6.8, 12 * PT, "s", { at: "e", c: "#fff" });
-    for (let q = 0; q < n; q++, i++) { const o = al[i], what = words[i], up = above[i]; if (q) pg.line(L + 5, yy, R - 5, yy, HAIR, .2); up.forEach((s, j) => small(s, L + 5, yy + rh * .67 + j * lh, z, "b", W - 10, { n: "allergy", by: o.p.id, key: `ta${o.p.id}-${j}` })); yy += up.length * lh; const by = yy + rh * .67; if (!up.length) pg.text(what, L + 5, by, z, "b", { ...ink, n: "allergy", by: o.p.id, key: "ta" + o.p.id }); const f = fitName(eats(o.p, false).n, z, "s", R - 63 - nx, .8), two = f.l.length > 1; f.l.forEach((s, part) => pg.text(s, nx, two ? yy + rh * (.43 + part * .4) : by, two ? Math.min(f.z, rh * .4) : f.z, "s", { c: BLACK, pid: o.p.id, part })); const tb = o.t ? `${o.t.name}, table ${num.get(o.t.id)}` : "Not at a table yet"; small(tb, R - 5, by, 12 * PT * k, "r", 54, { at: "e", tid: o.t?.id }); yy += rh; }
+    for (let q = 0; q < n; q++, i++) { const o = al[i], what = words[i], up = above[i]; if (q) pg.line(L + 5, yy, R - 5, yy, HAIR, .2); up.forEach((s, j) => small(s, L + 5, yy + rh * .67 + j * lh, z, "b", W - 10, { n: "allergy", by: o.p.id, key: `ta${o.p.id}-${j}` })); yy += up.length * lh; const by = yy + rh * .67; if (!up.length) pg.text(what, L + 5, by, z, "b", { ...ink, n: "allergy", by: o.p.id, key: "ta" + o.p.id }); const f = fitName(eats(onPaper([o.p])[0], false).n, z, "s", R - 63 - nx, .8), two = f.l.length > 1; f.l.forEach((s, part) => pg.text(s, nx, two ? yy + rh * (.43 + part * .4) : by, two ? Math.min(f.z, rh * .4) : f.z, "s", { c: BLACK, pid: o.p.id, part })); const tb = o.t ? `${o.t.name}, table ${num.get(o.t.id)}` : "Not at a table yet"; small(tb, R - 5, by, 12 * PT * k, "r", 54, { at: "e", tid: o.t?.id }); yy += rh; }
     y += h + 9 * k;
   }
   if (!al.length && c.everyone) { pg.box(L, y, W, 11, 0, 0, BLACK, .45); pg.text("Nobody has given an allergy.", L + 5, y + 7.1, 12 * PT, "s", ink); y += 19; }
@@ -625,7 +640,7 @@ const kitchenAt = (k) => {
   };
   const run = (l, x, yy) => l.forEach((q) => { x += pg.text(q.t, x, yy, q.z, "r", { ...ink, pid: q.p.id, part: q.part }).w; if (q.comma) { pg.text(",", x, yy, z, "r", ink); x += z * .5; } });
   const row = (no, name, who, tid, also) => {
-    const v = lines(who.filter((p) => p.diet).map((p) => eats(p)), XR - X[3] - 5), q = lines(who.filter((p) => p.nr).map((p) => eats(p, false)), R - XR), u = also ? lines(also, X[3] - L - 5) : [], n = Math.max(1, v.length, q.length, u.length ? 1 + u.length : 0), h = 3.7 * k + n * lead; if (y + h > END - 6) { open(); cols(); }
+    const v = lines(onPaper(who.filter((p) => p.diet)).map((p) => eats(p)), XR - X[3] - 5), q = lines(who.filter((p) => p.nr).map((p) => eats(p, false)), R - XR), u = also ? lines(also, X[3] - L - 5) : [], n = Math.max(1, v.length, q.length, u.length ? 1 + u.length : 0), h = 3.7 * k + n * lead; if (y + h > END - 6) { open(); cols(); }
     const by = y + 5.7 * k; if (no) pg.text(no, X[0] + 6, by, z, "b", { at: "e", ...ink }); small(name, no ? X[1] : X[0], by, 12.5 * PT * k, "s", X[2] - (no ? X[1] : X[0]) - 9, { tid }); pg.text(who.length, X[2], by, 13 * PT * k, "b", { at: "e", ...ink, n: "meals" });
     v.forEach((l, i) => run(l, X[3], by + i * lead)); q.forEach((l, i) => run(l, XR, by + i * lead)); u.forEach((l, i) => run(l, X[0], by + (i + 1) * lead)); y += h; pg.line(L, y, R, y, HAIR, .2);
   };
@@ -720,7 +735,7 @@ const DOCS = {
   venue: { name: "Venue plan", tab: "Venue", say: "Where every table and chair goes.", file: "venue-plan", on: "on the plan" },
   kitchen: { name: "Kitchen list", tab: "Kitchen", say: "Meals for each table, allergies first.", file: "kitchen-list", on: "on the list" },
 };
-const KEYS = Object.keys(DOCS), withNames = (d) => d === "sign" || d === "cards", docEl = (k) => $(`#pDeck .doc[data-k="${k}"]`), numOf = (t) => S.tables.indexOf(t) + 1;
+const KEYS = Object.keys(DOCS), withNames = (d) => d === "sign" || d === "cards", docEl = (k) => $(`#pDeck .doc[data-k="${k}"]`), numOf = (t) => numbers().get(t.id);
 let zoom = null, field = null, pick = null, making = null, filed = null, filedT = 0, copied = "", learned = false, said = "";
 
 /* each document is laid out again only when something on it has changed */
@@ -839,7 +854,7 @@ const fill = (d, pages, how) => { if (d._pages === pages) return; d._pages = pag
 
 /* ----- who is missing ----- */
 /* guests on one print who share a name: a surname tells them apart. The kitchen only has to know when one of them can't have what the others have */
-const sharing = (d) => { if (d === "venue") return []; const m = new Map(); for (const p of withNames(d) ? placed().map((o) => o.p).filter(onSign) : [...placed().map((o) => o.p), ...looseIds().map((id) => P[id])]) { const k = plain(p.n); m.set(k, [...m.get(k) || [], p]); } return [...m.values()].filter((l) => l.length > 1 && (withNames(d) || l.some((p) => p.al || p.veg))); };
+const sharing = (d) => { if (d === "venue") return []; const m = new Map(); for (const p of withNames(d) ? placed().map((o) => o.p).filter(onSign) : [...placed().map((o) => o.p), ...looseIds().map((id) => P[id])]) { if (COUPLE.includes(p.id) && !Couple.known(DAY1)) continue; const k = plain(p.n); m.set(k, [...m.get(k) || [], p]); } return [...m.values()].filter((l) => l.length > 1 && (withNames(d) || l.some((p) => p.al || p.veg))); };
 const state = (d = S.doc) => { const c = counts(), all = placed(), named = withNames(d), on = named ? all.filter((o) => onSign(o.p)).length : all.length; return { c, named, on, miss: c.everyone - on, same: sharing(d), nr: all.filter((o) => o.p.nr).map((o) => o.p), guests: named ? all.filter((o) => o.p.guest).map((o) => o.p) : [] }; };
 const doneText = (d, n) => nobody() ? (withNames(d) ? `Only you two are ${DOCS[d].on} so far.` : `Only you two have a ${d === "venue" ? "chair" : "meal"} so far.`) : n === 1 ? "The one guest is " + (withNames(d) ? DOCS[d].on : "counted") + "." : withNames(d) ? `All ${n} are ${DOCS[d].on}.` : `All ${n} have a ${d === "venue" ? "chair" : "meal"}.`;
 let seatedHere = []; const namedHere = new Set(), twins = new Map(); // twins: guests who shared a name until one of them got a surname here. They stay in the list together, until the hand or the keyboard has left it
@@ -852,10 +867,10 @@ const letRows = () => {
 const missHTML = (d = S.doc) => {
   const { c, named, miss, nr, guests, same } = state(d), l = [], rows = [...S.queue]; for (const q of miss ? seatedHere : []) if (!rows.includes(q.h) && tableOf(HH[q.h].people[0])) rows.splice(Math.min(q.i, rows.length), 0, q.h);
   for (const h of rows) { const hh = HH[h], m = moreTable(h), t = m || offerTable(h); if (!S.queue.includes(h)) { l.push(`<li class="rd-r"><p>${whoLine(hh)}</p><span class="rd-ok">${ico("check")}At ${esc(inText(tableOf(hh.people[0])))}</span></li>`); continue; } l.push(`<li class="rd-r"><p>${whoLine(hh)}</p><button class="btn" data-act="${t ? "seatat" : "choose"}" data-h="${h}" aria-label="${esc(m ? `${addWord(m)} at ${inText(m)} for ${hh.short}` : t ? `Seat ${hh.short} at ${inText(t)}` : `Choose a table for ${hh.short}`)}"><span>${m ? `${addWord(m)} at ${esc(inText(m))}` : t ? `Seat ${hh.people.length > 1 ? "them" : esc(P[hh.people[0]].n)} at ${esc(inText(t))}` : "Choose a table"}</span></button></li>`); }
-  if (named && nr.length) l.push(`<li class="rd-r"><p><b>No reply yet from ${plural(nr.length, "guest")}</b><span>${S.print.nr ? "On the sign and the cards for now" : `Pencilled in at ${nr.length === 1 ? "a table" : "their tables"}`}</span></p><button class="btn" data-act="addnr"><span>${S.print.nr ? "Take them off" : "Add them"}</span></button></li>`);
+  if (named && nr.length) l.push(`<li class="rd-r"><p><b>No reply yet from ${plural(nr.length, "guest")}</b><span>${S.print.nr ? "On the sign and the cards for now" : `Pencilled in at ${nr.length === 1 ? "a table" : "their tables"}`}</span></p><button class="btn" data-act="addnr" aria-label="${S.print.nr ? "Take them off" : "Add them"}: ${plural(nr.length, "guest")} with no reply"><span>${S.print.nr ? "Take them off" : "Add them"}</span></button></li>`);
   // guests who share a name come before those without one: that is where the second of them has just been typed
   const apart = [...new Set(twins.values())].filter((g) => !same.some((s) => s.some((p) => g.ids.includes(p.id)))), pairs = [...same, ...apart.map((g) => Object.assign(g.ids.map((id) => P[id]).filter(Boolean), { first: g.first }))];
-  for (const g of pairs) l.push(`<li class="rd-g"><p><b>${g.first ? "Now they can be told apart" : `${g.length} guests are called ${esc(g[0].n)}`}</b><span>${g.first ? `${esc(andList(g.map((p) => p.n)))}` : "A surname tells them apart"}</span></p><div class="rd-f">${g.map((p) => { const t = tableOf(p.id), who = `${g.first || p.n}${t ? ` at ${inText(t)}` : ""}`; if (g.first && p.last) return `<input class="rd-i got" type="text" data-name="${p.id}" value="${esc(full(p.id))}" aria-label="Name of ${esc(who)}" maxlength="40" autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="done">`; return `<input class="rd-i" type="text" data-name="${p.id}" data-first="${esc(g.first || p.n)}" placeholder="${esc(who)}" aria-label="Surname of ${esc(who)}" maxlength="40" autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="done">`; }).join("")}</div></li>`);
+  for (const g of pairs) l.push(`<li class="rd-g"><p><b>${g.first ? "Now they can be told apart" : `${g.length} guests are called ${esc(g[0].n)}`}</b><span>${g.first ? `${esc(andList(g.map((p) => p.n)))}` : "A surname tells them apart"}</span></p><div class="rd-f">${g.map((p) => { const t = tableOf(p.id), who = `${g.first || p.n}${t ? ` at ${inText(t)}` : ""}`; if (COUPLE.includes(p.id) && CORE.core.ways.name) return ""; if (g.first && p.last) return `<input class="rd-i got" type="text" data-name="${p.id}" value="${esc(full(p.id))}" aria-label="Name of ${esc(who)}" maxlength="40" autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="done">`; return `<input class="rd-i" type="text" data-name="${p.id}" data-first="${esc(g.first || p.n)}" placeholder="${esc(who)}" aria-label="Surname of ${esc(who)}" maxlength="40" autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="done">`; }).join("")}</div></li>`);
   const set = named ? placed().map((o) => o.p).filter((p) => p.guest || (namedHere.has(p.id) && !pairs.some((g) => g.includes(p)))) : [], open = guests.length;
   if (set.length) l.push(`<li class="rd-g"><p><b>${!open ? "Every guest has a name now" : open === 1 ? "1 guest has no name yet" : `${open} guests have no name yet`}</b></p><div class="rd-f${set.length === 1 ? " one" : ""}">${set.map((p) => `<input class="rd-i${p.guest ? "" : " got"}" type="text" data-name="${p.id}" ${p.guest ? "" : `value="${esc(p.n)}" `}placeholder="${esc(p.n)}" aria-label="Name of ${esc(p.n)}" maxlength="40" autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="done">`).join("")}</div></li>`);
   const say = !named && c.waiting ? `<p class="rd-q rd-w">No reply yet from ${plural(c.waiting, "guest")}. They are counted.</p>` : "";
@@ -880,13 +895,13 @@ const cardHTML = () => {
 const noteOf = (d = S.doc) => {
   const l = pagesOf(d).filter((p) => !p.bare), n = l.length, { c } = state(d), one = n === 1, left = looseIds().length; if (!n || !c.everyone) return null;
   const w = c.waiting, wants = d === "venue" ? dayWants().length : 0, open = left || w, which = open ? "" : "final ", still = open ? " We will send it again if anything changes." : "";
-  if (d === "venue") return { to: PLACE || "the venue", text: `Here is our ${which}plan for ${WEDDAY}: ${plural(S.tables.length, "table")} and ${plural(c.everyone, "chair")}${w ? `, ${w} of them for ${w === 1 ? "a guest" : "guests"} with no reply yet` : ""}.${left ? ` ${plural(left, "guest")} ${left === 1 ? "has" : "have"} no table yet.` : ""}${wants ? ` ${plural(wants, "guest")} ${wants === 1 ? "needs" : "need"} something on the day, and the plan says what.` : ""}${still}` };
+  if (d === "venue") return { to: PLACE || "the venue", text: `Here is our ${which}plan${WEDDAY && ` for ${WEDDAY}`}: ${plural(S.tables.length, "table")} and ${plural(c.everyone, "chair")}${w ? `, ${w} of them for ${w === 1 ? "a guest" : "guests"} with no reply yet` : ""}.${left ? ` ${plural(left, "guest")} ${left === 1 ? "has" : "have"} no table yet.` : ""}${wants ? ` ${plural(wants, "guest")} ${wants === 1 ? "needs" : "need"} something on the day, and the plan says what.` : ""}${still}` };
   if (d === "kitchen") {
     const all = [...placed().map((o) => o.p), ...looseIds().map((id) => P[id])], veg = all.filter((p) => p.veg).length, kids = all.filter((p) => p.child).length, al = all.filter((p) => p.al), of = [kids && plural(kids, "child", "children"), veg && `${veg} vegetarian`, dietSays(all)].filter(Boolean).join(", ");
-    return { to: "the kitchen", text: `Here are our ${which}meals for ${WEDDAY}: ${w ? `${c.coming} for dinner so far, ${c.everyone} if everybody says yes` : `${c.everyone} in all`}${of ? ` (${of})` : ""}. ${!al.length ? "Nobody has told us about an allergy." : al.length > 4 ? `${al.length} people have allergies, listed at the top.` : `${andList(al.map((p) => p.n))} ${al.length === 1 ? "has an allergy" : "have allergies"}, listed at the top.`}${still}` };
+    return { to: "the kitchen", text: `Here are our ${which}meals${WEDDAY && ` for ${WEDDAY}`}: ${w ? `${c.coming} for dinner so far, ${c.everyone} if everybody says yes` : `${c.everyone} in all`}${of ? ` (${of})` : ""}. ${!al.length ? "Nobody has told us about an allergy." : al.length > 4 || !Couple.apart(DAY1) && al.some((p) => COUPLE.includes(p.id)) ? `${al.length === 1 ? "1 person has an allergy" : `${al.length} people have allergies`}, listed at the top.` : `${andList(al.map((p) => p.n))} ${al.length === 1 ? "has an allergy" : "have allergies"}, listed at the top.`}${still}` };
   }
   const what = d === "sign" ? one ? "this" : `these ${n} pages` : S.per === "a4" ? one ? "this page" : `these ${n} pages` : one ? "this card" : `these ${n} cards`, size = d === "sign" ? "A1" : S.per === "a4" ? "A4" : "A6";
-  return { to: "the print shop", text: `Please print ${what} once${one ? "" : " each"} at ${size} (${mm(l[0])}), in colour, on ${d === "sign" ? "stiff card or board" : "thick card"}${d === "cards" && S.per === "a4" ? ", then cut along the marks" : ""}. We need ${one ? "it" : "them"} before ${WEDDAY}.` };
+  return { to: "the print shop", text: `Please print ${what} once${one ? "" : " each"} at ${size} (${mm(l[0])}), in colour, on ${d === "sign" ? "stiff card or board" : "thick card"}${d === "cards" && S.per === "a4" ? ", then cut along the marks" : ""}.${WEDDAY && ` We need ${one ? "it" : "them"} before ${WEDDAY}.`}` };
 };
 const noteHTML = () => { const n = noteOf(); return n ? `<div class="nt"><div class="rd-h"><h3>A note to ${esc(n.to)}</h3><button class="btn" data-act="copynote" aria-label="Copy the note to ${esc(n.to)}" style="min-width:${f2(textW("Copied", 15, 500) + 51)}px">${ico("copy")}Copy</button></div><p>${esc(n.text)}</p></div>` : ""; };
 /* who is missing comes first: their rows have air as long as all of them are in sight that way. Then the note, when there is room for it */
@@ -897,13 +912,13 @@ const lineHTML = () => { const { miss, c, same } = state(), w = waysHTML(); retu
 const canSave = (d = S.doc) => d === "venue" ? S.tables.length > 0 : d === "kitchen" ? counts().everyone > 0 : state(d).on > 0;
 const copyKey = () => S.doc + S.style + planKey();
 const printActs = () => {
-  const ph = isPhone(), kb = (k) => ph ? "" : `<kbd>${k}</kbd>`;
+  const ph = isPhone(), kb = (k) => ph ? "" : `<kbd aria-hidden="true">${k}</kbd>`;
   if (!canSave()) { const none = !S.tables.length; return `<button class="btn-keep" data-act="${none ? "toroom" : "toseat"}"><span class="lb">${none ? "Add tables in Room" : "Seat your guests"}</span>${kb("Enter")}</button>${ph ? "" : `<div class="acts-2 one"><button class="btn-2" data-act="${none ? "toseat" : "toroom"}"><span class="lb">${none ? "Back to Seat" : "See the room"}</span></button></div>`}`; }
   const done = copied && copied === copyKey(), pg = pagesOf(S.doc)[0], wide = pg.w > pg.h, save = filed?.key === saveKey() ? `<button class="btn-keep filed" data-act="savepdf">${ico("check", "bico")}<span class="lb">Saved</span></button>` : making ? `<button class="btn-keep busy" data-act="savepdf" aria-disabled="true"><i class="fico${wide ? " wide" : ""}${making.in ? "" : " wait"}"></i><span class="lb">Saving</span>${making.slow && making.n > 1 ? `<kbd class="num">${making.i} of ${making.n}</kbd>` : ""}</button>` : `<button class="btn-keep" data-act="savepdf">${ico("down", "bico")}<span class="lb">Save as PDF</span>${kb("Enter")}</button>`;
   return save + (ph ? `<button class="btn-2 sq wd" data-act="copytext" aria-label="${done ? "Copied" : "Copy as text"}">${ico(done ? "check" : "copy")}<span class="lb">${done ? "Copied" : "Copy"}</span></button>` : `<div class="acts-2 one"><button class="btn-2" data-act="copytext">${ico(done ? "check" : "copy")}<span class="lb">${done ? "Copied" : "Copy as text"}</span></button></div>`);
 };
 /* what to do with it once they have it */
-const tipText = () => S.doc === "sign" ? `${inkSize()}${noted() ? "" : `<span class="tall">A print shop can print it on stiff card or board.</span>`}` : noted() ? S.doc === "kitchen" || S.doc === "venue" ? "Send it again if your numbers change." : "" : S.doc === "cards" ? S.per === "a4" ? "Print at home, on thick card if you have it, then cut along the marks." : "Ask a print shop for A6 on thick card." : S.doc === "venue" ? `Send this to ${esc(PLACE)} with your final numbers.` : "Send it again if your numbers change.";
+const tipText = () => S.doc === "sign" ? `${inkSize()}${noted() ? "" : `<span class="tall">A print shop can print it on stiff card or board.</span>`}` : noted() ? S.doc === "kitchen" || S.doc === "venue" ? "Send it again if your numbers change." : "" : S.doc === "cards" ? S.per === "a4" ? "Print at home, on thick card if you have it, then cut along the marks." : "Ask a print shop for A6 on thick card." : S.doc === "venue" ? CORE.core.venue.is ? `Send this to ${esc(PLACE || "the venue")} when everybody has a seat.` : `Send this to ${esc(PLACE || "the venue")} with your final numbers.` : "Send it again if your numbers change.";
 /* capitals read as easily as a book in the hand from about 180 times their height */
 const inkSize = () => { const l = pagesOf("sign").flatMap((pg) => pg.it.filter((q) => q.pid).map((q) => q.z)); if (!l.length) return ""; const h = Math.min(...l) * .63, m = Math.max(.5, Math.round(h * .36) / 2); return `Names print ${Math.max(1, Math.round(h))} mm tall, clear from ${m === .5 ? "half a metre" : plural(m, "metre")} away. `; };
 /* once it is saved, the line under the buttons says where it went, until something on it changes */
@@ -913,9 +928,10 @@ const n1 = (k, n, one, many) => `<span data-n="${k}">${plural(n, one, many)}</sp
 const canFix = () => S.doc !== "venue" && pagesOf(S.doc).some((pg) => pg.it.some((q) => q.pid));
 const sumHTML = () => {
   const { c, on } = state(), t = S.tables.filter((q) => listed(q).length).length, used = S.tables.length, all = [...placed().map((o) => o.p), ...looseIds().map((id) => P[id])];
+  if (!c.everyone) return S.doc === "venue" && used ? n1("tables", used, "table") : "Nobody has a chair yet";
   return S.doc === "sign" ? `<b>${n1("placed", on, "name")}</b>${S.style === "az" ? ", A to Z" : ` at ${n1("tables", t, "table")}`}` : S.doc === "cards" ? `<b>${n1("cards", t, "card")}</b>, ${n1("placed", on, "name")}` : S.doc === "venue" ? `<b>${n1("everyone", c.everyone, "chair")}</b>, ${n1("tables", used, "table")}` : `<b>${n1("everyone", c.everyone, "meal")}</b>, ${n1("veg", all.filter((p) => p.veg).length, "vegetarian", "vegetarian")}, ${n1("allergies", all.filter((p) => p.al).length, "allergy", "allergies")}`;
 };
-const headHTML = () => `<span class="num pr-n">${sumHTML()}</span><span class="hint">${canFix() && !learned ? `${press1()} a name to correct it` : ""}</span>${pagesOf(S.doc)[0]?.bare ? "" : `<button class="link" data-act="closer">Look closer</button>`}`;
+const headHTML = () => `<span class="num pr-n">${sumHTML()}</span><span class="hint">${!canFix() ? "" : keys && !isPhone() ? "Arrow keys find a name, Enter corrects it" : !learned ? `${press1()} a name to correct it` : ""}</span>${pagesOf(S.doc)[0]?.bare ? "" : `<button class="link" data-act="closer">Look closer</button>`}`;
 
 /* ----- where everything lies ----- */
 const layout = () => {
@@ -963,6 +979,7 @@ const build = (v) => {
   v.innerHTML = `<div class="left"><article class="hh" id="pCard" tabindex="-1" aria-label="What to print"><div class="page" id="pPage"></div><div class="acts" id="pActs"></div></article><div class="foot" id="pFoot"></div></div>
     <div class="right"><div class="r-head" id="pHead"></div><div class="deckw"><div class="deck" id="pDeck">${KEYS.map((k) => `<button class="spot" data-act="doc" data-k="${k}"><i class="dimp" aria-hidden="true"></i><span>${DOCS[k].name}</span></button>`).join("")}${KEYS.map((k) => `<div class="doc" data-k="${k}" role="group" aria-label="${DOCS[k].name}"></div>`).join("")}</div><div class="pz" id="pZoom"><div class="pz-in"></div></div><div class="pz-b"><div><h2 id="pzName"></h2><p id="pzHint"></p></div><span class="num pr-n" id="pzSum"></span><button class="link" data-act="unzoom" title="Esc">Step back</button><button class="x" data-act="unzoom" aria-label="Close">${ico("close")}</button></div><span class="ptip" id="pTip" aria-hidden="true"></span></div><div class="pn" id="pTabs" role="group" aria-label="Documents">${KEYS.map((k) => `<button data-act="doc" data-k="${k}">${DOCS[k].tab}</button>`).join("")}</div></div><p class="vh" id="pSay" role="status"></p>`;
   const page = $("#pPage"); page.addEventListener("pointerover", (e) => { const r = (seatedHere.length || namedHere.size || twins.size) && !e.target.closest(".rd-l") && $("#pPage .rd-l")?.getBoundingClientRect(); if (r && (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom)) letRows(); }); page.addEventListener("pointerleave", letRows); page.addEventListener("focusout", () => setTimeout(() => { if (keys && !document.activeElement?.closest("#pPage .rd-l")) letRows(); }, 60));
+  $("#pDeck").addEventListener("focusin", () => { setHTML($("#pHead"), headHTML()); }); // with Tab the line over the sheet says what the keys do
   wirePaper($("#pDeck")); wirePaper($("#pZoom")); for (const n of ["pointerover", "pointerdown", "focusin"]) $("#pActs").addEventListener(n, (e) => { if (e.target.closest("[data-act=savepdf]")) makeAhead(); });
 };
 const TOLD = ["#pPage .hh-top", "#pPage .hh-name", "#pPage .hh-sub", "#pPage .ways", "#pPage .rd-h", "#pPage .rd-d", "#pPage .nt", "#pHead .pr-n", "#pFoot"]; let shown = "";
@@ -974,7 +991,7 @@ const drawPrint = (o = {}) => {
   setHTML($("#pActs"), printActs()); setHTML($("#pFoot"), underHTML()); setHTML($("#pHead"), headHTML()); if (told) TOLD.forEach((q, i) => { const e = $(q); if (e && e.textContent !== told[i]) comeUp(e); });
   fitNote(); setHTML($("#pFoot"), underHTML()); /* whether the note has room is only known now, and without it this line says what it would have said */ if (again && y) $(".rd-l", v)?.scrollTo(0, y); tip(); // how much room the list has is only known once the buttons are under it
   for (const b of $$("[data-act=doc]", v)) b.setAttribute("aria-pressed", b.dataset.k === S.doc);
-  for (const k of KEYS) { const d = docEl(k), cur = k === S.doc; fill(d, pagesOf(k, key), cur ? how : ""); d.tabIndex = cur && !zoom ? 0 : -1; if (cur) d.removeAttribute("aria-hidden"); else d.setAttribute("aria-hidden", "true"); }
+  for (const k of KEYS) { const d = docEl(k), cur = k === S.doc; fill(d, pagesOf(k, key), cur ? how : ""); d.tabIndex = cur && !zoom ? 0 : -1; if (cur) d.removeAttribute("aria-hidden"); else d.setAttribute("aria-hidden", "true"); if (cur) d.setAttribute("aria-label", `${DOCS[k].name}. ${canFix() ? "Arrow keys go from name to name, Enter corrects one" : "Enter looks closer"}`); }
   layout();
   if (another && !first && !ph) papers(docEl(S.doc)).forEach(inkUp);
   if (ph && !o.swipe && nearest() !== S.doc) rowGo(S.doc, !!o.row); if (ph && !o.swipe && !o.row) rowGo(S.doc);
@@ -990,10 +1007,10 @@ const moreBelow = () => { const l = $("#pPage .rd-l"); if (!l) return; const f =
 const missSub = () => { const { c, on, named } = state(); return named ? `${on} of ${c.everyone} are ${DOCS[S.doc].on}` : `${c.everyone} in all, ${c.left} with no table`; };
 /* the line of the other screens, and on the prints with names it says how many of those are on it */
 const printAside = () => { const { c, named } = state(), w = DOCS[S.doc].on, on = named ? placed().filter((o) => onSign(o.p) && !o.p.nr).length : 0, nrOn = named ? placed().filter((o) => onSign(o.p) && o.p.nr).length : 0; const short = !isPhone() || nobody() ? "" : named ? `<span class="gl-n num"><b>${on < c.coming ? `${on} of ${c.coming}` : `All ${c.coming}`}</b> ${w}</span>` : `<span class="gl-n num"><b>${c.coming} coming</b>: ${c.left ? `${c.left} to seat` : "all seated"}</span>`; /* on a phone there is room for one of the two, and the way to a closer look stands behind it */
-  return `${short || nobody() ? short || `<span class="gl-n num"><b>Only you two</b> so far</span>` : !named ? guestLine() : `<span class="gl-n num"><b>${c.coming} coming to dinner</b>: ${on < c.coming ? `${on} ${w}, ${c.coming - on} not yet` : `all ${w}`}${c.waiting ? `<span class="tail">. ${c.waiting} no reply yet${!S.print.nr || !nrOn ? "" : nrOn < c.waiting ? `, ${nrOn} of them ${w} too` : `, ${w} too`}</span>` : ""}</span>`}${isPhone() && !pagesOf(S.doc)[0]?.bare ? `<button class="link" data-act="closer">Look closer</button>` : ""}`; };
+  return `${short || nobody() ? short || `<span class="gl-n num"><b>Only you two</b> so far</span>` : !named ? guestLine() : `<span class="gl-n num"><b>${c.coming} coming to dinner</b>: ${on < c.coming ? `${on} ${w}, ${c.coming - on} not yet` : `all ${w}`}${c.waiting ? `<wbr><span class="tail">. ${c.waiting} no reply yet${!S.print.nr || !nrOn ? "" : nrOn < c.waiting ? `, ${nrOn} of them ${w} too` : `, ${w} too`}</span>` : ""}</span>`}${isPhone() && !pagesOf(S.doc)[0]?.bare ? `<button class="link" data-act="closer">Look closer</button>` : ""}`; };
 /* the PDF is made while nobody waits for it: when somebody goes to the button, or once a computer has been left in peace for a
    moment. So pressing the button only has to save it */
-let aheadT = 0; const jobOf = (d) => ({ key: saveKey(), title: `${DOCS[d].name}, ${couple().join(" and ")}`, pages: () => pagesOf(d).filter((p) => !p.bare) });
+let aheadT = 0; const jobOf = (d) => ({ key: saveKey(), title: `${DOCS[d].name}, ${Couple.title(DAY1)}`, pages: () => pagesOf(d).filter((p) => !p.bare) });
 const makeAhead = (ms = 0) => { clearTimeout(aheadT); aheadT = setTimeout(async () => { await facesIn; if (S.view === "print" && !field && !making && !document.hidden && canSave()) savePDF.ahead(jobOf(S.doc)); }, ms); };
 
 /* ----- find ----- */
@@ -1080,7 +1097,7 @@ const putFirst = (d) => {
   slack(); el.parentNode.scrollTop = 0; const box = $("#pZoom"); if (!l.length || W <= b.width) return putWhole(); box.scrollLeft = el.offsetLeft + (wide ? x0 * zoom.k - 16 : (x0 + x1) / 2 * zoom.k - b.width / 2); box.scrollTop = sign && wide ? Math.max(0, el.offsetTop + Math.min(...l.filter((q) => q.x < x0 + pg.w * .1).map((q) => q.y - q.z)) * zoom.k - b.height * .8) : el.offsetTop + y * zoom.k - b.height * .42;
 };
 /* what a press does now, in the bar */
-const zoomSay = (soft) => { const e = $("#pzHint"), two = twoSteps(), s = two && !zoom.near ? `${press1()} to look closer` : canFix() ? `${press1()} a name to correct it` : two ? `${press1()} to step back` : isPhone() ? "Pinch to look closer" : ""; if (e.textContent === s) return; e.textContent = s; if (soft) comeUp(e); };
+const zoomSay = (soft) => { const e = $("#pzHint"), two = twoSteps(), s = two && !zoom.near ? `${press1()} to look closer` : canFix() ? keys && !isPhone() ? "Arrow keys find a name, Enter corrects it" : `${press1()} a name to correct it` : two ? `${press1()} to step back` : isPhone() ? "Pinch to look closer" : ""; if (e.textContent === s) return; e.textContent = s; if (soft) comeUp(e); };
 /* from one step to the other the paper grows or shrinks round the place that was pressed, as one thing */
 const stepTo = (near, x, y) => {
   const box = $("#pZoom"), el = zoom.el; land(); const r0 = el.getBoundingClientRect(), b = box.getBoundingClientRect(), at = [(x - r0.left) / r0.width, (y - r0.top) / r0.height, x - b.left, y - b.top];
@@ -1130,7 +1147,7 @@ const openZoom = (x, y, near) => {
   if (x == null) { if (!ph || S.doc === "cards") box.scrollTop = box.scrollLeft = 0; else if (whole) { putWhole(); box.scrollLeft = 0; } else putFirst(d); } else if (whole) putWhole(mx, my, px, py); else putAt(mx, my, px, py);
   const r1 = el.getBoundingClientRect(), t = `translate(${r0.left - r1.left}px,${r0.top - r1.top}px) scale(${r0.width / r1.width})`; const go = anim(el, [{ transform: t }, { transform: "none" }], { duration: ph ? MS.far : MS.way, easing: TRAVEL }), there = () => box.classList.remove("going"); if (go) { box.classList.add("going"); go.finished.then(there, there); } if (ph) anim(box, [{ opacity: 0 }, { opacity: 1 }], { duration: MS.new, pseudoElement: "::before" }); else comeUp($(".pz-b"));
   // the sheet it came from is hidden once the copy covers it
-  requestAnimationFrame(() => requestAnimationFrame(() => { if (zoom?.el === el) d.style.visibility = "hidden"; })); setHTML($("#pzSum"), sumHTML()); $("#pzName").textContent = DOCS[S.doc].name; zoomSay(); marks(); if (had && !ph) focusOn(el, zoom.hand); cover();
+  requestAnimationFrame(() => requestAnimationFrame(() => { if (zoom?.el === el) d.style.visibility = "hidden"; })); setHTML($("#pzSum"), sumHTML()); $("#pzName").textContent = DOCS[S.doc].name; $(".pz-b .x").setAttribute("aria-label", "Close " + DOCS[S.doc].name); zoomSay(); marks(); if (had && !ph) focusOn(el, zoom.hand); cover();
 };
 const endZoom = (now) => {
   if (!zoom) return; if (field) endEdit(true); if (!zoom) return; const { el, doc, hand } = zoom, d = docEl(doc), v = $("#v-print"), box = $("#pZoom"), had = el.contains(document.activeElement) || !!document.activeElement?.closest(".pz-b"); zoom = null; pick = null; cover();
@@ -1149,9 +1166,13 @@ const bringIn = (q, i) => {
 };
 
 /* ----- correcting a name where it stands ----- */
+/* somebody as this print calls them */
+const said1 = (pid) => onPaper([P[pid]], withNames(S.doc))[0].n;
+/* Their own names are theirs in all of the app, and set where it says so. A press on them says that, with the way there when there is one */
+const ownName = (pid) => { const to = CORE.core.ways.name; if (!COUPLE.includes(pid) || !to && Couple.known(DAY1)) return false; const text = "Your own names come from your wedding details."; S.note = to ? { text, l: [{ text }, { text: Couple.known(DAY1) ? "Change them there" : "Add them there", way: to }] } : { text }; drawHead(); return true; };
 const nodesOf = (paper, q) => { const l = paper._pg.it.filter(isWord), i = l.indexOf(q), n = own(paper, "ov").children, out = []; for (let j = i; j >= 0 && l[j].pid === q.pid && out.length < 2; j--) { out.unshift([l[j], n[j]]); if (!l[j].part) break; } for (let j = i + 1; l[j]?.pid === q.pid && l[j].part; j++) out.push([l[j], n[j]]); return out; };
 const openField = (paper, q) => {
-  if (field) endEdit(true); const p = P[q.pid]; if (!p) return; const i = document.createElement("input"), d = paper.parentNode; learned = true; pick = null;
+  if (field) endEdit(true); const p = P[q.pid]; if (!p || ownName(q.pid)) return; const i = document.createElement("input"), d = paper.parentNode; learned = true; pick = null;
   Object.assign(i, { type: "text", className: `pf f-${q.f}`, value: p.n, maxLength: 40, autocomplete: "off", spellcheck: false }); i.setAttribute("aria-label", `Name of ${p.n}`); i.setAttribute("enterkeyhint", "done");
   field = { id: q.pid, el: i, doc: d, hand: !keys, page: [...d.children].indexOf(paper), nth: paper._pg.it.filter((o) => o.pid === q.pid && !o.part).indexOf(nodesOf(paper, q)[0]?.[0]) }; paper.append(i); placeField(); marks(); i.focus({ preventScroll: true }); i.select(); setHTML($("#pHead"), headHTML()); aboveKeys();
 };
@@ -1230,13 +1251,13 @@ document.addEventListener("focusout", (e) => { if (field && e.target === field.e
 
 /* ----- the same thing as words, for an email ----- */
 const textOf = (d) => {
-  const t = `${DOCS[d].name}: ${couple().join(" and ")}, ${dayPlace()}`, c = counts(), loose = looseIds().map((id) => P[id].n), wait = c.waiting ? ` ${c.waiting} of the ${c.everyone} ${c.waiting === 1 ? "has" : "have"} not replied yet.` : "", tables = S.tables.filter((q) => listed(q).length), l = [t, ""];
-  if (d === "sign" && S.style === "az") l.push(...pagesOf("sign").flatMap((pg) => pg.it.filter((q) => q.pid && !q.part)).map((q) => `${P[q.pid].n}, ${tableOf(q.pid).name}`));
+  const t = `${DOCS[d].name}: ${[Couple.title(DAY1), dayPlace()].filter(Boolean).join(", ")}`, c = counts(), loose = looseIds().map((id) => P[id].n), wait = c.waiting ? ` ${c.waiting} of the ${c.everyone} ${c.waiting === 1 ? "has" : "have"} not replied yet.` : "", tables = S.tables.filter((q) => listed(q).length), l = [t, ""];
+  if (d === "sign" && S.style === "az") l.push(...pagesOf("sign").flatMap((pg) => pg.it.filter((q) => q.pid && !q.part)).map((q) => `${said1(q.pid)}, ${tableOf(q.pid).name}`));
   else if (withNames(d)) l.push(...tables.map((q) => `${q.name}: ${listed(q).map((p) => p.n).join(", ")}`));
-  else if (d === "venue") l.push(...S.tables.map((q, i) => `${i + 1}. ${q.name}: ${plural(taken(q), "chair")}`), ...(loose.length ? [`Not at a table yet: ${plural(loose.length, "chair")} (${loose.join(", ")})`] : []), "", ...(dayWants().length ? ["ON THE DAY", ...dayWants(), ""] : []), `${plural(c.everyone, "chair")} in all.${wait}`);
+  else if (d === "venue") l.push(...S.tables.map((q) => `${numOf(q)}. ${q.name}: ${plural(taken(q), "chair")}`), ...(loose.length ? [`Not at a table yet: ${plural(loose.length, "chair")} (${loose.join(", ")})`] : []), "", ...(dayWants().length ? ["ON THE DAY", ...dayWants(), ""] : []), `${plural(c.everyone, "chair")} in all.${wait}`);
   else {
-    const all = [...placed(), ...looseIds().map((id) => ({ p: P[id], t: null }))], at = (o) => o.t ? `${o.t.name}, table ${numOf(o.t)}` : "not at a table yet", al = all.filter((o) => o.p.al), kids = all.filter((o) => o.p.child), who = (l) => (l.length ? l.map((o) => `${o.p.n} (${at(o)})`) : ["Nobody."]);
-    l.push(countLine(), `${plural(c.everyone, "meal")} in all${kids.length ? `, ${kids.length} of them for ${kids.length > 1 ? "children" : "a child"}` : ""}.${wait}`, "", "ALLERGIES", ...(al.length ? al.map((o) => `${IN_FULL[o.p.al] || o.p.al}: ${eats(o.p, false).n} (${at(o)})`) : ["Nobody has given an allergy."]), ...(kids.length ? ["", "CHILDREN", ...who(kids)] : []), ...["vegetarian", ...dietsIn(all.map((o) => o.p))].flatMap((d) => ["", d.toUpperCase(), ...who(all.filter((o) => o.p.diet === d))]), "", "MEALS FOR EACH TABLE", ...S.tables.filter(taken).map((q) => `${numOf(q)}. ${q.name}: ${taken(q)}`), ...(loose.length ? [`Not at a table yet: ${loose.length} (${loose.join(", ")})`] : []));
+    const all = [...placed(), ...looseIds().map((id) => ({ p: P[id], t: null }))], at = (o) => o.t ? `${o.t.name}, table ${numOf(o.t)}` : "not at a table yet", al = all.filter((o) => o.p.al), kids = all.filter((o) => o.p.child), who = (l) => (l.length ? l.map((o) => `${onPaper([o.p])[0].n} (${at(o)})`) : ["Nobody."]);
+    l.push(countLine(), `${plural(c.everyone, "meal")} in all${kids.length ? `, ${kids.length} of them for ${kids.length > 1 ? "children" : "a child"}` : ""}.${wait}`, "", "ALLERGIES", ...(al.length ? al.map((o) => `${IN_FULL[o.p.al] || o.p.al}: ${eats(onPaper([o.p])[0], false).n} (${at(o)})`) : ["Nobody has given an allergy."]), ...(kids.length ? ["", "CHILDREN", ...who(kids)] : []), ...["vegetarian", ...dietsIn(all.map((o) => o.p))].flatMap((d) => ["", d.toUpperCase(), ...who(all.filter((o) => o.p.diet === d))]), "", "MEALS FOR EACH TABLE", ...S.tables.filter(taken).map((q) => `${numOf(q)}. ${q.name}: ${taken(q)}`), ...(loose.length ? [`Not at a table yet: ${loose.length} (${loose.join(", ")})`] : []));
   }
   return l.join("\n") + "\n";
 };
@@ -1286,7 +1307,7 @@ const PRINT_ACT = {
 const roamNames = (dx, dy) => {
   const d = lookAt(), l = d._pages.flatMap((pg, page) => pg.it.filter((q) => q.pid && !q.part).map((q) => ({ q, page, x: d._sp.at[page][0] + q.x + q.w / 2, y: d._sp.at[page][1] + q.y }))); if (!l.length) return;
   const c = pick && l.find((o) => o.q === pick.q); pick = !c ? l[0] : l.filter((o) => o !== c).map((o) => ({ o, a: (o.x - c.x) * dx + (o.y - c.y) * dy, b: Math.abs((o.x - c.x) * dy) + Math.abs((o.y - c.y) * dx) })).filter((q) => q.a > .5 && q.a > q.b * .25).sort((a, b) => a.a + 2.4 * a.b - b.a - 2.4 * b.b)[0]?.o || c;
-  if (zoom) bringIn(pick.q, pick.page); marks(); const t = tableOf(pick.q.pid); $("#pSay").textContent = `${P[pick.q.pid].n}${t ? `, at ${inText(t)}` : ""}`;
+  if (zoom) bringIn(pick.q, pick.page); marks(); const t = tableOf(pick.q.pid); $("#pSay").textContent = `${said1(pick.q.pid)}${t ? `, at ${inText(t)}` : ""}`;
 };
 const printKey = (e) => {
   const a = document.activeElement, k = e.key;

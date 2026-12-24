@@ -6,7 +6,7 @@
 const makeWhole = (W, D, L, { only = null, doors = true } = {}) => {
   const HTML = D.documentElement, tools = {}, now = () => W.performance.now(), WORD = { guests: "guests", money: "money", seat: "seating", room: "seating", print: "seating", seating: "seating" }, NAME = { Guests: "guests", Money: "money", Seating: "seating" }, LAST = "signal-wedding-part";
   const house = new Set(D.body.childNodes), its = () => [...D.body.childNodes].filter((n) => !house.has(n)); // house: what the page itself has in its body. It stays
-  let up = null, last = 0, at = -1e4, dead = false, spot = null, again = "", struckKey = "", held = false, writing = false, wrote = "", struck = -1e4, down = false;
+  let step = false /* the menu on a phone is open and has a step in the history */, up = null, last = 0, at = -1e4, dead = false, spot = null, again = "", struckKey = "", held = false, writing = false, wrote = "", struck = -1e4, down = false;
   const kept = { get: () => { try { return W.localStorage.getItem(LAST); } catch { return null; } }, set: (v) => { try { W.localStorage.setItem(LAST, v); } catch { /* nothing may be kept here: then it opens in Guests */ } } };
 
   /* ---------- the address ----------
@@ -45,7 +45,7 @@ const makeWhole = (W, D, L, { only = null, doors = true } = {}) => {
   };
 
   /* ---------- up and asleep ---------- */
-  const move = (a, b) => { for (const { name, value } of [...a.attributes]) if (name !== "lang" && name !== "data-tool" && !name.startsWith("data-my-")) { b.setAttribute(name, value); a.removeAttribute(name); } };
+  const move = (a, b) => { for (const { name, value } of [...a.attributes]) if (name !== "lang" && name !== "data-tool" && name !== "data-theme" && !name.startsWith("data-my-")) { b.setAttribute(name, value); a.removeAttribute(name); } };
   const view = D.querySelector('meta[name="viewport"]'), PLAIN = view?.content;
   /* o: css, title, view (what it says to a phone about the size), head (links that come with it, once: the two faces of the prints) */
   const add = (name, o, run) => { const sheet = D.createElement("style"), root = D.createElement("div"); sheet.textContent = o.css; root.id = "root"; const t = tools[name] = { name, o, sheet, run, html: D.createElement("html"), box: D.createElement("div"), listens: new Set(), due: new Map(), back: [], busy: 0, up: false, begun: false, seen: false, joint: {} }; t.box.append(root); t.doc = docOf(t); };
@@ -91,8 +91,8 @@ const makeWhole = (W, D, L, { only = null, doors = true } = {}) => {
   const glide = (from, e) => { const to = e?.getBoundingClientRect(); if (!from?.height || !to?.height || from.width !== to.width) return; const light = D.createElement("i"); light.className = "frame-light"; light.setAttribute("aria-hidden", "true"); Object.assign(light.style, { left: to.x + "px", top: to.y + "px", width: to.width + "px", height: to.height + "px" }); house.add(light); D.body.append(light); HTML.dataset.myTurn = "";
     const end = () => { light.remove(); house.delete(light); if (!D.querySelector(".frame-light")) delete HTML.dataset.myTurn; }; light.animate([{ transform: `translateY(${from.y - to.y}px)` }, { transform: "none" }], { duration: 180, easing: "cubic-bezier(.2, 0, 0, 1)" }).finished.then(end, end); };
   const swap = (name, pressed, keys) => {
-    const t = tools[name], was = up, first = !t.begun; shutBox();
-    if (pressed) { writing = true; L.hash = name === "seating" ? t.html.getAttribute("data-view") || "seat" : name; writing = false; wrote = L.href; } // a page gets popstate at once, while its address is written. That is this very change of part, and not another one
+    const t = tools[name], was = up, first = !t.begun; shutBox(false, pressed);
+    if (pressed) { const h = name === "seating" ? t.html.getAttribute("data-view") || "seat" : name; writing = true; if (step) { step = false; W.history.replaceState(null, "", "#" + h); } /* the menu's own step becomes the way there */ else L.hash = h; writing = false; wrote = L.href; } // a page gets popstate at once, while its address is written. That is this very change of part, and not another one
     try { if (was) { was.joint.leave?.(); sleep(was); at = now(); held = true; } up = t; wake(t); t.seen = true; } catch (e) { if (!was) throw e; W.console?.error(e); try { W.sessionStorage.setItem("signal-wedding-net", 1 + +(W.sessionStorage.getItem("signal-wedding-net") || 0)); } catch { /* only the checks count it */ } return L.reload(); }
     if (was && first) { const land = () => { if (up === t) t.joint.land?.(); }; land(); Promise.resolve().then(() => 0).then(land); } // a ring draws itself when the page is opened. Whoever comes from another part finds it drawn, whether this one was made ahead or not
     if (!only && !isGuest()) kept.set(name); tags(); t.joint.keys?.(!!keys); /* one answer for all three to whether they get about with the keyboard: how they came here */ if (keys) keys === "in" ? into() : lit()?.focus({ preventScroll: true }); // with the keyboard they stay where they were in the left bar
@@ -133,6 +133,7 @@ const makeWhole = (W, D, L, { only = null, doors = true } = {}) => {
   W.addEventListener("pointerdown", (e) => { const a = e.target, f = a.closest?.("button, #found") ? null : finds(a.closest?.(".find, .finder")?.querySelector("input")); marks = f && D.activeElement !== f ? f : null; }, true);
   W.addEventListener("click", () => { if (marks && D.activeElement === marks && marks.selectionStart === marks.selectionEnd) marks.select(); marks = null; }, true);
   const look = (e) => {
+    if (step && e.type === "popstate") { step = false; shutBox(); return e.stopImmediatePropagation(); } // Back, while the menu is open on a phone
     if (writing || e.type === "hashchange" && wrote && e.newURL === wrote) { if (!writing) wrote = ""; return e.stopImmediatePropagation(); } // our own writing, and the tool has been told already
     const name = whose(), keys = now() - backAt < 1000; if (up && name !== up.name) { e.stopImmediatePropagation(); spot = null; again = ""; later(() => { go(whose(), false, keys); chill(); }); } // Back with the keyboard: then the keyboard is on the lit line in the left bar, as on the way there
   };
@@ -164,23 +165,38 @@ const makeWhole = (W, D, L, { only = null, doors = true } = {}) => {
      The wedding that is open only closes it: starting it again takes away all that was done, so it has a line of its own. (Undo brings that back too)
      A reply that comes in: Guests has a way of its own to show it (its joint), and the other two hear of it as they do of a guest's phone */
   const TICK = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3.5 8.4 3 3 6-6.6"/></svg>', NOTES = [["yes", "Counting the days."], ["no", "So sorry to miss it. Have a lovely day."], ["yes", "Can't wait to see you both."]]; let core = null, box = null, said = 0, askedAt = -1e4;
-  const foot = () => D.querySelector(".sb-foot .nv"), waits = () => { const l = core.W.people.households.filter((h) => h.sent && h.people.some((p) => !p.reply)); return l.find((h) => h.invited === "day" && !h.people.some((p) => p.reply)) || l[0]; };
-  const shutBox = (back) => { if (!box) return; const b = foot(); house.delete(box); box.remove(); box = null; b?.setAttribute("aria-expanded", "false"); if (back) b?.focus({ preventScroll: true }); };
+  const low = () => W.innerWidth <= 900, foot = () => D.querySelector(low() ? ".ph-menu, .head > .menu" : ".sb-foot .nv"), waits = () => { const l = core.W.people.households.filter((h) => h.sent && h.people.some((p) => !p.reply)); return l.find((h) => h.invited === "day" && !h.people.some((p) => p.reply)) || l[0]; };
+  const shutBox = (back, goes) => {
+    if (!box) return; const b = foot(), was = box, gone = () => { for (const e of [was, dark]) { house.delete(e); e?.remove(); } }, dark = was.dark; box = null; b?.setAttribute("aria-expanded", "false"); if (back) b?.focus({ preventScroll: true });
+    if (step && !goes) { step = false; const w = core.core.ways; w.back(1, w.steps()); } if (!dark || !moves()) return gone(); // on a phone it goes back down, and what is under it is there already
+    for (const e of [was, dark]) { e.inert = true; e.style.pointerEvents = "none"; } dark.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 120, fill: "forwards" }); was.animate([{ transform: was.style.transform || "none" }, { transform: "translateY(100%)" }], { duration: 240, easing: GO, fill: "forwards" }).finished.then(gone, gone);
+  };
   const openBox = (keys) => {
     const b = foot(), r = b.getBoundingClientRect(), line = (k, t, s) => `<button type="button" class="fm-l" data-w="${k}"><b>${t}</b><span>${s}</span></button>`; box = D.createElement("div"); box.className = "frame-menu"; box.setAttribute("role", "dialog"); box.setAttribute("aria-label", "Demo weddings"); box.style.left = r.x + "px"; box.style.bottom = W.innerHeight - r.y + 8 + "px";
     box.innerHTML = `<div><p>This is a demo, and the people in it are invented. Another wedding opens in Guests, Money and Seating, and Undo brings this one back.</p>${core.weddings.map(([k, n]) => `<button type="button" class="fm-w" data-w="${k}"${k === core.name ? ' aria-current="true"' : ""}><span>${n}</span>${k === core.name ? TICK : ""}</button>`).join("")}<i></i>${waits() ? line("+", "Let a reply come in", "As if somebody had just answered on their phone") : ""}${line("", "Start this one again", "Guests, Money and Seating go back to the beginning")}</div>`;
-    house.add(box); D.body.append(box); b.setAttribute("aria-expanded", "true"); if (moves()) box.firstChild.animate([{ opacity: .6 }, { opacity: 1 }], { duration: 120, easing: "cubic-bezier(.23, 1, .32, 1)" }); if (keys) (box.querySelector("[aria-current]") || box.querySelector("button")).focus({ preventScroll: true });
+    if (low()) return openLow(b); house.add(box); D.body.append(box); b.setAttribute("aria-expanded", "true"); if (moves()) box.firstChild.animate([{ opacity: .6 }, { opacity: 1 }], { duration: 120, easing: "cubic-bezier(.23, 1, .32, 1)" }); if (keys) (box.querySelector("[aria-current]") || box.querySelector("button")).focus({ preventScroll: true });
+  };
+  /* On a phone there is no left bar. The button at the top left brings the same menu up from the foot of the screen, as Seating's sheets come, with the way to the other two on top. A press beside it, a push down with the thumb and the phone's Back close it */
+  const GO = "cubic-bezier(.32, .72, 0, 1)", CROSS = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="m4 4 8 8M12 4l-8 8"/></svg>';
+  const openLow = (b) => {
+    const three = [...D.querySelectorAll(".sb .nv")].filter((e) => NAME[e.textContent.trim()]).map((e) => { const l = e.textContent.trim(); return `<button type="button" class="fm-t" data-go="${l}"${NAME[l] === up.name ? ' aria-current="page"' : ""}>${e.querySelector("svg").outerHTML}<span>${l}</span></button>`; }).join(""), dark = D.createElement("i");
+    box.className = "frame-menu low"; box.removeAttribute("style"); box.setAttribute("aria-label", "Menu"); box.setAttribute("aria-modal", "true"); box.firstChild.insertAdjacentHTML("afterbegin", "<h3>Demo weddings</h3>"); box.insertAdjacentHTML("afterbegin", `<header><h2>Signal Studio</h2><button type="button" data-shut aria-label="Close">${CROSS}</button></header><nav aria-label="Wedding hub">${three}</nav>`);
+    dark.className = "frame-dark"; box.dark = dark; for (const e of [dark, box]) { house.add(e); D.body.append(e); } b?.setAttribute("aria-expanded", "true"); W.history.pushState({ over: core.core.ways.steps(), menu: true }, ""); step = true;
+    if (moves()) { dark.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 120 }); box.animate([{ transform: "translateY(100%)" }, { transform: "none" }], { duration: 320, easing: GO }); } box.querySelector("[aria-current]")?.focus({ preventScroll: true, focusVisible: false });
+    const top = box.firstChild, it = box; let y = null, far = 0; top.addEventListener("pointerdown", (e) => { if (e.target.closest("button")) return; y = e.clientY; far = 0; top.setPointerCapture(e.pointerId); }); top.addEventListener("pointermove", (e) => { if (y !== null) it.style.transform = `translateY(${far = Math.max(0, e.clientY - y)}px)`; });
+    for (const k of ["pointerup", "pointercancel"]) top.addEventListener(k, () => { if (y === null) return; y = null; if (far > 60) shutBox(); else { it.style.transform = ""; if (far && moves()) it.animate([{ transform: `translateY(${far}px)` }, { transform: "none" }], { duration: 120, easing: GO }); } });
   };
   const choose = (k, keys) => {
     shutBox(keys); if (k === core.name) return; if (!k && core.core.asNew()) { up.joint.say?.([{ text: "It's at the beginning already." }]); if (keys) foot()?.focus({ preventScroll: true }); return; } if (k !== "+") { up.joint.load?.(k || core.name); if (keys) foot()?.focus({ preventScroll: true }); return; }
     if (up.joint.reply) return up.joint.reply(); W.setTimeout(() => { const h = waits(), [v, note] = NOTES[said++ % NOTES.length]; if (h) core.core.arrived(h.id, { answers: Object.fromEntries(h.people.filter((p) => !p.reply).map((p) => [p.id, v])), note }); }, 400);
   };
   W.addEventListener("click", (e) => {
-    const b = e.target.closest?.(".frame-menu button, .sb-foot .nv"); if (!core || !b) { if (box?.contains(e.target)) e.stopImmediatePropagation(); return; } e.stopImmediatePropagation(); const keys = !e.detail;
+    if (box?.dark && e.target === box.dark) { e.stopImmediatePropagation(); return shutBox(); } const b = e.target.closest?.(".frame-menu button, .sb-foot .nv"); if (b && box?.contains(b) && (b.dataset.go || "shut" in b.dataset)) { e.stopImmediatePropagation(); if (NAME[b.dataset.go] && NAME[b.dataset.go] !== up.name) { for (const x of box.querySelectorAll("[data-go]")) if (x === b) x.setAttribute("aria-current", "page"); else x.removeAttribute("aria-current"); if (!open(b.dataset.go)) shutBox(!e.detail); } else shutBox(!e.detail); return; }
+    if (!core || !b) { if (box?.contains(e.target)) e.stopImmediatePropagation(); return; } e.stopImmediatePropagation(); const keys = !e.detail;
     if (!b.closest(".frame-menu")) { if (now() - askedAt < 60) return; askedAt = now(); } // Money presses again for them what it hasn't heard of
     if (!b.closest(".frame-menu")) return box ? shutBox(keys) : openBox(keys); choose(b.dataset.w, keys);
   }, true);
-  W.addEventListener("pointerdown", (e) => { if (box && !box.contains(e.target) && !e.target.closest?.(".sb-foot .nv")) shutBox(); }, true);
+  W.addEventListener("pointerdown", (e) => { if (box && !box.dark && !box.contains(e.target) && !e.target.closest?.(".sb-foot .nv")) shutBox(); }, true); W.addEventListener("resize", () => { if (box && !box.dark === low()) shutBox(); });
   W.addEventListener("keydown", (e) => {
     if (!box || e.ctrlKey || e.metaKey || e.altKey || /^(Shift|Control|Alt|Meta)$/.test(e.key)) return; const l = [...box.querySelectorAll("button")], at = l.indexOf(D.activeElement), k = e.key, stop = () => { e.preventDefault(); e.stopImmediatePropagation(); };
     if (k === "Escape") { stop(); return shutBox(at >= 0 || D.activeElement === foot()); }
@@ -204,7 +220,7 @@ const makeWhole = (W, D, L, { only = null, doors = true } = {}) => {
   /* what a tool's joint can ask for. stay: something that has to be finished although they go somewhere else, such as a PDF: its clock goes on until then */
   const api = (t) => ({ open, to, doors, /* how long ago they last pressed, typed or scrolled, in any of the three */ since: () => now() - struck, joint: (o) => Object.assign(t.joint, o), stay: (p) => { t.busy++; return Promise.resolve(p).finally(() => { if (!--t.busy && !t.up) halt(t); }); }, of: (name) => tools[name]?.joint });
   for (const k of ["__t", "__scenes", "__scene", "__plans"]) { const own = new Map(); Object.defineProperty(W, k, { configurable: true, get: () => own.get(up), set: (v) => { own.set(up, v); } }); } // the checks' door opens on the tool that is up
-  const start = (CORE) => { if (!only && doors) core = CORE; for (const n of D.body.childNodes) house.add(n); /* by now the tools' scripts are in the page too, and they stay where they are */ const name = whose(); if (!only && !word()) try { W.history.replaceState(null, "", "#" + (name === "seating" ? "seat" : name)); } catch { /* an address that can't be written: Back is then as good as it gets */ } go(name); if (!only && !isGuest()) D.fonts?.load?.('20px "Geist Field"'); /* the letters of Money's large fields, or its first frame would come without them */ if (!only && !isGuest()) soon(["seating", "money", "guests"].filter((n) => n !== name)); };
+  const start = (CORE) => { if (!only && doors) { core = CORE; core.core.ways.menu ||= () => { if (box) shutBox(); else openBox(pressed()); }; } /* the app has given it one by now, for its drawer */ for (const n of D.body.childNodes) house.add(n); /* by now the tools' scripts are in the page too, and they stay where they are */ const name = whose(); if (!only && !word()) try { W.history.replaceState(null, "", "#" + (name === "seating" ? "seat" : name)); } catch { /* an address that can't be written: Back is then as good as it gets */ } go(name); if (!only && !isGuest()) D.fonts?.load?.('20px "Geist Field"'); /* the letters of Money's large fields, or its first frame would come without them */ if (!only && !isGuest()) soon(["seating", "money", "guests"].filter((n) => n !== name)); };
   return { add, start, go, ahead, open, to, away, get up() { return up?.name; }, get due() { return !!due; }, tools };
 };
 if (typeof module !== "undefined") module.exports = makeWhole;

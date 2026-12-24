@@ -83,16 +83,17 @@ const diaMk = `<svg class="mk" viewBox="0 0 10 10" aria-hidden="true"><path d="M
 
 /* ===== the people =====
    They come from the guest list. Everything here reads these five, and only sit() in store.js fills them, in place, whenever the list or the room is another one:
-     P       everybody who may sit down: { id, n: what they are called on a card, full, last, of: whose side, child, diet, al: allergy, needs, veg, nr: hasn't replied, guest: a plus-one with no name yet }
+     P       everybody who may sit down: { id, n: what they are called on a card, full, last, of: whose side, child, diet, al: allergy, needs, veg, nr: hasn't replied, guest: a plus-one with no name yet, m and s: n in the middle of a sentence, and what is theirs. It is only something else for the two of them while nobody has said their names: "One of you", "one of you", "your" }
      HH      the lines on the list to seat: { name, short, people, whole }. whole: the family, when each of them has a line of their own
      GROUP   who came together. They are drawn joined up, they are kept together when a table goes, and when one of them is moved the others can follow
      COUPLE  the two of them.    APART  who is kept apart from whom, [[a, b], ...] */
-const P = {}, HH = {}, GROUP = new Map(), COUPLE = []; let APART = [], WEDDAY = "", DATE = "", PLACE = "", DAY1 = null; // WEDDAY: "Saturday 3 October". DATE: the same and the year. PLACE: "" for as long as there is none. DAY1: the day as the guest list has it
+const P = {}, HH = {}, GROUP = new Map(), COUPLE = []; let APART = [], WEDDAY = "", DATE = "", PLACE = "", DAY1 = null; // WEDDAY: "Saturday 3 October". DATE: the same and the year. PLACE. Each of them is "" for as long as there is none. DAY1: the day as the guest list has it
 /* what an allergy is called: on its own, and in a sentence. Three have their own words, the rest are in the words of whoever wrote them down */
-const KNOWN = { coeliac: ["Coeliac", "is coeliac"], nuts: ["Nut allergy", "has a nut allergy"], shellfish: ["Shellfish allergy", "has a shellfish allergy"] };
+const own1 = (o = {}) => Object.assign(Object.create(null), o); // nothing in it but what is put there: somebody may type "constructor"
+const KNOWN = own1({ coeliac: ["Coeliac", "is coeliac"], nuts: ["Nut allergy", "has a nut allergy"], shellfish: ["Shellfish allergy", "has a shellfish allergy"] });
 /* a guest may write 120 letters about it. On the screen there are a few words of it, "Tree nuts, peanuts and more", and on the kitchen list all of it (IN_FULL) */
 const few = (t) => { if (t.length < 29) return t; let s = ""; for (const w of t.split(/, (?:and |or )?| and | or /)) { if (s.length + w.length > 22) break; s += (s && ", ") + w; } return s && s + " and more"; };
-const ALLERGY = {}, HAS = {}, IN_FULL = {}, allergy = (a) => { if (!a) return null; if (!ALLERGY[a]) { const k = KNOWN[a.toLowerCase()], f = few(a); [ALLERGY[a], HAS[a]] = k || (f ? [cap1(f), `can't have ${f}`] : ["Allergy", "has an allergy"]); IN_FULL[a] = k ? k[0] : cap1(a); } return a; };
+const ALLERGY = own1(), HAS = own1(), IN_FULL = own1(), allergy = (a) => { if (!a) return null; if (!ALLERGY[a]) { const k = KNOWN[a.toLowerCase()], f = few(a); [ALLERGY[a], HAS[a]] = k || (f ? [cap1(f), `can't have ${f}`] : ["Allergy", "has an allergy"]); IN_FULL[a] = k ? k[0] : cap1(a); } return a; };
 
 /* a household can be seated one guest at a time */
 const partsOf = (h) => HH[h].people.map((id) => { const k = h + ":" + id; HH[k] = { name: P[id].full, short: P[id].n, people: [id], whole: h }; return k; });
@@ -105,7 +106,7 @@ const low1 = (s) => /^([A-Z][a-z]|A )/.test(s) ? s.charAt(0).toLowerCase() + s.s
 const shortNeed = (p) => farOff(p) ? "Not near the door yet" : cap1(needWords(p).replace(/^((a|the) (seat|place)|room for|space for)\s+(?=\S)/i, "").replace(/^(a|an|the)\s+(?=\S)/i, ""));
 /* A wish for the door is kept at the two tables nearest to it. Anywhere else it is said as a wish, or it would read as if it were done. Only when the door is all they ask for: anything more stays as it was written */
 const ONLYDOOR = /^(?:an? |the )?(?:(?:seat|place|chair|table) )?(?:near|nearer|close|closer|next|by|beside)(?: to)? the door$/i, doorOrder = () => [...S.tables].sort((a, b) => toDoor(a) - toDoor(b));
-const farOff = (p) => { const t = p.needs && ONLYDOOR.test(needWords(p)) && tableOf(p.id); return !!t && !doorOrder().slice(0, 2).includes(t); };
+const farOff = (p) => { const t = p.needs && ONLYDOOR.test(needWords(p)) && tableOf(p.id); return !!t && !(S.house && !S.house.doors.length) && !doorOrder().slice(0, 2).includes(t); };
 const needSaid = (p) => farOff(p) ? "Wants to be near the door" : cap1(needWords(p)), needOf = (p) => farOff(p) ? `${p.n} wants to be near the door` : `${p.n}: ${low1(needWords(p))}`;
 /* the table nearest to the door that has a chair, when it is nearer than theirs, and what to say about it */
 const doorTable = (id) => { const at = tableOf(id), t = doorOrder().find((x) => x.id !== "top" && x !== at && free(x)); return at && t && toDoor(t) < toDoor(at) ? t : null; };
@@ -155,6 +156,7 @@ const S = {
   view: "seat", look: null, hi: null, carry: null, find: "", note: null, pick: null, want: null,
   open: null, renaming: false, arrange: false, sel: null, going: null, show: "", just: null,
   doc: "sign", style: "table", every: false,
+  house: null, passed: false, // the venue's own room, when they have taken it, and whether they have said no to all of them. See venue.js
 };
 const T = (id) => S.tables.find((t) => t.id === id);
 /* a round table holds 14 at most; a long one 20, or 12 with one side, or 11 when it stands along the short way */
@@ -162,7 +164,7 @@ const T = (id) => S.tables.find((t) => t.id === id);
    round, and there it lies flat. Of the two ways round it can stand, the one that moves people least on this screen: a ring of chairs
    opens into two rows, and nobody crosses their own table */
 const stand = () => isPhone() && innerHeight > innerWidth ? 270 : 90;
-const MAXC = (t, shape = t.shape, rot = t.rot) => shape === "round" ? 14 : t.sides === 1 ? (rot % 180 ? 11 : 12) : 20;
+const MAXC = (t, shape = t.shape, rot = t.rot) => shape === "round" ? 14 : Math.max(t.sides === 1 ? (rot % 180 ? 11 : 12) : 20, t.of != null ? t.cap : 0); // a venue's own long table may have more
 const taken = (t) => t.seats.filter(Boolean).length;
 const free = (t) => t.cap - taken(t);
 const trimTo = (t, max) => { while (t.cap > max && t.seats.includes(null)) { t.seats.splice(t.seats.lastIndexOf(null), 1); t.cap--; } };
@@ -256,7 +258,7 @@ const seatsFor = (t, n, ids = []) => {
 /* who people are to the couple. A guest list does not have to say, so nothing here needs it to */
 const crowd = (ids) => { const g = ids.length ? P[ids[0]].of : ""; return g && ids.every((id) => P[id].of === g) ? g : ""; };
 /* what most of a table has in common */
-const kindOf = (t) => { const l = t.seats.filter(Boolean), n = {}; for (const id of l) if (P[id].of) n[P[id].of] = (n[P[id].of] || 0) + 1; const [g, k] = Object.entries(n).sort((a, b) => b[1] - a[1])[0] || []; return g && l.length > 1 && k * 2 > l.length ? { g, all: k === l.length } : null; };
+const kindOf = (t) => { const l = t.seats.filter(Boolean), n = own1(); for (const id of l) if (P[id].of) n[P[id].of] = (n[P[id].of] || 0) + 1; const [g, k] = Object.entries(n).sort((a, b) => b[1] - a[1])[0] || []; return g && l.length > 1 && k * 2 > l.length ? { g, all: k === l.length } : null; };
 /* how much of a table is from the same crowd as these people */
 const alike = (t, ids) => { const g = crowd(ids), l = t.seats.filter(Boolean); return g && l.length ? l.filter((id) => P[id].of === g).length / l.length : 0; };
 const fits = (t, h = S.queue[0]) => !!t && !!h && free(t) >= HH[h].people.length;
@@ -267,7 +269,7 @@ const movedFrom = () => { const h = S.queue[0], t = h && !S.look && !S.carry && 
 /* the tables that could take a household, best first: with those they came with, and last where one of them would be beside somebody they are kept apart from. The top table is only ever the couple's own idea */
 /* "a seat near the door" can be kept here, for the door is in the room: whose wish it is, and how far a table is from it */
 const wantsDoor = (ids) => ids.find((id) => /\bdoor\b/i.test(P[id].needs || "") && !/\b(away|far|not|draughty?)\b/i.test(P[id].needs)) || null;
-const toDoor = (t) => Math.round(Math.hypot(t.x - RW / 2, t.y - RH));
+const toDoor = (t) => S.house ? Math.min(9999, ...S.house.doors.map((d) => Math.round(Math.hypot(t.x - d.x, t.y - d.y)))) : Math.round(Math.hypot(t.x - RW / 2, t.y - RH));
 const choicesFor = (h = S.queue[0]) => !h ? [] : S.tables.filter((t) => t.id !== "top" && fits(t, h))
   .map((t, i) => { const door = wantsDoor(HH[h].people) ? toDoor(t) : 0; const w = seatsFor(t, HH[h].people.length, HH[h].people), kin = kinOf(h); return { t, i, ok: w.rubs ? 0 : 1, kin: kin.some((id) => t.seats.includes(id)) ? 1 : 0, tog: w.together ? 1 : 0, door, like: alike(t, HH[h].people), fr: free(t) }; })
   .sort((a, b) => b.ok - a.ok || b.kin - a.kin || b.tog - a.tog || a.door - b.door || b.like - a.like || b.fr - a.fr || a.i - b.i).map((x) => x.t);
@@ -304,7 +306,7 @@ const offerSeats = (t, h) => offerPlan(t, h).seats;
 /* two who are kept apart and sit side by side at this table, or null */
 const clash = (t) => APART.find(([x, y]) => { const a = t.seats.indexOf(x), b = t.seats.indexOf(y); return a >= 0 && b >= 0 && beside(t, a, b); }) || null;
 const clashAt = () => S.tables.find((t) => clash(t)) || null;
-const apartText = () => { const t = clashAt(), c = t && clash(t); return t ? `${P[c[0]].n} and ${P[c[1]].n} are side by side at ${inText(t)}.` : ""; };
+const apartText = () => { const t = clashAt(), c = t && clash(t); return t ? `${P[c[0]].n} and ${P[c[1]].m} are side by side at ${inText(t)}.` : ""; };
 /* why that is worth a word, and the way to where they said so: on the first one's own lines in Guests */
 const keptApart = (t) => { const c = t && clash(t); return !c ? "" : NEXT.guests ? `<button class="link" data-act="to" data-part="guests" data-id="${c[0]}" data-own>You said they shouldn't be.</button>` : "You said they shouldn't be."; };
 /* would one of these get a chair beside somebody they are kept apart from? */

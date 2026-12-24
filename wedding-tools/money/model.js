@@ -34,7 +34,8 @@ const weekday = (iso) => DAYS[new Date(utc(iso)).getUTCDay()];
 const inDays = (n) => n === 0 ? "today" : n === 1 ? "tomorrow" : n === -1 ? "yesterday" : n > 0 ? `in ${n}\u00a0days` : `${-n}\u00a0days ago`;
 
 /* ---------- money in and out of words ---------- */
-const SIGN = { EUR: "€", GBP: "£" };
+/* A couple chooses euro or pounds in the app. A wedding that is older than that choice can still have one of the others. The signs and the words are the app's own (src/lib/money.ts) */
+const SIGN = { EUR: "€", GBP: "£", USD: "US$", AUD: "A$", CAD: "CA$", NZD: "NZ$", CHF: "CHF\u00a0", SEK: "SEK\u00a0" }, COINS = { EUR: "euro", GBP: "pounds", USD: "US dollars", AUD: "Australian dollars", CAD: "Canadian dollars", NZD: "New Zealand dollars", CHF: "Swiss francs", SEK: "Swedish kronor" };
 /* cents show only when there are some, so a round figure stays calm and an exact one stays exact */
 const fmt = (c, cur = "EUR") => {
   const n = Math.abs(c), whole = Math.floor(n / 100), rest = n % 100;
@@ -43,7 +44,7 @@ const fmt = (c, cur = "EUR") => {
 const MAX = 99999999_00;
 /* what people type: 450, €450, 1,250.50, 1.250,50, 1 250, 20k, about 20,000. Returns cents, or null when it is not an amount */
 const readMoney = (s) => {
-  let t = String(s).toLowerCase().replace(/[\s\u00a0€£]/g, "").replace(/^(about|around|roughly|maybe|say|approx\.?|circa|~)/, "").replace(/(euros?|eur|pounds?|gbp|quid|ish|orso)$/, "");
+  let t = String(s).toLowerCase().replace(/[\s\u00a0€£]/g, "").replace(/^(about|around|roughly|maybe|say|approx\.?|circa|~)/, "").replace(/^(?:(?:us|au?|ca?|nz)?\$|eur|gbp|usd|aud|cad|nzd|chf|sek|kr\.?)/, "").replace(/(euros?|eur|pounds?|gbp|quid|(?:us|australian|canadian|newzealand)?dollars?|usd|aud|cad|nzd|\$|(?:swiss)?francs?|chf|(?:swedish)?krono?r?a?|sek|kr|ish|orso)$/, "");
   const k = t.match(/^(\d{1,4})(?:[.,](\d{1,2}))?(k|grand|thousand)$/); if (k) t = String(Number(k[1]) * 1000 + Number((k[2] || "").padEnd(3, "0")));
   if (!t || !/^\d[\d.,]*$/.test(t)) return null;
   const m = t.match(/^(.*?)[.,](\d{1,2})$/);
@@ -149,7 +150,7 @@ const toldMoney = (S) => S.people.some((p) => p.promised != null || p.gifts.some
 /* the least they will have on any day from here, with everything that has a date counted: what is expected, and what is due */
 const lowest = (S) => { let have = total(S.people, (p) => handOf(S, p)), low = { n: have, on: S.today }; for (const s of cover(S).steps) { have += s.in ? s.in : -s.out; if (have < low.n) low = { n: have, on: s.on, x: s }; } return low; };
 /* what they have on every day from today until the wedding, one after another. A day they are short is how short, even if money for something else is there */
-const daysRun = (S) => { const out = [], steps = cover(S).steps, end = daysTo(S.today, S.day); let have = total(S.people, (p) => handOf(S, p)), free = 0, i = 0; for (let d = 0; d <= end; d++) { const on = addDays(S.today, d), was = i; for (; i < steps.length && steps[i].on <= on; i++) { have += steps[i].in ? steps[i].in : -steps[i].out; free = steps[i].free; } out.push({ on, have: free < 0 ? free : have, steps: steps.slice(was, i) }); } return out; };
+const daysRun = (S) => { const out = [], steps = cover(S).steps, end = S.day ? Math.min(daysTo(S.today, S.day), 4e3) : 0; /* without a day there is only today, and a year that was typed wrong (2206) isn't walked to its end at every press */ let have = total(S.people, (p) => handOf(S, p)), free = 0, i = 0; for (let d = 0; d <= end; d++) { const on = addDays(S.today, d), was = i; for (; i < steps.length && steps[i].on <= on; i++) { have += steps[i].in ? steps[i].in : -steps[i].out; free = steps[i].free; } out.push({ on, have: free < 0 ? free : have, steps: steps.slice(was, i) }); } return out; };
 
 /* ---------- what is next ----------
    Late first, then what is close, then everything that can be decided today, then payments that only have to wait for their day. */
@@ -353,7 +354,7 @@ const CHANGE = {
     p.parts.forEach((x) => topUp(S, x.from, p.paid, pid)); idle(S, p);
     if (p.amount < was && !hasRest(c)) c.pays.push({ id: newId("p"), label: "The rest", amount: 0, due: p.due > S.today ? p.due : null, paid: null, parts: [], rest: true });
     inStep(S, c);
-    const it = whom(S, c); return andRest(S, p.amount !== was ? `You said ${it} was paid ${fmt(p.amount, S.cur)}.` : who !== JSON.stringify(p.parts) ? `You said ${p.parts.map((x) => personBy(S, x.from).name.replace(/^Our /, "your ")).join(" and ")} paid ${it}.` : p.paid !== day ? `You said ${it} was paid on ${dayText(p.paid, +S.day.slice(0, 4))}.` : null);
+    const it = whom(S, c); return andRest(S, p.amount !== was ? `You said ${it} was paid ${fmt(p.amount, S.cur)}.` : who !== JSON.stringify(p.parts) ? `You said ${p.parts.map((x) => personBy(S, x.from).name.replace(/^Our /, "your ")).join(" and ")} paid ${it}.` : p.paid !== day ? `You said ${it} was paid on ${dayText(p.paid, +S.today.slice(0, 4))}.` : null);
   },
   unpay: (S, pid) => { const { c, p } = payBy(S, pid); p.paid = null; p.parts = []; p.how = null; untop(S, pid); wake(S, p); if (!hasRest(c)) p.rest = true; inStep(S, c); return andRest(S, `You said ${whom(S, c)} is not paid after all.`); },
   from: (S, pid, from) => { const { c, p } = payBy(S, pid); p.parts = []; untop(S, pid); p.parts = [{ from, amount: p.amount }]; topUp(S, from, p.paid, pid); idle(S, p); return andRest(S, `You said ${personBy(S, from).name.replace(/^Our /, "your ")} paid ${whom(S, c)}.`); },
@@ -414,7 +415,7 @@ const faults = (S, quick) => {
   const out = total(S.costs, paidOut) - total(S.costs.filter((c) => c.refunded), backOf);
   if (t.arrived - out !== t.hand) bad.push("money in hand is not what arrived less what went out");
   for (const p of S.people) for (const g of p.gifts) if (g.plan && !g.on && !payBy(S, g.plan)?.p.plan) bad.push(`${p.name} is still giving for a bill that is gone`);
-  const run = daysRun(S), low = lowest(S); if (run.length > 1 && !cover(S).short && low.on <= S.day && Math.min(...run.map((d) => d.have), low.n) !== low.n) bad.push("the lowest day is not the lowest");
+  const run = daysRun(S), low = lowest(S); if (S.day && run.length > 1 && !cover(S).short && low.on <= S.day && Math.min(...run.map((d) => d.have), low.n) !== low.n) bad.push("the lowest day is not the lowest");
   const js = jobs(S); if (new Set(js.map((j) => j.id)).size !== js.length) bad.push("the same job twice");
   /* the plain page: what is kept for surprises, what they planned, and whose the budget is */
   if ("aside" in S && !(Number.isInteger(S.aside) && S.aside > 0)) bad.push(`what is kept for surprises is ${S.aside}`); for (const c of S.costs) if (c.guess != null && !(Number.isInteger(c.guess) && c.guess >= 0)) bad.push(`${c.name}: the plan for it is ${c.guess}`);

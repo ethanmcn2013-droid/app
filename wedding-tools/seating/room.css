@@ -77,7 +77,7 @@
 .lm .leaf { margin-bottom: 4px; } .lm.flat .leaf { margin: 0 -2px 0 0; }
 .lm-s { display: flex; gap: 6px; margin-top: 8px; }
 .lm.flat .lm-s { margin: 0; }
-.lm-s button { position: relative; width: 32px; height: 32px; border-radius: 8px; background: var(--wash); box-shadow: var(--ring); display: grid; place-items: center; }
+.lm-s button { position: relative; width: 32px; height: 32px; border-radius: 8px; background: var(--btn); box-shadow: var(--ring); display: grid; place-items: center; }
 .lm-s button::before { content: ""; position: absolute; inset: -4px -3px; }
 #lens:not(.rested) .lm-s button:not([disabled]):hover { background: var(--fill); }
 .lm-s button[disabled] { opacity: .36; }
