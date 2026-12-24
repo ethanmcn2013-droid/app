@@ -198,6 +198,10 @@ export function ToolsHost({ children }: { children: ReactNode }) {
     };
   }, [up, keep, toast, setMobileOpen]);
 
+  // The page was asked for again and the venue has said something new.
+  const venue = page?.venue;
+  useEffect(() => { running.current?.venue(venue); }, [venue]);
+
   // The app has gone from one to another by itself, as its search does. And
   // Settings opens over the page: the wedding's date, name or currency can be
   // another one when it closes, so the tools look again, as after a while away.

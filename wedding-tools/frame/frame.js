@@ -97,7 +97,7 @@ const makeWhole = (W, D, L, { only = null, doors = true, fetch = null, failed = 
   const swap = (name, pressed, keys) => {
     const t = tools[name], was = up, first = !t.begun;
     if (pressed) { writing = true; L.hash = name === "seating" ? t.html.getAttribute("data-view") || "seat" : name; writing = false; wrote = L.href; } // a page gets popstate at once, while its address is written. That is this very change of part, and not another one
-    try { if (was) { was.joint.leave?.(); sleep(was); at = now(); held = true; } up = t; wake(t); t.seen = true; } catch (e) { if (!was) throw e; W.console?.error(e); try { W.sessionStorage.setItem("signal-wedding-net", 1 + +(W.sessionStorage.getItem("signal-wedding-net") || 0)); } catch { /* only the checks count it */ } return failed ? failed(e) : L.reload(); }
+    try { if (t.bad) throw t.bad; /* it broke when it was made ahead, and what is there of it is empty */ if (was) { was.joint.leave?.(); sleep(was); at = now(); held = true; } up = t; wake(t); t.seen = true; } catch (e) { if (!was) throw e; W.console?.error(e); try { W.sessionStorage.setItem("signal-wedding-net", 1 + +(W.sessionStorage.getItem("signal-wedding-net") || 0)); } catch { /* only the checks count it */ } return failed ? failed(e) : L.reload(); }
     if (was && first) { const land = () => { if (up === t) t.joint.land?.(); }; land(); Promise.resolve().then(() => 0).then(land); } // a ring draws itself when the page is opened. Whoever comes from another part finds it drawn, whether this one was made ahead or not
     if (!only && !isGuest()) kept.set(name); tags(); t.joint.keys?.(!!keys); /* one answer for all three to whether they get about with the keyboard: how they came here */ if (keys) keys === "in" ? into() : lit()?.focus({ preventScroll: true }); // with the keyboard they stay where they were in the left bar
   };
@@ -170,7 +170,7 @@ const makeWhole = (W, D, L, { only = null, doors = true, fetch = null, failed = 
   const ahead = async (name) => {
     const back = up, t = tools[name]; if (!back || t.begun) return; const was = [at, held], title = D.title; let bad = null; sleep(back); up = t;
     try { wake(t); await null; await null; } catch (e) { bad = e; }
-    if (up === t) { sleep(t); up = back; wake(back, true); D.title = title; [at, held] = was; } if (bad) W.console?.error(bad);
+    if (up === t) { sleep(t); up = back; wake(back, true); D.title = title; [at, held] = was; } if (bad) { t.bad = bad; W.console?.error(bad); }
   };
   const soon = (names) => { if (!names.length) return; const again = () => W.setTimeout(() => (W.requestIdleCallback || W.setTimeout)(() => { if (tools[names[0]]?.begun) return soon(names.slice(1)); if (!quiet()) return again(); if (!tools[names[0]]) return void fetch(names[0]).then(again, () => 0); /* what can't be had now is asked for again when they press it */ ahead(names[0]).then(() => soon(names.slice(1))); }), 400); again(); };
 

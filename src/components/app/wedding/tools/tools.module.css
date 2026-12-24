@@ -5,6 +5,7 @@
    the tools drew their own inside their edge: theirs lies under the shell's.
    The ground is theirs too, and it is there before they are, so nobody sees another colour first. */
 .box, .ground { position: absolute; inset: 0; background: #141415; }
+:global(html[data-theme="light"]) :is(.box, .ground) { background: #fff; }
 .box { overflow: clip; --wt-edge: 1px; }
 .box[hidden] { display: none; }
 @media (max-width: 899px) { .box { --wt-edge: 0px; } }
