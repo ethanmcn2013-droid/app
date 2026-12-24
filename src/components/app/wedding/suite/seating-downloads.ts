@@ -17,7 +17,7 @@ const cell = (value: string | number): string => {
 };
 const csv = (rows: readonly (readonly (string | number)[])[]): string => `\ufeff${rows.map((row) => row.map(cell).join(",")).join("\r\n")}\r\n`;
 
-function save(name: string, type: string, body: string) {
+export function save(name: string, type: string, body: string) {
   const url = URL.createObjectURL(new Blob([body], { type }));
   const a = document.createElement("a");
   a.href = url;
@@ -28,8 +28,9 @@ function save(name: string, type: string, body: string) {
   window.setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-const slug = (couple: Couple) =>
-  (couple.names?.join(" ") ?? coupleTitle(couple)).toLowerCase().normalize("NFKD").replace(/\p{M}+/gu, "").replace(/[^\p{L}\p{N}]+/gu, "-").replace(/^-|-$/g, "") || "wedding";
+/** A name as part of a file's name: "aunt-mary". Empty when it has no letters. */
+export const fileWords = (name: string): string => name.toLowerCase().normalize("NFKD").replace(/\p{M}+/gu, "").replace(/[^\p{L}\p{N}]+/gu, "-").replace(/^-|-$/g, "");
+export const slug = (couple: Couple): string => fileWords(couple.names?.join(" ") ?? coupleTitle(couple)) || "wedding";
 
 /** The couple's one line at their table: they are printed once, together. */
 export const coupleOnSign = ({ names }: Couple): string => names?.join(" & ") ?? "The couple";
@@ -56,7 +57,7 @@ export function downloadVenue(plan: Plan, people: Map<string, Person>, couple: C
   save(`${slug(couple)}-venue.csv`, "text/csv;charset=utf-8", csv(rows));
 }
 
-const esc = (text: string) => text.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
+export const esc = (text: string): string => text.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
 
 /** The guest sign: every table and who sits there, by first and last name, on one page to print. */
 export function downloadSign(plan: Plan, people: Map<string, Person>, couple: Couple, when: string, leaveOff: boolean) {

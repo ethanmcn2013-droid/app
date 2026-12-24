@@ -8,6 +8,10 @@ A wedding called "The Murphy wedding" is shown as exactly that, and one nobody h
 
 Closing Settings after changing the wedding's name or its budget no longer warns about a draft. Both save as soon as you leave the box.
 
+## 2026-12-24 · Money's one page, to print or keep
+
+The page a couple makes for whoever is helping to pay now downloads, and opens in any browser to print or save as a PDF. "Copy a link" and "Email it" are gone from it, because that link was made up and opened nothing. A helper's page still shows their own part and one total for everyone else.
+
 ## 2026-12-24 · A button guests can read
 
 A guest who asks for email updates from a shared timeline gets a link to confirm it. The button on that page had black words on black, so it looked blank. So did the ones to stop the emails and to undo that. All three can be read again.

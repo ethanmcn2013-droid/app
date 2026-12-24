@@ -1,10 +1,11 @@
 "use client";
-import { useMoneyView, type Money } from "./wedding-context";
+import { useMoneyView, useWedding, type Money } from "./wedding-context";
 
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
 
 import { SET_ASIDE_LABEL, arrivedTotal, dayWords, inHand, isOwnMoney, owedList, paidLine, totals, type MoneyData, type Source } from "./money-model";
 import { weddingWords } from "@/lib/wedding/couple";
+import { downloadStatement } from "./money-download";
 import { CoupleNames, PaperSprig, SuiteDialog, useCopy, useOutboundLink } from "./suite-ui";
 import ui from "./suite.module.css";
 import m from "./money.module.css";
@@ -12,14 +13,16 @@ import m from "./money.module.css";
 /**
  * The money, on one page: what a couple sends to a parent who is helping to
  * pay. It sits beside the invitation and the table sign, on the same ivory
- * paper and serif, and every figure on it is the one the tabs show. In the
- * real product it also downloads as a PDF; downloads are switched off in the
- * sample, so that button is there but off.
+ * paper and serif, and every figure on it is the one the tabs show. It
+ * downloads as a page to print or save as a PDF, the way Seating's sign does.
  *
  * What one family gives is nobody else's business. The couple say who the
  * page is for; a contributor's page shows their own line and one total for
- * everyone else, and has its own link. Their own line reads as a gift, not
- * a bill: nothing on their page is "due" or "late", and it ends with thanks.
+ * everyone else. Their own line reads as a gift, not a bill: nothing on their
+ * page is "due" or "late", and it ends with thanks.
+ *
+ * Only the sample offers a link and an email, and its links are made up. A
+ * wedding's figures aren't kept behind a link, so a real one never offers any.
  */
 
 const LINK_BASE = "https://signalstudio.ie/money/mara-and-finn-";
@@ -56,6 +59,8 @@ export function MoneyStatement({
   open, onClose, data, today, weddingDate,
 }: { open: boolean; onClose: () => void; data: MoneyData; today: string; weddingDate: string | null }) {
   const { eur, couple } = useMoneyView();
+  const { sample } = useWedding();
+  const paper = useRef<HTMLElement>(null);
   const copy = useCopy();
   const outbound = useOutboundLink();
   const forId = useId();
@@ -113,14 +118,19 @@ export function MoneyStatement({
         ? `For ${reader.name}. They see their own part and one total for everyone else. Nothing is sent.`
         : "For the two of you. It shows what everyone is giving. Nothing is sent."}
       width={662}
-      footer={
+      footer={sample ? (
         <>
           <p className={ui.dialogNote}>Downloads are switched off in this sample.</p>
           <button type="button" className={`${ui.btn} ${m.stDownload}`} disabled>Download PDF</button>
           <a className={ui.btn} href={emailHref} onClick={outbound}>Email it</a>
           <button type="button" className={`${ui.btnPrimary} ${m.stCopy}`} onClick={copyLink}>{copied ? "Link copied" : "Copy a link"}</button>
         </>
-      }
+      ) : (
+        <>
+          <p className={ui.dialogNote}>Opens in your browser to print, or save as a PDF.</p>
+          <button type="button" className={ui.btnPrimary} onClick={() => { if (paper.current) downloadStatement(paper.current, titled, couple, reader?.name ?? null); }}>Download</button>
+        </>
+      )}
     >
       {readers.length ? (
         <div className={m.stFor}>
@@ -146,7 +156,7 @@ export function MoneyStatement({
           </div>
         </div>
       ) : null}
-      <article className={m.statement} data-statement="page" data-reader={reader?.id ?? "us"} aria-label={titled}>
+      <article ref={paper} className={m.statement} data-statement="page" data-reader={reader?.id ?? "us"} aria-label={titled}>
         <PaperSprig corner="top" />
         <PaperSprig corner="foot" />
         <header className={m.stHead}>
