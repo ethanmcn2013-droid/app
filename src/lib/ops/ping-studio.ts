@@ -34,6 +34,10 @@ interface PingPayload {
   notes?: string;
 }
 
+export type StudioRunCounts = Required<
+  Pick<PingPayload, "considered" | "sent" | "failed" | "notes">
+>;
+
 const TIMEOUT_MS = 2000;
 
 function isAllowedHost(raw: string): boolean {
@@ -93,11 +97,13 @@ export async function pingStudio(payload: PingPayload): Promise<void> {
  * - A thrown handler is recorded as a failed run, then rethrown.
  * - The heartbeat carries only ok and a skip reason. Routes differ in what
  *   a top-level `failed` counts, so it is not forwarded; the route's own
- *   response keeps its full counts.
+ *   response keeps its full counts. A route can pass `countsFrom` to pick
+ *   numbers out of its own response; send counts only, never names or paths.
  */
 export function withStudioHeartbeat<Req extends Request>(
   source: StudioCronSource,
   handler: (request: Req) => Promise<Response>,
+  countsFrom?: (body: Record<string, unknown>) => StudioRunCounts | null,
 ): (request: Req) => Promise<Response> {
   return async (request: Req) => {
     let response: Response;
@@ -123,6 +129,7 @@ export function withStudioHeartbeat<Req extends Request>(
       ok: response.ok && body?.ok !== false,
       skipped: skipped ? 1 : 0,
       notes: skipped ? `skipped: ${skipped}` : `http ${response.status}`,
+      ...(!skipped && body ? countsFrom?.(body) : null),
     });
     return response;
   };
