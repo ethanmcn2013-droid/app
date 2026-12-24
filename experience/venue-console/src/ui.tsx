@@ -12,6 +12,14 @@ export const Icon = ({ name, size = 16 }: { name: string; size?: number }) => <s
 export const Lockup = () => <span className="lockup"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10.600" fill="none" stroke="var(--mark)" strokeWidth="1.900" /><circle cx="12" cy="12" r="4.700" fill="var(--mark)" /></svg>Signal Studio</span>;
 export const Avatar = ({ name, size = 32, off }: { name: string; size?: number; off?: boolean }) => <span className="avatar" data-off={off} style={{ width: size, height: size, fontSize: size < 30 ? 11 : size < 40 ? 12 : 13 }} aria-hidden="true">{off ? "" : name.split(" ").map((w) => w[0]).slice(0, 2).join("")}</span>;
 
+/** The second half of a double press never reaches what was behind a panel that has just closed. */
+let pressed = { x: -99, y: -99, t: 0 }, shut = { x: -99, y: -99, t: -9999 };
+if (typeof window !== "undefined") for (const k of ["pointerdown", "mousedown", "click"] as const) addEventListener(k, (e) => {
+  const now = performance.now(); if (now - shut.t < 700 && (k === "pointerdown" || e.detail !== 0) && Math.hypot(e.clientX - shut.x, e.clientY - shut.y) < 16) { e.stopImmediatePropagation(); e.preventDefault(); return; }
+  if (k === "pointerdown") pressed = { x: e.clientX, y: e.clientY, t: now };
+}, true);
+const shield = () => { if (performance.now() - pressed.t < 1000) shut = { ...pressed, t: performance.now() }; };
+
 /** Focus moves in, Tab stays in, Escape leaves, and focus goes back where it was. */
 export function useTrap(onClose: () => void) {
   const ref = useRef<HTMLDivElement>(null); const close = useRef(onClose); close.current = onClose;
@@ -26,7 +34,7 @@ export function useTrap(onClose: () => void) {
     // A message with Undo in it sits outside the panel, and Tab still reaches it.
     const undo = () => [...document.querySelectorAll<HTMLElement>(".toast button")];
     const out = (e: KeyboardEvent) => { const t = undo(), i = t.indexOf(e.target as HTMLElement); if (i < 0) return; if (e.key === "Escape") close.current(); if (e.key !== "Tab") return; if (!e.shiftKey && i === t.length - 1) { e.preventDefault(); all()[0]?.focus(); } else if (e.shiftKey && i === 0) { e.preventDefault(); all().at(-1)?.focus(); } };
-    box.addEventListener("keydown", key); document.addEventListener("keydown", out); return () => { box.removeEventListener("keydown", key); document.removeEventListener("keydown", out); (back?.isConnected && back !== document.body ? back : document.getElementById("main"))?.focus?.({ preventScroll: true }); };
+    box.addEventListener("keydown", key); document.addEventListener("keydown", out); return () => { shield(); box.removeEventListener("keydown", key); document.removeEventListener("keydown", out); (back?.isConnected && back !== document.body ? back : document.getElementById("main"))?.focus?.({ preventScroll: true }); };
   }, []);
   // When the button that was pressed goes away, stay in the panel, so Escape and Tab still work.
   useEffect(() => { if (document.activeElement === document.body) ref.current?.querySelector<HTMLElement>("button,input")?.focus({ preventScroll: true }); });

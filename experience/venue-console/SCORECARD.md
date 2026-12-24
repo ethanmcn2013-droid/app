@@ -47,29 +47,31 @@ The products named are standards from general knowledge. They have not been test
 
 Round 1 is the build before the scorecard. A dash means that line was not marked on its own.
 
-| Line | Round 1 | Round 2 |
-|---|---|---|
-| Design | 7.4 | 8.3 |
-| Delight | 6.2 | 8.2 |
-| Intuitive use | 7.0 | 8.2 |
-| Flow | 6.5 | 7.3 |
-| Motion | 5.3 | 7.8 |
-| Usefulness | 6.0 | 7.8 |
-| The seal | - | 7.8 |
-| **Lowest** | **5.3** | **7.3** |
+| Line | Round 1 | Round 2 | Round 3 | Round 4 |
+|---|---|---|---|---|
+| Design | 7.4 | 8.3 | 8.1 | 8.6 |
+| Delight | 6.2 | 8.2 | 8.2 | 8.5 |
+| Intuitive use | 7.0 | 8.2 | 8.3 | 8.7 |
+| Flow | 6.5 | 7.3 | 7.8 | 8.3 |
+| Motion | 5.3 | 7.8 | 7.4 | 8.1 |
+| Usefulness | 6.0 | 7.8 | 8.2 | 8.6 |
+| The seal | - | 7.8 | 8.2 | 8.7 |
+| **Lowest** | **5.3** | **7.3** | **7.4** | **8.1** |
 
-Delight was marked by two reviewers each time (6.2 and 7.5, then 8.2 and 8.8). The lower one counts.
+Delight was marked by two reviewers each time, and the lower one counts. The phone was marked on its own too: 4.0, 8.5, 7.9, 8.4.
+
+**No line has reached 9.** The fixes made after round 4 have been tested but not marked, so the marks above belong to the build before them.
 
 ## Measured
 
-| Measure | Round 1 | After round 2 fixes |
+| Measure | Round 1 | After round 4 fixes |
 |---|---|---|
 | Contrast | 11 fails | Pass |
 | Hit areas on a phone | 991 fails | Pass |
 | Type sizes | 31 fails | Pass |
 | Cut-off text, sideways scrolling, console errors, reduced motion | - | Pass |
-| Dragging and sliding | - | 16.7 ms a frame, pass |
-| Press to next paint | 204 ms on Home | 90 to 210 ms. **Misses 100 ms**, worst on Seal |
+| Dragging and sliding | - | Dragging holds 16.8 ms a frame. Sliding the guest number is 16.7 ms, or 33 ms when the machine is busy |
+| Press to next paint | 204 ms on Home | Changing page takes 130 to 360 ms on a busy machine, 75 to 200 ms on a quieter one. **Misses 100 ms**, worst on Seal. Changing the tool on Home passes |
 
 **The scan changed between rounds 1 and 2**, so part of the fall in fails is the ruler. It no longer counts type drawn on the envelope, it treats a whole table row as the target when a name in it is small, and it leaves 700 ms between page presses. The rest came from fixes.
 
@@ -77,3 +79,13 @@ Delight was marked by two reviewers each time (6.2 and 7.5, then 8.2 and 8.8). T
 
 - **Round 1.** Movement hid what changed, phones were an afterthought, seals looked cut out and glued on.
 - **Round 2.** A room change was lost once it was sent, publishing could not be undone, small seals lit differently from large ones, automatic layouts were lopsided.
+- **Round 3.** Nothing checked a room before it was sent, the final number led nowhere, tables jumped when their shape changed.
+- **Round 4.** The second half of a double press reached the page behind, setting a couple's room out again renumbered their tables, a couple had no undo or warning, and a fourth layout broke Rooms on a laptop. All fixed since.
+
+`node check.mjs` now runs 104 checks.
+
+## Not tested
+
+- Seals drawn live by Claude on the hosted page.
+- A real phone. Phone sizes and touch were tested in a desktop browser.
+- People who run a venue. Every reviewer so far has been an AI playing the part.

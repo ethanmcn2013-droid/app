@@ -168,11 +168,16 @@ export function arrange(room: Room, items: Item[], style: Style, guests: number)
 export const mostGuests = (room: Room, items: Item[], style: Style) => seatsIn({ tables: arrange(room, items, style, 9999), items: [] });
 
 /** Every table that stays is carried to its nearest new place, changing shape on the way if it has to. Only the surplus goes and only the extra arrive. */
-export function settleInto(old: readonly Table[], next: readonly Table[]): Table[] {
-  const free = new Set(old.map((t) => t.id)); const got = new Map<string, string>(); const isTop = (t: Table) => t.shape === "top";
-  const pairs = next.flatMap((n) => old.filter((o) => isTop(o) === isTop(n)).map((o) => ({ n, o, d: Math.hypot(n.x - o.x, n.y - o.y) + (n.shape === o.shape ? 0 : 0.5) }))).sort((a, b) => a.d - b.d);
-  for (const { n, o } of pairs) if (!got.has(n.id) && free.has(o.id)) { got.set(n.id, o.id); free.delete(o.id); }
-  return next.map((n) => ({ ...n, id: got.get(n.id) ?? uid() }));
+export function settleInto(old: readonly Table[], next: readonly Table[], keep?: readonly Table[]): Table[] {
+  const got = new Map<string, Table>(); const isTop = (t: Table) => t.shape === "top";
+  // `keep` is a room a couple already has: its tables hold on to their numbers and names, and only what is new gets a new number.
+  for (const from of keep ? [keep, old.filter((t) => !keep.some((k) => k.id === t.id))] : [old]) {
+    const free = new Set(from.map((t) => t.id)); const pairs = next.filter((n) => !got.has(n.id)).flatMap((n) => from.filter((o) => isTop(o) === isTop(n)).map((o) => ({ n, o, d: Math.hypot(n.x - o.x, n.y - o.y) + (n.shape === o.shape ? 0 : 0.5) }))).sort((a, b) => a.d - b.d);
+    for (const { n, o } of pairs) if (!got.has(n.id) && free.has(o.id)) { got.set(n.id, o); free.delete(o.id); }
+  }
+  const out = next.map((n) => { const o = got.get(n.id); return { ...n, id: o?.id ?? uid(), name: n.name ?? o?.name }; }); if (!keep) return out;
+  const theirs = new Map(keep.map((t) => [t.id, t.no])); const used = new Set(keep.map((t) => t.no)); let no = 1;
+  return [...out].sort((a, b) => a.no - b.no).map((t) => { const was = theirs.get(t.id); if (was !== undefined) return { ...t, no: was }; while (used.has(no)) no++; used.add(no); return { ...t, no }; });
 }
 /** What is different between two plans, in words. */
 export function differences(a: Plan, b: Plan): { says: string[]; ids: Set<string> } {
