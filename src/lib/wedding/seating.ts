@@ -47,7 +47,7 @@ export const RULES_MAX = 300;
 /**
  * The couple's two places. There are always two and they are nobody's account:
  * one of the couple may never sign up, and a helper's account is not one of
- * them. The first is for the name their wedding says first.
+ * them. `couplePlaces` says whose each one is.
  */
 export const COUPLE_SEATS = ["couple-1", "couple-2"] as const;
 export const isCoupleSeat = (id: string): boolean => (COUPLE_SEATS as readonly string[]).includes(id);

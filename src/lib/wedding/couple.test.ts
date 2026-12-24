@@ -53,20 +53,23 @@ test("the couple's places at a table carry their own names, whoever is planning"
   const wed = coupleOf("Aoife & Conor", "Orla Doyle");
   assert.deepEqual(places(wed, ["Orla", "Niamh"]), ["Aoife < Orla", "Conor < Niamh"]);
   assert.deepEqual(places(wed, ["Orla"]), ["Aoife < Orla", "Conor < nobody"]);
-  assert.deepEqual(places(wed, ["Conor"]), ["Aoife < nobody", "Conor < Conor"]);
+  assert.deepEqual(places(wed, ["Conor"]), ["Conor < Conor", "Aoife < nobody"]);
   // An account that is one of them had its own place, and the rules saved with it.
-  assert.deepEqual(places(wed, ["Conor", "Aoife"]), ["Aoife < Aoife", "Conor < Conor"]);
+  assert.deepEqual(places(wed, ["Conor", "Aoife"]), ["Conor < Conor", "Aoife < Aoife"]);
   assert.deepEqual(places(wed, ["aoife", "Niamh"]), ["Aoife < aoife", "Conor < Niamh"]);
   assert.deepEqual(places(wed, ["Orla", "Aoife"]), ["Aoife < Aoife", "Conor < Orla"]);
-  assert.deepEqual(places(coupleOf("Seán & Catherine", null), ["Cathy", "Seanie"]), ["Seán < Seanie", "Catherine < Cathy"]);
-  assert.deepEqual(places(coupleOf("Liz & Tom", null), ["Thomas", "Elizabeth"]), ["Liz < Elizabeth", "Tom < Thomas"]);
-  assert.deepEqual(places(coupleOf("Anna & Annabel", null), ["Annabel", "Anna"]), ["Anna < Anna", "Annabel < Annabel"]);
+  assert.deepEqual(places(coupleOf("Seán & Catherine", null), ["Cathy", "Seanie"]), ["Catherine < Cathy", "Seán < Seanie"]);
+  assert.deepEqual(places(coupleOf("Liz & Tom", null), ["Thomas", "Elizabeth"]), ["Tom < Thomas", "Liz < Elizabeth"]);
+  assert.deepEqual(places(coupleOf("Anna & Annabel", null), ["Annabel", "Anna"]), ["Annabel < Annabel", "Anna < Anna"]);
   // A name on one side only is in doubt for guests, but an account it mentions is still one of them.
   assert.deepEqual(places(coupleOf("Aoife & Conor Murphy", null), ["Conor", "Aoife"]), ["Conor < Conor", "Aoife < Aoife"]);
   assert.deepEqual(places(coupleOf("Aoife & Conor Murphy", null), ["Orla", "Aoife"]), ["Aoife’s partner < Orla", "Aoife < Aoife"]);
   // With no names to go by, a second account is not taken for the other half.
   assert.deepEqual(places(coupleOf("The Murphy wedding", "Aoife Murphy"), ["Aoife", "Niamh"]), ["Aoife < Aoife", "Aoife’s partner < Niamh"]);
   assert.deepEqual(places(coupleOf(null, null), [null, "Niamh"]), ["Partner < nobody", "Partner < Niamh"]);
+  // Conor's place is his before the wedding has two names in it, after, and when they change order. A partner who joins later moves nobody.
+  for (const name of ["The Murphy wedding", "Aoife & Conor", "Conor & Aoife"]) for (const accounts of [["Conor"], ["Conor", "Aoife"], ["Conor", "Niamh"]]) assert.equal(couplePlaces(coupleOf(name, "Conor Walsh"), accounts)[0].name, "Conor");
+  for (const accounts of [["Orla"], ["Orla", "Conor"], ["Orla", "Aoife"]]) assert.deepEqual(couplePlaces(wed, accounts).map((p) => p.name), ["Aoife", "Conor"]);
 });
 
 test("a subject line reads as a sentence, whatever is known", () => {

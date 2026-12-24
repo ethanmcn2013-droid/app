@@ -102,19 +102,20 @@ function alike(account: string | null | undefined, name: string): number {
 export type CouplePlace = Readonly<{ name: string; account: 0 | 1 }>;
 
 /**
- * The couple's two places at a table, in the order their names are read. The
- * names come from the couple, because an account may be a helper's. In a plan
- * saved under accounts, one called Conor has Conor's place, and any rule saved
- * with it.
+ * The couple's two places at a table. Their names come from the couple, because
+ * an account may be a helper's. The first is the owner's when they are one of
+ * the two, so it is still theirs after "The Murphy wedding" becomes "Aoife &
+ * Conor"; otherwise it goes to the name said first. In a plan saved under
+ * accounts, one called Conor has Conor's place, and any rule saved with it.
  */
 export function couplePlaces({ names, called }: Couple, accounts: readonly (string | null | undefined)[]): readonly [CouplePlace, CouplePlace] {
   const [first, second] = accounts;
+  const places = (one: string, two: string) => [{ name: one, account: 0 }, { name: two, account: 1 }] as const;
   if (names) {
     const [one, two] = names;
-    const turned = alike(first, two) + alike(second, one) > alike(first, one) + alike(second, two);
-    return [{ name: one, account: turned ? 1 : 0 }, { name: two, account: turned ? 0 : 1 }];
+    const saved = alike(first, two) + alike(second, one) > alike(first, one) + alike(second, two) ? places(two, one) : places(one, two);
+    return saved[0].name === (alike(first, two) > alike(first, one) ? two : one) ? saved : [saved[1], saved[0]];
   }
-  const places = (one: string, two: string) => [{ name: one, account: 0 }, { name: two, account: 1 }] as const;
   // "Aoife & Conor Murphy" doesn't say where the names stop, but it does say that an account called Conor is one of them.
   const said = (called ?? "").split(/[^\p{L}\p{M}]+/u).map(plain);
   if (second && said.includes(plain(second))) return places(first && said.includes(plain(first)) ? first : `${possessive(second)} partner`, second);
