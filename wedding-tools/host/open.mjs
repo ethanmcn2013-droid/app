@@ -64,6 +64,8 @@ export const openTools = ({ host, made, parts, fetch, address, store, door = nul
     /** "light" or "dark", at once. */
     look: (to) => { html.dataset.theme = to; },
     tell,
+    /** What isn't saved yet goes to the server now. A promise: is all of it there, before so many milliseconds are over? */
+    saved: (within) => CORE.core.net?.all?.(within) ?? Promise.resolve(true),
     /** Takes everything away again. What a tool keeps when its page is closed is kept first. A promise: whether the server has kept anything they did, once nothing is on its way there any more (core/net.js). */
     shut: async () => { if (shut) return false; tell("pagehide"); const sent = CORE.core.net?.left?.(); shut = true; paper.afterprint(); seen.disconnect(); deaf(); root.removeEventListener("focusin", hold, true); delete host.focus; for (const type of KEYS) host.removeEventListener(type, hush); root.replaceChildren(); return (await sent) === true; },
   };
