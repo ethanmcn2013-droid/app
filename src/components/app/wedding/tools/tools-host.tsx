@@ -155,8 +155,9 @@ export function ToolsHost({ children }: { children: ReactNode }) {
     if (thing) tools.show(thing);
 
     // The box also changes when the window doesn't: the sidebar folds. The
-    // window says so itself.
-    const room = new ResizeObserver(() => { if (width === window.innerWidth) tools.tell("resize"); width = window.innerWidth; side.current = sidebarWidth(folded.current); tools.sidebar(); });
+    // window says so itself. While a print is made the box is gone, which is
+    // no other width.
+    const room = new ResizeObserver(() => { if (!place.offsetWidth) return; if (width === window.innerWidth) tools.tell("resize"); width = window.innerWidth; side.current = sidebarWidth(folded.current); tools.sidebar(); });
     room.observe(place);
     const theme = subscribeThemeChoice(() => tools.look(readThemeChoice()));
 

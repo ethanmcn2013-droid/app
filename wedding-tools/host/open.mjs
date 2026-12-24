@@ -25,12 +25,12 @@ const LAST = "wt-body:focus-visible{outline:none}.app{display:block;padding:0}.p
 
 export const openTools = ({ host, made, parts, fetch, address, store, door = null, side, theme = "dark", changed, keys, ways = {}, venue = null, failed }) => {
   const page = host.ownerDocument, real = page.defaultView, el = (name, more = {}) => Object.assign(page.createElement(name), more), sheet = (css) => el("style", { textContent: css });
-  const root = host.shadowRoot || host.attachShadow({ mode: "open" }), head = el("wt-head"), html = el("wt-html"), body = el("wt-body", { tabIndex: -1 }), first = sheet(""); let beside = side(), shut = false;
+  const root = host.shadowRoot || host.attachShadow({ mode: "open" }), head = el("wt-head"), html = el("wt-html"), body = el("wt-body", { tabIndex: -1 }), first = sheet(""); let beside = side(), shut = false; const paper = onPaper(page, root);
   html.setAttribute("data-my-root", ""); html.dataset.theme = theme; html.append(body); head.append(first); const ground = el("wt-page"); ground.append(html); root.replaceChildren(head, ground, sheet(LAST));
   const dress = () => { first.textContent = FIRST + windowWidth(beside) + withSide(made.frameCss, beside); }; dress();
   /* the app gives the keyboard back to whoever had it, when its search or a dialog closes. It only knows the box, so the box hands it on. Before anybody else listens: the window takes away what happens to the ground */
   let had = null; const hold = (e) => { had = e.target === body ? null : e.target; }; root.addEventListener("focusin", hold, true); host.focus = (o) => (had?.isConnected ? had : body).focus({ preventScroll: true, ...o });
-  const { W, D, tell, shut: deaf } = makeWindow({ host, root, html, body, head, address, store, side: () => beside, after: onPaper(page, root), real });
+  const { W, D, tell, shut: deaf } = makeWindow({ host, root, html, body, head, address, store, side: () => beside, after: paper, real });
 
   /* what is typed in here is not for the app: it only sees a box, and can't tell that somebody is writing in it. The same goes for a key a tool has had. Only the app's own search opens from everywhere: Ctrl or ⌘ and K, and Ctrl and the space bar while nobody writes, as everywhere in the app (src/lib/palette-shortcut.ts).
      Heard at the box, which is after everything in it */
@@ -62,6 +62,6 @@ export const openTools = ({ host, made, parts, fetch, address, store, door = nul
     look: (to) => { html.dataset.theme = to; },
     tell,
     /** Takes everything away again. What a tool keeps when its page is closed is kept first. */
-    shut: () => { if (shut) return; tell("pagehide"); shut = true; seen.disconnect(); deaf(); root.removeEventListener("focusin", hold, true); delete host.focus; for (const type of KEYS) host.removeEventListener(type, hush); root.replaceChildren(); },
+    shut: () => { if (shut) return; tell("pagehide"); shut = true; paper.afterprint(); seen.disconnect(); deaf(); root.removeEventListener("focusin", hold, true); delete host.focus; for (const type of KEYS) host.removeEventListener(type, hush); root.replaceChildren(); },
   };
 };
