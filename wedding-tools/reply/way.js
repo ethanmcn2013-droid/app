@@ -35,7 +35,7 @@ const { Store, Post } = (() => {
   const take = (w, ours = {}) => {
     const had = factsOf(S), ids = w.people.map((p) => p.id), there = (t) => t === "w" || ids.includes(t.slice(2)); w0 = w; base = planOf(w); checked = Date.now();
     const lost = topicsOf(wait).filter((t) => !there(t)); if (lost.length) wait = without(wait, lost); for (const t in seen) if (!topicsOf(wait).includes(t)) delete seen[t]; again();
-    const now = factsOf(S), news = Object.keys({ ...had, ...now }).filter((t) => (had[t] || "") !== (now[t] || "")), g = UI.g; if (g.eats && !ids.includes(g.eats)) { g.eats = null; g.open = null; } for (const id in g.picks) if (!ids.includes(id)) delete g.picks[id];
+    const now = factsOf(S), news = Object.keys(had).filter((t) => t in now && had[t] !== now[t]), g = UI.g; if (g.eats && !ids.includes(g.eats)) { g.eats = null; g.open = null; } for (const id in g.picks) if (!ids.includes(id)) delete g.picks[id];
     save(); return { news, other: news.length > 0 && !ours.quiet };
   };
   /* what has arrived waits no longer, unless they have pressed something else for it since */

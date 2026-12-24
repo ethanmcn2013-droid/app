@@ -28,5 +28,4 @@ return {
   screen, sorry: (why, head = "") => doc(head, "", goneEl(why)),
   send: (w, x, seen) => { const S = planOf(w), kept = clashes(S, x, seen), say = without(x, kept), was = JSON.stringify(factsOf(S)), ate = S.households[0].people.map((p) => p.ate).join(); CHANGE.send(S, HID, say); return { say, kept, w: wire(S, w), changed: JSON.stringify(factsOf(S)) !== was || S.households[0].people.map((p) => p.ate).join() !== ate }; },
   calendar: (w) => { if (!w.day) return null; const S = planOf(w), name = `${gName(S)}, ${plain(dayText(S.day))}`; return { name, text: diaryText(S, S.households[0]) }; },
-  words: (t) => clean(t, 300),
 };

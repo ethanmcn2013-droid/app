@@ -20,6 +20,8 @@ const eslintConfig = defineConfig([
     "experience/timeline-demo/parts/**",
     // The same for Guests, Money and Seating: wedding-tools/build.mjs puts them together, and checks that they parse.
     "wedding-tools/{core,frame,guests,made,money,seating}/**",
+    // And for the page a guest opens: wedding-tools/reply/build.mjs.
+    "wedding-tools/reply/*.js",
     // Retained CommonJS review evidence is not application or maintained test code.
     "docs/projects/project-conversation/evidence/reviews/compatibility-ordering.test.cjs",
   ]),
