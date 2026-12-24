@@ -15,7 +15,6 @@ export type GuestPerson = Readonly<{
   allergy: string | null;
   /** They have said something about food, even that they eat everything. */
   ate: boolean;
-  needs: string | null;
 }>;
 
 /** All that a guest's phone is ever given: one family and the day. */
@@ -46,11 +45,10 @@ export type GuestSay = Readonly<{
   note?: string | null;
   diets?: Readonly<Record<string, GuestDiet | null>>;
   allergies?: Readonly<Record<string, string | null>>;
-  needs?: Readonly<Record<string, string | null>>;
   names?: Readonly<Record<string, string>>;
 }>;
 
-/** What the page has had on its screen about each thing it now says, by topic: `a:id`, `d:id`, `l:id`, `x:id`, `n:id` and `w`. */
+/** What the page has had on its screen about each thing it now says, by topic: `a:id`, `d:id`, `l:id`, `n:id` and `w`. */
 export type GuestSeen = Readonly<Record<string, readonly string[]>>;
 
 export type GuestPageMaker = Readonly<{

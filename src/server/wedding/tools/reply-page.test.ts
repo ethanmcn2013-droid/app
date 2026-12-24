@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { gzipSync } from "node:zlib";
 import { makeReply, type GuestPerson, type GuestPlan, type GuestSay } from "@wedding-tools/made/reply";
@@ -19,7 +20,7 @@ import { guestHead } from "./reply-head";
 const parts = build.all();
 
 const person = (id: string, first: string, more: Partial<GuestPerson> = {}): GuestPerson =>
-  ({ id, first, last: "", child: false, plusOf: null, reply: null, diet: null, allergy: null, ate: false, needs: null, ...more });
+  ({ id, first, last: "", child: false, plusOf: null, reply: null, diet: null, allergy: null, ate: false, ...more });
 const PLAN: GuestPlan = {
   couple: ["Mara", "Finn"], called: null, host: null, day: "2027-06-19", place: "The Orchard", where: "County Wicklow", at: "2 o'clock", eveningAt: "8 o'clock",
   replyBy: "2027-05-01", today: "2027-03-01", late: false, invited: "day", note: null, people: [person("wg-1", "Aoife"), person("wg-2", "Rob")],
@@ -47,7 +48,7 @@ test("one family and the day leave the server, and nothing else, whatever is in 
   const family = { day, late: false, household: { id: secret, name: `${secret} household`, invited: "day", note: "Can't wait", replied: true, ours: secret, group: secret, email: secret, care: secret, came: [secret], people: [one] }, households: [secret], costs: [secret] } as unknown as Family;
   const plan = guestPlan(family);
   assert.deepEqual(Object.keys(plan).sort(), ["at", "called", "couple", "day", "eveningAt", "host", "invited", "late", "note", "people", "place", "replyBy", "today", "where"]);
-  assert.deepEqual(Object.keys(plan.people[0]!).sort(), ["allergy", "ate", "child", "diet", "first", "id", "last", "needs", "plusOf", "reply"]);
+  assert.deepEqual(Object.keys(plan.people[0]!).sort(), ["allergy", "ate", "child", "diet", "first", "id", "last", "plusOf", "reply"]);
   assert.doesNotMatch(JSON.stringify(plan), new RegExp(secret));
   const html = makeReply().screen(plan, guestHead({ names: ["Mara", "Finn"], called: null, host: null }));
   assert.doesNotMatch(html, new RegExp(secret));
@@ -64,18 +65,30 @@ test("an answer is checked to the letter", () => {
   const people = [{ id: "wg-1" }, { id: "wg-2" }], ok = (say: unknown, seen: unknown = {}) => readSay({ say, seen }, people) !== null;
   for (const say of [
     { answers: { "wg-1": "yes" } }, { answers: { "wg-1": "yes", "wg-2": "no" }, note: "See you there" }, { note: null }, { note: "" }, { note: "x".repeat(500) }, { diets: { "wg-1": "halal" } }, { diets: { "wg-1": null }, allergies: { "wg-1": null } },
-    { allergies: { "wg-2": "ü".repeat(300) } }, { needs: { "wg-1": "A chair by the door" } }, { names: { "wg-2": "Máire Ní Bhriain" } },
+    { allergies: { "wg-2": "ü".repeat(300) } }, { names: { "wg-2": "Máire Ní Bhriain" } },
   ]) assert.ok(ok(say), JSON.stringify(say).slice(0, 80));
   for (const say of [
     null, undefined, [], "yes", {}, { answers: {} }, { answers: null }, { answers: [["wg-1", "yes"]] }, { answers: { "wg-3": "yes" } }, { answers: { "wg-1": "yes", "wg-3": "yes" } }, { answers: { "wg-1": "maybe" } }, { answers: { "wg-1": null } }, { answers: { "wg-1": true } }, { answers: { __proto__: "yes" } },
-    { note: 5 }, { note: ["a"] }, { note: "x".repeat(501) }, { diets: { "wg-1": "keto" } }, { diets: { "wg-1": "" } }, { allergies: { "wg-1": "x".repeat(301) } }, { allergies: { "wg-1": 1 } }, { needs: { "wg-1": "x".repeat(121) } }, { names: { "wg-1": "" } }, { names: { "wg-1": "  " } }, { names: { "wg-1": null } }, { names: { "wg-1": { first: "A" } } }, { names: { "wg-1": "x".repeat(121) } },
+    { note: 5 }, { note: ["a"] }, { note: "x".repeat(501) }, { diets: { "wg-1": "keto" } }, { diets: { "wg-1": "" } }, { allergies: { "wg-1": "x".repeat(301) } }, { allergies: { "wg-1": 1 } }, { needs: { "wg-1": "A chair by the door" } }, { names: { "wg-1": "" } }, { names: { "wg-1": "  " } }, { names: { "wg-1": null } }, { names: { "wg-1": { first: "A" } } }, { names: { "wg-1": "x".repeat(121) } },
     { answers: { "wg-1": "yes" }, group: "Family" }, { answers: { "wg-1": "yes" }, email: { "wg-1": "a@example.test" } }, { constructor: { "wg-1": "yes" } }, { toString: { "wg-1": "yes" } }, { invited: "day" },
   ]) assert.ok(!ok(say), JSON.stringify(say)?.slice(0, 80));
   const say = { answers: { "wg-1": "yes" } };
   for (const seen of [{}, { "a:wg-1": [""] }, { w: ["", "Hello"] }, { w: ["x".repeat(1000)] }]) assert.ok(ok(say, seen));
-  for (const seen of [null, [], { "a:wg-1": "" }, { "a:wg-1": [1] }, { "z:wg-1": [""] }, { a: [""] }, { w: Array(61).fill("") }, { w: ["x".repeat(1001)] }, Object.fromEntries(Array.from({ length: 202 }, (_, i) => [`a:${i}`, [""]]))]) assert.ok(!ok(say, seen), JSON.stringify(seen)?.slice(0, 80));
+  for (const seen of [null, [], { "a:wg-1": "" }, { "a:wg-1": [1] }, { "z:wg-1": [""] }, { a: [""] }, { w: Array(61).fill("") }, { w: ["x".repeat(1001)] }, Object.fromEntries(Array.from({ length: 242 }, (_, i) => [`a:${i}`, [""]]))]) assert.ok(!ok(say, seen), JSON.stringify(seen)?.slice(0, 80));
   assert.equal(readSay({ say, seen: {}, token: "x" }, people), null);
   assert.equal(readSay({ say }, people), null);
+});
+
+test("what a guest has typed is text in the couple's own window too, also on the sheets of a phone", () => {
+  // a sheet gets its title and the sentence under it as plain words, and turns both into text itself
+  const people = readFileSync(new URL("../../../../wedding-tools/seating/people.js", import.meta.url), "utf8"), sheet = people.slice(people.indexOf("const sheet = ("), people.indexOf("document.body.append(w)"));
+  assert.match(sheet, /<h4 aria-level="2">\$\{esc\(title\)\}<\/h4>\$\{sub \? `<p>\$\{esc\(sub\)\}<\/p>` : ""\}/);
+});
+
+test("everybody in the largest household the tools keep can answer at once", () => {
+  const people = Array.from({ length: 60 }, (_, i) => ({ id: `wg-${i}` })), yes = (n: number) => Object.fromEntries(Array.from({ length: n }, (_, i) => [`wg-${i}`, "yes"])), seen = Object.fromEntries(people.flatMap(({ id }) => ["a", "d", "l", "n"].map((k) => [`${k}:${id}`, [""]])).concat([["w", [""]]]));
+  assert.ok(readSay({ say: { answers: yes(60) }, seen }, people));
+  assert.equal(readSay({ say: { answers: yes(61) }, seen }, [...people, { id: "wg-60" }]), null);
 });
 
 test("whatever is known of the wedding, the page has words for it", () => {

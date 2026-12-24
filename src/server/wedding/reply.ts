@@ -3,7 +3,7 @@ import type { LibSQLDatabase } from "drizzle-orm/libsql";
 import * as schema from "@/server/db/schema";
 import { weddingGuests, weddingHouseholds, weddingSettings, workspaces } from "@/server/db/schema";
 import { generateShareSecret, hashShareToken, isShareSecretShape, shareHashesEqual } from "@/server/share-token";
-import { assertProjectNotDeleting } from "@/server/projects/project-deletion-fence";
+import { assertProjectNotDeleting, ProjectDeletionInProgressError } from "@/server/projects/project-deletion-fence";
 import { DIETARY_MAX, NAME_MAX, cleanText, type Meal } from "@/lib/wedding/guests";
 import {
   REPLY_CHANGED, REPLY_GONE, REPLY_LIMIT, REPLY_NOTE_MAX, isReplyAnswer, settleAnswer,
@@ -93,8 +93,10 @@ async function findHousehold(database: Reader, secret: string): Promise<Found | 
   if (row.archivedAt || !isWeddingWorkspace(row)) return null;
   try {
     await assertProjectNotDeleting(database as never, row.workspaceId);
-  } catch {
-    return null;
+  } catch (error) {
+    // A question the database didn't answer is no answer: only the deletion itself makes this link one that isn't in use.
+    if (error instanceof ProjectDeletionInProgressError) return null;
+    throw error;
   }
   return { householdId: row.householdId, workspaceId: row.workspaceId, name: row.name, invitedTo: row.invitedTo, note: row.note, repliedAt: row.repliedAt };
 }
