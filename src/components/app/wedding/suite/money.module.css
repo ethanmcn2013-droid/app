@@ -2103,7 +2103,7 @@
 
 @media (max-width: 640px) {
   .statement {
-    padding: 38px 24px 30px;
+    padding-inline: 24px;
     font-size: 15.5px;
   }
 
