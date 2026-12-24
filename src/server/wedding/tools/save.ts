@@ -9,7 +9,7 @@ import { provenWrite, type WeddingWriteFailure } from "@/server/wedding/write-gu
 import { parseProjectId } from "@/lib/projects/project-ref";
 import type { PullResult, SaveResult, ToolsFirst } from "@/lib/wedding/tools/door";
 import { docOf, type Wedding } from "@/lib/wedding/tools/wedding";
-import { faults, stepsOf, strangers, type Sent } from "./check";
+import { faults, remembered, stepsOf, strangers, type Sent } from "./check";
 import { firstLinks, keptLinks, linksWanted, withLinks } from "./links";
 import { toRows, toWedding, type WeddingRows } from "./rows";
 import { alike, asTyped, digest, mended, settle, stepped, wrong } from "./rules";
@@ -69,9 +69,10 @@ function refuse(kind: "shape" | "rules" | "ids", found: readonly string[], befor
 /** The wedding with these steps in it, settled and whole, or a refusal. `merged`: somebody else has changed it since the page saw it. */
 export function changedWedding(W: Wedding, steps: Sent["steps"], merged: boolean): Wedding {
   const was = asTyped(W);
-  const is = stepped(W, steps);
-  if (alike(is, was)) return W;
-  refuse("shape", faults(is, true), () => faults(was, true));
+  const sent = stepped(W, steps);
+  if (alike(sent, was)) return W;
+  refuse("shape", faults(sent, true), () => faults(was, true));
+  const is = remembered(sent, W);
   if (!merged) refuse("ids", strangers(is, W), () => []);
   let N: Wedding | null = null;
   try {

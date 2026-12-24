@@ -9,11 +9,13 @@ export type Window1 = {
   readonly up: Tool | null;
   readonly said: string[];
   readonly disk: Map<string, string>;
+  /** Whether the browser says it is online. */
+  readonly nav: { onLine: boolean };
   start(name: string | null, first?: Tool): Window1;
   wake(tool: Tool): void;
   /** Something happens to the page: "focus", "pagehide", "online". */
   tell(kind: string, event?: object): void;
-  CORE: { core: Record<string, (...a: never[]) => unknown> & { W: Wedding; back: readonly { text: string }[]; fwd: readonly { text: string }[] }; show: Record<string, (...a: never[]) => unknown> } & Record<string, unknown>;
+  CORE: { core: Record<string, (...a: never[]) => unknown> & { W: Wedding; still: Wedding; back: readonly { text: string; when: number }[]; fwd: readonly { text: string }[]; late: boolean; saved: boolean | null; links: Readonly<Record<string, string>> | null; net: { left(): Promise<boolean> } | null }; show: Record<string, (...a: never[]) => unknown> } & Record<string, unknown>;
   G: { Store: { change(op: string, ...a: unknown[]): unknown; undo(): unknown; redo(): unknown; S: Record<string, unknown> } };
   M: { Store: { change(op: string, ...a: unknown[]): unknown; undo(): unknown; redo(): unknown; S: Record<string, unknown> } };
   X: Record<string, (...a: unknown[]) => unknown>;

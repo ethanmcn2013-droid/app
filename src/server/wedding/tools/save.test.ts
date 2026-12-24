@@ -13,7 +13,6 @@ import type { ToolsDatabase } from "./stored";
  * Run with: node --import tsx --import ./src/test/register-server-only.mjs --test src/server/wedding/tools/save.test.ts
  */
 
-Object.assign(globalThis, { NO_NET: true });
 let save: typeof import("./save");
 let kit: typeof import("./stored.testkit");
 let walk: typeof import("./walk.testkit");
@@ -182,11 +181,13 @@ test("an id of another wedding is never written to, and never taken in", async (
     [["people", "households", h.id, "people", mine.id], mine],
     [["people", "apart", "+", 0, 1], [h.people[0]!.id, mine.id]],
     [["room", "tables", W.room.tables[0]!.id, "seats", 0], mine.id],
-    [["room", "queue", "+", 0, 1], "wh-0b1f7c1e-0000-4000-a000-000000000001"],
   ] as Step[]) {
     const done = await save.saveWith(db, "mara", kit.ONE, [step], rev, now);
     assert.deepEqual([done.ok, !done.ok && done.why], [false, "refused"], JSON.stringify(step[0]));
   }
+  // Who waits for a chair is only remembered. Nothing is refused for it, and nothing of it is kept.
+  const done = await save.saveWith(db, "mara", kit.ONE, [[["room", "queue", "+", 0, 1], "wh-0b1f7c1e-0000-4000-a000-000000000001"]], rev, now);
+  assert.deepEqual([done.ok, done.ok && done.rev], [true, rev]);
   assert.deepEqual([await theirs(), await everything(db, kit.ONE, now)], was);
 });
 
