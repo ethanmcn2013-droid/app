@@ -20,7 +20,7 @@ import { createContext, useCallback, useContext, useEffect, useLayoutEffect, use
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { byPath } from "@wedding-tools/host/address.mjs";
 import { openTools, type ToolName, type Tools, type ToolsVenue, type WeddingTool } from "@wedding-tools/host/open.mjs";
-import { inMemory, keptUnder } from "@wedding-tools/host/store.mjs";
+import { inMemory } from "@wedding-tools/host/store.mjs";
 import { makeCore } from "@wedding-tools/made/core";
 import { frameCss, makeWhole } from "@wedding-tools/made/frame";
 import "@wedding-tools/made/document.css";
@@ -29,6 +29,7 @@ import { useShell } from "@/components/shell/app-shell";
 import type { ToolsDoor } from "@/lib/wedding/tools/door";
 import { useWaitingRouter } from "@/lib/connection/navigation-wait";
 import { readThemeChoice, subscribeThemeChoice } from "@/lib/theme-mode";
+import { keptFor } from "./kept-here";
 import { showPage, tellToolKeys } from "./shown-page";
 import { glideLight } from "./sidebar-light";
 import { addressOf, LABELS, sameWedding, thingIn, toolIn, waysFrom, wordIn } from "./tools-address";
@@ -119,7 +120,7 @@ export function ToolsHost({ children }: { children: ReactNode }) {
         parts: [first.tool],
         fetch: (name) => TOOLS[name]().then((made) => made.tool, (cause) => { throw new Absent(name, cause); }),
         address: byPath({ read: () => wordIn(window.location), url: addressOf, titled: (title) => { document.title = `${title} · Signal Studio`; } }),
-        store: first.keep === null ? sample : keptUnder(first.keep),
+        store: first.keep === null ? sample : keptFor(first.keep),
         door: first.door,
         side: () => side.current,
         theme: readThemeChoice(),

@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { useClerk } from "@clerk/nextjs";
+import { forgetKept } from "@/components/app/wedding/tools/kept-here";
 import { Dialog } from "@/components/primitives/dialog";
 
 /**
@@ -91,6 +92,7 @@ function DeleteFlow({
         const body = await res.json().catch(() => ({}));
         throw new Error(humaniseError(body.message, res.status));
       }
+      forgetKept();
       await signOut({ redirectUrl: "/" });
       router.refresh();
     } catch (err) {

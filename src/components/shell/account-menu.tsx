@@ -19,6 +19,7 @@ import { isDemoMode } from "@/lib/access-mode";
 import { IN_APP_UPGRADE_ENABLED } from "@/lib/billing-availability";
 import { SETTINGS_APP_PATH } from "@/lib/product-urls";
 import { useWeddingUrl } from "@/components/app/use-wedding-url";
+import { forgetKept } from "@/components/app/wedding/tools/kept-here";
 import { ShellIcon } from "./shell-icons";
 import styles from "./shell.module.css";
 
@@ -49,7 +50,7 @@ function ClerkAccountMenu() {
     email: user?.primaryEmailAddress?.emailAddress ?? null,
     imageUrl: user?.hasImage ? user.imageUrl : null,
   };
-  return <AccountMenuView identity={identity} onSignOut={() => void signOut({ redirectUrl: "/" })} />;
+  return <AccountMenuView identity={identity} onSignOut={() => { forgetKept(); void signOut({ redirectUrl: "/" }); }} />;
 }
 
 function initialsOf(name: string): string {
