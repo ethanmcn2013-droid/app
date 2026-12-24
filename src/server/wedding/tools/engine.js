@@ -1845,7 +1845,11 @@ const { diff, apply, alike, digest } = (() => {
 /* --- core/mend.js --- */
 /* === mend ===
    One wedding out of what two people did at the same moment, or out of rows that an older screen wrote.
-     take(W, steps)    the steps on this wedding, whoever changed it in between: settled, and whole. settled and whole it is without mending when nobody did
+     take(W, steps, was)   the steps on this wedding, whoever changed it in between: settled, and whole. settled and whole it is without mending when nobody did
+     onto(W, steps, was)   the same steps, for a wedding that has moved on since they were made. Whoever is moved, put back or taken off the list comes as a whole, and somebody else may have typed something about them in
+                       the meantime: so only what was changed by whoever moved them goes into the one that is here now. And what is new, but here already, stays as it is
+                       was(part, id): what they knew of this one when they did it, or undefined. knownIn(W) says that for a whole wedding, and knownOf(steps, was) are the few of them these steps are about
+     paidUp(W)         no price below what has been paid: one of them can have paid while the other one lowered it. The page never lets one alone do that
      mend(W, was)      a wedding put right where two changes don't go together. One that is right comes back as the same object. What somebody typed stays, unless it can't be true any more
                        was: how it stood before the newest changes. Somebody who is in two places now stays in the one that is new: the newest press counts
      asTyped(W)        without what the count made of the bills (typed, in wedding.js). Steps are only ever about this one: the count makes the bills anew on whatever comes out
@@ -1858,7 +1862,24 @@ const elsewhere = (W, [part, list, id, ...on]) => {
   const { households, off } = W.people, pid = on[0] === "people" && on.length > 2 ? on[1] : null, h = pid && households.find((h) => h.people.some((p) => p.id === pid)); if (h) return h.id === id ? null : ["people", "households", h.id, ...on];
   const i = last(off, ({ h }) => (pid ? h.people.some((p) => p.id === pid) : h.id === id)); return i < 0 || !pid && households.some((h) => h.id === id) ? null : ["people", "off", i, "h", ...on];
 };
-const take = (W, steps) => { const was = asTyped(W), is = apply(was, steps, elsewhere); try { const N = settle(is); if (!wrong(N).length) return N; } catch { /* then it needs mending as well */ } return settle(mend(is, was)); };
+const { onto, knownIn, knownOf } = (() => {
+  const box = (x) => x !== null && typeof x === "object", named = (x) => box(x) && !Array.isArray(x) && typeof x.id === "string", kept = (o, n) => (Object.keys(o).every((k) => n[k] === o[k]) ? o : n);
+  /* everything in a quarter that has an id. In the room that can be a table, or somebody whose chair came free: so only in the other two */
+  const things = once((q) => { const out = new Map(), go = (x) => { if (named(x) && !out.has(x.id)) out.set(x.id, x); if (box(x)) for (const k in x) go(x[k]); }; go(q); return out; }), plain = once((money) => asTyped({ money }).money);
+  const knownIn = (W) => (part, id) => { const q = part === "people" ? W.people : part === "money" && W.money && plain(W.money); return q ? things(q).get(id) : undefined; };
+  const knownOf = (steps, was) => { const out = new Map(), go = (part, v) => { if (!box(v)) return; const x = named(v) && was(part, v.id); if (x) out.set(v.id, x); else for (const k in v) go(part, v[k]); }; for (const [[part], v] of steps) go(part, v); return [...out.values()]; };
+  const onto = (W, steps, was = () => undefined) => {
+    const here = knownIn(W), at = (path) => path.reduce((x, k) => (Array.isArray(x) ? x.find((y) => y?.id === k) : x?.[k]), W);
+    const carry = (part, v) => {
+      if (!box(v)) return v; if (Array.isArray(v)) return kept(v, v.map((x) => carry(part, x))); const old = named(v) && was(part, v.id), is = old && here(part, v.id);
+      return is ? (alike(is, old) ? v : apply({ x: is }, diff({ x: old }, { x: v })).x) : kept(v, Object.fromEntries(Object.entries(v).map(([k, x]) => [k, carry(part, x)])));
+    };
+    return steps.flatMap((step) => { const [path, v] = step; if (!box(v)) return [step]; if (named(v) && path.at(-1) === v.id && !was(path[0], v.id) && at(path)) return []; const n = carry(path[0], v); return [n === v ? step : [path, n]]; });
+  };
+  return { onto, knownIn, knownOf };
+})();
+const paidUp = (W) => { const costs = W.money.costs.map((c) => { const paid = c.state === "agreed" && !c.open && c.amount != null ? M.paidOut(c) : 0; return paid > c.amount ? { ...c, amount: paid } : c; }); return costs.every((c, i) => c === W.money.costs[i]) ? W : { ...W, money: { ...W.money, costs } }; };
+const take = (W, steps, was) => { const old = asTyped(W), is = paidUp(apply(old, onto(old, steps, was), elsewhere)); try { const N = settle(is); if (!wrong(N).length) return N; } catch { /* then it needs mending as well */ } return settle(mend(is, old)); };
 
 const mend = (() => {
   const { clean, isDate, partnerOf, householdName } = G, FOODS = ["vegetarian", "vegan", "pescatarian", "halal"], sum = (l, f) => l.reduce((n, x) => n + f(x), 0), words = (t, most) => (typeof t === "string" && clean(t, most)) || null;
@@ -1933,4 +1954,4 @@ const mend = (() => {
     one("people", people); one("room", room); let bad = true; try { bad = wrong(settle(N), ["money"]).length > 0; } catch { /* the sums can't even be done */ } if (bad) one("money", money); return N;
   };
 })();
-export { PARTS, DAY, PAIR, guestsOf, moneyOf, peopleIn, dayIn, moneyIn, heads, settle, wrong, roomOf, diff, apply, alike, digest, asTyped, elsewhere, take, mend, G, M };
+export { PARTS, DAY, PAIR, guestsOf, moneyOf, peopleIn, dayIn, moneyIn, heads, settle, wrong, roomOf, diff, apply, alike, digest, asTyped, elsewhere, onto, paidUp, take, mend, G, M };

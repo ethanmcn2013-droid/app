@@ -1,12 +1,11 @@
 import "server-only";
 
 import { createHash } from "node:crypto";
-import { pullWeddingToolsAction, saveWeddingToolsAction } from "@/server/actions/wedding-tools";
 import { answerVenueRoomAction, chooseVenueRoomAction, sendFinalNumberAction } from "@/server/actions/wedding-venue";
 import { db } from "@/server/db";
 import { readCoupleVenue } from "@/server/venue-console/couple";
 import { consoleOpen } from "@/server/venue-console/session";
-import type { ToolsDoor } from "@/lib/wedding/tools/door";
+import { TOOLS_ADDRESS, type ToolsDoor } from "@/lib/wedding/tools/door";
 import type { ToolsVenue } from "@wedding-tools/host/open.mjs";
 import { openWith } from "./save";
 
@@ -22,7 +21,7 @@ export async function openWeddingTools(actorUserId: string, projectId: string): 
   const [first, venue] = await Promise.all([openWith(db, actorUserId, projectId), consoleOpen() ? venueOf(projectId) : null]);
   return first && {
     keep: createHash("sha256").update(`${actorUserId} ${projectId}`).digest("hex").slice(0, 24),
-    door: { first, save: saveWeddingToolsAction.bind(null, projectId), pull: pullWeddingToolsAction.bind(null, projectId) },
+    door: { first, at: TOOLS_ADDRESS, project: projectId },
     // Somebody who may only look has nothing to say to the venue.
     venue: first.can.edit ? venue : null,
   };

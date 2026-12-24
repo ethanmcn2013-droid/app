@@ -36,7 +36,13 @@ export function digest(x: unknown): string;
 export function asTyped(W: Wedding): Wedding;
 /** Where a step goes whose place somebody else has taken off the list, or null. */
 export function elsewhere(W: Wedding, path: Step[0]): Step[0] | null;
-export function take(W: Wedding, steps: readonly Step[]): Wedding;
+/** How a page knew the thing with this id before it changed it, or undefined. */
+export type Known = (part: string, id: string) => object | undefined;
+/** The steps for a wedding that has moved on: what comes as a whole takes along what was typed in it since. */
+export function onto(W: Wedding, steps: readonly Step[], was?: Known): Step[];
+/** No price below what was paid. */
+export function paidUp(W: Wedding): Wedding;
+export function take(W: Wedding, steps: readonly Step[], was?: Known): Wedding;
 export function mend(W: Wedding, was?: Wedding | null): Wedding;
 
 export const G: {
