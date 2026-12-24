@@ -181,8 +181,8 @@ export function useTagDefs(): TagDef[] {
   return v?.tagDefs ?? [];
 }
 
-/** The project money settings (T·124). Null currency renders as the
- *  USD default; null budget hides the coverage line. */
+/** The project's one currency and its budget. The currency is null only
+ *  outside the app shell, where amounts read in the default (euro). */
 export function useProjectMoney(): { currency: string | null; budgetCents: number | null } {
   const v = useContext(DomainContext);
   return { currency: v?.currency ?? null, budgetCents: v?.budgetCents ?? null };

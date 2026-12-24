@@ -2,10 +2,11 @@ import "server-only";
 
 import { asc, eq } from "drizzle-orm";
 import { db } from "@/server/db";
-import { users, weddingSettings, workspaceMembers } from "@/server/db/schema";
+import { users, weddingSettings, workspaceMembers, workspaces } from "@/server/db/schema";
 import { isDemoMode } from "@/lib/access-mode";
 import { GuestListError } from "@/server/wedding/guests";
-import { DEFAULT_WEDDING_SETTINGS, type WeddingCurrency, type WeddingPartner, type WeddingSettings, type WeddingSettingsPatch } from "@/lib/wedding/settings";
+import { DEFAULT_WEDDING_SETTINGS, type WeddingPartner, type WeddingSettings, type WeddingSettingsPatch } from "@/lib/wedding/settings";
+import { currencyOf, isCoupleCurrency } from "@/lib/money";
 import { cleanText } from "@/lib/wedding/guests";
 
 /**
@@ -22,10 +23,18 @@ type Executor = Pick<Database, "select" | "insert" | "update" | "delete">;
 const nowSeconds = () => Math.floor(Date.now() / 1000);
 
 export async function readWeddingSettingsWith(ex: Executor, workspaceId: string): Promise<WeddingSettings> {
-  const [row] = await ex.select().from(weddingSettings).where(eq(weddingSettings.workspaceId, workspaceId)).limit(1);
-  if (!row) return DEFAULT_WEDDING_SETTINGS;
+  // One trip for both: the currency is the project's, chosen in Settings.
+  const [stored] = await ex
+    .select({ projectCurrency: workspaces.currency, row: weddingSettings })
+    .from(workspaces)
+    .leftJoin(weddingSettings, eq(weddingSettings.workspaceId, workspaces.id))
+    .where(eq(workspaces.id, workspaceId))
+    .limit(1);
+  const row = stored?.row;
+  const currency = currencyOf({ project: stored?.projectCurrency, wedding: row?.currency });
+  if (!row) return { ...DEFAULT_WEDDING_SETTINGS, currency };
   return {
-    currency: row.currency === "GBP" ? "GBP" : "EUR",
+    currency,
     mealsOn: row.mealsOn,
     dinnerPlaces: row.dinnerPlaces,
     replyBy: row.replyBy,
@@ -48,10 +57,6 @@ const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 export async function saveWeddingSettingsWith(ex: Executor, workspaceId: string, patch: WeddingSettingsPatch): Promise<WeddingSettings> {
   const current = await readWeddingSettingsWith(ex, workspaceId);
   const next: Record<string, unknown> = {};
-  if (patch.currency !== undefined) {
-    if (patch.currency !== "EUR" && patch.currency !== "GBP") throw new GuestListError("invalid", "Choose euro or pound.");
-    next.currency = patch.currency satisfies WeddingCurrency;
-  }
   if (patch.mealsOn !== undefined) next.mealsOn = patch.mealsOn === true;
   if (patch.dinnerPlaces !== undefined) {
     const n = patch.dinnerPlaces;
@@ -72,7 +77,8 @@ export async function saveWeddingSettingsWith(ex: Executor, workspaceId: string,
   }
   const merged = { ...current, ...next } as WeddingSettings;
   await ex.insert(weddingSettings)
-    .values({ workspaceId, ...merged, updatedAt: nowSeconds() })
+    // The table holds euro or pound only; a project in another currency keeps it on the project.
+    .values({ workspaceId, ...merged, currency: isCoupleCurrency(merged.currency) ? merged.currency : undefined, updatedAt: nowSeconds() })
     .onConflictDoUpdate({ target: weddingSettings.workspaceId, set: { ...next, updatedAt: nowSeconds() } });
   return merged;
 }

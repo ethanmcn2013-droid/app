@@ -109,8 +109,10 @@ export const PROJECT_PAGE_PATH = `${PROJECT_APP_PATH}/overview`;
 export const PROJECTS_ARCHIVED_ANCHOR = "archived-projects";
 /** The plural address people type; it redirects to the list. */
 export const PROJECTS_ALIAS_PATH = "/app/projects";
-/** Settings. Its Project-scoped half acts on the Active Project. */
+/** Settings. Its Project-scoped half acts on the Project in the address, or the Active Project without one. */
 export const SETTINGS_APP_PATH = "/app/settings";
+/** The currency field in Settings. Money links straight to it. */
+export const SETTINGS_CURRENCY_ANCHOR = "project-currency";
 export const YOUR_WORK_APP_PATH = "/app/your-work";
 /** Assigned work within the selected Project (the existing My work page). */
 export const MY_WORK_APP_PATH = "/app/my-tasks";

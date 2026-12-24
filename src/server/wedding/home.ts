@@ -3,7 +3,7 @@ import type { LibSQLDatabase } from "drizzle-orm/libsql";
 import * as schema from "@/server/db/schema";
 import { weddingTables } from "@/server/db/schema";
 import { WEDDING_GUESTS_APP_PATH, WEDDING_MONEY_APP_PATH, WEDDING_SEATING_APP_PATH } from "@/lib/product-urls";
-import { formatMoney, type WeddingCurrency } from "@/lib/wedding/settings";
+import { formatMoney, type ProjectCurrency } from "@/lib/money";
 import type { Household } from "@/lib/wedding/guests";
 import { readGuestListWith, readWeddingProjectWith } from "@/server/wedding/guests";
 import { readUpcomingPaymentsWith } from "@/server/wedding/money";
@@ -36,7 +36,7 @@ export function weddingSteps(input: Readonly<{
   today: string;
   households: readonly Household[];
   payment: Readonly<{ label: string; cost: string; amountCents: number; due: string }> | null;
-  currency: WeddingCurrency;
+  currency: ProjectCurrency;
   seated: ReadonlySet<string> | null;
 }>): HomeWeddingStep[] {
   const q = `?workspaceId=${encodeURIComponent(input.workspaceId)}`;

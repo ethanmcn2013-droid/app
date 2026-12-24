@@ -32,7 +32,7 @@ import { loadCalendarPaymentsAction } from "@/server/actions/wedding-guests";
 import type { CalendarPayment } from "@/lib/wedding/calendar-payments";
 import { useLabStore } from "@/components/hybrid/store";
 import { useCalendarFrame } from "@/components/app/room/room-brief-context";
-import { useActiveWorkspace } from "@/lib/domain-context";
+import { useActiveWorkspace, useProjectMoney } from "@/lib/domain-context";
 import { addDays, compareDates, differenceInDays, eachDate, scheduleIncludes, scheduleStart, startOfWeek } from "@/components/hybrid/dates";
 import { activeUnscheduledTasks, weekdayIndex } from "@/components/hybrid/planning";
 import type { NewTaskDefaults } from "@/components/app/add-task/add-task-context";
@@ -112,9 +112,10 @@ function subscribePhone(listener: () => void) {
   return () => media.removeEventListener("change", listener);
 }
 
-/** The open Project's payment entries; none until read, and none if the read fails. */
+/** The open Project's payment entries; none until read, and none if the read fails. Read again when its currency changes. */
 function useCalendarPayments(): readonly CalendarPayment[] {
   const workspace = useActiveWorkspace();
+  const { currency } = useProjectMoney();
   const id = workspace?.id ?? null;
   const [read, setRead] = useState<{ id: string; entries: readonly CalendarPayment[] } | null>(null);
   useEffect(() => {
@@ -125,7 +126,7 @@ function useCalendarPayments(): readonly CalendarPayment[] {
       () => { if (live) setRead({ id, entries: [] }); },
     );
     return () => { live = false; };
-  }, [id]);
+  }, [id, currency]);
   return read && read.id === id ? read.entries : NO_PAYMENTS;
 }
 

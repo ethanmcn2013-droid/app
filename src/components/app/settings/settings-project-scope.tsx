@@ -4,9 +4,9 @@
  * Which Project the Project half of Settings is changing, said at the top of
  * every Project section, with a compact switcher (live QA S3, 11 Dec 2026).
  *
- * Settings reads its Project ambiently: the one made active last. Before
- * this, the only sign of that was "Project · X" under the page title, so it
- * was easy to rename or clear the wrong one. Picking another Project here
+ * Settings opens on the Project its address names, or the one made active
+ * last. Before this, the only sign of which was "Project · X" under the page
+ * title, so it was easy to rename or clear the wrong one. Picking another here
  * runs the same guarded Active Project switch as everywhere else, landing
  * back on Settings for the Project picked (`{ surface: "settings" }`).
  *

@@ -2,7 +2,8 @@
 
 import { createContext, useContext, useMemo, type ReactNode } from "react";
 import { DAY_SAMPLE, GUESTS_SAMPLE, PARTNERS as SAMPLE_PARTNERS, SAMPLE_VIEWER as SAMPLE_PERSON } from "@/lib/wedding/suite-demo";
-import { DEFAULT_WEDDING_SETTINGS, currencySymbol, formatMoney, type WeddingPartner, type WeddingSettings } from "@/lib/wedding/settings";
+import { currencySign, formatMoney } from "@/lib/money";
+import { DEFAULT_WEDDING_SETTINGS, type WeddingPartner, type WeddingSettings } from "@/lib/wedding/settings";
 
 /**
  * Wedding tools: who is planning, and where the screens save (19 Dec 2026).
@@ -97,7 +98,7 @@ export function useMoneyView() {
     PARTNER_IDS: w.PARTNER_IDS,
     partnerName: (id: string): string => w.PARTNERS[id]?.name ?? "Your partner",
     COUPLE: w.COUPLE,
-    CURRENCY_SIGN: currencySymbol(w.settings.currency),
+    CURRENCY_SIGN: currencySign(w.settings.currency),
   }), [w]);
 }
 

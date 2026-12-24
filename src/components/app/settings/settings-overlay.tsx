@@ -21,6 +21,8 @@ const UNSAVED_MESSAGE =
 type SettingsField = HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement;
 
 function isSettingsField(target: EventTarget | null): target is SettingsField {
+  // A control that saves as it changes never holds a draft to lose.
+  if (target instanceof HTMLElement && target.hasAttribute("data-saves-itself")) return false;
   if (target instanceof HTMLInputElement) {
     return !["button", "submit", "reset", "file", "hidden"].includes(target.type);
   }
