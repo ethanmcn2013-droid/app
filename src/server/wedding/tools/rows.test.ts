@@ -241,6 +241,22 @@ test("somebody can't come after all, and more was paid for the dinner than it co
   saved({ ...all, money: { ...all.money, costs: [{ ...all.money.costs[0]!, amount: 28500 }] } }, is, c);
 });
 
+test("a cost that is taken off and comes back has who handled it, and no gift points at one that isn't there", () => {
+  const c = context();
+  const { W, rows } = opened({
+    costs: [cost("wc-1", { amountCents: 80000, lookingAfter: "finn" }), cost("wc-2", { name: "Cake", amountCents: 20000, sortOrder: 1 })],
+    sources: [source("ws-1", { coversCostId: "wc-1" }), source("ws-2", { name: "Granny Byrne", coversCostId: "wc-2", sortOrder: 1 })],
+  }, c);
+  const covers = (r: WeddingRows) => ["ws-1", "ws-2"].map((id) => r.sources.find((x) => x.id === id)!.coversCostId);
+  const off = saved(paying(W, "off", "wc-1"), rows, c);
+  assert.deepEqual([off.costs.map((r) => r.id), covers(off)], [["wc-2"], [null, "wc-2"]]);
+  // Something else is saved in between, and then it is put back.
+  const later = saved(paying(toWedding(off, { ...c }), "rename", "wc-2", "The cake"), off, c);
+  const back = saved(paying(toWedding(later, { ...c }), "putBack", "wc-1"), later, c);
+  assert.deepEqual(back.costs.map((r) => [r.id, r.lookingAfter]), [["wc-1", "finn"], ["wc-2", null]]);
+  assert.equal(back.settings!.more!.includes("handled"), false, "and nothing waits any more");
+});
+
 /** The budget, and what each of them gives, has given and is still to give, as the new Money says it. */
 const giving = (W: Wedding) => [W.money.budget, ...W.money.people.map((p) => [p.name, p.promised, ...[true, false].map((here) => p.gifts.filter((g) => !!g.on === here).reduce((n, g) => n + g.amount, 0))])];
 const oneGuest = { households: [house("wh-1")], guests: [guest("wg-1", "wh-1")] };

@@ -534,7 +534,8 @@ function evened(r: CostRow, k: Cost): Cost {
   return { ...out, pays: [...out.pays, { id: `${r.id}-s${n}`, label: out.pays.length ? "Last payment" : "In full", amount: 0, due: null, paid: null, parts: [], rest: true }] };
 }
 
-function costRow(k: Cost, comes: number, typed: Cost | undefined, old: CostRow | undefined, sortOrder: number, wasTyped: Cost | undefined, payments: readonly PaymentRow[], c: RowContext, w: Written): CostRow {
+/** `handled`: who handled it when it was taken off. The tools don't show it, and it is theirs again when it comes back. */
+function costRow(k: Cost, comes: number, typed: Cost | undefined, old: CostRow | undefined, handled: string | undefined, sortOrder: number, wasTyped: Cost | undefined, payments: readonly PaymentRow[], c: RowContext, w: Written): CostRow {
   const { pays: _p, quotes: _q, ...own } = k;
   const at1 = sumOf(comes, payments.map((p) => [p.id, p.label, p.amountCents, p.due, p.paid]));
   // What a row says of its cost depends on the payments beside it, so it is read with those there are now.
@@ -546,7 +547,7 @@ function costRow(k: Cost, comes: number, typed: Cost | undefined, old: CostRow |
   const row: CostRow = {
     id: k.id, workspaceId: c.workspaceId, name: k.name.slice(0, 120), category: k.group,
     state: k.state === "guess" ? "estimate" : k.state === "aside" ? "set_aside" : "booked", amountCents: comes,
-    supplier: k.who, phone: k.phone, email: k.email, lookingAfter: old?.lookingAfter ?? null, hours: sameNote ? old.hours : null, note: sameNote ? old.note : k.note,
+    supplier: k.who, phone: k.phone, email: k.email, lookingAfter: old ? old.lookingAfter : handled ?? null, hours: sameNote ? old.hours : null, note: sameNote ? old.note : k.note,
     perAdultCents: head?.adult ?? null, perChildCents: head?.child ?? null, sortOrder, createdAt: old?.createdAt ?? w.at, updatedAt: w.at, more: null,
   };
   const more: More = {
@@ -872,7 +873,11 @@ export function toRows(W: Wedding, was: WeddingRows, c: RowContext, w: Written):
   const costWas = find(was.costs);
   const payWas = find(was.payments);
   const quoteWas = find(was.quotes);
-  const sourceWas = find(was.sources);
+  const inCosts = new Set(W.money.costs.map((k) => k.id));
+  const handledOff = waitingIn<string>(moreOf(was.settings)?.handled);
+  const handled = waiting(handledOff, inCosts, was.costs.flatMap((r) => (r.lookingAfter && !inCosts.has(r.id) ? [[r.id, r.lookingAfter] as const] : [])));
+  // What a gift was meant for is only said while that is there: the page from before can't save one that points at nothing.
+  const sourceWas = find(was.sources.map((r) => (r.coversCostId && !inCosts.has(r.coversCostId) ? { ...r, coversCostId: null, updatedAt: w.at } : r)));
   const own = W.money.people[0]?.id ?? "";
   const costOrder = sorted(W.money.costs.map((k) => costWas(k.id)));
   const payments: PaymentRow[] = [];
@@ -883,7 +888,7 @@ export function toRows(W: Wedding, was: WeddingRows, c: RowContext, w: Written):
     payments.push(...its);
     const quoteNrs = numbered(k.quotes.map((q) => { const r = quoteWas(q.id); return r?.costId === k.id ? { nr: nrOf(r), id: r.id } : null; }), w.at);
     quotes.push(...k.quotes.map((q, j) => quoteRow(q, k.id, quoteWas(q.id), quoteNrs[j]!, c, w)));
-    return costRow(k, M.costOf(S, k), W.money.typed?.[k.id], costWas(k.id), costOrder[i]!, old.money.typed?.[k.id], its, c, w);
+    return costRow(k, M.costOf(S, k), W.money.typed?.[k.id], costWas(k.id), handledOff[k.id], costOrder[i]!, old.money.typed?.[k.id], its, c, w);
   });
   const others = total(W.money.people.slice(1), (p) => M.givesOf(S, p));
   const [us, ...them] = W.money.people;
@@ -924,7 +929,7 @@ export function toRows(W: Wedding, was: WeddingRows, c: RowContext, w: Written):
   });
 
   return {
-    settings: settingsRow(W, old, was.settings, sources, { links }, sameRoom, c, places, w),
+    settings: settingsRow(W, old, was.settings, sources, { links, handled }, sameRoom, c, places, w),
     households: [...households, ...was.households.filter((r) => !shownHouses.has(r.id) && !inHouse.has(r.id))],
     guests: [...guests, ...was.guests.filter((r) => !shownGuests.has(r.id) && !here.has(r.id))],
     costs, payments, quotes, sources, tables, seats,
