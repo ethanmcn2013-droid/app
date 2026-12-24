@@ -212,7 +212,14 @@ export const MARA_FINN_DEMO_GUEST_PHOTOS: Readonly<Record<string, MaraFinnDemoPh
 // ── Review: another day, fewer photos ───────────────────────────────────────
 
 /** Which day review reads the plan on, and whether with the sparse photos. */
-export type ReviewDay = Readonly<{ today: string; sparse: boolean }>;
+export type ReviewDay = Readonly<{
+  today: string;
+  sparse: boolean;
+  /** No date has photos, or only those behind us, which is how most couples' pages look. */
+  photos?: "none" | "past";
+  /** The guest link only: the wedding day alone, or 30 dates. */
+  dates?: "one" | "many";
+}>;
 
 const REVIEW_DAYS: Readonly<Record<string, string>> = {
   "day-planning": REVIEW_SUITE_FIXTURE.reviewToday,
@@ -226,19 +233,23 @@ export const MARA_FINN_SPARSE_LENGTHS: readonly number[] = [3, 1, 0, 3, 2, 1, 2,
 
 /**
  * `?say=` tokens, comma separated: `day-planning` (16 July 2026),
- * `day-wedding`, `day-after`, `day-year-later`, and `photos-sparse`. Null when
+ * `day-wedding`, `day-after`, `day-year-later`, `photos-sparse`, `photos-none`,
+ * `photos-past`, and on the guest link `dates-one` and `dates-many`. Null when
  * none is asked. Callers honour it only when `isDemoMode()`.
  */
 export function reviewDayOf(say: string | null | undefined): ReviewDay | null {
   const tokens = (say ?? "").split(",").map((token) => token.trim());
   const day = tokens.map((token) => REVIEW_DAYS[token]).find(Boolean);
   const sparse = tokens.includes("photos-sparse");
-  if (!day && !sparse) return null;
-  return { today: day ?? REVIEW_SUITE_FIXTURE.reviewToday, sparse };
+  const photos = tokens.includes("photos-none") ? "none" : tokens.includes("photos-past") ? "past" : null;
+  const dates = tokens.includes("dates-one") ? "one" : tokens.includes("dates-many") ? "many" : null;
+  if (!day && !sparse && !photos && !dates) return null;
+  return { today: day ?? REVIEW_SUITE_FIXTURE.reviewToday, sparse, ...(photos ? { photos } : {}), ...(dates ? { dates } : {}) };
 }
 
 /** A date's photos as review shows them: all of them, or the sparse count where it has that many. */
 function photosOf(date: MaraFinnDemoDate, review: ReviewDay | null | undefined): readonly MaraFinnDemoPhoto[] {
+  if (review?.photos === "none" || (review?.photos === "past" && date.date > review.today)) return [];
   if (!review?.sparse) return date.photos;
   return date.photos.slice(0, MARA_FINN_SPARSE_LENGTHS[MARA_FINN_DEMO_DATES.indexOf(date)] ?? date.photos.length);
 }
@@ -280,17 +291,27 @@ export function maraFinnDemoDto(review?: ReviewDay | null): AudienceTimelineDto 
     sections: AUDIENCE_ITEM_STATES.map((state) => ({
       state,
       label: MILESTONE_STATE_LABELS[state],
-      items: guestDates
-        .filter((date) => stateOf(date, review) === state)
-        .map((date) => ({
-          publicId: date.publicId,
-          title: date.title,
-          date: date.date,
-          state,
-          ...(date.details ? { presentation: date.details } : {}),
-        })),
+      items: [
+        ...guestDates
+          .filter((date) => stateOf(date, review) === state && (review?.dates !== "one" || date.date === "2027-09-18"))
+          .map((date) => ({
+            publicId: date.publicId,
+            title: date.title,
+            date: date.date,
+            state,
+            ...(date.details ? { presentation: date.details } : {}),
+          })),
+        ...(review?.dates === "many" ? MANY_DATES.filter((date) => (date.date < review.today ? "covered" : "next") === state).map((date) => ({ ...date, state })) : []),
+      ],
     })).filter((section) => section.items.length > 0),
   });
 }
+
+const MANY_TITLES = ["Rings chosen", "Flowers chosen", "Band booked", "Menu tasting at the house with both families", "Suits measured", "Readings picked", "Bus booked", "Seating plan done", "First dance lesson", "Hair and make-up trial", "Vows written"];
+/** Invented dates between the real ones, two a month, so review can show a long plan. */
+const MANY_DATES = Array.from({ length: 23 }, (_, i) => {
+  const day = new Date(Date.UTC(2026, 0, 9 + i * 26)).toISOString().slice(0, 10);
+  return { publicId: `many-${i + 1}`, title: MANY_TITLES[i % MANY_TITLES.length], date: day };
+});
 
 export const MARA_FINN_DEMO_DTO: AudienceTimelineDto = maraFinnDemoDto();

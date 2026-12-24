@@ -17,7 +17,7 @@
 import { countDates } from "@/lib/dates/date-count";
 import type { AudienceItemState, AudienceTimelineDto } from "@/modules/timeline/lib/audience-timeline";
 import type { Master3ItemPresentation, Master3Presentation } from "@/modules/timeline/lib/master3-presentation";
-import { howFar, type M4Photo } from "./m4-photo-model";
+import { howFar, photoSetOf, type M4Photo, type M4PhotosById } from "./m4-photo-model";
 
 export type M4Viewer = "owner" | "guest";
 
@@ -71,7 +71,10 @@ export type M4Mark = Readonly<{
   /** Time and place on one line ("2pm · The Orchard"); null when neither is set. */
   detail: string | null;
   daysUntil: number;
+  /** The date's cover. */
   photo: M4Photo | null;
+  /** All its photos in order, the cover first. Empty when it has none. */
+  photos: readonly M4Photo[];
   /** One spoken sentence for the mark. */
   sr: string;
 }>;
@@ -125,9 +128,15 @@ export type M4Model = Readonly<{
   title: string;
   eyebrow: string;
   empty: boolean;
+  /** The big day itself is here, not only the last date. */
+  bigDay: boolean;
+  /** Days since the wedding, once it is behind us. Null for every other day and plan. */
+  daysSince: number | null;
   hero: Readonly<{ big: string; unit1: string; unit2: string; isWord: boolean; sr: string; heroDate: string }>;
   panel: Readonly<{
     label: string;
+    /** The owner's own name for the day, where they gave it one. */
+    own: string | null;
     date: string;
     time: string | null;
     place: string | null;
@@ -209,8 +218,8 @@ export type M4Options = Readonly<{
   noBigDay?: boolean;
   /** Owner only: the big day is on their line but guests cannot see it. `instead` is the date guests count to. */
   bigDayPrivate?: Readonly<{ instead: string | null }> | null;
-  /** The pictures, by the ids `dto` uses. Dates not in `dto` are never drawn. */
-  photos?: Readonly<Record<string, M4Photo>>;
+  /** The pictures, by the ids `dto` uses: a date's cover, or its whole set with the cover first. Dates not in `dto` are never drawn. */
+  photos?: M4PhotosById;
 }>;
 
 const DAY = 86_400_000;
@@ -364,6 +373,7 @@ export function buildM4Model(dto: AudienceTimelineDto, options: M4Options): M4Mo
     const detail = [time, place].filter(Boolean).join(" · ") || null;
     const isFin = index === finalIndex;
     const d = daysTo(t);
+    const photos = photoSetOf(options.photos, item.id);
     const when = d === 1 ? "tomorrow" : `in ${d} days`;
     const status =
       state === "done" ? (calAll ? "Passed" : "Done") : state === "passed" ? (item.presentation.forYou ? "Deadline passed" : "Date passed") : state === "today" ? "Today" : state === "next" ? "Next" : "Upcoming";
@@ -387,7 +397,8 @@ export function buildM4Model(dto: AudienceTimelineDto, options: M4Options): M4Mo
       place,
       detail,
       daysUntil: d,
-      photo: options.photos?.[item.id] ?? null,
+      photo: photos[0] ?? null,
+      photos,
       sr,
     };
   });
@@ -565,7 +576,7 @@ export function buildM4Model(dto: AudienceTimelineDto, options: M4Options): M4Mo
   if (isOwner && bigDayHere && fin && options.bigDayPrivate) notes.push(`${cap(unitNoun)} is just for you. ${options.bigDayPrivate.instead ? `Guests count to ${options.bigDayPrivate.instead} instead.` : "Guests have no countdown."}`);
   if (counts.hidden > 0) notes.push(`${counts.hidden} ${nounN(counts.hidden)} ${counts.hidden === 1 ? "is" : "are"} just for you.`);
   if (counts.undated > 0) notes.push(`${counts.undated} ${counts.undated === 1 ? "item has" : "items have"} no date yet, so ${counts.undated === 1 ? "it isn’t" : "they aren’t"} on the line.`);
-  if (counts.passed > 0) notes.push(`${counts.passed} ${counts.passed === 1 ? `date has` : "dates have"} passed without being marked done.`);
+  if (counts.passed > 0 && !(wedding && after)) notes.push(`${counts.passed} ${counts.passed === 1 ? `date has` : "dates have"} passed without being marked done.`);
 
   // Phone: For you block
   const forYou = marks
@@ -669,12 +680,15 @@ export function buildM4Model(dto: AudienceTimelineDto, options: M4Options): M4Mo
     title: dto.label,
     eyebrow,
     empty: N === 0,
+    bigDay: N > 0 && bigDayHere,
+    daysSince: theWedding && after && !during && !day.after && finT !== null ? Math.round((T - finT) / DAY) : null,
     hero: {
       big, unit1, unit2, isWord, sr: heroSr,
       heroDate: finT === null ? panelDate : `${countNext && target ? fLong(parseDay(target.date)) : fLong(finT)}${!after && !countNext && finTime ? ` · ${fTime(finTime)}` : ""}`,
     },
     panel: {
       label: panelLabel,
+      own: day.panelLabel ?? null,
       date: panelDate,
       time: !after && countTo !== "next" ? timePhrase : null,
       place: (!after || openAfter) && dayPlace ? dayPlace : null,

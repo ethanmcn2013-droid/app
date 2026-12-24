@@ -420,11 +420,6 @@
   .headerRight > * { flex: 1 1 0; min-width: 0; justify-content: center; padding-left: 10px; padding-right: 10px; }
   .long { display: none; }
   .btnOutline, .btnGhost { height: 44px; font-size: 15px; }
-  /* The shared page (M4 phone): the mark and Share on one 60px row. */
-  .header:has(.brand) { flex-wrap: nowrap; min-height: 60px; padding: 8px 0; }
-  .header:has(.brand) .headerRight { width: auto; }
-  .header:has(.brand) .headerRight > * { flex: none; padding-left: 14px; padding-right: 16px; }
-  .brand { font-size: 18px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
