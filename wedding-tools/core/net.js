@@ -180,6 +180,6 @@ if (typeof DOOR !== "undefined" && DOOR) Core.net = (() => {
       enter(true); if (rev < R) old = true; else { news(first, true); keep.in(LATEST); } if (any()) wait.in(0);
     },
   });
-  const all = (ms) => new Promise((done) => { const end = Date.now() + ms, see = () => { if (!any()) done(true); else if (Date.now() > end) done(false); else setTimeout(see, 50); }; flush(); see(); });
+  const all = (ms) => new Promise((done) => { const end = Date.now() + ms, see = () => { if (!any()) { if (keep.on) { keep.off(); Core.write(); } /* so that nothing kept here says otherwise (send-kept.ts) */ done(true); } else if (Date.now() > end) done(false); else setTimeout(see, 50); }; flush(); see(); });
   return { all, link, left: () => { leaving = true; flush(); tick.off(); return new Promise((done) => { over = done; Promise.resolve().then(() => { for (const c of [wait, limit]) c.again(); if (over) send(); }); }); } }; // again: the tools' clocks were stopped when they were closed
 })();

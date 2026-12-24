@@ -57,9 +57,9 @@ test("an answer gets into the rows, and the next visit shows it as it was said",
   const { db, plan, send, one, two } = await family(), first = await plan();
   assert.deepEqual({ ...first, today: "", people: first.people.length }, { couple: ["Mara", "Finn"], called: null, host: null, day: day(180), place: "The Orchard", where: "Co. Wicklow", at: "2 o’clock", eveningAt: "", replyBy: day(120), today: "", late: false, invited: "day", note: null, people: 2 });
   assert.doesNotMatch(JSON.stringify(first), /PRIVATE|private|household|Tadhg|wg-other|wh-|mara@/);
-  const r = good(await send({ answers: { [one]: "yes", [two]: "no" }, diets: { [one]: "vegan" }, allergies: { [one]: "Nuts" }, needs: { [one]: "A chair by the door" }, note: "A song by <b>Enya</b>" }));
+  const r = good(await send({ answers: { [one]: "yes", [two]: "no" }, diets: { [one]: "vegan" }, allergies: { [one]: "Nuts" }, note: "A song by <b>Enya</b>" }));
   assert.equal(r.changed, true); assert.deepEqual(r.kept, []); assert.deepEqual(r.plan, await plan());
-  assert.deepEqual(facts(r.plan), [["yes", "vegan", "Nuts", true], ["no", null, null, false]]); assert.equal(r.plan.people[0]!.needs, "A chair by the door"); assert.equal(r.plan.note, "A song by <b>Enya</b>");
+  assert.deepEqual(facts(r.plan), [["yes", "vegan", "Nuts", true], ["no", null, null, false]]); assert.equal("needs" in r.plan.people[0]!, false); assert.equal(r.plan.note, "A song by <b>Enya</b>");
   assert.equal((await db.select().from(weddingGuests).where(eq(weddingGuests.id, one)))[0]!.rsvp, "attending");
 });
 

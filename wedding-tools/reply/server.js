@@ -4,8 +4,8 @@
    send(w, say, seen)     { say, kept, w }: what of an answer still counts, which of it somebody else has answered in the meantime, and the plan with it in it
    calendar(w)            { name, text }: the day as a file for their calendar, or null without a day
    head: what stands in the head before the styles, made by the app: the title, the card that messages show, the icons */
-const wire = (S, w) => ({ ...w, note: S.households[0].note, people: S.households[0].people.map(({ id, first, last, child, plusOf, reply, diet, allergy, ate, needs }) => ({ id, first, last, child, plusOf, reply, diet, allergy, ate, needs })) });
-const typed0 = (w) => [...w.couple, w.called, w.host, w.place, w.where, w.at, w.eveningAt, w.note, ...w.people.flatMap((p) => [p.first, p.last, p.allergy, p.needs])].filter(Boolean).join("");
+const wire = (S, w) => ({ ...w, note: S.households[0].note, people: S.households[0].people.map(({ id, first, last, child, plusOf, reply, diet, allergy, ate }) => ({ id, first, last, child, plusOf, reply, diet, allergy, ate })) });
+const typed0 = (w) => [...w.couple, w.called, w.host, w.place, w.where, w.at, w.eveningAt, w.note, ...w.people.flatMap((p) => [p.first, p.last, p.allergy])].filter(Boolean).join("");
 /* only the letters this page has go into it. The others are named with their address, and no browser asks for them until somebody types one */
 const lettersFor = (t) => LETTERS.map((p, i) => { const has = !i || [...t].some((c) => { const n = c.codePointAt(0); return p.from.some(([a, b]) => n >= a && n <= b); }); return `@font-face{font-family:"Geist";font-style:normal;font-weight:100 900;font-display:${has ? "block" : "swap"};src:url(${has ? `data:font/woff2;base64,${p.data}` : `/fonts/geist-${p.name}.woff2`}) format("woff2");unicode-range:${p.range}}`; }).join("");
 /* Whatever anybody typed goes through esc(). Should something ever slip through, this page still runs nothing but its own two scripts, and talks to nobody but the app */

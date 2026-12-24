@@ -30,7 +30,7 @@ function before(code: string): GuestPlan | null {
     place: DAY_SAMPLE.venue, where: DAY_SAMPLE.place, at: DAY_SAMPLE.ceremony, eveningAt: DAY_SAMPLE.evening, invited: household.invitedTo, note: null, sample: true,
     people: household.guests.map((g): GuestPerson => ({
       id: g.id, first: g.firstName ?? "", last: g.lastName ?? "", child: g.isChild, plusOf: g.plusOneOf, reply: g.rsvp === "attending" ? "yes" : g.rsvp === "not_attending" ? "no" : null,
-      diet: DIETS[g.meal] ?? null, allergy: g.dietary, ate: g.meal !== "not_provided" || g.dietary !== null, needs: null,
+      diet: DIETS[g.meal] ?? null, allergy: g.dietary, ate: g.meal !== "not_provided" || g.dietary !== null,
     })),
   };
 }

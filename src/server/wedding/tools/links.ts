@@ -4,7 +4,7 @@ import { and, eq, isNotNull, or } from "drizzle-orm";
 import { weddingHouseholds, workspaces } from "@/server/db/schema";
 import { keyRingFromEnv, open, seal, SecretBoxError, type KeyRing } from "@/server/crypto/secret-box";
 import { opLog } from "@/server/operational-log";
-import { assertProjectNotDeleting } from "@/server/projects/project-deletion-fence";
+import { assertProjectNotDeleting, ProjectDeletionInProgressError } from "@/server/projects/project-deletion-fence";
 import { generateShareSecret, hashShareToken, isShareSecretShape, shareHashesEqual } from "@/server/share-token";
 import { GuestListError } from "@/server/wedding/guests";
 import { raiseRevisionWith } from "@/server/wedding/revision";
@@ -188,11 +188,11 @@ export type LinkResult = Readonly<{ ok: true; rev: number; links: Readonly<Recor
  */
 export async function linkWith(database: Pick<ToolsDatabase, "transaction">, actor: string, projectId: string, householdId: string, to: "off" | "new"): Promise<LinkResult> {
   if (typeof householdId !== "string" || (to !== "off" && to !== "new")) return unsaved({ reason: "invalid", message: NOT_THERE });
-  const done = await provenWrite(database, actor, projectId, async (ws, tx) => (await tx.select().from(weddingHouseholds).where(own(ws, householdId)).limit(1))[0], async (ws, tx, row) => {
+  const done = await provenWrite(database, actor, projectId, async (workspaceId, tx) => (await tx.select().from(weddingHouseholds).where(own(workspaceId, householdId)).limit(1))[0], async (workspaceId, tx, row) => {
     if (!row) throw new GuestListError("invalid", NOT_THERE);
     const now = nowSeconds();
     const { secret, columns } = to === "new" ? made(row, keys(), now, false) : { secret: null, columns: turnedOff(row, now) };
-    const [rev] = await Promise.all([raiseRevisionWith(tx, ws), tx.update(weddingHouseholds).set({ ...columns, updatedAt: now }).where(own(ws, householdId))]);
+    const [rev] = await Promise.all([raiseRevisionWith(tx, workspaceId), tx.update(weddingHouseholds).set({ ...columns, updatedAt: now }).where(own(workspaceId, householdId))]);
     return { rev, links: { [householdId]: secret === null ? OFF : addressOf(secret) } };
   });
   return done.ok ? { ok: true, ...done.value } : unsaved(done);
@@ -220,8 +220,10 @@ export async function findLinkWith(database: Reader, secret: string): Promise<Fo
   if (row.archivedAt || !isWeddingWorkspace(row)) return null;
   try {
     await assertProjectNotDeleting(database as never, row.workspaceId);
-  } catch {
-    return null;
+  } catch (error) {
+    // Only the deletion itself is an answer. Anything else is a question that didn't get through, and whoever asks tries again: "gone" makes an open page throw away what somebody has written.
+    if (error instanceof ProjectDeletionInProgressError) return null;
+    throw error;
   }
   return { householdId: row.householdId, workspaceId: row.workspaceId };
 }
