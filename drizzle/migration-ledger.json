@@ -672,6 +672,16 @@
       "policy": "forward",
       "receipt": "drizzle/receipts/venue-console-2026-12-24.json",
       "receiptSha256": "b37755c1e6b0d0b22438400deae2d3346fc311b3b5bf6cb8113b84e3705a1c18"
+    },
+    {
+      "ordinal": 53,
+      "id": "0053_wedding_tools_saved",
+      "file": "drizzle/0053_wedding_tools_saved.sql",
+      "when": 1797638400004,
+      "sha256": "612aa8682d879d41748c3dbcbdb8cd5481b44194e9cb3905ff2704a910bda6b0",
+      "policy": "forward",
+      "receipt": "drizzle/receipts/wedding-tools-saved-2026-12-24.json",
+      "receiptSha256": "802644b386479ed83ac8c68c06009b1a8b5fb5bafb76346816ee07eaf0cf0c60"
     }
   ]
 }
