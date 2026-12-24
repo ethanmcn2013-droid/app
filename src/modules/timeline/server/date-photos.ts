@@ -1,8 +1,15 @@
 import "server-only";
 import { createHash, randomUUID } from "node:crypto";
-import { and, asc, eq, inArray, isNotNull, isNull, lt, lte, ne, not, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, ne, isNotNull, isNull, lt, lte, not, sql } from "drizzle-orm";
 import { isDemoMode } from "@/lib/access-mode";
-import type { GuestDatePhoto, OwnerDatePhoto } from "../lib/date-photo";
+import {
+  MAX_PHOTOS_PER_DATE,
+  PHOTO_FRAME_RE,
+  type GuestDatePhoto,
+  type GuestDatePhotoSet,
+  type OwnerDatePhoto,
+  type OwnerDatePhotoSet,
+} from "../lib/date-photo";
 import { db } from "./db/timeline-client";
 import {
   nodeOverlays,
@@ -11,12 +18,17 @@ import {
   timelinePublicationItems,
   timelinePublications,
 } from "./db/timeline-schema";
-import { liveShareSchemaAvailable, withLiveShareSchema } from "./live-share-schema";
+import {
+  datePhotoSetsAvailable,
+  liveShareSchemaAvailable,
+  withLiveShareSchema,
+  type LiveShareDatabase,
+} from "./live-share-schema";
 import { deletePhotoFiles, isPhotoId, photoStorageConfigured, putPhotoFile } from "./photo-files";
 import type { PhotoImage } from "./photo-image";
 
 /**
- * One photo on one date.
+ * The photos on one date: up to three, in order, the first the cover.
  *
  * Only a `ready` row is ever served. A row leaves `ready` before its files are
  * deleted and is dropped after, so access always stops first and a file that
@@ -24,6 +36,11 @@ import type { PhotoImage } from "./photo-image";
  *
  * Nothing here checks who is asking, except that every write names its
  * workspace. `photo-http.ts` and `guest-http.ts` do the rest.
+ *
+ * Before 0004_date_photo_sets a date holds one photo and the table has no
+ * `slot` or `sort_order`, so nothing here names them without asking
+ * `datePhotoSetsAvailable` first. A new row is written through raw SQL for
+ * the same reason: Drizzle's insert names every column it knows.
  */
 
 /** Long enough for any upload still running; after that it was abandoned. */
@@ -53,17 +70,75 @@ export async function datePhotosAvailable(): Promise<boolean> {
   return !isDemoMode() && photoStorageConfigured() && (await liveShareSchemaAvailable());
 }
 
+/** How many photos a date may hold: three once 0004 has run, one before. */
+export async function photosPerDate(database: LiveShareDatabase = db): Promise<number> {
+  return (await datePhotoSetsAvailable(database)) ? MAX_PHOTOS_PER_DATE : 1;
+}
+
+/** A date's photos in the order they are shown. Before 0004 there is one, so any order is it. */
+function shownOrder(sets: boolean) {
+  return sets
+    ? [asc(timelineDatePhotos.sortOrder), asc(timelineDatePhotos.createdAt), asc(timelineDatePhotos.id)]
+    : [asc(timelineDatePhotos.createdAt), asc(timelineDatePhotos.id)];
+}
+
+/** Rows in order, gathered into one list per key. */
+function grouped<R, T>(rows: readonly R[], key: (row: R) => string, value: (row: R) => T): Map<string, T[]> {
+  const map = new Map<string, T[]>();
+  for (const row of rows) {
+    const list = map.get(key(row));
+    if (list) list.push(value(row));
+    else map.set(key(row), [value(row)]);
+  }
+  return map;
+}
+
+/** The ready photos on one date, in order. */
+async function readyOnDate(
+  database: Pick<typeof db, "select">,
+  date: Readonly<{ workspaceSlug: string; nodeId: string }>,
+  sets: boolean,
+) {
+  return await database
+    .select({ id: timelineDatePhotos.id, width: timelineDatePhotos.width, height: timelineDatePhotos.height })
+    .from(timelineDatePhotos)
+    .where(
+      and(
+        eq(timelineDatePhotos.workspaceSlug, date.workspaceSlug),
+        eq(timelineDatePhotos.nodeId, date.nodeId),
+        eq(timelineDatePhotos.state, "ready"),
+      ),
+    )
+    .orderBy(...shownOrder(sets));
+}
+
+/** How many photos a date has now. Asked before a new one is read, so a full date is refused at once. */
+export async function readyPhotoCount(workspaceSlug: string, nodeId: string): Promise<number> {
+  const [row] = await db
+    .select({ photos: sql<number>`count(*)` })
+    .from(timelineDatePhotos)
+    .where(
+      and(
+        eq(timelineDatePhotos.workspaceSlug, workspaceSlug),
+        eq(timelineDatePhotos.nodeId, nodeId),
+        eq(timelineDatePhotos.state, "ready"),
+      ),
+    );
+  return Number(row?.photos ?? 0);
+}
+
 /**
- * The owner's photos on one plan, by date id. Call only for a workspace the
- * owner has already been proved to own. Empty before the migration.
+ * The owner's photos on one plan, by date id, each date's in order. Call only
+ * for a workspace the owner has already been proved to own. Empty before the
+ * migration.
  */
 export async function photosForPlan(
   workspaceSlug: string,
   projectSlug: string,
-): Promise<ReadonlyMap<string, OwnerDatePhoto>> {
+): Promise<ReadonlyMap<string, OwnerDatePhotoSet>> {
   if (isDemoMode()) return new Map();
-  const result = await withLiveShareSchema(() =>
-    db
+  const result = await withLiveShareSchema(async () =>
+    await db
       .select({
         nodeId: timelineDatePhotos.nodeId,
         id: timelineDatePhotos.id,
@@ -77,16 +152,21 @@ export async function photosForPlan(
           eq(timelineDatePhotos.projectSlug, projectSlug),
           eq(timelineDatePhotos.state, "ready"),
         ),
-      ),
+      )
+      .orderBy(...shownOrder(await datePhotoSetsAvailable())),
   );
   return result.status === "available"
-    ? new Map(result.value.map((row) => [row.nodeId, ownerPhoto(row)]))
+    ? grouped(result.value, (row) => row.nodeId, ownerPhoto)
     : new Map();
 }
 
-/** The ready photos on dates that have a row on this shared page. That row is the only grant. */
-function sharedPagePhotos(publicationId: string) {
-  return db
+/**
+ * The ready photos on dates that have a row on this shared page, each date's
+ * in order. That row is the only grant. `publicId` narrows it to one item.
+ */
+async function sharedPagePhotos(publicationId: string, publicId?: string) {
+  const sets = await datePhotoSetsAvailable();
+  return await db
     .select({
       publicId: timelinePublicationItems.publicId,
       id: timelineDatePhotos.id,
@@ -106,7 +186,13 @@ function sharedPagePhotos(publicationId: string) {
         eq(timelineDatePhotos.state, "ready"),
       ),
     )
-    .where(eq(timelinePublicationItems.publicationId, publicationId));
+    .where(
+      and(
+        eq(timelinePublicationItems.publicationId, publicationId),
+        publicId === undefined ? undefined : eq(timelinePublicationItems.publicId, publicId),
+      ),
+    )
+    .orderBy(asc(timelinePublicationItems.publicId), ...shownOrder(sets));
 }
 
 /**
@@ -115,11 +201,11 @@ function sharedPagePhotos(publicationId: string) {
  */
 export async function guestPhotosForPublication(
   publicationId: string,
-): Promise<ReadonlyMap<string, GuestDatePhoto>> {
+): Promise<ReadonlyMap<string, GuestDatePhotoSet>> {
   try {
     const result = await withLiveShareSchema(async () => await sharedPagePhotos(publicationId));
     return result.status === "available"
-      ? new Map(result.value.map((row) => [row.publicId, guestPhoto(row)]))
+      ? grouped(result.value, (row) => row.publicId, guestPhoto)
       : new Map();
   } catch {
     return new Map();
@@ -130,12 +216,12 @@ export async function guestPhotosForPublication(
  * The same photos for the page's owner, who reads them as themselves and not
  * through the link. Call only for a page the owner has been proved to own.
  */
-export async function ownerPhotosForPublication(publicationId: string): Promise<ReadonlyMap<string, OwnerDatePhoto>> {
+export async function ownerPhotosForPublication(publicationId: string): Promise<ReadonlyMap<string, OwnerDatePhotoSet>> {
   if (isDemoMode()) return new Map();
   try {
     const result = await withLiveShareSchema(async () => await sharedPagePhotos(publicationId));
     return result.status === "available"
-      ? new Map(result.value.map((row) => [row.publicId, ownerPhoto(row)]))
+      ? grouped(result.value, (row) => row.publicId, ownerPhoto)
       : new Map();
   } catch {
     // The notes beside the pictures still have to be reachable.
@@ -143,14 +229,22 @@ export async function ownerPhotosForPublication(publicationId: string): Promise<
   }
 }
 
-/** The photo behind one item of a page whose link has already been checked. */
+/**
+ * One photo of one item on a page whose link has already been checked.
+ * `frame` null is the item's cover, as old pages and emails ask. Otherwise it
+ * must be the version of a photo in that item's set as it is now: anything
+ * else is null, and never another picture.
+ */
 export async function findGuestPhoto(
   publicationId: string,
   publicId: string,
+  frame: string | null = null,
 ): Promise<{ id: string; version: string } | null> {
-  const result = await withLiveShareSchema(async () => await sharedPagePhotos(publicationId));
+  if (frame !== null && !PHOTO_FRAME_RE.test(frame)) return null;
+  const result = await withLiveShareSchema(async () => await sharedPagePhotos(publicationId, publicId));
   if (result.status !== "available") return null;
-  const row = result.value.find((candidate) => candidate.publicId === publicId);
+  const set = result.value.filter((candidate) => candidate.publicId === publicId);
+  const row = frame === null ? set[0] : set.find((candidate) => photoVersion(candidate.id) === frame);
   return row ? { id: row.id, version: photoVersion(row.id) } : null;
 }
 
@@ -194,8 +288,8 @@ async function finishRemoval(workspaceSlug: string, photoId: string): Promise<bo
   }
 }
 
-/** Whether one more photo fits. The one it would replace does not count; one still uploading does. */
-export async function hasRoomForPhoto(workspaceSlug: string, nodeId: string): Promise<boolean> {
+/** Whether one more photo fits on this timeline. One still uploading counts; the one it replaces does not. A date's own three are `photosPerDate`. */
+export async function hasRoomForPhoto(workspaceSlug: string, replaces: string | null = null): Promise<boolean> {
   const [kept] = await db
     .select({
       photos: sql<number>`count(*)`,
@@ -206,7 +300,7 @@ export async function hasRoomForPhoto(workspaceSlug: string, nodeId: string): Pr
       and(
         eq(timelineDatePhotos.workspaceSlug, workspaceSlug),
         inArray(timelineDatePhotos.state, ["pending", "ready"]),
-        ne(timelineDatePhotos.nodeId, nodeId),
+        replaces === null ? undefined : ne(timelineDatePhotos.id, replaces),
       ),
     );
   return Number(kept?.photos ?? 0) < MAX_PHOTOS && Number(kept?.bytes ?? 0) < MAX_STORED_PHOTO_BYTES;
@@ -231,80 +325,151 @@ export async function dateIsOnLivePage(workspaceSlug: string, nodeId: string): P
 
 export type StoreDatePhotoResult =
   | Readonly<{ status: "saved"; photo: OwnerDatePhoto }>
-  | Readonly<{ status: "unavailable" | "failed" }>;
+  | Readonly<{ status: "unavailable" | "failed" | "full" | "gone" }>;
+
+/** The date filled while the files were uploading. */
+class DateFull extends Error {}
+/** The photo to replace is no longer on this date. */
+class PhotoGone extends Error {}
 
 /**
- * Store a photo on a date, replacing any it had. The old one stays in place
- * until both new files are safely stored.
+ * Add a photo to the end of a date's set. The others stay exactly as they
+ * are, and a date that is full says so. Before 0004 a date is full with one.
+ *
+ * `replaces` names a photo on this date whose place the new one takes. Both
+ * change in one step, after the new files are stored, so a failure at any
+ * point leaves the old photo exactly where it was.
  */
 export async function storeDatePhoto(
   date: Readonly<{ workspaceSlug: string; projectSlug: string; nodeId: string }>,
   image: PhotoImage,
+  replaces: string | null = null,
 ): Promise<StoreDatePhotoResult> {
   if (!(await datePhotosAvailable())) return { status: "unavailable" };
   const id = randomUUID();
-  const now = new Date();
+  const now = Math.floor(Date.now() / 1000);
   const mine = and(
     eq(timelineDatePhotos.id, id),
     eq(timelineDatePhotos.workspaceSlug, date.workspaceSlug),
   );
   // The row first: from here on the cleanup job can find whatever gets stored.
-  await db.insert(timelineDatePhotos).values({
-    id,
-    workspaceSlug: date.workspaceSlug,
-    projectSlug: date.projectSlug,
-    nodeId: date.nodeId,
-    state: "pending",
-    createdAt: now,
-    updatedAt: now,
-  });
+  // Raw, with its columns named, so it means the same before 0004 and after.
+  await db.run(sql`
+    INSERT INTO timeline_date_photos (id, workspace_slug, project_slug, node_id, state, created_at, updated_at)
+    VALUES (${id}, ${date.workspaceSlug}, ${date.projectSlug}, ${date.nodeId}, 'pending', ${now}, ${now})
+  `);
 
   try {
     await putPhotoFile(id, "large", image.large);
     await putPhotoFile(id, "small", image.small);
-    const replaced = await db.transaction(
+    await db.transaction(
       async (tx) => {
-        const old = await tx
-          .update(timelineDatePhotos)
-          .set({ state: "removing", updatedAt: new Date() })
-          .where(
-            and(
-              eq(timelineDatePhotos.workspaceSlug, date.workspaceSlug),
-              eq(timelineDatePhotos.nodeId, date.nodeId),
-              eq(timelineDatePhotos.state, "ready"),
-            ),
-          )
-          .returning({ id: timelineDatePhotos.id });
+        const sets = await datePhotoSetsAvailable(tx);
+        // Inside the writer's lock, so two at once cannot both take the last place.
+        const ready = sets
+          ? await tx
+              .select({ id: timelineDatePhotos.id, slot: timelineDatePhotos.slot, sortOrder: timelineDatePhotos.sortOrder })
+              .from(timelineDatePhotos)
+              .where(
+                and(
+                  eq(timelineDatePhotos.workspaceSlug, date.workspaceSlug),
+                  eq(timelineDatePhotos.nodeId, date.nodeId),
+                  eq(timelineDatePhotos.state, "ready"),
+                ),
+              )
+          : (await readyOnDate(tx, date, false)).map((row) => ({ id: row.id, slot: 0, sortOrder: 0 }));
+        const old = replaces === null ? null : ready.find((row) => row.id === replaces);
+        if (old === undefined) throw new PhotoGone();
+        const perDate = sets ? MAX_PHOTOS_PER_DATE : 1;
+        const taken = new Set(ready.map((row) => row.slot));
+        const slot = old?.slot ?? Array.from({ length: perDate }, (_, index) => index).find((index) => !taken.has(index));
+        if (slot === undefined || (!old && ready.length >= perDate)) throw new DateFull();
+        // First, because the database allows one ready photo in a place.
+        if (old) {
+          await tx
+            .update(timelineDatePhotos)
+            .set({ state: "removing", updatedAt: new Date() })
+            .where(and(eq(timelineDatePhotos.id, old.id), eq(timelineDatePhotos.workspaceSlug, date.workspaceSlug)));
+        }
+        const shown = {
+          state: "ready" as const,
+          width: image.width,
+          height: image.height,
+          bytesLarge: image.large.byteLength,
+          bytesSmall: image.small.byteLength,
+          updatedAt: new Date(),
+        };
+        // On the end: after the last one shown, whatever its number.
+        const last = Math.max(-1, ...ready.map((row) => row.sortOrder));
         const saved = await tx
           .update(timelineDatePhotos)
-          .set({
-            state: "ready",
-            width: image.width,
-            height: image.height,
-            bytesLarge: image.large.byteLength,
-            bytesSmall: image.small.byteLength,
-            updatedAt: new Date(),
-          })
+          .set(sets ? { ...shown, slot, sortOrder: old ? old.sortOrder : last + 1 } : shown)
           .where(and(mine, eq(timelineDatePhotos.state, "pending")))
           .returning({ id: timelineDatePhotos.id });
         // Account erasure or cleanup took the row while the files were uploading.
         if (saved.length !== 1) throw new Error("Photo upload was superseded");
-        return old;
       },
       { behavior: "immediate" },
     );
-    for (const old of replaced) await finishRemoval(date.workspaceSlug, old.id);
-    return { status: "saved", photo: ownerPhoto({ id, width: image.width, height: image.height }) };
-  } catch {
+  } catch (error) {
     // The row may already be gone, so delete by key rather than through it.
     // If this fails too, a surviving row is picked up by the cleanup job.
+    // Only this photo goes: the date's others are never touched.
     try {
       await db.update(timelineDatePhotos).set({ state: "removing" }).where(mine);
       await deletePhotoFiles(id);
       await db.delete(timelineDatePhotos).where(mine);
     } catch {}
-    return { status: "failed" };
+    return { status: error instanceof DateFull ? "full" : error instanceof PhotoGone ? "gone" : "failed" };
   }
+  // The new photo is in its place. If the old files will not go yet, the daily job keeps trying.
+  if (replaces !== null) await finishRemoval(date.workspaceSlug, replaces);
+  return { status: "saved", photo: ownerPhoto({ id, width: image.width, height: image.height }) };
+}
+
+export type OrderDatePhotosResult =
+  | Readonly<{ status: "saved"; photos: OwnerDatePhotoSet }>
+  | Readonly<{ status: "stale" | "unavailable" }>;
+
+/**
+ * Put a date's photos in a new order, the first the cover. `order` must name
+ * the date's ready photos exactly, each once; anything else is "stale", so a
+ * page that missed a change cannot lose or invent a photo. Only `sort_order`
+ * changes: no slot moves and no file is touched.
+ */
+export async function orderDatePhotos(
+  date: Readonly<{ workspaceSlug: string; projectSlug: string; nodeId: string }>,
+  order: readonly string[],
+): Promise<OrderDatePhotosResult> {
+  if (!(await datePhotosAvailable()) || !(await datePhotoSetsAvailable())) return { status: "unavailable" };
+  return await db.transaction(
+    async (tx) => {
+      const rows = await tx
+        .select({ id: timelineDatePhotos.id, width: timelineDatePhotos.width, height: timelineDatePhotos.height })
+        .from(timelineDatePhotos)
+        .where(
+          and(
+            eq(timelineDatePhotos.workspaceSlug, date.workspaceSlug),
+            eq(timelineDatePhotos.projectSlug, date.projectSlug),
+            eq(timelineDatePhotos.nodeId, date.nodeId),
+            eq(timelineDatePhotos.state, "ready"),
+          ),
+        );
+      const ids = new Set(rows.map((row) => row.id));
+      if (new Set(order).size !== order.length || order.length !== rows.length || order.some((id) => !ids.has(id))) {
+        return { status: "stale" as const };
+      }
+      for (const [index, id] of order.entries()) {
+        await tx
+          .update(timelineDatePhotos)
+          .set({ sortOrder: index, updatedAt: new Date() })
+          .where(and(eq(timelineDatePhotos.id, id), eq(timelineDatePhotos.workspaceSlug, date.workspaceSlug)));
+      }
+      const byId = new Map(rows.map((row) => [row.id, row]));
+      return { status: "saved" as const, photos: order.map((id) => ownerPhoto(byId.get(id)!)) };
+    },
+    { behavior: "immediate" },
+  );
 }
 
 /**

@@ -7,6 +7,11 @@
  * ever resolve for a bearer, and a sponsoring venue holds no route to a
  * couple's Timeline at all.
  *
+ * One deliberate exception since 14 Dec 2026 (the founder's "Yes, show it"):
+ * a PUBLISHED page names the venue that gifted its Project, in `giftedBy`,
+ * by display name only. Every other sponsor detail stays off, and an
+ * unpublished page still carries nothing, the venue's name included.
+ *
  * These are behavioural tests, not source-text assertions: the real
  * `resolveAudienceTimeline` runs against a real libSQL database created from
  * the committed Timeline baseline migration. Env is set before the dynamic
@@ -45,6 +50,19 @@ type SchemaModule = typeof import("./db/timeline-client");
 let audience: TimelineModule;
 let dbModule: SchemaModule;
 let generateAudienceToken: () => string;
+/** Project ids the gift reader was asked about. An unpublished page asks nothing. */
+const giftReads: string[] = [];
+/** What the Tasks side holds for the fixture's Project: a full venue grant. */
+const GRANT = {
+  code: "BEECHAVE-K7Q2M",
+  sponsorSlug: "beech-avenue-house",
+  sponsorName: "Beech Avenue House",
+  sourceType: "venue_edition",
+  contact: "events@beechavenue.example",
+  startedAt: "2026-03-01T09:00:00.000Z",
+  expiresAt: "2028-09-01T00:00:00.000Z",
+  durationDays: 548,
+} as const;
 let hashAudienceToken: (raw: string) => string;
 
 const PUBLICATION_ID = "pub-wedding-0001";
@@ -67,6 +85,12 @@ async function setPublicationState(
 before(async () => {
   dbModule = await import("./db/timeline-client");
   audience = await import("./audience-timeline");
+  // Stands in for the Tasks read (`readCurrentVenueGiftName`), which returns
+  // the grant's display name and nothing else. No Tasks database is opened.
+  (await import("./gifted-by")).setGiftNameReaderForTests(async (projectId) => {
+    giftReads.push(projectId);
+    return projectId === "ws-tasks-1" ? GRANT.sponsorName : null;
+  });
   const lib = await import("../lib/audience-timeline");
   generateAudienceToken = lib.generateAudienceToken;
   hashAudienceToken = lib.hashAudienceToken;
@@ -133,9 +157,13 @@ test("an unpublished planning Timeline never resolves, even to a valid token hol
       ('share-1', '${PUBLICATION_ID}', '${tokenHash}', 'active', 1, unixepoch(), 0)
   `);
 
+  giftReads.length = 0;
   const result = await audience.resolveAudienceTimeline(rawToken);
   assert.equal(result.kind, "unpublished");
   assert.ok(!("dto" in result), "an unpublished publication must carry no DTO");
+  // Not even the venue's name: the gift is never looked up for a closed page.
+  assert.deepEqual(giftReads, [], "an unpublished page must not read the gift");
+  assert.ok(!JSON.stringify(result).includes(GRANT.sponsorName));
 });
 
 test("publishing is the only thing that opens the boundary", async () => {
@@ -159,9 +187,12 @@ test("unpublishing closes it again for the same token", async () => {
   assert.equal((await audience.resolveAudienceTimeline(rawToken)).kind, "ok");
 
   await setPublicationState("unpublished");
+  giftReads.length = 0;
   const closed = await audience.resolveAudienceTimeline(rawToken);
   assert.equal(closed.kind, "unpublished");
   assert.ok(!("dto" in closed));
+  assert.deepEqual(giftReads, [], "a page closed again stops naming the venue");
+  assert.ok(!JSON.stringify(closed).includes(GRANT.sponsorName));
 });
 
 test("the published projection carries presentation fields only", async () => {
@@ -175,9 +206,18 @@ test("the published projection carries presentation fields only", async () => {
   assert.equal(result.kind, "ok");
   if (result.kind !== "ok") return;
 
+  // The one venue-identifying value a guest receives: the display name, in
+  // `giftedBy`, on a published page.
+  assert.equal(result.dto.giftedBy, GRANT.sponsorName);
+  assert.ok(!("sponsor" in result.dto), "`sponsor` stays a forbidden key");
   const serialised = JSON.stringify(result.dto);
-  // Nothing that identifies the couple's private plan, its source workspace,
-  // its provenance, or the sponsoring venue may cross this boundary.
+  assert.equal(
+    serialised.split(GRANT.sponsorName).length - 1,
+    1,
+    "the venue's name appears once, as giftedBy, and nowhere else",
+  );
+  // Nothing else that identifies the couple's private plan, its source
+  // workspace, its provenance, or the sponsoring venue may cross.
   for (const forbidden of [
     "sourceWorkspaceId",
     "source_workspace_id",
@@ -193,6 +233,15 @@ test("the published projection carries presentation fields only", async () => {
     WORKSPACE_SLUG,
     "ms-ws-tasks-1-t1",
     "digest-item-1",
+    GRANT.code,
+    GRANT.sponsorSlug,
+    GRANT.sourceType,
+    GRANT.contact,
+    GRANT.startedAt,
+    GRANT.expiresAt,
+    "2028-09-01",
+    "comp:",
+    "entitlement",
   ]) {
     assert.ok(
       !serialised.includes(forbidden),

@@ -48,16 +48,24 @@ async function guestPhotoAllowed(): Promise<boolean> {
  * One photo for a guest. `resolve` checks the link live, exactly as the page
  * does, and the date must be on that page. Every refusal is the same 404, so
  * the answer never says whether a private date or an old link exists.
+ *
+ * `frame` picks one of the date's photos by its version, and only from that
+ * date's set as it is now. Left out, as old pages and emails do, it is the
+ * cover. A frame that is empty, malformed, given twice, removed or another
+ * date's is the same 404: it never falls through to some other picture.
  */
 async function guestPhotoResponse(request: Request, publicId: string, size: string, resolve: () => Promise<AudienceTimelineDto | null>): Promise<Response> {
   try {
-    const [{ isDemoMode }, { isPhotoSize }] = await Promise.all([import('@/lib/access-mode'), import('../lib/date-photo')]);
+    const [{ isDemoMode }, { isPhotoSize, PHOTO_FRAME_RE }] = await Promise.all([import('@/lib/access-mode'), import('../lib/date-photo')]);
     if (isDemoMode() || !isPhotoSize(size)) return photoNotFound();
     if (!await guestPhotoAllowed()) return error('rate_limited', 'Too many requests. Try again later.', 429);
     const dto = await resolve();
     if (!dto || !dto.sections.some(section => section.items.some(item => item.publicId === publicId))) return photoNotFound();
+    // Only once the link and the item are known good, and before any file or 304 is answered.
+    const frames = new URL(request.url).searchParams.getAll('frame');
+    if (frames.length > 1 || (frames.length === 1 && !PHOTO_FRAME_RE.test(frames[0]))) return photoNotFound();
     const [{ findGuestPhoto }, { photoFileResponse }] = await Promise.all([import('./date-photos'), import('./photo-response')]);
-    const photo = await findGuestPhoto(dto.publicationId, publicId);
+    const photo = await findGuestPhoto(dto.publicationId, publicId, frames[0] ?? null);
     return (photo && await photoFileResponse(request, photo, size)) ?? photoNotFound();
   } catch { return error('service_unavailable', 'This photo is unavailable right now.', 503); }
 }

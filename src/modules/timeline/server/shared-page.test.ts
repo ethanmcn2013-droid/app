@@ -60,6 +60,10 @@ before(async () => {
   for (const { tag } of journal.entries) for (const statement of statements(tag)) await client.executeMultiple(statement);
   page = await import("./shared-page");
   audience = await import("./audience-timeline");
+  // These pages name a Tasks Project, so the guest resolver would ask Tasks
+  // about a venue gift. Answer "none" here and open no Tasks database; the
+  // gift line has its own cases in couple-artifact-boundary.test.ts.
+  (await import("./gifted-by")).setGiftNameReaderForTests(async () => null);
   queries = await import("./db/timeline-queries");
   ({ hashAudienceToken } = await import("../lib/audience-timeline"));
 });

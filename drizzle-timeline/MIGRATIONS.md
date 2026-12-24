@@ -93,3 +93,41 @@ photo files exist.
 
 `meta/0003_snapshot.json` follows `0001_snapshot.json`, because `0002` was
 registered without a snapshot. It describes the whole schema, 0002 included.
+
+`0004_date_photo_sets.sql` lets a date hold up to three photos. It adds two
+columns to `timeline_date_photos`: `slot` (0, 1 or 2, checked) and
+`sort_order`, both defaulting to 0, and swaps the one-ready-photo-per-date
+index for one ready photo per date and slot, plus an index to read a date's
+photos in order. Where a photo is stored (`slot`) is kept apart from where it
+is shown (`sort_order`), so putting photos in a new order never swaps two
+constrained values. Every existing photo becomes slot 0, sort order 0: the
+cover of a set of one. The old index allowed one ready photo per date, so the
+new one cannot fail on existing rows. The founder authorized it for production
+on 24 December 2026, to run once the release that knows sets is live. Its
+receipt is content-addressed by the ledger, so it still reads as written on
+14 December.
+
+Order matters here, unlike 0003. The release that knows sets checks for the
+columns through `datePhotoSetsAvailable` in
+`src/modules/timeline/server/live-share-schema.ts`, allows one photo a date
+until they exist, and writes new rows with their columns named so the same
+insert works before and after. It must be serving **before** 0004 runs, and no
+older release may serve after it: an older release replaces a date's photo by
+marking every ready photo on the date for removal, and reads an arbitrary one
+of several.
+
+0004 drops `uq_timeline_date_photos_ready`, so `date-photos-one-ready-photo`
+is no longer one of 0003's continuous proofs. It stays in 0003's receipt and
+is still checked when 0003 is applied, as `0024_retire_waiting_lane` did for
+the Tasks ledger. 0003's SQL and receipt are unchanged.
+
+`meta/0004_snapshot.json` was written by hand from `0003_snapshot.json`.
+`drizzle-kit generate` would rebuild the table to add a column with a CHECK,
+so do not run `timeline:db:generate` over it.
+
+Rollback, while no date has more than one ready photo: drop
+`uq_timeline_date_photos_slot` and `idx_timeline_date_photos_date`, recreate
+`uq_timeline_date_photos_ready`, and leave both columns, which older releases
+never name. Once sets are in use, first mark every photo that is not its
+date's cover as `removing` and let the daily cleanup delete its files and
+rows; only then recreate the old index.

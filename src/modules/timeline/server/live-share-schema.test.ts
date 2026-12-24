@@ -13,6 +13,7 @@ process.env.TIMELINE_DATABASE_URL = "file::memory:";
 
 const BEFORE = ["0000_timeline_baseline", "0001_suite_project_bindings", "0002_master3_presentation"];
 const LIVE_SHARE = "0003_live_share_photos";
+const SETS = "0004_date_photo_sets";
 
 async function apply(client: Client, ids: readonly string[]) {
   for (const id of ids) {
@@ -46,7 +47,7 @@ function open(client: Client) {
 }
 
 test("every new table reads as unavailable before the migration, and as data after it", async () => withDatabase(async (client, database) => {
-  const { liveShareSchemaAvailable, withLiveShareSchema } = await import("./live-share-schema");
+  const { datePhotoSetsAvailable, liveShareSchemaAvailable, withLiveShareSchema } = await import("./live-share-schema");
   const readers = {
     links: () => database.select().from(schema.timelineShareLinks),
     news: () => database.select().from(schema.timelineGuestNews),
@@ -54,6 +55,7 @@ test("every new table reads as unavailable before the migration, and as data aft
   };
 
   assert.equal(await liveShareSchemaAvailable(database), false);
+  assert.equal(await datePhotoSetsAvailable(database), false);
   for (const [name, read] of Object.entries(readers)) {
     let ran = false;
     const result = await withLiveShareSchema<unknown>(() => { ran = true; return read(); }, database);
@@ -67,6 +69,10 @@ test("every new table reads as unavailable before the migration, and as data aft
   // No restart: the same process sees the tables as soon as they exist.
   await apply(client, [LIVE_SHARE]);
   assert.equal(await liveShareSchemaAvailable(database), true);
+  // A date's photos come as a set only once 0004 has run, asked the same way.
+  assert.equal(await datePhotoSetsAvailable(database), false);
+  await apply(client, [SETS]);
+  assert.equal(await datePhotoSetsAvailable(database), true);
   for (const [name, read] of Object.entries(readers)) {
     assert.deepEqual(await withLiveShareSchema<unknown>(read, database), { status: "available", value: [] }, name);
   }
@@ -151,8 +157,8 @@ test("one open offer per page, date and kind; sent and dismissed ones do not blo
   assert.deepEqual(await database.select().from(news), []);
 }));
 
-test("one ready photo per date, always with its sizes, and replacing swaps in one transaction", async () => withDatabase(async (client, database) => {
-  await apply(client, [LIVE_SHARE]);
+test("one ready photo per date and slot, three slots, always with its sizes", async () => withDatabase(async (client, database) => {
+  await apply(client, [LIVE_SHARE, SETS]);
   const photos = schema.timelineDatePhotos;
   const sizes = { width: 1600, height: 1067, bytesLarge: 180_000, bytesSmall: 35_000 };
   const photo = (id: string, over: Partial<typeof photos.$inferInsert> = {}): typeof photos.$inferInsert =>
@@ -163,20 +169,25 @@ test("one ready photo per date, always with its sizes, and replacing swaps in on
     await refused(() => database.update(photos).set({ state: "ready", ...sizes, [key]: null }).where(eq(photos.id, "old")), /CHECK/i);
   }
   await database.update(photos).set({ state: "ready", ...sizes }).where(eq(photos.id, "old"));
+  // The same slot twice is refused; the next slot is not.
   await refused(() => database.update(photos).set({ state: "ready", ...sizes }).where(eq(photos.id, "new")), /UNIQUE/i);
-  await database.transaction(async (tx) => {
-    await tx.update(photos).set({ state: "removing" }).where(eq(photos.id, "old"));
-    await tx.update(photos).set({ state: "ready", ...sizes }).where(eq(photos.id, "new"));
-  });
-  const ready = await database.select({ id: photos.id }).from(photos).where(eq(photos.state, "ready"));
-  assert.deepEqual(ready, [{ id: "new" }]);
+  await database.update(photos).set({ state: "ready", slot: 1, sortOrder: 1, ...sizes }).where(eq(photos.id, "new"));
+  await database.insert(photos).values(photo("third", { state: "ready", slot: 2, sortOrder: 2, ...sizes }));
+  // There is no fourth slot, and a fourth photo cannot share one.
+  await refused(() => database.insert(photos).values(photo("fourth", { state: "ready", slot: 3, ...sizes })), /CHECK/i);
+  await refused(() => database.insert(photos).values(photo("fourth", { state: "ready", slot: 2, ...sizes })), /UNIQUE/i);
+  await refused(() => database.insert(photos).values(photo("fourth", { slot: -1 })), /CHECK/i);
+  // A new order changes only the sort order, so two photos may share one on the way.
+  await database.update(photos).set({ sortOrder: 0 }).where(eq(photos.id, "third"));
+  const ready = await database.select({ id: photos.id }).from(photos).where(eq(photos.state, "ready")).orderBy(photos.slot);
+  assert.deepEqual(ready, [{ id: "old" }, { id: "new" }, { id: "third" }]);
   // The same node id in another workspace is another date.
   await database.insert(photos).values(photo("elsewhere", { workspaceSlug: "harbour-hall", state: "ready", ...sizes }));
   await refused(() => client.execute("UPDATE timeline_date_photos SET state = 'public' WHERE id = 'new'"), /CHECK/i);
 }));
 
 test("deleting a plan keeps its photo rows, so the stored files can still be removed", async () => withDatabase(async (client, database) => {
-  await apply(client, [LIVE_SHARE]);
+  await apply(client, [LIVE_SHARE, SETS]);
   await client.execute("PRAGMA foreign_keys = ON");
   await client.executeMultiple(`
     INSERT INTO workspaces (slug, name, owner_user_id) VALUES ('glenmara-house', 'Glenmara House', 'user_owner');

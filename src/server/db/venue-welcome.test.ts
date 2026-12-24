@@ -81,3 +81,31 @@ test("measurement failures never log query parameters or a code", async () => {
     assert.deepEqual(messages, [["[venue-welcome] first project view could not be recorded"]]);
   } finally { console.warn = original; }
 });
+
+test("the guest page's gift name is the Project's current venue grant, from any member", async () => {
+  const f = await fixture(); try {
+    assert.equal(await welcome.readCurrentVenueGiftName("a", f.db), "Synthetic a");
+    assert.equal(await welcome.readCurrentVenueGiftName("b", f.db), "Synthetic b");
+    // The Project, not the viewer: a partner's grant gifts the same page.
+    await f.db.update(entitlements).set({ userId: "partner" }).where(eq(entitlements.id, "a"));
+    assert.equal(await welcome.readCurrentVenueGiftName("a", f.db), "Synthetic a");
+    for (const project of ["missing", ""]) assert.equal(await welcome.readCurrentVenueGiftName(project, f.db), null);
+  } finally { f.cleanup(); }
+});
+
+test("an ended, revoked, future or non-venue grant gives no gift name", async () => {
+  const f = await fixture(); try {
+    for (const expiresAt of [new Date(0), new Date(Date.now() - 60_000)]) {
+      await f.db.update(entitlements).set({ expiresAt }).where(eq(entitlements.id, "a"));
+      assert.equal(await welcome.readCurrentVenueGiftName("a", f.db), null);
+    }
+    await f.db.update(entitlements).set({ expiresAt: null, startedAt: new Date(Date.now() + 60_000) }).where(eq(entitlements.id, "a"));
+    assert.equal(await welcome.readCurrentVenueGiftName("a", f.db), null);
+    await f.db.update(entitlements).set({ startedAt: new Date(Date.now() - 60_000) }).where(eq(entitlements.id, "a"));
+    assert.equal(await welcome.readCurrentVenueGiftName("a", f.db), "Synthetic a", "an open-ended live grant gifts");
+    for (const notes of [JSON.stringify({ source_type: "promo", sponsor_slug: "a", sponsor_name: "Synthetic a" }), "not json", "null", null]) {
+      await f.db.update(compCodes).set({ notes }).where(eq(compCodes.code, "SYNTHETIC-a"));
+      assert.equal(await welcome.readCurrentVenueGiftName("a", f.db), null);
+    }
+  } finally { f.cleanup(); }
+});

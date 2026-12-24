@@ -90,11 +90,32 @@
         "guest-news-state-check",
         "guest-news-sent-at-check",
         "guest-news-recipients-check",
-        "date-photos-one-ready-photo",
         "date-photos-state-check",
         "date-photos-ready-check",
         "date-photos-no-cascade",
         "live-share-lookup-indexes",
+        "integrity",
+        "foreign-keys"
+      ]
+    },
+    {
+      "ordinal": 4,
+      "id": "0004_date_photo_sets",
+      "file": "drizzle-timeline/0004_date_photo_sets.sql",
+      "when": 1797206400004,
+      "sha256": "3660feb429475c235223c67dfec335823217bb750103e6aa5b669b4803949543",
+      "policy": "forward",
+      "snapshot": "drizzle-timeline/meta/0004_snapshot.json",
+      "snapshotSha256": "597893e42abaebfdb280a15c89641debcce16d3a1d51e409f1a49f1a79e701b0",
+      "receipt": "drizzle-timeline/receipts/date-photo-sets-2026-12-14.json",
+      "receiptSha256": "7256b53618a0f348757afb80b7501cf2987a5552342f53d7df6e91d9ade84efb",
+      "continuousProofIds": [
+        "date-photos-slot-column",
+        "date-photos-sort-order-column",
+        "date-photos-slot-check",
+        "date-photos-one-ready-per-slot",
+        "date-photos-date-index",
+        "date-photos-old-index-gone",
         "integrity",
         "foreign-keys"
       ]

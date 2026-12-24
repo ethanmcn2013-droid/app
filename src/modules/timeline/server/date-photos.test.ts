@@ -78,7 +78,7 @@ after(() => {
   try { rmSync(DIRECTORY, { recursive: true, force: true }); } catch { /* libSQL may hold the file on Windows. */ }
 });
 
-type Fields = { workspaceSlug: string; projectSlug: string; nodeId: string };
+type Fields = { workspaceSlug: string; projectSlug: string; nodeId: string; replaces?: string };
 function upload(bytes: Uint8Array | null, fields: Partial<Fields> = {}, headers: Record<string, string> = {}) {
   const form = new FormData();
   for (const [name, value] of Object.entries({ ...HOME, nodeId: CEREMONY, ...fields })) form.set(name, value);
@@ -99,6 +99,9 @@ const asGuest = (publicId = "page-ceremony", token = TOKEN, size = "large", head
   guest.handleTimelineGuestPhoto(get("/photo", headers), token, publicId, size);
 const folder = (id: string) => join(DIRECTORY, ".data", "uploads", "timeline-photos", id);
 const files = (id: string) => existsSync(folder(id)) ? readdirSync(folder(id)).sort() : [];
+/** How many photos have files on disk. */
+const storedPhotos = () => existsSync(join(DIRECTORY, ".data", "uploads", "timeline-photos"))
+  ? readdirSync(join(DIRECTORY, ".data", "uploads", "timeline-photos")).filter((id) => files(id).length).length : 0;
 const rows = async () => (await run("SELECT id, state, workspace_slug, node_id, delete_after FROM timeline_date_photos ORDER BY created_at, id")).rows;
 const clear = async () => { await run("DELETE FROM timeline_date_photos"); };
 
@@ -120,7 +123,7 @@ test("an owner adds a photo, sees both sizes, and the same date reaches its gues
   assert.deepEqual(Object.keys(photo).sort(), ["height", "id", "version", "width"]);
   assert.deepEqual([photo.width, photo.height], [2560, 1707]);
   assert.deepEqual(files(photo.id), ["large.webp", "small.webp"], "only the two made versions are stored");
-  assert.deepEqual(await photos.photosForPlan(HOME.workspaceSlug, HOME.projectSlug), new Map([[CEREMONY, photo]]));
+  assert.deepEqual(await photos.photosForPlan(HOME.workspaceSlug, HOME.projectSlug), new Map([[CEREMONY, [photo]]]));
 
   const mine = await owner.handleOwnerPhotoRead(get("/p"), photo.id, "small");
   assert.equal(mine.status, 200);
@@ -139,7 +142,7 @@ test("an owner adds a photo, sees both sizes, and the same date reaches its gues
 
   // What the page gets, and everything a guest receives with the file.
   const onPage = await photos.guestPhotosForPublication("page");
-  assert.deepEqual(onPage, new Map([["page-ceremony", { width: 2560, height: 1707, version: photo.version }]]));
+  assert.deepEqual(onPage, new Map([["page-ceremony", [{ width: 2560, height: 1707, version: photo.version }]]]));
   const visible = JSON.stringify([[...onPage], [...shown.headers]]);
   for (const secret of [photo.id, CEREMONY, HOME.workspaceSlug, OWNER]) assert.equal(visible.includes(secret), false, secret);
   await clear();
@@ -217,7 +220,7 @@ test("a follower opens photos from an email with a signed proof, until they stop
   const proofFor = (purpose: "view" | "unsubscribe") => new URL(links.deliveryLink({
     subscriptionId: "follower", purpose, expiresAt: new Date(Date.now() + 60_000),
   })).searchParams.get("proof")!;
-  const photo = (await photos.guestPhotosForPublication("page")).get("page-ceremony")!;
+  const [photo] = (await photos.guestPhotosForPublication("page")).get("page-ceremony")!;
   const open = (proof: string, publicId = "page-ceremony") =>
     guest.handleSignedGuestPhoto(get(lib.followerPhotoUrl(proof, publicId, photo, "small")), publicId, "small");
   assert.equal((await open(proofFor("view"))).status, 200);
@@ -279,7 +282,7 @@ test("a photo on a date guests can see needs fresh proof of the Project; on a pr
   }
 });
 
-test("a timeline holds only so many photos, and replacing one is always possible", async () => {
+test("a timeline holds only so many photos, and taking one down makes room", async () => {
   const photo = await saved();
   const fill = (many: number, bytes: number) => run(`WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i+1 FROM n WHERE i<${many})
     INSERT INTO timeline_date_photos(id,workspace_slug,project_slug,node_id,state,width,height,bytes_large,bytes_small)
@@ -293,7 +296,9 @@ test("a timeline holds only so many photos, and replacing one is always possible
   }
   await run("DELETE FROM timeline_date_photos WHERE id LIKE 'filler-%'");
   await fill(photos.MAX_PHOTOS - 1, 1);
-  assert.notEqual((await saved()).id, photo.id, "a replacement takes the old one's place");
+  assert.equal((await upload(jpeg, { nodeId: DRESS })).status, 409, "the date's own photo counts too");
+  assert.equal((await remove(photo.id)).status, 200);
+  await saved({ nodeId: DRESS });
   await clear();
 });
 
@@ -303,6 +308,7 @@ test("too many uploads at once are refused before they are read, and their place
   assert.ok(answers.some((answer) => answer.status === 200));
   const busy = answers.find((answer) => answer.status === 429)!;
   assert.equal((await busy.json()).message, lib.PHOTO_BUSY);
+  await clear();
   await saved({ nodeId: DRESS });
   await clear();
 });
@@ -344,21 +350,51 @@ test("demo mode never stores, shows or removes a photo", async () => {
   await clear();
 });
 
-test("replacing a photo swaps it once and deletes the old files", async () => {
+test("before 0004 a date holds one photo: another is refused, never swapped in", async () => {
+  assert.equal(await photos.photosPerDate(), 1);
   const first = await saved();
-  const second = await saved({}, await sharp({ create: { width: 900, height: 900, channels: 3, background: "#112233" } }).png().toBuffer());
-  assert.notEqual(second.version, first.version);
-  assert.deepEqual(files(first.id), []);
-  assert.deepEqual((await rows()).map((row) => [row.id, row.state]), [[second.id, "ready"]]);
-  assert.equal((await owner.handleOwnerPhotoRead(get("/p"), first.id, "large")).status, 404);
-  assert.equal((await asGuest()).headers.get("etag"), `"${second.version}-large"`);
+  const refused = await upload(jpeg);
+  assert.equal(refused.status, 409);
+  assert.deepEqual(await refused.json(), { ok: false, code: "date_full", message: lib.PHOTO_DATE_HAS_ONE });
+  assert.deepEqual((await rows()).map((row) => [row.id, row.state]), [[first.id, "ready"]]);
+  assert.deepEqual(files(first.id), ["large.webp", "small.webp"]);
+  assert.equal((await asGuest()).headers.get("etag"), `"${first.version}-large"`);
 
-  const both = await Promise.all([saved(), saved()]);
-  const left = await rows();
-  assert.equal(left.filter((row) => row.state === "ready").length, 1, "two at once still leave one");
-  assert.deepEqual(files(second.id), []);
-  const winner = left.find((row) => row.state === "ready")!.id;
-  for (const photo of both) assert.equal(files(photo.id).length, photo.id === winner ? 2 : 0);
+  // Two at once on an empty date: one lands, the other is told the date is full and leaves nothing.
+  await remove(first.id);
+  const before = storedPhotos();
+  const image = { width: 10, height: 10, large: Buffer.from("large"), small: Buffer.from("small") };
+  const both = await Promise.all([1, 2].map(() => photos.storeDatePhoto({ ...HOME, nodeId: CEREMONY }, image)));
+  assert.deepEqual(both.map((result) => result.status).sort(), ["full", "saved"]);
+  assert.equal((await rows()).length, 1);
+  assert.equal(storedPhotos(), before + 1, "the refused one's files are gone");
+  await clear();
+});
+
+const REPLACEMENT = { width: 20, height: 10, large: Buffer.from("new large"), small: Buffer.from("new small") };
+const replace = (id: string, image: Parameters<typeof photos.storeDatePhoto>[1] = REPLACEMENT, nodeId = CEREMONY) =>
+  photos.storeDatePhoto({ ...HOME, nodeId }, image, id);
+const failing = () => Object.defineProperty({ ...REPLACEMENT }, "small", { get() { throw new Error("synthetic storage failure"); } });
+
+test("before 0004 an owner replaces a date's one photo in one step, and a failure keeps the old one", async () => {
+  const first = await photos.storeDatePhoto({ ...HOME, nodeId: CEREMONY }, REPLACEMENT);
+  assert.ok(first.status === "saved");
+  const old = first.photo;
+  assert.deepEqual(await replace(old.id, failing()), { status: "failed" });
+  assert.deepEqual((await rows()).map((row) => [row.id, row.state]), [[old.id, "ready"]]);
+  assert.equal((await asGuest()).headers.get("etag"), `"${old.version}-large"`);
+
+  // Through the request the page really sends.
+  const answer = await upload(jpeg, { replaces: old.id });
+  assert.equal(answer.status, 200);
+  const { photo } = await answer.json();
+  assert.notEqual(photo.id, old.id);
+  assert.deepEqual((await rows()).map((row) => [row.id, row.state]), [[photo.id, "ready"]], "one photo, the new one");
+  assert.deepEqual(files(old.id), [], "the old files are gone");
+  assert.equal((await asGuest()).headers.get("etag"), `"${photo.version}-large"`);
+
+  assert.deepEqual(await replace(old.id), { status: "gone" }, "a photo that has gone is not replaced by an extra one");
+  assert.deepEqual((await rows()).map((row) => row.id), [photo.id]);
   await clear();
 });
 
@@ -457,4 +493,228 @@ test("the daily job clears abandoned uploads, and photos of dates removed over s
   await photos.cleanupDatePhotos(at(61));
   assert.deepEqual(await photos.cleanupDatePhotos(at(69)), { deleted: 1, waiting: 0 });
   await clear();
+});
+
+// ── Up to three photos a date, from 0004 on ─────────────────────────────────
+
+const order = (body: unknown, headers: Record<string, string> = {}) => owner.handleOwnerPhotoOrder(
+  new Request(`${ORIGIN}/api/timeline/photos`, { method: "PATCH", body: JSON.stringify(body), headers }));
+const planSet = async (nodeId = CEREMONY) => (await photos.photosForPlan(HOME.workspaceSlug, HOME.projectSlug)).get(nodeId) ?? [];
+const ids = (list: readonly { id: string }[]) => list.map((photo) => photo.id);
+const guestOf = ({ width, height, version }: import("../lib/date-photo").OwnerDatePhoto) => ({ width, height, version });
+const slots = async () => (await run("SELECT id, slot, sort_order FROM timeline_date_photos WHERE state = 'ready' ORDER BY slot"))
+  .rows.map((row) => [row.id, row.slot, row.sort_order]);
+/** A guest's photo request, with whatever `frame` the page asked for. */
+const framed = (query: string, publicId = "page-ceremony", headers: Record<string, string> = {}) =>
+  guest.handleTimelineGuestPhoto(get(`/photo?v=0000000000000000${query}`, headers), TOKEN, publicId, "large");
+const answerOf = async (response: Response) => [response.status, [...response.headers].sort(), await response.text()];
+
+test("after 0004 the photo a date had is the cover of a set of one, two more join it, and a fourth is refused", async () => {
+  const old = await saved();
+  await migrate("0004_date_photo_sets");
+  assert.equal(await photos.photosPerDate(), 3);
+  assert.deepEqual(await slots(), [[old.id, 0, 0]], "the old photo is slot 0, first in order");
+  assert.deepEqual(await planSet(), [old]);
+  const { resolveAudienceTimeline } = await import("./audience-timeline");
+  const page = await resolveAudienceTimeline(TOKEN);
+  assert.ok(page.kind === "ok");
+  const [item] = page.dto.sections.flatMap((section) => section.items);
+  assert.deepEqual([item.photo, item.photos], [guestOf(old), [guestOf(old)]], "old readers and new see the same cover");
+  assert.equal((await asGuest()).headers.get("etag"), `"${old.version}-large"`, "an old link with no frame still opens it");
+
+  const second = await saved();
+  const third = await saved();
+  assert.deepEqual(ids(await planSet()), [old.id, second.id, third.id]);
+  assert.deepEqual(await slots(), [[old.id, 0, 0], [second.id, 1, 1], [third.id, 2, 2]]);
+  const before = storedPhotos();
+  const fourth = await upload(jpeg);
+  assert.equal(fourth.status, 409);
+  assert.deepEqual(await fourth.json(), { ok: false, code: "date_full", message: lib.PHOTO_DATE_FULL });
+  assert.equal((await rows()).length, 3);
+  assert.equal(storedPhotos(), before);
+  // Past the early check, saving itself still refuses, and keeps the three.
+  const image = { width: 10, height: 10, large: Buffer.from("large"), small: Buffer.from("small") };
+  assert.deepEqual(await photos.storeDatePhoto({ ...HOME, nodeId: CEREMONY }, image), { status: "full" });
+  assert.deepEqual(ids(await planSet()), [old.id, second.id, third.id]);
+  assert.equal(storedPhotos(), before);
+  await clear();
+});
+
+test("two photos saving at once onto the last place cannot make four", async () => {
+  for (let made = 0; made < 2; made += 1) await photos.storeDatePhoto({ ...HOME, nodeId: CEREMONY }, REPLACEMENT);
+  const image = { width: 10, height: 10, large: Buffer.from("large"), small: Buffer.from("small") };
+  const both = await Promise.all([1, 2].map(() => photos.storeDatePhoto({ ...HOME, nodeId: CEREMONY }, image)));
+  assert.deepEqual(both.map((result) => result.status).sort(), ["full", "saved"]);
+  assert.equal((await planSet()).length, 3);
+  assert.deepEqual((await slots()).map(([, slot]) => slot), [0, 1, 2]);
+  await clear();
+});
+
+test("after 0004 a new picture takes the place of the one it replaces, and only on its own date", async () => {
+  // Stored directly: this file is close to the hourly limit on uploads.
+  const stored = async () => { const one = await photos.storeDatePhoto({ ...HOME, nodeId: CEREMONY }, REPLACEMENT); assert.ok(one.status === "saved"); return one.photo; };
+  const [first, second, third] = [await stored(), await stored(), await stored()];
+  const result = await replace(second.id);
+  assert.ok(result.status === "saved");
+  assert.deepEqual(ids(await planSet()), [first.id, result.photo.id, third.id], "same place in the order");
+  assert.deepEqual(await slots(), [[first.id, 0, 0], [result.photo.id, 1, 1], [third.id, 2, 2]]);
+  assert.deepEqual(files(second.id), []);
+  assert.equal((await framed(`&frame=${second.version}`)).status, 404, "guests cannot open the old one");
+  assert.deepEqual(await replace(first.id, failing()), { status: "failed" });
+  assert.deepEqual(ids(await planSet()), [first.id, result.photo.id, third.id]);
+  assert.deepEqual(await replace(first.id, REPLACEMENT, "another-date"), { status: "gone" });
+  assert.deepEqual(ids(await planSet()), [first.id, result.photo.id, third.id], "a photo of this date stays when another date names it");
+  // Two at once: one lands, the other is told, and there are still three.
+  const both = await Promise.all([replace(first.id), replace(first.id)]);
+  assert.deepEqual(both.map((one) => one.status).sort(), ["gone", "saved"]);
+  assert.equal((await planSet()).length, 3);
+  await clear();
+});
+
+test("removing one photo keeps the others, the next becomes the cover, and its place is used again", async () => {
+  const [first, second, third] = [await saved(), await saved(), await saved()];
+  assert.equal((await remove(first.id)).status, 200);
+  assert.deepEqual(ids(await planSet()), [second.id, third.id]);
+  assert.deepEqual(files(first.id), []);
+  for (const kept of [second, third]) assert.deepEqual(files(kept.id), ["large.webp", "small.webp"]);
+  assert.equal((await asGuest()).headers.get("etag"), `"${second.version}-large"`, "the cover is now the next one");
+  assert.equal((await framed(`&frame=${first.version}`)).status, 404, "a page still showing the removed photo gets the 404");
+  const fourth = await saved();
+  assert.deepEqual(ids(await planSet()), [second.id, third.id, fourth.id], "a new photo goes on the end");
+  assert.deepEqual((await slots()).map(([id, slot]) => [id, slot]), [[fourth.id, 0], [second.id, 1], [third.id, 2]]);
+  await clear();
+});
+
+test("the owner puts a date's photos in a new order; only that order changes, and a stale one is refused", async () => {
+  const [a, b, c] = [await saved(), await saved(), await saved()];
+  const other = await saved({ nodeId: DRESS });
+  const date = { ...HOME, nodeId: CEREMONY };
+  const places = await slots();
+  const moved = await order({ ...date, order: [c.id, a.id, b.id] });
+  assert.equal(moved.status, 200);
+  assert.deepEqual(await moved.json(), { ok: true, photos: [c, a, b] });
+  assert.deepEqual(ids(await planSet()), [c.id, a.id, b.id]);
+  for (const photo of [a, b, c]) assert.deepEqual(files(photo.id), ["large.webp", "small.webp"], "no file is touched");
+  assert.deepEqual((await slots()).map(([id, slot]) => [id, slot]).sort(), places.map(([id, slot]) => [id, slot]).sort(), "no photo changes place");
+  assert.equal((await asGuest()).headers.get("etag"), `"${c.version}-large"`, "guests see the new cover");
+
+  const refusal = async (response: Response) => [response.status, (await response.json()).code];
+  for (const [name, list] of [
+    ["one left out", [c.id, a.id]],
+    ["one twice", [c.id, a.id, a.id]],
+    ["another date's photo", [c.id, a.id, other.id]],
+    ["a photo that does not exist", [c.id, a.id, randomUUID()]],
+  ] as const) assert.deepEqual(await refusal(await order({ ...date, order: list })), [409, "stale"], name);
+  for (const [name, body] of [
+    ["no order", { ...date }],
+    ["an empty order", { ...date, order: [] }],
+    ["four", { ...date, order: [a.id, b.id, c.id, other.id] }],
+    ["not a list", { ...date, order: a.id }],
+    ["not text", { ...date, order: [1, 2, 3] }],
+    ["an extra key", { ...date, order: [a.id, b.id, c.id], cover: a.id }],
+  ] as const) assert.deepEqual(await refusal(await order(body)), [400, "request_invalid"], name);
+  assert.deepEqual(await refusal(await order({ ...date, workspaceSlug: "neighbours", order: [a.id, b.id, c.id] })), [404, "date_unavailable"]);
+  assert.equal((await order({ ...date, order: [a.id, b.id, c.id] }, { origin: "https://other.invalid" })).status, 403);
+  assert.deepEqual(ids(await planSet()), [c.id, a.id, b.id], "nothing refused moved anything");
+  await clear();
+});
+
+test("a failed upload never takes the date's other photos with it", async () => {
+  const [a, b] = [await saved(), await saved()];
+  const image = { width: 10, height: 10, large: Buffer.from("large"), small: "unwritable" as unknown as Buffer };
+  Object.defineProperty(image, "small", { get() { throw new Error("synthetic storage failure"); } });
+  assert.deepEqual(await photos.storeDatePhoto({ ...HOME, nodeId: CEREMONY }, image), { status: "failed" });
+  assert.deepEqual(await planSet(), [a, b]);
+  for (const kept of [a, b]) assert.deepEqual(files(kept.id), ["large.webp", "small.webp"]);
+  await clear();
+});
+
+test("guests never get a private date's photos, titles or count, and a frame opens only its own date's photo", async () => {
+  const CAKE = "manual:our-wedding:cake";
+  await run(`INSERT INTO node_overlays(workspace_slug,node_id,source,manual_title,manual_status,manual_target_date) VALUES ('mara-and-finn','${CAKE}','manual','Cake tasting','next','2027-03-01')`);
+  await run(`INSERT INTO timeline_publication_items(public_id,publication_id,title,calendar_date,state,source_relation,source_digest,sort_order) VALUES ('page-cake','page','Cake tasting','2027-03-01','next','${CAKE}','digest',1)`);
+  try {
+    const dress = [await saved({ nodeId: DRESS }), await saved({ nodeId: DRESS }), await saved({ nodeId: DRESS })];
+    const ceremony = [await saved(), await saved()];
+    const [cake] = [await saved({ nodeId: CAKE })];
+
+    const { resolveAudienceTimeline } = await import("./audience-timeline");
+    const page = await resolveAudienceTimeline(TOKEN);
+    assert.ok(page.kind === "ok");
+    const json = JSON.stringify(page.dto);
+    for (const secret of ["The dress", "dress", DRESS, ...dress.flatMap((photo) => [photo.id, photo.version]), ...ceremony.map((photo) => photo.id), cake.id]) {
+      assert.equal(json.includes(secret), false, secret);
+    }
+    const items = page.dto.sections.flatMap((section) => section.items);
+    assert.deepEqual(items.map((item) => item.title).sort(), ["Cake tasting", "The ceremony"], "the private date is not counted");
+    assert.equal(items.reduce((sum, item) => sum + (item.photos?.length ?? 0), 0), 3, "only the photos guests may see");
+    const shown = items.find((item) => item.publicId === "page-ceremony")!;
+    assert.deepEqual([shown.photo, shown.photos], [guestOf(ceremony[0]), ceremony.map(guestOf)]);
+    for (const item of items) assert.deepEqual(Object.keys(item).filter((key) => key.startsWith("photo")).sort(), ["photo", "photos"]);
+    assert.deepEqual([...(await photos.guestPhotosForPublication("page")).keys()].sort(), ["page-cake", "page-ceremony"]);
+
+    // Each frame, in its own date only.
+    const second = await framed(`&frame=${ceremony[1].version}`);
+    assert.equal(second.status, 200);
+    assert.equal(second.headers.get("etag"), `"${ceremony[1].version}-large"`);
+    assert.equal((await framed("")).headers.get("etag"), `"${ceremony[0].version}-large"`, "no frame is the cover, as old pages ask");
+    assert.equal((await framed(`&frame=${cake.version}`, "page-cake")).status, 200);
+
+    const refused = await answerOf(await asGuest("page-ceremony", "C".repeat(43)));
+    assert.equal(refused[0], 404);
+    const none: Record<string, Response> = {
+      "the cake's photo under the ceremony": await framed(`&frame=${cake.version}`),
+      "the ceremony's photo under the cake": await framed(`&frame=${ceremony[1].version}`, "page-cake"),
+      "an empty frame": await framed("&frame="),
+      "a malformed frame": await framed("&frame=nonsense"),
+      "a frame in capitals": await framed(`&frame=${ceremony[1].version.toUpperCase()}`),
+      "two frames": await framed(`&frame=${ceremony[0].version}&frame=${ceremony[1].version}`),
+      "a private date's frame, already cached": await framed(`&frame=${dress[0].version}`, "page-ceremony", { "if-none-match": `"${dress[0].version}-large"` }),
+    };
+    for (const [index, photo] of dress.entries()) {
+      none[`private photo ${index} under the ceremony`] = await framed(`&frame=${photo.version}`);
+      none[`private photo ${index} under the cake`] = await framed(`&frame=${photo.version}`, "page-cake");
+    }
+    await remove(ceremony[1].id);
+    none["a removed photo"] = await framed(`&frame=${ceremony[1].version}`);
+    for (const [name, response] of Object.entries(none)) assert.deepEqual(await answerOf(response), refused, name);
+
+    // A follower's email page asks the same way and gets the same answers.
+    const { createGuestSubscriberLinks } = await import("./guest-services");
+    const links = createGuestSubscriberLinks({ secret: process.env.TIMELINE_FOLLOW_SIGNING_SECRET, origin: ORIGIN });
+    const proof = new URL(links.deliveryLink({ subscriptionId: "follower", purpose: "view", expiresAt: new Date(Date.now() + 60_000) })).searchParams.get("proof")!;
+    const follow = (photo: import("../lib/date-photo").GuestDatePhoto, publicId = "page-ceremony") =>
+      guest.handleSignedGuestPhoto(get(lib.followerPhotoUrl(proof, publicId, photo, "small")), publicId, "small");
+    assert.equal((await follow(guestOf(ceremony[0]))).status, 200);
+    assert.equal((await follow(guestOf(cake), "page-cake")).status, 200);
+    for (const photo of [...dress, cake]) assert.equal((await follow(guestOf(photo))).status, 404);
+    const legacy = await guest.handleSignedGuestPhoto(get(`/photo?proof=${encodeURIComponent(proof)}&v=${ceremony[0].version}`), "page-ceremony", "small");
+    assert.equal(legacy.headers.get("etag"), `"${ceremony[0].version}-small"`, "an old email's link opens the cover");
+  } finally {
+    await run("DELETE FROM timeline_publication_items WHERE public_id='page-cake'");
+    await run(`DELETE FROM node_overlays WHERE node_id='${CAKE}'`);
+    await clear();
+  }
+});
+
+test("an account export carries every photo of a date, and cleanup deletes all of them", async () => {
+  const three = [await saved(), await saved(), await saved()];
+  const { exportForUser } = await import("./timeline-gdpr");
+  const exported = await exportForUser(OWNER);
+  assert.ok(exported.available);
+  const mine = exported.datePhotos.filter((photo) => photo.nodeId === CEREMONY);
+  assert.deepEqual(mine.map((photo) => photo.id).sort(), ids(three).sort());
+  assert.ok(mine.every((photo) => photo.file !== null && typeof photo.slot === "number" && typeof photo.sortOrder === "number"));
+  assert.equal(exported.incomplete, undefined);
+
+  const now = new Date("2027-01-10T09:00:00Z");
+  await run(`UPDATE node_overlays SET hidden=1 WHERE workspace_slug='mara-and-finn' AND node_id='${CEREMONY}'`);
+  try {
+    await photos.cleanupDatePhotos(now);
+    assert.deepEqual(await photos.cleanupDatePhotos(new Date(now.getTime() + 8 * 86_400_000)), { deleted: 3, waiting: 0 });
+    for (const photo of three) assert.deepEqual(files(photo.id), []);
+    assert.deepEqual(await rows(), []);
+  } finally {
+    await run(`UPDATE node_overlays SET hidden=0 WHERE workspace_slug='mara-and-finn' AND node_id='${CEREMONY}'`);
+  }
 });

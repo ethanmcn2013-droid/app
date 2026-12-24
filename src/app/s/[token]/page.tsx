@@ -6,7 +6,7 @@ import { resolveAudienceTimeline } from "@/modules/timeline/server/audience-time
 import { master3SocialDetails } from "@/modules/timeline/lib/master3-social";
 import { getTimelineGuestServices } from "@/modules/timeline/server/guest-http";
 import { isDemoMode } from "@/lib/access-mode";
-import { MARA_FINN_DEMO_GUEST_PHOTOS, MARA_FINN_DEMO_TOKEN } from "@/modules/timeline/lib/mara-finn-demo";
+import { MARA_FINN_DEMO_TOKEN, maraFinnDemoDto, maraFinnDemoGuestPhotos, reviewDayOf } from "@/modules/timeline/lib/mara-finn-demo";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
@@ -66,17 +66,27 @@ export async function generateMetadata({
 
 export default async function SharedTimelinePage({
   params,
+  searchParams,
 }: {
   params: Promise<{ token: string }>;
+  /** Review only, on the Mara & Finn link: another day, or fewer photos (see `reviewDayOf`). */
+  searchParams: Promise<{ say?: string }>;
 }) {
-  const { token } = await params;
-  const result = await resolveAudienceTimeline(token);
-  if (result.kind !== "ok") notFound();
+  const [{ token }, { say }] = await Promise.all([params, searchParams]);
+  const resolved = await resolveAudienceTimeline(token);
+  if (resolved.kind !== "ok") notFound();
+  const demo = isDemoMode() && token === MARA_FINN_DEMO_TOKEN;
+  const day = demo ? reviewDayOf(say) : null;
+  // Review reads the same page on the day it asks for. Anything else is the link's own page.
+  const result = day ? { ...resolved, dto: maraFinnDemoDto(day) } : resolved;
+  // Review's photos are files that come with the app, each date's in order.
+  const demoPhotos = demo ? maraFinnDemoGuestPhotos(day) : null;
 
   return (
     <main className="contents">
       <SharedTimelineArtifact timeline={result.dto} shareToken={token}
-        photoFiles={isDemoMode() && token === MARA_FINN_DEMO_TOKEN ? MARA_FINN_DEMO_GUEST_PHOTOS : undefined}
+        // The page draws one photo per date for now: each date's cover.
+        photoFiles={demoPhotos ? Object.fromEntries(Object.entries(demoPhotos).map(([id, set]) => [id, set[0]])) : undefined}
         services={await getTimelineGuestServices(token)} />
     </main>
   );

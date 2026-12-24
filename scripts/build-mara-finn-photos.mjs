@@ -1,20 +1,23 @@
 #!/usr/bin/env node
 /**
- * The eight photos on the Mara & Finn demo timeline.
+ * The photos on the Mara & Finn demo timeline: a cover on each of the eight
+ * dates, and on some dates two more.
  *
  * Mara and Finn are invented and the photos are AI-generated. Each one is
  * stored twice in public/demo/mara-finn, as WebP: 1536 wide to open large, and
- * 640 wide for a thumbnail or preview. The app refers to them by path
+ * 960 wide for a thumbnail or preview. The app refers to them by path
  * (src/modules/timeline/lib/mara-finn-demo.ts) and never imports them, so they
  * stay out of the client bundle.
  *
- *   node scripts/build-mara-finn-photos.mjs                  check the files
- *   node scripts/build-mara-finn-photos.mjs --check <dir>    check another folder
- *   node scripts/build-mara-finn-photos.mjs <source folder>  rebuild, then check
+ *   node scripts/build-mara-finn-photos.mjs                    check the files
+ *   node scripts/build-mara-finn-photos.mjs --check <dir>      check another folder
+ *   node scripts/build-mara-finn-photos.mjs <source folder>    rebuild the covers, then check
+ *   node scripts/build-mara-finn-photos.mjs --frames <folder>  build the other frames, then check
  *
- * The source folder holds the eight originals named in PHOTOS below. It is not
- * in the repository. Originals are never enlarged. Rebuilding needs sharp;
- * checking needs nothing installed.
+ * The source folder holds the eight originals named in PHOTOS below; the
+ * frames folder holds the masters named in FRAMES (`NN-X.png`). Neither is in
+ * the repository. Building one never touches the other's files. Originals are
+ * never enlarged. Rebuilding needs sharp; checking needs nothing installed.
  */
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
@@ -32,16 +35,36 @@ const PHOTOS = [
   { name: "wedding-day", source: "08-just-married.png" },
 ];
 
+/**
+ * The other photos on a date, after its cover, in this order. Each is a
+ * master from the V2 archive, by its key in that archive's `frames.tsv`, and
+ * is stored as `${name}-${letter}-${width}.webp`.
+ *
+ * Only dates whose cover was checked to be the same picture as that archive's
+ * cover are here, so a date never shows its cover twice.
+ */
+const FRAMES = [
+  { name: "engaged", letter: "a", source: "01-A.png" },
+  { name: "engaged", letter: "c", source: "01-C.png" },
+  { name: "invitations", letter: "a", source: "05-A.png" },
+  { name: "invitations", letter: "c", source: "05-C.png" },
+  { name: "wedding-day", letter: "a", source: "08-A.png" },
+  { name: "wedding-day", letter: "c", source: "08-C.png" },
+];
+
 const SIZES = [
   { width: 1536, height: 1024, quality: 95 },
   { width: 960, height: 640, quality: 92 },
 ];
 
-/** All sixteen files together. */
-const MAX_TOTAL_BYTES = 8 * 1024 * 1024;
+/** Any one file. The largest cover is about 830 KB. */
+const MAX_FILE_BYTES = 1024 * 1024;
+/** Every file together, room for three photos on each date. */
+const MAX_TOTAL_BYTES = 24 * 1024 * 1024;
 
 const repoFolder = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "public", "demo", "mara-finn");
 const fileName = (name, width) => `${name}-${width}.webp`;
+const frameName = (name, letter, width) => `${name}-${letter}-${width}.webp`;
 const kb = (bytes) => `${Math.round(bytes / 1024)} KB`;
 
 /** Pixel size and chunk names, read from the WebP container itself. */
@@ -72,9 +95,10 @@ function check(folder) {
   const problems = [];
   if (!existsSync(folder)) return { problems: [`No folder at ${folder}`], total: 0 };
 
-  const expected = new Map(
-    PHOTOS.flatMap(({ name }) => SIZES.map((size) => [fileName(name, size.width), size])),
-  );
+  const expected = new Map([
+    ...PHOTOS.flatMap(({ name }) => SIZES.map((size) => [fileName(name, size.width), size])),
+    ...FRAMES.flatMap(({ name, letter }) => SIZES.map((size) => [frameName(name, letter, size.width), size])),
+  ]);
   for (const found of readdirSync(folder)) {
     if (!expected.has(found)) problems.push(`${found} is not one of the demo photos`);
   }
@@ -88,6 +112,7 @@ function check(folder) {
     }
     const bytes = readFileSync(full);
     total += bytes.length;
+    if (bytes.length > MAX_FILE_BYTES) problems.push(`${file} is ${kb(bytes.length)}, over the ${kb(MAX_FILE_BYTES)} limit for one photo`);
     const image = readWebp(bytes);
     if (!image) {
       problems.push(`${file} is not a readable WebP`);
@@ -103,8 +128,9 @@ function check(folder) {
   return { problems, total };
 }
 
-async function rebuild(sourceFolder) {
-  const missing = PHOTOS.filter(({ source }) => !existsSync(path.join(sourceFolder, source)));
+/** Build `photos` from `sourceFolder`, each at every size, as `nameOf` names them. */
+async function rebuild(sourceFolder, photos, nameOf) {
+  const missing = photos.filter(({ source }) => !existsSync(path.join(sourceFolder, source)));
   if (missing.length > 0) {
     throw new Error(`Missing from ${sourceFolder}: ${missing.map(({ source }) => source).join(", ")}`);
   }
@@ -117,19 +143,18 @@ async function rebuild(sourceFolder) {
 
   // Build everything in memory first, so a failure part way leaves the old set whole.
   const built = [];
-  for (const { name, source } of PHOTOS) {
+  for (const photo of photos) {
     for (const { width, quality } of SIZES) {
-      const bytes = await sharp(path.join(sourceFolder, source))
+      const bytes = await sharp(path.join(sourceFolder, photo.source))
         .rotate()
         .resize({ width, withoutEnlargement: true })
         .webp({ quality, effort: 6, smartSubsample: true })
         .toBuffer();
-      built.push({ file: fileName(name, width), bytes });
+      if (bytes.length > MAX_FILE_BYTES) {
+        throw new Error(`${nameOf(photo, width)} would be ${kb(bytes.length)}, over the ${kb(MAX_FILE_BYTES)} limit. Nothing was written`);
+      }
+      built.push({ file: nameOf(photo, width), bytes });
     }
-  }
-  const total = built.reduce((sum, { bytes }) => sum + bytes.length, 0);
-  if (total > MAX_TOTAL_BYTES) {
-    throw new Error(`The photos would total ${kb(total)}, over the ${kb(MAX_TOTAL_BYTES)} limit. Nothing was written`);
   }
   mkdirSync(repoFolder, { recursive: true });
   for (const { file, bytes } of built) writeFileSync(path.join(repoFolder, file), bytes);
@@ -141,12 +166,15 @@ try {
   if (args[0] === "--check") {
     if (!args[1]) throw new Error("--check needs a folder");
     folder = path.resolve(args[1]);
+  } else if (args[0] === "--frames") {
+    if (!args[1]) throw new Error("--frames needs the folder of masters");
+    await rebuild(path.resolve(args[1]), FRAMES, ({ name, letter }, width) => frameName(name, letter, width));
   } else if (args[0]) {
-    await rebuild(path.resolve(args[0]));
+    await rebuild(path.resolve(args[0]), PHOTOS, ({ name }, width) => fileName(name, width));
   }
   const { problems, total } = check(folder);
   if (problems.length > 0) throw new Error(problems.join("\n"));
-  console.log(`Mara & Finn photos: ${PHOTOS.length * SIZES.length} files, ${kb(total)}.`);
+  console.log(`Mara & Finn photos: ${(PHOTOS.length + FRAMES.length) * SIZES.length} files, ${kb(total)}.`);
 } catch (error) {
   console.error(error instanceof Error ? error.message : String(error));
   process.exitCode = 1;

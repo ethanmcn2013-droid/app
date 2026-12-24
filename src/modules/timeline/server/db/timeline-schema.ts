@@ -941,11 +941,23 @@ export const timelineDatePhotos = sqliteTable(
     updatedAt: integer("updated_at", { mode: "timestamp" })
       .notNull()
       .default(sql`(unixepoch())`),
+    /**
+     * From 0004. Which of a date's three places a ready photo holds, so the
+     * database itself keeps a date to three. Chosen when the photo becomes
+     * ready and never renumbered. Says nothing about order.
+     *
+     * Code that may run before 0004 must not name this or `sortOrder`:
+     * insert through raw SQL and ask `datePhotoSetsAvailable` first.
+     */
+    slot: integer("slot").notNull().default(0),
+    /** From 0004. A date's photos are shown by this, then `createdAt`, then `id`. The first is the cover. */
+    sortOrder: integer("sort_order").notNull().default(0),
   },
   (t) => [
-    uniqueIndex("uq_timeline_date_photos_ready")
-      .on(t.workspaceSlug, t.nodeId)
+    uniqueIndex("uq_timeline_date_photos_slot")
+      .on(t.workspaceSlug, t.nodeId, t.slot)
       .where(sql`state = 'ready'`),
+    index("idx_timeline_date_photos_date").on(t.workspaceSlug, t.nodeId, t.state, t.sortOrder),
     index("idx_timeline_date_photos_plan").on(t.workspaceSlug, t.projectSlug),
     index("idx_timeline_date_photos_cleanup").on(t.state, t.deleteAfter),
     check(
@@ -953,6 +965,7 @@ export const timelineDatePhotos = sqliteTable(
       sql`${t.state} IN ('pending', 'ready', 'removing')`,
     ),
     /** COALESCE, because a CHECK that evaluates to NULL passes. */
+    check("ck_timeline_date_photos_slot", sql`${t.slot} BETWEEN 0 AND 2`),
     check(
       "ck_timeline_date_photos_ready",
       sql`${t.state} <> 'ready' OR (COALESCE(${t.width}, 0) > 0 AND COALESCE(${t.height}, 0) > 0 AND COALESCE(${t.bytesLarge}, 0) > 0 AND COALESCE(${t.bytesSmall}, 0) > 0)`,

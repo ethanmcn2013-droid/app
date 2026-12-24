@@ -163,7 +163,9 @@ export function CardPhoto({ id, title, when, detail, photo }: { id: string; titl
           const file = event.target.files?.[0];
           // The same file can then be chosen twice running.
           event.target.value = "";
-          if (file) photo.add(file);
+          if (!file) return;
+          if (saved) photo.replace(file);
+          else photo.add(file);
         }}
       />
       {value ? (
@@ -188,9 +190,9 @@ export function CardPhoto({ id, title, when, detail, photo }: { id: string; titl
           <button type="button" className={`${styles.quiet} ${styles.yes}`} aria-disabled={busy ? true : undefined} onClick={() => { if (!busy) void photo.remove().then(() => setAsking(false)); }}>{PHOTO_COPY.confirmYes}</button>
           <button type="button" data-keep-photo="" className={styles.quiet} aria-disabled={busy ? true : undefined} onClick={() => { if (!busy) keep(); }}>{PHOTO_COPY.confirmNo}</button>
         </div>
-      ) : value && (photo.canAdd || photo.canRemove) ? (
+      ) : value && (photo.canReplace || photo.canRemove) ? (
         <div className={styles.bar}>
-          {photo.canAdd ? <button type="button" className={styles.quiet} onClick={choose}>{PHOTO_COPY.replace}</button> : null}
+          {photo.canReplace ? <button type="button" className={styles.quiet} onClick={choose}>{PHOTO_COPY.replace}</button> : null}
           {photo.canRemove ? <button type="button" data-remove-photo="" className={styles.quiet} onClick={() => setAsking(true)}>{PHOTO_COPY.remove}</button> : null}
         </div>
       ) : null}
