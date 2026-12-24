@@ -4,7 +4,7 @@ import { randomBytes } from "node:crypto";
 import { eq } from "drizzle-orm";
 import type { Step } from "@/lib/wedding/tools/door";
 import type { Wedding } from "@/lib/wedding/tools/wedding";
-import { weddingGuests, weddingHouseholds, workspaces } from "../../db/schema";
+import { weddingGuests, weddingHouseholds, weddingSettings, workspaces } from "../../db/schema";
 import { generateShareSecret, hashShareToken } from "../../share-token";
 import { olderRows } from "./older.testkit";
 import type { ToolsDatabase } from "./stored";
@@ -160,7 +160,7 @@ test("one that was turned off opens nothing, and nobody makes a new one by thems
   const one = secretIn((await open())[id]);
   await links.turnOffReplyLinkWith(db, kit.ONE, id);
   const after1 = await open();
-  assert.deepEqual([id in after1, Object.keys(after1).length, await whose(db, one)], [false, all - 1, null]);
+  assert.deepEqual([after1[id], Object.keys(after1).length, await whose(db, one)], ["", all, null], "a page is told that it is off");
   // Asked for, there is one again.
   const next = (await links.replyLinkWith(db, kit.ONE, id))!;
   assert.deepEqual([next.replaced, await whose(db, next.secret), secretIn((await open())[id])], [false, id, next.secret]);
@@ -211,7 +211,50 @@ test("one that was turned off is off when the household comes back, too", async 
   const start = await W();
   await press("removeHousehold", id);
   const back = await press(start);
-  assert.deepEqual([back.links, id in (await open()), await whose(db, one), (await rowOf(db, id)).replyLinkOffAt !== null], [undefined, false, null, true]);
+  assert.deepEqual([back.links, (await open())[id], await whose(db, one), (await rowOf(db, id)).replyLinkOffAt !== null], [{ [id]: "" }, "", null, true]);
+});
+
+test("the tools turn a link off and make a new one: every older one stops working, and every open page hears of it", async () => {
+  key(aKey());
+  const { db, now, open, W, id } = await wedding();
+  // It was sent from the page before, too, so there are two that work.
+  const sent = generateShareSecret();
+  await db.update(weddingHouseholds).set({ replyTokenHash: hashShareToken(sent) }).where(eq(weddingHouseholds.id, id));
+  const first = secretIn((await open())[id]);
+  const [was, rev] = [await W(), await kit.revisionOf(db, kit.ONE)];
+  const opens = async (...secrets: string[]) => Promise.all(secrets.map((x) => whose(db, x)));
+  assert.deepEqual(await opens(sent, first), [id, id]);
+
+  assert.deepEqual(await links.linkWith(db, "finn", kit.ONE, id, "off"), { ok: true, rev: rev + 1, links: { [id]: "" } });
+  assert.deepEqual(await opens(sent, first), [null, null]);
+  const heard = await save.pullWith(db, "mara", kit.ONE, rev, now);
+  assert.deepEqual([heard?.rev, heard?.links?.[id], (await open())[id]], [rev + 1, "", ""]);
+
+  const made = await links.linkWith(db, "mara", kit.ONE, id, "new");
+  assert.ok(made.ok && made.rev === rev + 2);
+  const second = secretIn(made.links[id]);
+  const again = await links.linkWith(db, "mara", kit.ONE, id, "new");
+  assert.ok(again.ok);
+  assert.deepEqual([await opens(sent, first, second, secretIn(again.links[id])), await open()], [[null, null, null, id], { ...(await open()), ...again.links }]);
+  assert.ok(rules.alike(await W(), was), "and nothing else in the wedding moves");
+});
+
+test("only those who plan a wedding change a link of it, and only of a household that is on its list", async () => {
+  key(aKey());
+  const { db, now, open, press, id } = await wedding();
+  const first = secretIn((await open())[id]);
+  const rev = await kit.revisionOf(db, kit.ONE);
+  const why = async (...a: Parameters<typeof links.linkWith>) => { const done = await links.linkWith(...a); return done.ok || done.why; };
+  assert.deepEqual([
+    await why(db, "aoife", kit.ONE, id, "off"), await why(db, "nobody", kit.ONE, id, "new"), await why(db, "aoife", kit.TWO, id, "off"), await why(db, "mara", "../x", id, "off"),
+    await why(db, "mara", kit.ONE, "wh-nobody", "new"), await why(db, "mara", kit.ONE, id, "on" as "off"),
+  ], ["denied", "denied", "refused", "denied", "refused", "refused"]);
+  await db.update(workspaces).set({ archivedAt: new Date(now * 1000) }).where(eq(workspaces.id, kit.ONE));
+  assert.equal(await why(db, "mara", kit.ONE, id, "off"), "denied");
+  await db.update(workspaces).set({ archivedAt: null }).where(eq(workspaces.id, kit.ONE));
+  assert.deepEqual([await whose(db, first), await kit.revisionOf(db, kit.ONE)], [id, rev]);
+  await press("removeHousehold", id);
+  assert.equal(await why(db, "finn", kit.ONE, id, "new"), "refused", "the other one has taken them off the list");
 });
 
 /* ---------- the day they were asked ---------- */
@@ -286,11 +329,16 @@ test("two hundred weddings from before, by chance: links are made for all of the
 
 test("no code of a link is in what somebody can download of their account, on the list or off it", async () => {
   key(aKey());
-  const { db, open, press, id } = await wedding();
+  const { db, now, open, press, id } = await wedding();
+  // One of them was sent a link from the page before, so it has two.
+  await db.update(weddingHouseholds).set({ replyTokenHash: hashShareToken(generateShareSecret()), replyLinkAt: now }).where(eq(weddingHouseholds.id, id));
   await open();
-  const codes = (r: typeof weddingHouseholds.$inferSelect) => [r.replyTokenHash!, r.replyTokenSealed!];
+  const codes = (r: typeof weddingHouseholds.$inferSelect) => [r.replyTokenHash, r.replyTokenSealed, r.replyTokenHashBefore].flatMap((code) => (code ? [code] : []));
   const rows = await db.select().from(weddingHouseholds);
+  const theirs = codes(rows.find((r) => r.id === id)!);
   await press("removeHousehold", id);
+  const [settings] = await db.select().from(weddingSettings).where(eq(weddingSettings.workspaceId, kit.ONE));
+  assert.ok(theirs.length === 3 && theirs.every((code) => settings!.more!.includes(code)), "off the list they wait in the settings");
   const { exportAccountData } = await import("../../account-export");
   const all = JSON.stringify(await exportAccountData(db as never, "mara"));
   assert.ok(all.includes(rows.find((r) => r.id !== id)!.name), "the guest list is in it");

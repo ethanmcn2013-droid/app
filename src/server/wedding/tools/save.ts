@@ -3,7 +3,7 @@ import "server-only";
 import { proveProjectCapability } from "@/server/actions/project-authz";
 import { opLog } from "@/server/operational-log";
 import { GuestListError } from "@/server/wedding/guests";
-import { provenWrite, type WeddingWriteFailure } from "@/server/wedding/write-guard";
+import { provenWrite } from "@/server/wedding/write-guard";
 import { parseProjectId } from "@/lib/projects/project-ref";
 import type { PullResult, SaveResult, ToolsFirst } from "@/lib/wedding/tools/door";
 import { docOf, type Wedding } from "@/lib/wedding/tools/wedding";
@@ -13,6 +13,7 @@ import { toRows, toWedding, type WeddingRows } from "./rows";
 import { alike, asTyped, digest, mended, onto, settle, stepped, wrong } from "./rules";
 import { lastSaves, newestAnswers, pageSays, saveOf, type PageSays } from "./says";
 import { isAway, projectSum, readLatest, readStored, readStoredWith, sameRows, writeHouseholdsWith, writeStoredWith, type Stored, type ToolsDatabase } from "./stored";
+import { LOOK, unsaved } from "./unsaved";
 
 /**
  * What the wedding tools ask of the server.
@@ -38,9 +39,6 @@ import { isAway, projectSum, readLatest, readStored, readStoredWith, sameRows, w
  */
 
 const REFUSED = "That couldn’t be saved, so it is as it was before.";
-const LOOK = "That wasn’t saved. This wedding can only be looked at.";
-const AWAY = "Not saved yet.";
-const WHY = { "not-found": "denied", invalid: "refused", limit: "refused", unavailable: "away" } as const satisfies Record<WeddingWriteFailure, string>;
 
 /** What both sides have to agree about: the wedding without what the project says and what the day makes of it. */
 const sumOf = ({ day: { couple: _c, called: _n, host: _h, day: _d, today: _t, cur: _m, ...day }, people, money, room }: Wedding): string => digest({ day, people, money, room });
@@ -145,7 +143,7 @@ export async function saveWith(database: Pick<ToolsDatabase, "transaction">, act
       throw new GuestListError("invalid", REFUSED);
     }
   });
-  if (!done.ok) return { ok: false, why: WHY[done.reason], message: done.reason === "not-found" ? LOOK : done.reason === "unavailable" ? AWAY : done.message };
+  if (!done.ok) return unsaved(done);
   const { rev: is, W, day: today, links } = done.value;
   return { ok: true, rev: is, ...(W && { W: docOf(W), day: today }), ...(links && { links }) };
 }
