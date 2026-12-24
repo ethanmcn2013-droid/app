@@ -6,6 +6,7 @@ import { db } from "@/server/db";
 import { readCoupleVenue } from "@/server/venue-console/couple";
 import { consoleOpen } from "@/server/venue-console/session";
 import { TOOLS_ADDRESS, type ToolsDoor } from "@/lib/wedding/tools/door";
+import { keptMark, markOf } from "./kept-mark";
 import type { ToolsVenue } from "@wedding-tools/host/open.mjs";
 import { openWith } from "./save";
 
@@ -15,12 +16,13 @@ import { openWith } from "./save";
  * wedding. The page has proved the project already, and here it is proved again.
  *
  * `keep` is the name under which their browser keeps what isn't saved yet and
- * what they can undo: another one for each wedding and each person.
+ * what they can undo: another one for each wedding and each person, and it
+ * begins with whose it is (`kept-mark.ts`).
  */
 export async function openWeddingTools(actorUserId: string, projectId: string): Promise<Readonly<{ keep: string; door: ToolsDoor; venue: ToolsVenue | null }> | null> {
-  const [first, venue] = await Promise.all([openWith(db, actorUserId, projectId), consoleOpen() ? venueOf(projectId) : null]);
+  const [first, venue, person] = await Promise.all([openWith(db, actorUserId, projectId), consoleOpen() ? venueOf(projectId) : null, keptMark()]);
   return first && {
-    keep: createHash("sha256").update(`${actorUserId} ${projectId}`).digest("hex").slice(0, 24),
+    keep: `${person ?? markOf(actorUserId)}-${createHash("sha256").update(`${actorUserId} ${projectId}`).digest("hex").slice(0, 24)}`,
     door: { first, at: TOOLS_ADDRESS, project: projectId },
     // Somebody who may only look has nothing to say to the venue.
     venue: first.can.edit ? venue : null,

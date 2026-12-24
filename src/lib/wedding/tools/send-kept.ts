@@ -28,6 +28,9 @@ function read(text: string | null): Net | null {
   }
 }
 
+/** Whether something is kept there that the server hasn't got yet. */
+export const hasUnsent = (store: Storage, key: string): boolean => key.endsWith(KEPT) && Boolean(read(store.getItem(key))?.out.length);
+
 /** Null when there is no answer, or none that says anything. */
 async function post(send: typeof fetch, ask: unknown, ms: number): Promise<SaveResult | null> {
   let timer: ReturnType<typeof setTimeout> | undefined;

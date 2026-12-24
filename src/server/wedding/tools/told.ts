@@ -87,14 +87,16 @@ const who = (id: string): string => digest(id);
 /** What one save did, to stand beside the wedding. */
 export const doneBy = (id: string, rev: number, now: number, did: readonly Did[]): Done[] => did.map(({ part, text, at, n }): Done => (n ? [rev, who(id), now, part, text, at, n] : [rev, who(id), now, part, text, at]));
 
+/** The first name of whoever did it, and null when they have left the wedding, or never said it. */
+export function whoDid(them: string, context: Pick<RowContext, "couple" | "accounts">): string | null {
+  const account = context.accounts.find((a) => who(a.id) === them);
+  if (!account) return null;
+  const place = placeOf(context, account.id);
+  return ((place === null ? account.name : context.couple.names![place]) ?? "").trim().split(/\s+/)[0] || null;
+}
+
 /** What the others have done since a revision, for one of them. Nobody is told of what they did themselves on their phone. */
 export function toldTo(id: string, since: number, done: readonly Done[], context: Pick<RowContext, "couple" | "accounts">): ToolsDid[] {
   const me = who(id);
-  const nameOf = (them: string): string | null => {
-    const account = context.accounts.find((a) => who(a.id) === them);
-    if (!account) return null;
-    const place = placeOf(context, account.id);
-    return ((place === null ? account.name : context.couple.names![place]) ?? "").trim().split(/\s+/)[0] || null;
-  };
-  return done.filter(([rev, them]) => rev > since && them !== me).map(([rev, them, , part, text, at, n]) => ({ rev, name: nameOf(them), part, text, at: at ?? null, ...some(n) }));
+  return done.filter(([rev, them]) => rev > since && them !== me).map(([rev, them, , part, text, at, n]) => ({ rev, name: whoDid(them, context), part, text, at: at ?? null, ...some(n) }));
 }

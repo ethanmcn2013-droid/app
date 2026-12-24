@@ -5,6 +5,7 @@ import { SuiteLauncher } from "@/components/app/suite-launcher";
 import { SuiteHeader, type SuiteNavItem } from "@/components/chrome/suite-header";
 import { UserButton } from "@clerk/nextjs";
 import { ClerkRuntimeProvider } from "@/components/clerk-runtime-provider";
+import { KeptGoesWithClerk } from "@/components/app/wedding/tools/kept-only-mine";
 import { isDemoMode } from "@/lib/access-mode";
 import { PRODUCT_APP_PATHS } from "@/lib/product-urls";
 
@@ -48,6 +49,7 @@ export function SiteNav({ isAuthed = false }: { isAuthed?: boolean }) {
             <UserButton
               appearance={{ elements: { avatarBox: "h-8 w-8 rounded-full" } }}
             />
+            <KeptGoesWithClerk />
           </ClerkRuntimeProvider>
         ) : (
           <Link
