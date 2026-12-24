@@ -255,6 +255,7 @@ export function SettingsApp({
   invoices = [],
   readOnly = false,
   isWeddingProject = false,
+  weddingDay = null,
 }: {
   currentUserId: string;
   currentUserEmail: string;
@@ -306,6 +307,8 @@ export function SettingsApp({
   readOnly?: boolean;
   /** A wedding Project has Guests, Money and Seating, and Settings says so. */
   isWeddingProject?: boolean;
+  /** The wedding's one date, `YYYY-MM-DD`, or null when it has none yet. */
+  weddingDay?: string | null;
 }) {
   const driveEnabled = projectDriveUiEnabled();
   const [tab, setTab] = useState<Tab>(driveEnabled && isDemoMode() ? "storage" : "workspace");
@@ -400,7 +403,7 @@ export function SettingsApp({
           {/* Keyed so each section arrives with the suite rise, motion-safe only. */}
           <div key={tab} className="motion-safe:animate-[suite-content-arrive_240ms_var(--v3-ease)_both]">
           {tab === "workspace" ? (
-            <WorkspaceSection workspace={workspace} myRole={myRole} isWeddingProject={isWeddingProject} />
+            <WorkspaceSection workspace={workspace} myRole={myRole} isWeddingProject={isWeddingProject} weddingDay={weddingDay} />
           ) : null}
           {tab === "members" ? (
             <MembersSection

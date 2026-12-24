@@ -60,6 +60,8 @@ export type WeddingFigures = Readonly<{
     /** What the venue still has to hear: the final number, or what is different since they had it. */
     needs: "number" | "changes" | null;
     by: string | null;
+    /** It has the final number, and nothing is different since. */
+    knows: boolean;
   }>;
   seating: Readonly<{
     /** Somebody besides the couple has a chair. */
@@ -113,6 +115,7 @@ export function figuresOf(W: Wedding): WeddingFigures {
   const dinnerOpen = f.dayWaiting + f.dayNotInvited;
   const allIn = f.guests > 0 && (f.dayGuests > 0 ? dinnerOpen : f.eveningWaiting + f.eveningNotInvited) === 0;
   const nearly = day.finalBy !== null && daysBetween(day.today, day.finalBy) <= 7;
+  const told = Boolean(people.told?.final), changed = f.joined + f.dropped + f.foodNew > 0;
 
   const seated = new Set(room.tables.flatMap((t) => t.seats));
   const stands = ({ h, p }: Guest) => h.invited === "day" && p.reply === "yes" && !seated.has(p.id);
@@ -129,8 +132,8 @@ export function figuresOf(W: Wedding): WeddingFigures {
       replyBy: day.replyBy, allIn,
     },
     venue: {
-      needs: people.told?.final ? (f.joined + f.dropped + f.foodNew > 0 ? "changes" : null) : day.finalBy !== null && f.guests > 0 && (allIn || nearly) ? "number" : null,
-      by: day.finalBy,
+      needs: told ? (changed ? "changes" : null) : day.finalBy !== null && f.guests > 0 && (allIn || nearly) ? "number" : null,
+      by: day.finalBy, knows: told && !changed,
     },
     seating: { begun: [...seated].some((id) => id !== null && !PAIR.includes(id as never)), standing: some(everybody.filter(stands).length, 0, stands) },
     money: {

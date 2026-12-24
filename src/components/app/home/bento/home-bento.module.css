@@ -284,6 +284,7 @@
 .status[data-status-tone] i { background: #b45f00; }
 
 .chart {
+  container-type: inline-size;
   position: relative;
   flex: 1;
   min-height: 150px;
@@ -330,11 +331,13 @@
   font-weight: 600;
   white-space: nowrap;
   color: #fff;
-  transform: translate(-100%, -170%);
+  /* It ends at the point, and near the start of the plan it begins at the edge. */
+  --back: max(-100%, var(--today) * -1cqw);
+  transform: translate(var(--back), -170%);
   animation: hbFade 250ms ease-out 750ms both;
 }
 
-.doneLabel[data-below] { transform: translate(-100%, 50%); }
+.doneLabel[data-below] { transform: translate(var(--back), 50%); }
 
 .planLabel {
   position: absolute;
@@ -358,10 +361,22 @@
 .axisToday {
   font-weight: 600;
   color: #fff;
-  transform: translateX(-50%);
+  /* Under its line, and never past either end. */
+  transform: translateX(clamp(var(--today) * -1cqw, -50%, (100 - var(--today)) * 1cqw - 100%));
 }
 
-.axisEnd { right: 0; }
+/* The plan's first and last day, each only while "Today" leaves it room: under 66px its width is none. */
+.axisStart {
+  left: 0;
+  max-width: max(0px, (var(--today) * 1cqw - 66px) * 999);
+  overflow: hidden;
+}
+
+.axisEnd {
+  right: 0;
+  max-width: max(0px, ((100 - var(--today)) * 1cqw - 66px) * 999);
+  overflow: hidden;
+}
 
 .gap { animation: hbFade 300ms ease-out 800ms both; }
 

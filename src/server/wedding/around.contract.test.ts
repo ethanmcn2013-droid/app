@@ -11,7 +11,7 @@ import { updateWeddingDate } from "@/server/db/sponsored-wedding-date";
 import { writeProjectCurrencyWith } from "@/server/projects/project-currency";
 import { deleteProjectRowsInTransaction } from "@/server/projects/project-deletion-rows";
 import { generateShareSecret, hashShareToken } from "@/server/share-token";
-import { readCalendarPaymentsWith } from "./calendar";
+import { readCalendarEntriesWith } from "./calendar";
 import { exportedRow } from "./exported";
 import { readFiguresWith } from "./figures";
 import { homeWedding } from "./home";
@@ -96,9 +96,9 @@ test("Home and the Calendar bear a payment without a day, a guest without a name
   assert.ok(f?.money.undated);
   const card = homeWedding(f, { id: ONE, name: "Mara & Finn" });
   assert.ok(card.steps.length > 0 && card.steps.every((s) => s.text && s.href.includes("/")), JSON.stringify(card));
-  const entries = await readCalendarPaymentsWith(db as never, "finn", ONE, now);
+  const entries = (await readCalendarEntriesWith(db as never, "finn", ONE, now)).filter((e) => e.kind === "payment");
   assert.equal(entries.length, f.money.toPay.length - 1, "what has no day is on no day");
-  assert.ok(entries.every((e) => /^\d{4}-\d{2}-\d{2}$/.test(e.date) && e.title && e.amount));
+  assert.ok(entries.every((e) => /^\d{4}-\d{2}-\d{2}$/.test(e.date) && e.title && e.aside));
 });
 
 test("Home bears a wedding nobody has said anything about", async () => {
@@ -107,7 +107,7 @@ test("Home bears a wedding nobody has said anything about", async () => {
   const f = await readFiguresWith(db, TWO, "aoife");
   assert.ok(f);
   assert.equal(homeWedding(f, { id: TWO, name: "Aoife’s wedding" }).steps.length > 0, true);
-  assert.deepEqual(await readCalendarPaymentsWith(db as never, "aoife", TWO), []);
+  assert.deepEqual(await readCalendarEntriesWith(db as never, "aoife", TWO), []);
 });
 
 test("a tool that is open hears of a new date and another currency, which are set elsewhere", async () => {

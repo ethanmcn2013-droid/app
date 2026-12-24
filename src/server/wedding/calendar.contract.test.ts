@@ -2,12 +2,14 @@ import assert from "node:assert/strict";
 import { after, test } from "node:test";
 import { freshFileDb } from "../db/memory-test-db";
 import { users, weddingCosts, weddingPayments, workspaceMembers, workspaces } from "../db/schema";
-import { readCalendarPaymentsWith } from "./calendar";
+import { calendarEntries, readCalendarEntriesWith } from "./calendar";
+import { figuresOf, type WeddingFigures } from "./figures";
+import { example } from "./tools/example.testkit";
 
 /**
- * Contract: the Calendar's payment entries are derived from the payments,
- * read-only, and only for someone who can open the wedding. Real schema, as
- * a member and as a stranger.
+ * Contract: what a wedding has on the Calendar is its own days and its
+ * payments, read-only, and only for someone who can open the wedding. Real
+ * schema, as a member and as a stranger.
  *
  * Run with: node --import tsx --import ./src/test/register-server-only.mjs --test src/server/wedding/calendar.contract.test.ts
  */
@@ -50,21 +52,38 @@ async function seeded() {
   return local;
 }
 
-test("a member sees each unpaid, dated payment on its day, linked to its cost in Money", async () => {
+test("a member sees the wedding, and each unpaid, dated payment on its day, linked to its cost in Money", async () => {
   const { db } = await seeded();
-  const entries = await readCalendarPaymentsWith(db, "ronan", P1);
+  const entries = await readCalendarEntriesWith(db, "ronan", P1);
   assert.deepEqual(entries, [
-    { id: "pay-band", date: "2027-02-10", title: "Band, deposit", amount: "€500", page: "/money?cost=c-band" },
-    { id: "pay-balance", date: "2027-05-01", title: "Venue hire, the rest", amount: "€4,000", page: "/money?cost=c-venue" },
+    { id: "wedding", kind: "wedding", date: "2027-06-12", title: "Your wedding", aside: "", page: "/guests" },
+    { id: "pay-band", kind: "payment", date: "2027-02-10", title: "Band, deposit", aside: "€500", page: "/money?cost=c-band" },
+    { id: "pay-balance", kind: "payment", date: "2027-05-01", title: "Venue hire, the rest", aside: "€4,000", page: "/money?cost=c-venue" },
   ]);
+});
+
+test("the wedding's own days stand there until they are done with", () => {
+  const f = figuresOf(example("mara")), nobody = { dinner: 0, evening: 0, only: null };
+  const days = (x: WeddingFigures) => calendarEntries(x).filter((e) => e.kind !== "payment");
+  const titles = (x: Partial<WeddingFigures>) => days({ ...f, ...x }).map((e) => e.title);
+  assert.deepEqual(days(f).map(({ date, title, aside, page }) => [date, title, aside, page]), [
+    ["2026-10-03", "Your wedding", "The Orchard", "/guests"],
+    ["2026-08-14", "Replies due", "", "/guests"],
+    ["2026-09-19", "The Orchard needs your numbers", "", "/guests"],
+  ]);
+  assert.deepEqual(titles({ guests: { ...f.guests, waiting: nobody, notInvited: nobody } }), ["Your wedding", "The Orchard needs your numbers"], "everybody has replied");
+  assert.deepEqual(titles({ venue: { ...f.venue, knows: true } }), ["Your wedding", "Replies due"], "the venue has the number");
+  assert.deepEqual(titles({ place: "" }), ["Your wedding", "Replies due", "Your venue needs your numbers"]);
+  assert.deepEqual(titles({ today: f.day! }), ["Your wedding"], "on the day");
+  assert.deepEqual(titles({ day: null }), ["Replies due", "The Orchard needs your numbers"], "no date yet");
 });
 
 test("a stranger, a malformed id and a Project that is not a wedding see nothing", async () => {
   const { db } = await seeded();
-  assert.deepEqual(await readCalendarPaymentsWith(db, "tess", P1), [], "not a member of this wedding");
-  assert.deepEqual(await readCalendarPaymentsWith(db, "nell", P2), [], "another couple's wedding");
-  assert.deepEqual(await readCalendarPaymentsWith(db, "nell", "not-a-project"), []);
-  assert.deepEqual(await readCalendarPaymentsWith(db, "nell", P3), [], "not a wedding");
+  assert.deepEqual(await readCalendarEntriesWith(db, "tess", P1), [], "not a member of this wedding");
+  assert.deepEqual(await readCalendarEntriesWith(db, "nell", P2), [], "another couple's wedding");
+  assert.deepEqual(await readCalendarEntriesWith(db, "nell", "not-a-project"), []);
+  assert.deepEqual(await readCalendarEntriesWith(db, "nell", P3), [], "not a wedding");
   // Tess sees only her own.
-  assert.deepEqual((await readCalendarPaymentsWith(db, "tess", P2)).map((e) => e.id), ["pay-tess"]);
+  assert.deepEqual((await readCalendarEntriesWith(db, "tess", P2)).map((e) => e.id), ["pay-tess"]);
 });

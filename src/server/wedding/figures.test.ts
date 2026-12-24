@@ -3,7 +3,7 @@ import { test } from "node:test";
 import { eq } from "drizzle-orm";
 import { weddingCosts, weddingGuests } from "@/server/db/schema";
 import { formatCents } from "@/lib/money";
-import { readCalendarPaymentsWith } from "./calendar";
+import { readCalendarEntriesWith } from "./calendar";
 import { figuresOf, readFiguresWith } from "./figures";
 import { homeWedding } from "./home";
 import { withNewIds } from "./tools/example.testkit";
@@ -57,12 +57,17 @@ for (const name of ["mara", "building", "big", "late", "empty", "changed", "unus
 
       const dated = bills.filter((b) => b.due).sort((a, b) => (a.due! < b.due! ? -1 : a.due! > b.due! ? 1 : 0));
       assert.equal(bills.filter((b) => b.due).reduce((sum, b) => sum + b.amount, 0), sums.dated);
-      const entries = await readCalendarPaymentsWith(db as never, "finn", ONE, now);
+      const all = await readCalendarEntriesWith(db as never, "finn", ONE, now), entries = all.filter((e) => e.kind === "payment");
       const same = (l: readonly { id: string }[]) => [...l].sort((a, b) => (a.id < b.id ? -1 : 1));
       assert.deepEqual(same(entries), same(dated.map((b) => ({
-        id: ids.get(b.id)!, date: b.due!, title: `${b.cost}, ${b.label[0]!.toLowerCase()}${b.label.slice(1)}`, amount: `${b.about ? "about " : ""}${formatCents(b.amount, W.day.cur)}`, page: `/money?cost=${ids.get(b.costId)}`,
+        id: ids.get(b.id)!, kind: "payment", date: b.due!, title: `${b.cost}, ${b.label[0]!.toLowerCase()}${b.label.slice(1)}`, aside: `${b.about ? "about " : ""}${formatCents(b.amount, W.day.cur)}`, page: `/money?cost=${ids.get(b.costId)}`,
       }))), "every payment with a day, by its name and its sum");
       assert.deepEqual(entries.map((e) => e.date), dated.map((b) => b.due), "soonest first");
+      const own = Object.fromEntries(all.filter((e) => e.kind !== "payment").map((e) => [e.kind, e.date]));
+      const open = guests.dayWaiting + guests.eveningWaiting + guests.dayNotInvited + guests.eveningNotInvited > 0 || guests.guests === 0;
+      assert.equal(own.wedding ?? null, W.day.day, "the wedding, on the day it is in Guests");
+      assert.equal(own.replies ?? null, open ? W.day.replyBy : null, "the day replies are due, while there are any to come");
+      assert.equal(own.numbers ?? null, W.people.told?.final ? own.numbers ?? null : W.day.finalBy, "the day the venue needs the number, until it has it");
 
       const card = homeWedding(f, { id: ONE, name: "Mara & Finn" });
       const text = card.steps.map((s) => s.text).join("\n");
@@ -86,7 +91,7 @@ test("a bill for each person follows an answer, whatever its row still says", as
     const here = withNewIds(W);
     await putWedding(db, ONE, here, now);
     const dinner = here.money.costs.find((c) => c.head)!;
-    const bill = async () => (await readCalendarPaymentsWith(db as never, "mara", ONE, now)).filter((e) => e.page.endsWith(dinner.id)).map((e) => e.amount);
+    const bill = async () => (await readCalendarEntriesWith(db as never, "mara", ONE, now)).filter((e) => e.page.endsWith(dinner.id)).map((e) => e.aside);
     const was = await bill();
     const row = async () => (await db.select({ cents: weddingCosts.amountCents }).from(weddingCosts).where(eq(weddingCosts.id, dinner.id)))[0]!.cents!;
     const cents = await row();

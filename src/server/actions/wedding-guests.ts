@@ -13,7 +13,7 @@ import type { MoneyOp } from "@/lib/wedding/money-sync";
 import { applyMoneyOpsWith } from "@/server/wedding/money";
 import { mintReplyLinkWith, turnOffReplyLinkWith } from "@/server/wedding/reply";
 import { saveSeatingWith } from "@/server/wedding/seating";
-import { calendarPayments, readCalendarPaymentsWith, type CalendarPayment } from "@/server/wedding/calendar";
+import { calendarEntries, readCalendarEntriesWith, type CalendarEntry } from "@/server/wedding/calendar";
 import { sampleFigures } from "@/server/wedding/figures";
 import type { SavedPlan, SeatingSaveResult } from "@/lib/wedding/seating";
 import type { WeddingSettings, WeddingSettingsPatch } from "@/lib/wedding/settings";
@@ -159,11 +159,11 @@ export async function saveSeatingAction(projectId: string, plan: SavedPlan, expe
   return { ok: true, value: { revision: result.value.revision } };
 }
 
-/** A wedding's payments on the Calendar, read-only. The demo shows its sample's. What can't be read is no payments, never an error. */
-export async function loadCalendarPaymentsAction(projectId: string): Promise<readonly CalendarPayment[]> {
+/** A wedding's own days and its payments on the Calendar, read-only. The demo shows its sample's. What can't be read is nothing there, never an error. */
+export async function loadCalendarEntriesAction(projectId: string): Promise<readonly CalendarEntry[]> {
   try {
-    if (isDemoMode()) return calendarPayments(await sampleFigures());
-    return await readCalendarPaymentsWith(db, await getCurrentUser(), projectId);
+    if (isDemoMode()) return calendarEntries(await sampleFigures());
+    return await readCalendarEntriesWith(db, await getCurrentUser(), projectId);
   } catch {
     return [];
   }

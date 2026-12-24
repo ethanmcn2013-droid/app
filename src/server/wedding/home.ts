@@ -1,7 +1,6 @@
 import { addDays, daysBetween, formatConsoleDate } from "@/lib/projects/project-console";
-import { projectPageUrl } from "@/lib/projects/project-url";
 import { weddingUrl, type WeddingRef } from "@/lib/projects/wedding-address";
-import { WEDDING_GUESTS_APP_PATH, WEDDING_MONEY_APP_PATH, WEDDING_SEATING_APP_PATH } from "@/lib/product-urls";
+import { WEDDING_DATE_PAGE, WEDDING_GUESTS_APP_PATH, WEDDING_MONEY_APP_PATH, WEDDING_SEATING_APP_PATH } from "@/lib/product-urls";
 import type { Some, WeddingFigures } from "./figures";
 
 /**
@@ -93,7 +92,7 @@ export function stepsOf(f: WeddingFigures, wedding: WeddingRef): HomeWeddingStep
     if (venue.needs === "number") on(venue.by!, `Give ${place} your final number`, guestsPage);
 
     /* Where a wedding begins. */
-    if (day === null) put("", "Set the date", projectPageUrl(wedding, "?set=target#wedding-date"));
+    if (day === null) put("", "Set the date", weddingUrl(wedding, WEDDING_DATE_PAGE));
     if (!guests.listed) put(SOME_DAY, "Add your guests", guestsPage);
     if (!money.begun) put(SOME_DAY, "Set your budget", moneyPage);
   }

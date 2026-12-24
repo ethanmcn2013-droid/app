@@ -17,7 +17,8 @@ import {
 import { createRetainedSubmission } from "@/lib/onboarding/retained-submission";
 import type { UpdateSegmentInput } from "@/server/actions/onboarding";
 import { updateSegmentAction } from "@/server/actions/onboarding";
-import { SETTINGS_CURRENCY_ANCHOR, TASKS_PUBLIC_DOMAIN, WEDDING_MONEY_APP_PATH } from "@/lib/product-urls";
+import { SETTINGS_CURRENCY_ANCHOR, TASKS_PUBLIC_DOMAIN, WEDDING_DATE_PAGE, WEDDING_MONEY_APP_PATH } from "@/lib/product-urls";
+import { formatLongDay } from "@/lib/home/home-words";
 import { isWeddingWorkspace } from "@/lib/wedding/is-wedding";
 import { WeddingLink } from "@/components/app/wedding-link";
 import { SectionHeader } from "../settings-app";
@@ -68,11 +69,14 @@ export function WorkspaceSection({
   workspace,
   myRole,
   isWeddingProject = false,
+  weddingDay = null,
 }: {
   workspace: SettingsWorkspace | null;
   myRole: "owner" | "member" | "none";
   /** A wedding keeps its budget in Money, so there is none to set here. */
   isWeddingProject?: boolean;
+  /** Shown here and set in one place, where every page leads. */
+  weddingDay?: string | null;
 }) {
   // Both server rendering and the first hydration pass use the same locale
   // and timezone. Afterwards the client snapshot honours the viewer's locale.
@@ -205,7 +209,7 @@ export function WorkspaceSection({
     submitSegment({ workspaceId: workspace.id, primaryUseCase: next, secondaryContext: workspace.secondaryContext ?? null, reseed });
   }
 
-  const about = `Name, ${isWeddingProject ? "currency" : "money"} and what this project is for.`;
+  const about = `Name, ${isWeddingProject ? "date, currency" : "money"} and what this project is for.`;
 
   if (!workspace) {
     return (
@@ -312,6 +316,14 @@ export function WorkspaceSection({
             <Hint id={`${nameId}-status`}>{nameStatus}</Hint>
           </div>
         </SettingsRow>
+        {isWeddingProject ? (
+          <SettingsRow label="Wedding day" description="Home, Calendar, Timeline and Guests all go by this date.">
+            <p className="text-[13.5px] text-[color:var(--v3-text)] sm:text-right">
+              {weddingDay ? `${formatLongDay(weddingDay)} ${weddingDay.slice(0, 4)}` : "No date yet"}
+              <WeddingLink page={WEDDING_DATE_PAGE} className={`${ui.link} ml-3`} aria-label={weddingDay ? "Change the wedding day" : "Set the wedding day"}>{weddingDay ? "Change" : "Set it"}</WeddingLink>
+            </p>
+          </SettingsRow>
+        ) : null}
         {isWeddingProject ? currencyRow : null}
       </SettingsGroup>
 
