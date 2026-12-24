@@ -42,8 +42,8 @@ const figures = ({ guests, venue, seating, money, ...more }: More = {}): Wedding
 const some = (dinner: number, evening = 0, only: string | null = null): Some => ({ dinner, evening, only });
 const bill = (cost: string, amount: string, due: string | null): WeddingPayment => ({ id: `${cost}-1`, costId: cost.toLowerCase(), cost, label: "The rest", amount, due });
 
-const card = (more: More = {}) => homeWedding(figures(more), { id: "ws-000000000001", name: "Mara & Finn" });
-const said = (more: More = {}) => card(more).steps.map(({ text, when, late, href }) => `${text}${when && ` | ${late ? "late: " : ""}${when.replaceAll("\u00a0", " ")}`} > ${href.replace("/mara-and-finn-000001", "")}`);
+const card = (more: More = {}, setDate = true) => homeWedding(figures(more), { id: "ws-000000000001", name: "Mara & Finn" }, { setDate });
+const said = (more: More = {}, setDate = true) => card(more, setDate).steps.map(({ text, when, late, href }) => `${text}${when && ` | ${late ? "late: " : ""}${when.replaceAll("\u00a0", " ")}`} > ${href.replace("/mara-and-finn-000001", "")}`);
 
 const DONE: More = {
   guests: { waiting: some(0), notInvited: some(0), allIn: true }, venue: { needs: null, knows: true }, seating: { begun: true, standing: some(0) },
@@ -63,6 +63,9 @@ test("a wedding with nothing yet begins with the date, the guests and the budget
   const empty: More = { guests: { listed: 0, most: 2, waiting: some(0), replyBy: null }, venue: { by: null }, seating: { begun: false, standing: some(0) }, money: { begun: false, toPay: [] } };
   assert.deepEqual(said({ ...empty, day: null }), [`Set the date > ${PROJECT_PAGE_PATH}?set=target#wedding-date`, "Add your guests > /guests", "Set your budget > /money"]);
   assert.equal(card({ ...empty, day: null }).countdown, "No date yet");
+  // Their partner can't set it: the page it leads to has nothing to press for them.
+  assert.deepEqual(said({ ...empty, day: null }, false), ["Add your guests > /guests", "Set your budget > /money"]);
+  assert.equal(card({ ...empty, day: null }, false).countdown, "No date yet");
   assert.deepEqual(said(empty), ["Add your guests > /guests", "Set your budget > /money"]);
 });
 

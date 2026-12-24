@@ -196,7 +196,7 @@ test("payments and prices that never agreed on the old money page", () => {
   assert.deepEqual([by["wc-even"]!.state, by["wc-even"]!.amount, says("wc-even")], ["agreed", 200000, [["wp-1", "Deposit", 50000, null, "2026-11-01"], ["wp-2", "Balance", "the rest", "2027-07-01", null]]]);
   assert.deepEqual(says("wc-less"), [["wp-3", "Deposit", 50000, "2027-02-01", null], ["wc-less-s0", "Last payment", "the rest", null, null]]);
   assert.deepEqual([by["wc-more"]!.amount, says("wc-more")], [90000, [["wp-4", "Deposit", 50000, null, "2026-11-01"], ["wp-5", "Deposit", "the rest", "2027-02-01", null]]]);
-  assert.deepEqual([by["wc-guess"]!.state, by["wc-guess"]!.amount, by["wc-each"]!.head, by["wc-aside"]!.state, by["wc-aside"]!.amount], ["guess", null, { adult: 9500, child: 4000 }, "guess", 100000]);
+  assert.deepEqual([by["wc-guess"]!.state, by["wc-guess"]!.amount, by["wc-each"]!.head, by["wc-aside"], W.money.aside], ["guess", null, { adult: 9500, child: 4000 }, undefined, 100000]);
   assert.deepEqual([by["wc-paid"]!.state, by["wc-paid"]!.about, by["wc-paid"]!.note], ["agreed", true, "14:00 to 22:00. Two of them"]);
   assert.deepEqual(says("wc-open"), [["wp-7", "Deposit", 30000, null, "2026-12-01"], ["wp-8", "Balance", "the rest", "2027-08-01", null]]);
   assert.deepEqual([by["wc-head"]!.amount, by["wc-head"]!.head, by["wc-head"]!.headWas], [70000, null, { adult: 5000, child: 0 }]);
@@ -239,6 +239,43 @@ test("somebody can't come after all, and more was paid for the dinner than it co
   saved(all, is, c);
   // Should two people at once ever leave it lower than that, the rows say that too.
   saved({ ...all, money: { ...all.money, costs: [{ ...all.money.costs[0]!, amount: 28500 }] } }, is, c);
+});
+
+test("money held back for surprises on the old money page is one sum in the new one, and both always say the same", () => {
+  const c = context();
+  const held = (id: string, amountCents: number, more: Partial<CostRow> = {}) => cost(id, { name: "Held back for surprises", category: "Just in case", state: "set_aside", amountCents, ...more });
+  const { W, rows } = opened({ settings: settings({ budgetCents: 2000000 }), costs: [held("wc-a", 150000, { sortOrder: 1 }), cost("wc-1", { amountCents: 90000 }), held("wc-b", 70000, { name: "Emergency fund", note: "Do not touch", sortOrder: 2 })], quotes: [{ id: "wq-1", workspaceId: WS, costId: "wc-b", supplier: "Wildstem", amountCents: 5000, note: null, createdAt: NOON, more: null }] }, c);
+  const inRows = (r: WeddingRows) => r.costs.filter((x) => x.state === "set_aside").map((x) => [x.name, x.amountCents]);
+  assert.deepEqual([W.money.aside, W.money.costs.map((k) => k.id)], [220000, ["wc-1"]]);
+  const same = saved(paying(W, "rename", "wc-1", "The band"), rows, c);
+  assert.deepEqual([...same.costs.filter((r) => r.state === "set_aside"), ...same.quotes], [rows.costs[0], rows.costs[2], ...rows.quotes], "something else is changed, and they stay as they were");
+
+  const less = saved(paying(W, "setAside", 100000), same, c);
+  assert.deepEqual([inRows(less), less.quotes], [[["Held back for surprises", 100000]], []]);
+  const older: WeddingRows = { ...less, costs: less.costs.map((r) => (r.state === "set_aside" ? { ...r, amountCents: 120000 } : r)) };
+  const again = toWedding(older, { ...c });
+  assert.equal(again.money.aside, 120000, "what is typed on the page from before counts");
+  assert.equal(toWedding({ ...less, costs: less.costs.filter((r) => r.state !== "set_aside") }, { ...c }).money.aside, undefined, "and what is taken away there is gone here");
+  // Taken away, and that is undone: it is there for both pages again.
+  const none = saved(paying(again, "setAside", null), older, c);
+  assert.deepEqual([inRows(none), toWedding(none, { ...c }).money.aside], [[], undefined]);
+  assert.deepEqual(inRows(saved(again, none, c)), [["Held back for surprises", 120000]]);
+});
+
+test("a cost that is taken off and comes back has who handled it, and no gift points at one that isn't there", () => {
+  const c = context();
+  const { W, rows } = opened({
+    costs: [cost("wc-1", { amountCents: 80000, lookingAfter: "finn" }), cost("wc-2", { name: "Cake", amountCents: 20000, sortOrder: 1 })],
+    sources: [source("ws-1", { coversCostId: "wc-1" }), source("ws-2", { name: "Granny Byrne", coversCostId: "wc-2", sortOrder: 1 })],
+  }, c);
+  const covers = (r: WeddingRows) => ["ws-1", "ws-2"].map((id) => r.sources.find((x) => x.id === id)!.coversCostId);
+  const off = saved(paying(W, "off", "wc-1"), rows, c);
+  assert.deepEqual([off.costs.map((r) => r.id), covers(off)], [["wc-2"], [null, "wc-2"]]);
+  // Something else is saved in between, and then it is put back.
+  const later = saved(paying(toWedding(off, { ...c }), "rename", "wc-2", "The cake"), off, c);
+  const back = saved(paying(toWedding(later, { ...c }), "putBack", "wc-1"), later, c);
+  assert.deepEqual(back.costs.map((r) => [r.id, r.lookingAfter]), [["wc-1", "finn"], ["wc-2", null]]);
+  assert.equal(back.settings!.more!.includes("handled"), false, "and nothing waits any more");
 });
 
 /** The budget, and what each of them gives, has given and is still to give, as the new Money says it. */
@@ -354,6 +391,8 @@ test("weddings from the screens before, by chance: they open whole, and a small 
     const p = W.people.households[seed % W.people.households.length]!.people[0]!;
     const next = toRows(changed(W, "editPerson", p.id, { needs: "High chair" })!, rows, c, wrote);
     for (const k of ["households", "guests", "quotes", "sources", "seats", "rules"] as const) assert.deepEqual(columns(next[k]), columns(rows[k]), `wedding ${seed}: ${k}`);
+    const held = (l: readonly CostRow[]) => l.filter((r) => r.state === "set_aside");
+    assert.deepEqual(held(next.costs), held(rows.costs), `wedding ${seed}: what is held back for surprises`);
     assert.equal(next.settings!.budgetCents, rows.settings?.budgetCents ?? null, `wedding ${seed}: the budget`);
   }
 });

@@ -66,6 +66,24 @@ async function snapshot(f: Awaited<ReturnType<typeof fixture>>) {
 const bothDates = (state: Awaited<ReturnType<typeof snapshot>>, id = "a") =>
   [state.projects.find(p => p.id === id)!.primaryDate, state.meta.find(row => row.key === `project-target-date:${id}`)?.value];
 
+test("the way to the date is shown to whoever has something to press there: the owner, and with a gift whoever manages the wedding", async () => {
+  const f = await fixture(); try {
+    const { maySetWeddingDate } = await import("./sponsored-wedding-date");
+    await f.db.insert(workspaceMembers).values([{ workspaceId: "b", userId: "manager", role: "owner" }, { workspaceId: "b", userId: "editor", role: "member" }]);
+    const who = async (projectId: string) => {
+      const may: string[] = [];
+      for (const actorUserId of ["owner", "manager", "editor", "outsider"]) if (await maySetWeddingDate(f.db, { projectId, actorUserId })) may.push(actorUserId);
+      return may;
+    };
+    assert.deepEqual(await who("a"), ["owner", "manager"]);
+    // The second Project is the outsider's own, and nobody gave it to them.
+    assert.deepEqual(await who("b"), ["outsider"]);
+    assert.deepEqual(await who("missing"), []);
+    await f.db.update(workspaces).set({ archivedAt: now });
+    assert.deepEqual([await who("a"), await who("b")], [[], []]);
+  } finally { f.cleanup(); }
+});
+
 test("a day already on the Timeline is shown but moves no gift until it is saved; the save puts both dates on one day", async () => {
   const f = await fixture(); try {
     const before = await snapshot(f);

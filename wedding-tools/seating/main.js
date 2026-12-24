@@ -79,9 +79,10 @@ let extra = false;
 const isOver = () => !!($("#sheet") || vp.on && S.view !== "print" || $(".head.finding") || S.show || S.carry || (S.view === "seat" && (S.look || S.hi)) || (S.view === "room" && (S.open || S.arrange)) || $("#v-print.on.in"));
 const minded = () => { if (!extra && isOver() && (isPhone() || (S.view === "room" && (S.open || S.arrange || S.going)) || $("#v-print.on.in"))) { extra = true; CORE.core.ways.opened(); } };
 for (const n of ["click", "keyup", "pointerup"]) addEventListener(n, () => setTimeout(minded));
-addEventListener("popstate", () => {
-  if (!extra) return; extra = false; if (!isOver()) return void window.history.back();
-  (document.activeElement || document.body).dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true })); keys = false; handed = true; minded();
+addEventListener("popstate", (e) => {
+  if (!extra || CORE.core.ways.steps()) return; /* its step is still there: what was closed lay over all of this, like the app's Settings */ extra = false; if (!isOver()) return void window.history.back();
+  const was = calm; if (e.hasUAVisualTransition) calm = true; // after a swipe from the edge of the glass the phone has shown the way back by itself, and it isn't shown twice
+  try { (document.activeElement || document.body).dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true })); } finally { calm = was; } keys = false; handed = true; minded();
 });
 /* the sign on the card and the sheet in Print are one thing. It goes from the one place to the other, both ways, and everything else
    only fades */
@@ -154,7 +155,7 @@ const ACT = {
 let struck = null, finger = false; addEventListener("pointerdown", (e) => { finger = e.pointerType === "touch"; }, true);
 addEventListener("click", (e) => {
   if (!e.detail) return; const b = e.target.closest?.("[data-act], .rt[data-id]"), k = b ? JSON.stringify({ ...b.dataset, or: "", act: KIND[b.dataset.act] || b.dataset.act }) : "", was = struck; /* its shorter words are no other button, and one family after the other is the same press, as with Enter */
-  const again = was && !(finger && b?.dataset.act === "menu") && (was.k !== k || b?.matches('.rt, [data-act="disc"]')) && Math.hypot(e.clientX - was.x, e.clientY - was.y) < 12 && (!finger && e.detail > 1 || e.timeStamp - was.t < (was.k === k || finger ? 300 : /^(layout|dance|arrange|takeroom|usenew)$/.test(b?.dataset.act) ? 1500 : 500));
+  const again = was && b?.dataset.act !== "menu" && (was.k !== k || b?.matches('.rt, [data-act="disc"]')) && Math.hypot(e.clientX - was.x, e.clientY - was.y) < 12 && (!finger && e.detail > 1 || e.timeStamp - was.t < (was.k === k || finger ? 300 : /^(layout|dance|arrange|takeroom|usenew)$/.test(b?.dataset.act) ? 1500 : 500));
   struck = { k: again ? was.k : k, x: e.clientX, y: e.clientY, t: again ? was.t : e.timeStamp }; if (again) { e.stopImmediatePropagation(); e.preventDefault(); }
 }, true);
 /* And Enter twice in a hurry: the second one counts only where it does what the first one did. One family after the other sits down that way. Print, or going back and then seating somebody, does not */

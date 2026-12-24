@@ -29,6 +29,7 @@ import {
   DEMO_WORKSPACE_NAME,
 } from "@/server/demo/tasks-demo";
 import { readWeddingIdsWith } from "@/server/wedding/guests";
+import { maySetWeddingDate } from "@/server/db/sponsored-wedding-date";
 import { sampleFigures } from "@/server/wedding/figures";
 import { readProjectMetaWith } from "@/server/db/wedding-day";
 import { projectTargetDateMetaKey } from "@/lib/projects/project-hub";
@@ -84,6 +85,7 @@ export default async function SettingsPage(props: WeddingPageProps) {
             invoices={await listInvoicesForWorkspace(DEMO_WORKSPACE_ID, todayInDublin())}
             isWeddingProject
             weddingDay={(await sampleFigures()).day}
+            weddingDaySetBy="you"
             currentUserId={DEMO_USER_ID}
             currentUserEmail="you@theorchard.example"
             myRole="owner"
@@ -168,6 +170,7 @@ export default async function SettingsPage(props: WeddingPageProps) {
     invoiceList,
     currency,
     dates,
+    canSetWeddingDay,
   ] = await Promise.all([
     // The gate and the surface it gates now name the same Project. This used
     // to resolve one ambiently of its own accord, so the role shown could in
@@ -191,6 +194,7 @@ export default async function SettingsPage(props: WeddingPageProps) {
     getMyRoleInProject(ws, me).then((role) => role === "owner" ? listInvoicesForWorkspace(ws, todayInDublin()) : []).catch(() => []),
     readProjectCurrencyWith(db, ws),
     readProjectMetaWith(db, [ws], [projectTargetDateMetaKey(ws)]),
+    maySetWeddingDate(db, { projectId: ws, actorUserId: me }),
   ]);
 
   // Resolve the current user's email from the member rows (already fetched).
@@ -203,6 +207,7 @@ export default async function SettingsPage(props: WeddingPageProps) {
       <SettingsApp
         isWeddingProject={weddingIds.includes(ws)}
         weddingDay={dates[0]?.value.slice(0, 10) || null}
+        weddingDaySetBy={canSetWeddingDay ? "you" : project.kind === "archived" ? "nobody" : "owner"}
         currentUserId={me}
         currentUserEmail={currentUserEmail}
         myRole={myRole}

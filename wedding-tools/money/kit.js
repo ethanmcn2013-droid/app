@@ -115,7 +115,7 @@ const meant = (from) => { const at = from.closest?.("[data-do]"), f = from.close
 const THROWS = /^(noForm|noQuote|noMoney)$/; /* these throw away what they typed, and there is no Undo for that: one that has come up under a pointer that rests waits longer */
 const slip = (e, b, does = b?.dataset.do) => {
   const t = e.timeStamp, same = kindOf(does) === kindOf(last.does); if (e.detail || e.type === "pointerdown" ? Math.hypot(e.clientX - last.x, e.clientY - last.y) >= (finger ? 44 : 14) : !b || walked) return false; // a finger never comes down twice in quite the same place, so its place is larger, as in Guests
-  if (finger && (e.detail || e.type === "pointerdown")) return does !== "phMenu" && !(b && "again" in b.dataset && same) && t - last.at < 300;
+  const hand = e.detail || e.type === "pointerdown"; if (hand && does === "phMenu") return false; if (finger && hand) return !(b && "again" in b.dataset && same) && t - last.at < 300;
   return !(b && "again" in b.dataset && same) && (t - last.any < 350 || t - last.at < (THROWS.test(kindOf(does)) ? 1500 : 700) && (b ? does !== last.does && !(same && b.dataset.enter) : isBox(e.target)));
 };
 /* and what the first press has set off goes on, also when there is nothing in that place any more */

@@ -11,8 +11,8 @@ import { readWeddingPartnersWith, saveWeddingSettingsWith } from "@/server/weddi
 import type { GuestOp } from "@/lib/wedding/guest-sync";
 import type { MoneyOp } from "@/lib/wedding/money-sync";
 import { applyMoneyOpsWith } from "@/server/wedding/money";
-import { mintReplyLinkWith, turnOffReplyLinkWith } from "@/server/wedding/reply";
 import { saveSeatingWith } from "@/server/wedding/seating";
+import { replyLinkWith, turnOffReplyLinkWith } from "@/server/wedding/tools/links";
 import { calendarEntries, readCalendarEntriesWith, type CalendarEntry } from "@/server/wedding/calendar";
 import { sampleFigures } from "@/server/wedding/figures";
 import type { SavedPlan, SeatingSaveResult } from "@/lib/wedding/seating";
@@ -26,6 +26,7 @@ import {
   setHouseholdRsvpWith,
   updateGuestWith,
   updateHouseholdWith,
+  GuestListError,
   type GuestPatch,
   type HouseholdPatch,
 } from "@/server/wedding/guests";
@@ -132,11 +133,15 @@ export async function importGuestsAction(projectId: string, text: string): Promi
 
 /**
  * Makes a household's reply link and hands its secret back once, for the
- * couple to send. Only a hash is kept, so the link can't be shown again;
- * making a new one turns the old one off.
+ * couple to send. Every older one stops working, also one that the new tools
+ * made, and the screen says so.
  */
 export async function makeReplyLinkAction(projectId: string, householdId: string): Promise<WeddingGuestResult<{ secret: string }>> {
-  return withGuestListWrite(projectId, async (ws, _actor, tx) => ({ secret: await mintReplyLinkWith(tx, ws, String(householdId)) }));
+  return withGuestListWrite(projectId, async (ws, _actor, tx) => {
+    const link = await replyLinkWith(tx, ws, String(householdId), true);
+    if (!link) throw new GuestListError("not-found", "That household isn’t on this list.");
+    return { secret: link.secret };
+  });
 }
 
 /** Turns a household's reply link off. Anyone holding it then sees "This link isn’t working". */
@@ -159,12 +164,12 @@ export async function saveSeatingAction(projectId: string, plan: SavedPlan, expe
   return { ok: true, value: { revision: result.value.revision } };
 }
 
-/** A wedding's own days and its payments on the Calendar, read-only. The demo shows its sample's. What can't be read is nothing there, never an error. */
-export async function loadCalendarEntriesAction(projectId: string): Promise<readonly CalendarEntry[]> {
+/** A wedding's own days and its payments on the Calendar, read-only. The demo shows its sample's. Null when they can't be read now: that is no error, and it doesn't mean that there are none. */
+export async function loadCalendarEntriesAction(projectId: string): Promise<readonly CalendarEntry[] | null> {
   try {
     if (isDemoMode()) return calendarEntries(await sampleFigures());
     return await readCalendarEntriesWith(db, await getCurrentUser(), projectId);
   } catch {
-    return [];
+    return null;
   }
 }

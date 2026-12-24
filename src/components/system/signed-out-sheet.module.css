@@ -116,7 +116,7 @@
 :global(html[data-veiled]) :global([data-shell]) :is(img, video, canvas) {
   visibility: hidden !important;
 }
-/* Guests, Money and Seating draw in a tree of their own, where neither rule gets in. */
+/* Guests, Money and Seating draw in a tree of their own, where neither rule gets in and where what is hidden outside is seen again. */
 :global(html[data-veiled]) :global([data-wedding-tools]) {
-  visibility: hidden !important;
+  opacity: 0 !important;
 }

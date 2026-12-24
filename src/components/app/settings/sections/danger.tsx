@@ -6,6 +6,7 @@ import { useToast } from "@/components/primitives/toast";
 import { Dialog } from "@/components/primitives/dialog";
 import { clearAllTasksAction, seedDomainAction } from "@/server/actions/seed";
 import { deleteWorkspaceAction } from "@/server/actions/settings";
+import { forgetWedding } from "@/components/app/wedding/tools/kept-here";
 import { SectionHeader } from "../settings-app";
 import { DialogBody, OptionCard, SettingsGroup, SettingsRow, cx, ui } from "../settings-ui";
 import { projectRecoveryPath } from "@/lib/projects/recovery";
@@ -136,6 +137,7 @@ export function DangerSection({
     startTransition(async () => {
       try {
         await deleteWorkspaceAction(projectId ?? undefined);
+        if (projectId) forgetWedding(projectId);
         toast(`${name} is deleted`, { tone: "success" });
         // This address has gone. The bare one opens another wedding, or
         // setup when there is none.

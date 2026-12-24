@@ -1,6 +1,6 @@
 import { makeReply, type GuestDiet, type GuestPerson, type GuestPlan, type GuestSay, type GuestSeen } from "@wedding-tools/made/reply";
 import { hashShareToken, isShareSecretShape } from "@/server/share-token";
-import type { ReplyLimiter } from "@/server/wedding/reply";
+import type { ReplyLimiter } from "@/server/wedding/reply-limits";
 import { answerByLink, type Family } from "./answer";
 
 /**

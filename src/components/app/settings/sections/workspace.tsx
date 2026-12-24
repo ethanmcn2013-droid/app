@@ -65,11 +65,15 @@ function fmtDate(iso: string | null, serverSnapshot = false): string {
   });
 }
 
+/** Who sets the wedding's date: the person reading this, only the owner, or nobody while the wedding is archived. */
+export type WeddingDaySetBy = "you" | "owner" | "nobody";
+
 export function WorkspaceSection({
   workspace,
   myRole,
   isWeddingProject = false,
   weddingDay = null,
+  weddingDaySetBy = "owner",
 }: {
   workspace: SettingsWorkspace | null;
   myRole: "owner" | "member" | "none";
@@ -77,6 +81,8 @@ export function WorkspaceSection({
   isWeddingProject?: boolean;
   /** Shown here and set in one place, where every page leads. */
   weddingDay?: string | null;
+  /** The way there is shown to nobody who finds nothing to press. */
+  weddingDaySetBy?: WeddingDaySetBy;
 }) {
   // Both server rendering and the first hydration pass use the same locale
   // and timezone. Afterwards the client snapshot honours the viewer's locale.
@@ -318,10 +324,15 @@ export function WorkspaceSection({
         </SettingsRow>
         {isWeddingProject ? (
           <SettingsRow label="Wedding day" description="Home, Calendar, Timeline and Guests all go by this date.">
-            <p className="text-[13.5px] text-[color:var(--v3-text)] sm:text-right">
-              {weddingDay ? `${formatLongDay(weddingDay)} ${weddingDay.slice(0, 4)}` : "No date yet"}
-              <WeddingLink page={WEDDING_DATE_PAGE} className={`${ui.link} ml-3`} aria-label={weddingDay ? "Change the wedding day" : "Set the wedding day"}>{weddingDay ? "Change" : "Set it"}</WeddingLink>
-            </p>
+            <div className={weddingDaySetBy === "you" ? "sm:text-right" : "flex w-full flex-col gap-1.5 sm:w-[300px] sm:min-w-[300px]"}>
+              <p className="text-[13.5px] text-[color:var(--v3-text)]">
+                {weddingDay ? `${formatLongDay(weddingDay)} ${weddingDay.slice(0, 4)}` : "No date yet"}
+                {weddingDaySetBy === "you" ? (
+                  <WeddingLink page={WEDDING_DATE_PAGE} className={`${ui.link} ml-3`} aria-label={weddingDay ? "Change the wedding day" : "Set the wedding day"}>{weddingDay ? "Change" : "Set it"}</WeddingLink>
+                ) : null}
+              </p>
+              {weddingDaySetBy === "owner" ? <Hint>Only the owner can change this.</Hint> : null}
+            </div>
           </SettingsRow>
         ) : null}
         {isWeddingProject ? currencyRow : null}

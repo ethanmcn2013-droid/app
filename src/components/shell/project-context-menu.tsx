@@ -10,6 +10,7 @@ import { weddingUrl } from "@/lib/projects/wedding-address";
 import type { ProjectId, ProjectRole } from "@/lib/projects/project-ref";
 import { PROJECT_COLOR_CHANGED_EVENT, PROJECT_ROWS_CHANGED_EVENT, PROJECT_COLOR_INDICES, PROJECT_COLOR_NAMES, projectColorToken, type ProjectColorIndex } from "@/lib/projects/project-appearance";
 import { archiveProjectAction, restoreProjectAction, deleteProjectAction } from "@/server/actions/planning";
+import { forgetWedding } from "@/components/app/wedding/tools/kept-here";
 import { setProjectColorAction } from "@/server/actions/project-menu";
 import { useActiveProject } from "@/components/app/active-project-provider";
 import { useUnsavedWorkClaims } from "@/components/app/unsaved-work-context";
@@ -121,7 +122,7 @@ export function ProjectContextMenu({ projectId, projectName, unnamed = false, we
           if (panel === "delete" && (confirmation !== projectName || held())) return;
           run(async () => {
             if (panel === "color") { const result = await setProjectColorAction(projectId, color); window.dispatchEvent(new CustomEvent(PROJECT_COLOR_CHANGED_EVENT, { detail: { projectId, colorIndex: result.colorIndex } })); }
-            else if (panel === "delete") await deleteProjectAction(projectId);
+            else if (panel === "delete") { await deleteProjectAction(projectId); forgetWedding(projectId); }
             else return;
             setPanel(null); if (panel === "delete") refresh(); toast(panel === "delete" ? "Project deleted" : "Project colour saved");
             if (panel === "delete" && active?.chrome.kind === "verified" && active.chrome.project.id === projectId) router.push(weddingUrl(null));

@@ -94,11 +94,48 @@ test("Home and the Calendar bear a payment without a day, a guest without a name
   assert.ok(W.people.households.some((h) => h.people.some((p) => !p.first)) && W.room.tables.every((t) => t.no === undefined));
   const f = await readFiguresWith(db, ONE, "mara", now);
   assert.ok(f?.money.undated);
-  const card = homeWedding(f, { id: ONE, name: "Mara & Finn" });
+  const card = homeWedding(f, { id: ONE, name: "Mara & Finn" }, { setDate: true });
   assert.ok(card.steps.length > 0 && card.steps.every((s) => s.text && s.href.includes("/")), JSON.stringify(card));
   const entries = (await readCalendarEntriesWith(db as never, "finn", ONE, now)).filter((e) => e.kind === "payment");
   assert.equal(entries.length, f.money.toPay.length - 1, "what has no day is on no day");
   assert.ok(entries.every((e) => /^\d{4}-\d{2}-\d{2}$/.test(e.date) && e.title && e.aside));
+});
+
+test("a linked venue is asked for until the number has been sent to it, whatever they noted down in Guests", async (t) => {
+  const { db, W } = await wedding();
+  const before = process.env.VENUE_CONSOLE_ENABLED;
+  t.after(() => { if (before === undefined) delete process.env.VENUE_CONSOLE_ENABLED; else process.env.VENUE_CONSOLE_ENABLED = before; });
+  process.env.VENUE_CONSOLE_ENABLED = "1";
+  // Three days before the venue needs it.
+  const now = Date.parse(`${W.day.finalBy}T12:00:00Z`) / 1000 - 3 * 86400;
+  const asked = async () => {
+    const f = await readFiguresWith(db, ONE, "mara", now);
+    const home = homeWedding(f!, { id: ONE, name: "Mara & Finn" }, { setDate: true }).steps.map((s) => s.text).find((text) => /final number|what has changed/.test(text)) ?? null;
+    return { home, calendar: (await readCalendarEntriesWith(db as never, "finn", ONE, now)).some((e) => e.kind === "numbers") };
+  };
+  const number = { home: `Give ${W.day.place} your final number`, calendar: true }, nothing = { home: null, calendar: false };
+  assert.deepEqual(await asked(), number);
+
+  const noted = rules.changed(await weddingIn(db, ONE, "mara", now), "tell");
+  assert.ok(noted?.people.told?.final);
+  await putWedding(db, ONE, noted, now);
+  assert.deepEqual(await asked(), nothing, "no linked venue: they told theirs themselves");
+
+  const plan = `op_${"a".repeat(24)}`, venue = `org_${"d".repeat(24)}`;
+  await db.insert(schema.organisations).values({ id: venue, sponsorId: "invented", slug: "invented", name: "An invented venue", environment: "internal_test", allowance: 1, eligibilityKind: "pilot", eligibilityStartsAt: now, eligibilityEndsAt: now + 1, joinedOn: W.day.today, createdAt: now, updatedAt: now });
+  await db.insert(schema.organisationPlans).values({ id: plan, organisationId: venue, requestKey: "invented-plan", issuanceId: `vi-${"b".repeat(32)}`, licenceCodeId: `vlc-${"c".repeat(32)}`, nameA: "Mara", nameB: "Finn", createdAt: now });
+  await db.insert(schema.organisationPlanLinks).values({ planId: plan, workspaceId: ONE, createdAt: now });
+  assert.deepEqual(await asked(), number, "the linked venue has nothing yet");
+  const send = (sentCount: number) => db.update(schema.organisationPlans).set({ sentCount, sentOn: W.day.finalBy }).where(eq(schema.organisationPlans.id, plan));
+  const { adults, children } = noted.people.told;
+  await send(adults + children);
+  assert.deepEqual(await asked(), nothing);
+  await send(adults + children + 1);
+  assert.deepEqual(await asked(), { home: `Tell ${W.day.place} what has changed`, calendar: true });
+
+  // Without the venue console the tools know of no linked venue, and neither do these two.
+  process.env.VENUE_CONSOLE_ENABLED = "0";
+  assert.deepEqual(await asked(), nothing);
 });
 
 test("Home bears a wedding nobody has said anything about", async () => {
@@ -106,7 +143,7 @@ test("Home bears a wedding nobody has said anything about", async () => {
   after(cleanup);
   const f = await readFiguresWith(db, TWO, "aoife");
   assert.ok(f);
-  assert.equal(homeWedding(f, { id: TWO, name: "Aoife’s wedding" }).steps.length > 0, true);
+  assert.equal(homeWedding(f, { id: TWO, name: "Aoife’s wedding" }, { setDate: true }).steps.length > 0, true);
   assert.deepEqual(await readCalendarEntriesWith(db as never, "aoife", TWO), []);
 });
 

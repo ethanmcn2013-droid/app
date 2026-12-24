@@ -1,7 +1,7 @@
 import "server-only";
 
 import { authorizeStoredProject } from "@/server/actions/project-authz";
-import { assertProjectNotDeleting } from "@/server/projects/project-deletion-fence";
+import { assertProjectNotDeleting, ProjectDeletionInProgressError } from "@/server/projects/project-deletion-fence";
 import { db } from "@/server/db";
 import { opLog } from "@/server/operational-log";
 import { GuestListError, readWeddingProjectWith } from "@/server/wedding/guests";
@@ -35,6 +35,7 @@ export type WeddingWriteResult<T> =
   | Readonly<{ ok: false; reason: WeddingWriteFailure; message: string }>;
 
 export const WEDDING_UNAVAILABLE = "This wedding isn’t available.";
+export const WEDDING_BEING_DELETED = "That wasn’t saved. This wedding is being deleted.";
 
 /** Something the write needs, read in the same trip as the proofs. It is handed on only when they hold. */
 export type WeddingReadBeside<R> = (workspaceId: string, tx: WeddingTx) => Promise<R>;
@@ -67,7 +68,8 @@ export async function provenWrite<T, R>(
         beside(projectId, tx),
       ]);
       if (!grant.ok) throw new GuestListError("not-found", WEDDING_UNAVAILABLE);
-      if (deleting) throw deleting.error;
+      // Trying again never helps here. Anything else that went wrong with the question can be the network.
+      if (deleting) throw deleting.error instanceof ProjectDeletionInProgressError ? new GuestListError("not-found", WEDDING_BEING_DELETED) : deleting.error;
       if (!project.isWedding) throw new GuestListError("not-found", WEDDING_UNAVAILABLE);
       return write(grant.projectId, tx, read);
     }, { behavior: "immediate" });

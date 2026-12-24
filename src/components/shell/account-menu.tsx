@@ -61,7 +61,10 @@ function ClerkAccountMenu() {
   };
   // What they changed last in the wedding tools goes to the server first.
   const signOutSaved = async () => {
-    if (await savedKept()) return leave();
+    const slow = window.setTimeout(() => toast("Saving your last changes", { key: "log-out", body: "You’ll be logged out as soon as they’re saved." }), 500);
+    const saved = await savedKept();
+    window.clearTimeout(slow);
+    if (saved) return leave();
     toast("You’re still logged in", { tone: "error", key: "log-out", body: "Your last changes aren’t saved yet. If you log out now, you lose them.", action: { label: "Log out anyway", onClick: leave } });
   };
   return <AccountMenuView identity={identity} onSignOut={() => void signOutSaved()} />;
