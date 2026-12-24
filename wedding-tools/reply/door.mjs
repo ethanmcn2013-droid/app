@@ -1,6 +1,6 @@
 // A guest's page without the app, for looking and for the checks: the same page and the same strict check, and the plans are only in memory.
 //   node --import tsx --import ./src/test/register-server-only.mjs wedding-tools/reply/door.mjs [port]     then open the address it names. Each family of FAMILIES has a page there
-//   import { open } from "./door.mjs"                          the same in a script: { url, plans, log, net }. net.way: "ok", "lost" (it never gets there), "late" (it gets there and the answer doesn't come back), "slow" or "limit"
+//   import { open } from "./door.mjs"                          the same in a script: { url, plans, log, net }. net.way: "ok", "lost" (it never gets there), "late" (it gets there and the answer doesn't come back), or "limit". net.slow: how long an answer takes. net.pause: how long the page's own script is on its way after the first picture
 import http from "node:http"; import path from "node:path"; import { fileURLToPath } from "node:url"; import { readFileSync } from "node:fs"; import { make } from "./build.mjs";
 await make(); const { makeReply } = await import("../made/reply.js"), { readSay, isOver } = await import("../../src/server/wedding/tools/reply.ts");
 
@@ -29,14 +29,15 @@ export const FAMILIES = {
 };
 const copy = (x) => JSON.parse(JSON.stringify(x));
 export const open = async ({ port = 0, families = FAMILIES } = {}) => {
-  const plans = new Map(Object.entries(copy(families))), log = [], net = { way: "ok", slow: 0 }, fonts = path.join(path.dirname(fileURLToPath(import.meta.url)), "../../public/fonts");
+  const plans = new Map(Object.entries(copy(families))), log = [], net = { way: "ok", slow: 0, pause: 0 }, fonts = path.join(path.dirname(fileURLToPath(import.meta.url)), "../../public/fonts");
   const server = http.createServer((q, a) => {
     const url = new URL(q.url, "http://x"), token = decodeURIComponent(url.pathname.split("/")[2] || ""), send = (status, type, body) => { a.writeHead(status, { "content-type": type, "cache-control": "no-store" }); a.end(body); }, json = (status, o) => send(status, "application/json", JSON.stringify(o));
     if (url.pathname.startsWith("/fonts/")) { log.push(url.pathname); try { return send(200, "font/woff2", readFileSync(path.join(fonts, path.basename(url.pathname)))); } catch { return send(404, "text/plain", ""); } }
     if (!url.pathname.startsWith("/reply/")) return url.pathname === "/" ? send(200, "text/html", [...plans.keys()].map((k) => `<p><a href="/reply/${k}">${k}</a>`).join("")) : send(404, "text/plain", "");
     if (q.method === "GET" && !q.headers.accept?.includes("application/json")) {
       const w = plans.get(token); if (!w) return send(404, "text/html; charset=utf-8", makeReply().sorry("gone")); if (url.searchParams.has("calendar")) return send(200, "text/calendar; charset=utf-8", makeReply().calendar(w).text);
-      return send(200, "text/html; charset=utf-8", makeReply().screen(w, `<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>A guest's page</title>`));
+      const html = makeReply().screen(w, `<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>A guest's page</title>`), i = html.indexOf('<div id="ghosts">');
+      if (!net.pause) return send(200, "text/html; charset=utf-8", html); a.writeHead(200, { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" }); a.write(html.slice(0, i)); return setTimeout(() => a.end(html.slice(i)), net.pause);
     }
     let body = ""; q.setEncoding("utf8"); q.on("data", (d) => { body += d; }); q.on("end", () => {
       const way = net.way; if (way === "lost") return q.socket.destroy(); if (way === "limit" && q.method === "POST") return json(429, { ok: false, why: "limit" });

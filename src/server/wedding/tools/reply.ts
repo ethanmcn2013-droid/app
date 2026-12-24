@@ -30,7 +30,7 @@ const isDiet = (value: unknown): value is GuestDiet => (DIETS as readonly unknow
 function food(meal: Meal, dietary: string | null): Pick<GuestPerson, "diet" | "allergy" | "ate"> {
   const ate = meal !== "not_provided" || dietary !== null;
   if (isDiet(meal)) return { diet: meal, allergy: dietary, ate };
-  const [, word, rest = ""] = /^(vegetarian|vegan|pescatarian|halal)(?:, ?(.*))?$/is.exec(dietary ?? "") ?? [];
+  const [, word, rest = ""] = /^(vegetarian|vegan|pescatarian|halal)(?:, ?([^]*))?$/i.exec(dietary ?? "") ?? [];
   return word ? { diet: word.toLowerCase() as GuestDiet, allergy: rest || null, ate } : { diet: null, allergy: dietary, ate };
 }
 
