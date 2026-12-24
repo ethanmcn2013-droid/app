@@ -28,6 +28,8 @@ export const SWAPS = [
   ["guests/changes.js", `is.seats > 0 && is.seats < 1e5`, `is.seats > 0 && is.seats <= 2000`, "as many as the rows can say"],
   /* the couple are who the wedding's own name says: nothing in the tools changes them, and the server refuses it */
   ["core/doors.js", `{ if (Core.ways.name || !Couple.known(S)) return null; S.couple[i] = v;`, `{ if (typeof DOOR !== "undefined" && DOOR || Core.ways.name || !Couple.known(S)) return null; S.couple[i] = v;`, "their names are set in the app", 1, /DOOR\) return null; S\.couple/],
+  /* a guest's answer comes from the server, whoever is looking. In the demo it came over the page it is on, and that asked whether the guest's own page is open in this window */
+  ["guests/store.js", `CORE.live.page(() => ({ open: !document.hidden && !!UI.reply, peek: !document.hidden && UI.peek }));\n`, ``, "nobody here asks for it"],
   /* what core/net.js has to say stands beside Undo, in the tool that is up. It is no change, so nobody counts it as one */
   ["core/doors.js", `Core.on((why) => { turn(why.before);`, `Core.on((why) => { if (why.kind === "say") return; turn(why.before);`, "a few words are nothing that a tool has missed"],
   ["core/doors.js", `  Core.on((why) => {\n    const other = why.load ?`, `  Core.on((why) => {\n    if (why.kind === "say") { if (!T.document.hidden && (why.text || part === "guests")) tell({ kind: "other", op: "net", text: why.text, from: null }); return; } // without words: a family has its link now\n    const other = why.load ?`, "they go to the tool that is up"],
