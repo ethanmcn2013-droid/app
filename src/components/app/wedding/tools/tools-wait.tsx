@@ -6,26 +6,13 @@
  * the three, and their own code is only for the three.
  */
 
-import { useSyncExternalStore, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import { usePathname } from "next/navigation";
-import { useShell } from "@/components/shell/app-shell";
 import { PendingWait } from "@/components/system/pending-wait";
-import { readThemeChoice, subscribeThemeChoice } from "@/lib/theme-mode";
+import { useToolsFit } from "./shown-page";
 import { toolIn } from "./tools-address";
-import { SHOW_LIKELY, showsTools, sidebarWidth } from "./which";
+import { SHOW_LIKELY, TOOLS_ON } from "./which";
 import styles from "./tools.module.css";
-
-function subscribeLook(changed: () => void) {
-  window.addEventListener("resize", changed);
-  const theme = subscribeThemeChoice(changed);
-  return () => { window.removeEventListener("resize", changed); theme(); };
-}
-
-/** Whether the tools have a look for this window and this theme (which.ts). Null until the browser has said. */
-export function useToolsFit(): boolean | null {
-  const { collapsed } = useShell();
-  return useSyncExternalStore(subscribeLook, () => showsTools({ width: window.innerWidth, side: sidebarWidth(collapsed), theme: readThemeChoice() }), () => null);
-}
 
 /** The tools' ground, or the screen from before where that is the one to come. `waits`: the page isn't here yet, and the shell says so. */
 export function Before({ fits, waits = false, children }: { fits: boolean | null; waits?: boolean; children?: ReactNode }) {
@@ -41,6 +28,6 @@ export function Before({ fits, waits = false, children }: { fits: boolean | null
 
 /** A page of a wedding is on its way. Where that is one of the three it waits on their ground, and everywhere else as its children say. */
 export function ToolsWait({ children }: { children: ReactNode }) {
-  const fits = useToolsFit(), tool = toolIn({ pathname: usePathname() });
+  const fits = useToolsFit(), pathname = usePathname(), tool = TOOLS_ON && toolIn({ pathname });
   return tool ? <Before fits={fits} waits>{children}</Before> : children;
 }

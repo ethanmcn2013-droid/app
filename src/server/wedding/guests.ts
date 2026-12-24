@@ -88,17 +88,6 @@ export async function readWeddingIdsWith(database: Executor, workspaceIds: reado
   return rows.filter(isWeddingWorkspace).map((row) => row.id);
 }
 
-/** Which of these weddings have at least one guest. Seating stays out of the sidebar until then. */
-export async function readWeddingsWithGuestsWith(database: Executor, workspaceIds: readonly string[]): Promise<string[]> {
-  if (workspaceIds.length === 0) return [];
-  const rows = await database
-    .select({ id: weddingGuests.workspaceId })
-    .from(weddingGuests)
-    .where(inArray(weddingGuests.workspaceId, [...workspaceIds]))
-    .groupBy(weddingGuests.workspaceId);
-  return rows.map((row) => row.id);
-}
-
 export async function loadGuestList(workspaceId: string): Promise<GuestListRead> {
   if (isDemoMode()) return DEMO_GUEST_LIST;
   return readGuestListWith(db, workspaceId);

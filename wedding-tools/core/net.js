@@ -11,7 +11,8 @@
      a no          what was sent is taken back, with a sentence. When it was more than one press each is sent by itself first, and only the one that can't be saved goes. If they may not change this wedding any more, everything that isn't saved goes
    What isn't saved yet is kept in this browser with the wedding (store.js), ready to be sent. It goes out as soon as the wedding is opened here again, or before they sign out (src/lib/wedding/tools/send-kept.ts).
      Core.net.left()          the tools are being closed, and the page lives on. A promise: has anything been saved, once nothing is on its way any more
-     Core.net.link(id, what)  a family's reply link: "off", or "new". A promise: has it been done. When it hasn't, that was said */
+     Core.net.link(id, what)  a family's reply link: "off", or "new". A promise: has it been done. When it hasn't, that was said
+     Core.net.all(ms)         what isn't saved goes now, because somebody is logging out. A promise: is all of it saved, before so many milliseconds are over */
 if (typeof DOOR !== "undefined" && DOOR) Core.net = (() => {
   const SOON = 400, LATEST = 1500, LATER = 5000, LATE = 3000, LIMIT = 15000, AGAIN = [2, 4, 8, 15, 30, 60], EVERY = 20000, RESTS = 30, SMALL = 2e4; // milliseconds, and AGAIN in seconds. RESTS: after so many looks without a press only every third is taken. SMALL: letters
   const OFF = "Not saved yet. It will be as soon as you are back online.", SLOW = "Not saved yet. Still trying.", OUT = "Not saved yet. Sign in again to save it.", DONE = "Everything is saved now.", ONLY = "This wedding can only be looked at.", LOST = `That wasn’t saved. ${ONLY}`;
@@ -147,5 +148,6 @@ if (typeof DOOR !== "undefined" && DOOR) Core.net = (() => {
       else old = true; if (sent) { late.in(LATE); wait.in(0); }
     },
   });
-  return { link, left: () => { leaving = true; flush(); tick.off(); return new Promise((done) => { over = done; Promise.resolve().then(() => { for (const c of [wait, limit]) c.again(); if (over) send(); }); }); } }; // again: the tools' clocks were stopped when they were closed
+  const all = (ms) => new Promise((done) => { const end = Date.now() + ms, see = () => { if (!sent && !rest().length) done(true); else if (Date.now() > end) done(false); else setTimeout(see, 50); }; flush(); see(); });
+  return { all, link, left: () => { leaving = true; flush(); tick.off(); return new Promise((done) => { over = done; Promise.resolve().then(() => { for (const c of [wait, limit]) c.again(); if (over) send(); }); }); } }; // again: the tools' clocks were stopped when they were closed
 })();

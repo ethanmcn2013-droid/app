@@ -2,7 +2,8 @@
 
 /**
  * What the shell shows of the wedding tools: which page is open (its lit row
- * and its breadcrumb), and which keys lead to the three.
+ * and its breadcrumb), which keys lead to the three, and whether they need the
+ * room of an open sidebar.
  *
  * The page is the one in the address. Between Guests, Money and Seating the
  * address is written at once and the router follows a moment later, so the
@@ -11,6 +12,9 @@
 
 import { useEffect, useSyncExternalStore } from "react";
 import { usePathname } from "next/navigation";
+import { readThemeChoice, subscribeThemeChoice } from "@/lib/theme-mode";
+import { toolIn } from "./tools-address";
+import { showsTools } from "./which";
 
 /** One value outside React, for the shell above the tools. */
 function shared<T>(first: T) {
@@ -40,6 +44,28 @@ export function useShownPathname(): string {
   const shown = useSyncExternalStore(ahead.subscribe, ahead.get, () => null);
   useEffect(() => { if (shown === pathname) showPage(null); }, [shown, pathname]);
   return shown ?? pathname;
+}
+
+function subscribeLook(changed: () => void) {
+  window.addEventListener("resize", changed);
+  const theme = subscribeThemeChoice(changed);
+  return () => { window.removeEventListener("resize", changed); theme(); };
+}
+
+/** Whether the tools have a look for this window and this theme (which.ts). Null until the browser has said. */
+export function useToolsFit(): boolean | null {
+  return useSyncExternalStore(subscribeLook, () => showsTools({ width: window.innerWidth, theme: readThemeChoice() }), () => null);
+}
+
+const up = shared(false);
+/** Told by what holds them (tools-host.tsx). */
+export const tellToolsUp = up.set;
+
+/** The tools are in the page, or on their way. Settings lies over them, with an address of its own. */
+export function useToolsHere(): boolean {
+  const pathname = usePathname() ?? "", fits = useToolsFit();
+  const there = useSyncExternalStore(up.subscribe, up.get, () => false);
+  return there || fits !== false && toolIn({ pathname }) !== null;
 }
 
 /**

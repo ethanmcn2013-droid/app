@@ -18,20 +18,16 @@ const labels = (rows: ReturnType<typeof weddingHubRows>) => rows.map((row) => ro
 /** A page as the address bar has it. */
 const on = (page: string) => weddingUrl({ id: "ws-11111111-1111-4111-8111-1111113f2b8c", name: "Aoife & Conor" }, page);
 
-test("the Wedding hub names the three tools the same way in demo and real", () => {
-  const demo = weddingHubRows({ demo: true, hasWedding: false, hasGuests: false });
-  const real = weddingHubRows({ demo: false, hasWedding: true, hasGuests: true });
+test("a wedding has all three tools from its first day, named the same way in demo and real", () => {
+  const demo = weddingHubRows({ demo: true, hasWedding: false });
+  const real = weddingHubRows({ demo: false, hasWedding: true });
   assert.deepEqual(labels(demo), ["Guests", "Money", "Seating"]);
   assert.deepEqual(labels(real), labels(demo));
   assert.deepEqual(real.map((row) => row.page), ["/guests", "/money", "/seating"]);
 });
 
-test("Seating waits for the first guest; Guests and Money never wait", () => {
-  assert.deepEqual(labels(weddingHubRows({ demo: false, hasWedding: true, hasGuests: false })), ["Guests", "Money"]);
-});
-
 test("with no wedding to open, the hub is one Guests row to the hub page", () => {
-  const rows = weddingHubRows({ demo: false, hasWedding: false, hasGuests: false });
+  const rows = weddingHubRows({ demo: false, hasWedding: false });
   assert.deepEqual(labels(rows), ["Guests"]);
   assert.equal(rows[0]!.page, "/tools/wedding-planner");
 });

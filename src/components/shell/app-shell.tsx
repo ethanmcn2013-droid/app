@@ -48,7 +48,8 @@ import {
 } from "@/lib/theme-mode";
 import { updateUserPreferencesAction } from "@/server/actions/preferences";
 import { useWeddingUrl } from "@/components/app/use-wedding-url";
-import { useShownPathname } from "@/components/app/wedding/tools/shown-page";
+import { useShownPathname, useToolsHere } from "@/components/app/wedding/tools/shown-page";
+import { OPEN_FROM } from "@wedding-tools/host/widths.mjs";
 import { ShellIcon } from "./shell-icons";
 import { crumbsForPath } from "./shell-nav";
 import { ConnectionLine, TopbarLockup } from "@/components/system/connection-status";
@@ -96,14 +97,21 @@ function subscribeCollapsed(onChange: () => void) {
  * Below 900px the sidebar is a drawer, and a drawer is always the full
  * sidebar: a rail saved on a wide window must not hide the drawer's labels.
  */
-const DRAWER_QUERY = "(max-width: 899px)";
-function readDrawer(): boolean {
-  return window.matchMedia(DRAWER_QUERY).matches;
-}
-function subscribeDrawer(onChange: () => void) {
-  const query = window.matchMedia(DRAWER_QUERY);
-  query.addEventListener("change", onChange);
-  return () => query.removeEventListener("change", onChange);
+const DRAWER = windowIs("(max-width: 899px)");
+/**
+ * Guests, Money and Seating need the room an open sidebar takes in a window up
+ * to this wide. It is folded there while they are up, and has no button for it.
+ */
+const TIGHT = windowIs(`(min-width: 900px) and (max-width: ${OPEN_FROM - 1}px)`);
+function windowIs(query: string) {
+  return {
+    read: () => window.matchMedia(query).matches,
+    subscribe: (onChange: () => void) => {
+      const list = window.matchMedia(query);
+      list.addEventListener("change", onChange);
+      return () => list.removeEventListener("change", onChange);
+    },
+  };
 }
 
 /** ⌘K on a Mac, Ctrl K everywhere else. The server and first paint say ⌘K. */
@@ -141,8 +149,10 @@ export function AppShell({
   const bare = isBareChromePath(pathname);
   // Saved per browser; the server and first paint render expanded.
   const savedCollapsed = useSyncExternalStore(subscribeCollapsed, readCollapsed, () => false);
-  const drawer = useSyncExternalStore(subscribeDrawer, readDrawer, () => false);
-  const collapsed = savedCollapsed && !drawer;
+  const drawer = useSyncExternalStore(DRAWER.subscribe, DRAWER.read, () => false);
+  const small = useSyncExternalStore(TIGHT.subscribe, TIGHT.read, () => false);
+  const tight = useToolsHere() && small;
+  const collapsed = (savedCollapsed || tight) && !drawer;
   const [mobileOpen, setMobileOpen] = useState(false);
   // Navigating closes the mobile drawer (adjusted during render, not in an effect).
   const [drawerPath, setDrawerPath] = useState(pathname);
@@ -184,6 +194,7 @@ export function AppShell({
           className={`${styles.shell} v3-focus`}
           data-shell="v3"
           data-collapsed={collapsed ? "" : undefined}
+          data-tight={tight ? "" : undefined}
           data-mobile-open={mobileOpen ? "" : undefined}
         >
           {sidebar}
