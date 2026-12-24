@@ -36,14 +36,16 @@ import "server-only";
 import { asc, eq, sql } from "drizzle-orm";
 import type { LibSQLDatabase } from "drizzle-orm/libsql";
 import * as schema from "@/server/db/schema";
-import { planningPeriods, workspaceMembers, workspaces } from "@/server/db/schema";
+import { planningPeriods, users, workspaceMembers, workspaces } from "@/server/db/schema";
 import type {
   ProjectId,
   ProjectSummary,
 } from "@/lib/projects/project-ref";
 import { assertProjectId } from "@/lib/projects/project-ref";
 import type { PlanningPeriodContext } from "@/lib/planning/context";
+import { UNNAMED_WEDDING_NAME } from "@/lib/projects/wedding-address";
 import { projectCapabilities, resolveProjectRole } from "@/server/projects/capabilities";
+import { isUnnamedWedding, NAMING_COLUMNS, namingFacts, type NamingFacts } from "@/server/projects/wedding-name";
 
 type CatalogQueryExecutor = Pick<LibSQLDatabase<typeof schema>, "select">;
 
@@ -67,6 +69,8 @@ export type ProjectCatalogRow = Readonly<{
   completedAt?: number | null;
   createdAt: number;
   activeRootTaskCount: number;
+  /** What says whether anyone has named it. A fixture without it is named. */
+  naming?: NamingFacts;
 }>;
 
 export type ProjectCatalogGroupKind =
@@ -190,6 +194,11 @@ function ownsPeriod(row: ProjectCatalogRow, actorUserId: string): boolean {
   );
 }
 
+/** What sign-up called a wedding is nobody's name for it, so it is never shown. */
+function shownName(row: ProjectCatalogRow): string {
+  return row.naming && isUnnamedWedding(row, row.naming) ? UNNAMED_WEDDING_NAME : row.name;
+}
+
 /** NFKC + case fold, so "Wedding" and "wedding" collide the way a reader does. */
 function nameKey(name: string): string {
   return name.normalize("NFKC").trim().toLocaleLowerCase("en");
@@ -263,7 +272,7 @@ function assignDisambiguators(
 
   const buckets = new Map<string, ProjectCatalogRow[]>();
   for (const row of rows) {
-    const key = nameKey(row.name);
+    const key = nameKey(shownName(row));
     const bucket = buckets.get(key);
     if (bucket) bucket.push(row);
     else buckets.set(key, [row]);
@@ -339,10 +348,12 @@ function toSummary(
     actorUserId,
   });
   const owns = ownsPeriod(row, actorUserId);
+  const name = shownName(row);
   return Object.freeze({
     id: assertProjectId(row.id),
     slug: row.slug,
-    name: row.name,
+    name,
+    ...(name === row.name ? {} : { unnamed: true as const }),
     role,
     capabilities: projectCapabilities({
       role,
@@ -369,8 +380,8 @@ function toSummary(
   });
 }
 
-/** Deterministic, total order inside a group. Never depends on query order. */
-function compareProjects(a: ProjectSummary, b: ProjectSummary): number {
+/** Deterministic, total order inside a group, by the stored name. Never depends on query order. */
+function compareProjects(a: ProjectCatalogRow, b: ProjectCatalogRow): number {
   if (a.position !== b.position) return a.position - b.position;
   const byName = a.name.localeCompare(b.name, "en");
   if (byName !== 0) return byName;
@@ -420,7 +431,7 @@ export function buildProjectCatalog(
     { key: GroupKey; row: ProjectCatalogRow; projects: ProjectSummary[] }
   >();
 
-  for (const row of deduped) {
+  for (const row of deduped.sort(compareProjects)) {
     const key = groupKeyOf(row, actorUserId);
     const serialised = serialiseGroupKey(key);
     const summary = toSummary(row, actorUserId, byId.get(row.id) ?? null);
@@ -431,7 +442,7 @@ export function buildProjectCatalog(
 
   const groups: ProjectCatalogGroup[] = [];
   for (const bucket of buckets.values()) {
-    const projects = [...bucket.projects].sort(compareProjects);
+    const { projects } = bucket;
     switch (bucket.key.kind) {
       case "planning-period":
         groups.push({
@@ -579,6 +590,7 @@ export async function listProjectCatalogPage(
           AND counted.archived_at IS NULL
           AND counted.lane <> 'done'
       )`,
+      ...NAMING_COLUMNS,
     })
     .from(workspaceMembers)
     .innerJoin(workspaces, eq(workspaces.id, workspaceMembers.workspaceId))
@@ -586,6 +598,7 @@ export async function listProjectCatalogPage(
       planningPeriods,
       eq(planningPeriods.id, workspaces.planningPeriodId),
     )
+    .leftJoin(users, eq(users.id, workspaces.ownerUserId))
     .where(eq(workspaceMembers.userId, actorUserId))
     // Same key as `compareProjects`, so the rows the cap keeps are the rows the
     // projection would have put first.
@@ -615,6 +628,7 @@ export async function listProjectCatalogPage(
       completedAt: row.completedAt == null ? null : Number(row.completedAt),
       createdAt: Number(row.createdAt),
       activeRootTaskCount: Number(row.activeRootTaskCount),
+      naming: namingFacts(row),
     })),
   };
 }

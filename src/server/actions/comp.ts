@@ -1,9 +1,8 @@
 "use server";
 
 import * as Sentry from "@sentry/nextjs";
-import { eq } from "drizzle-orm";
 import { db } from "@/server/db";
-import { compCodes, workspaces } from "@/server/db/schema";
+import { compCodes } from "@/server/db/schema";
 import { getActiveWorkspaceOrNull, getCurrentUser } from "@/server/auth";
 import { callerIsAdmin } from "@/server/admin";
 import { ensureUserProvisioned } from "@/server/db/ensure-user";
@@ -14,8 +13,10 @@ import { isDemoMode } from "@/lib/access-mode";
 import { checkAttemptLimit } from "@/lib/ratelimit";
 import type { RateLimitResult } from "@/lib/redis-rate-limit";
 import { generateCompCode } from "@/lib/comp-code";
+import { parseProjectId } from "@/lib/projects/project-ref";
+import { DEMO_WORKSPACE_ID } from "@/server/demo/tasks-demo";
+import { askForName, type NameQuestion } from "@/server/projects/name-question";
 import { headers } from "next/headers";
-
 
 /**
  * E08.06. Comp codes are bearer credentials for a paid tier, so they are
@@ -127,6 +128,8 @@ export type RedeemResult =
       projectId?: string;
       /** Its name, which goes in the link that opens it. */
       projectName?: string;
+      /** Set while nobody has named the wedding and this person can. */
+      askName?: NameQuestion | null;
     }
   | {
       ok: false;
@@ -169,6 +172,8 @@ export async function redeemCompCodeAction(
           expiresAt: "2027-12-31T23:59:59.000Z",
           notes: "Review fixture only. No entitlement or customer record was changed.",
           sponsorSlug: "the-orchard",
+          projectId: DEMO_WORKSPACE_ID,
+          askName: { firstName: "Mara" },
         };
       case "REVIEW-EXPIRED":
         return { ok: false, reason: "expired" };
@@ -242,10 +247,8 @@ async function redeemCompCodeImpl(code: string): Promise<RedeemResult> {
     code, actorUserId: userId, candidateProjectId: await getActiveWorkspaceOrNull(),
   });
   if (!claim.ok) return claim;
-  const projectId = claim.entitlement.workspaceId ?? undefined;
-  const [project] = projectId
-    ? await db.select({ name: workspaces.name }).from(workspaces).where(eq(workspaces.id, projectId)).limit(1)
-    : [];
+  const projectId = parseProjectId(claim.entitlement.workspaceId) ?? undefined;
+  const project = projectId ? await askForName(projectId, userId) : undefined;
   return {
     ok: true, tier: claim.entitlement.tier,
     expiresAt: claim.entitlement.expiresAt?.toISOString() ?? "",
@@ -253,6 +256,7 @@ async function redeemCompCodeImpl(code: string): Promise<RedeemResult> {
     sponsorSlug: claim.sponsorSlug,
     projectId,
     projectName: project?.name,
+    askName: claim.entitlement.tier === "wedding" ? project?.question : null,
   };
 }
 

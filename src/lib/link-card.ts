@@ -22,10 +22,18 @@ function linkCard(title: string, description: string): Metadata {
   };
 }
 
+/** Who invited you to what. `to` is null for a wedding nobody has named yet. */
+type Invitation = Readonly<{ from: string; to: string | null }>;
+
+/** The sentence an invitation opens with, on its page and in its email. */
+export function invitationLine({ from, to }: Invitation): string {
+  return to ? `${from} added you to ${to}` : `${from} invited you to help plan a wedding`;
+}
+
 /** `/invite`. Someone who has saved no name shows as their email address on the page; not here. */
-export function invitationCard(invite: { from: string; to: string } | null): Metadata {
+export function invitationCard(invite: Invitation | null): Metadata {
   if (!invite) return linkCard("An invitation to Signal Studio", "Open it to see who it’s from.");
-  const wedding = `help plan “${invite.to}”`;
+  const wedding = invite.to ? `help plan “${invite.to}”` : "help plan a wedding";
   return linkCard(
     invite.from.includes("@") ? `You’re invited to ${wedding}` : `${invite.from} invited you to ${wedding}`,
     "The tasks, the dates and the guests, in one place you share.",

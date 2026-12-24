@@ -326,6 +326,7 @@ async function count(client: ScratchDb["client"], sqlText: string) {
 let service: typeof import("@/server/projects/service");
 let planning: typeof import("@/server/actions/planning");
 let settings: typeof import("@/server/actions/settings");
+let naming: typeof import("@/server/actions/name-wedding");
 
 let full: ScratchDb;
 
@@ -344,6 +345,7 @@ before(async () => {
   });
   planning = await import("@/server/actions/planning");
   settings = await import("@/server/actions/settings");
+  naming = await import("@/server/actions/name-wedding");
 });
 
 beforeEach(async () => {
@@ -553,6 +555,29 @@ describe("renameProject", () => {
 });
 
 // ── reorderProject ──────────────────────────────────────────────────────────
+
+describe("nameWeddingAction", () => {
+  it("fills in a missing name once, and never draws the gift page again", async () => {
+    await seedFixture(full.client, { contextType: "wedding" });
+    await full.client.execute(`UPDATE workspaces SET name = 'Personal' WHERE id = '${WS}'`);
+    assert.deepEqual(await naming.nameWeddingAction(WS, " Aoife & Conor "), { name: "Aoife & Conor" });
+    assert.deepEqual(revalidated, [], "drawing the gift page again would redeem its code again");
+
+    // The same card, still open in another tab.
+    assert.deepEqual(await naming.nameWeddingAction(WS, "Aoife & "), { name: "Aoife & Conor" });
+    assert.equal((await workspaceRow(full.client))?.name, "Aoife & Conor");
+  });
+
+  it("refuses someone who can't manage the wedding", async () => {
+    await seedFixture(full.client, { contextType: "wedding" });
+    await full.client.execute(`UPDATE workspaces SET name = 'Personal' WHERE id = '${WS}'`);
+    for (const actor of [MEMBER, OUTSIDER]) {
+      currentActor = actor;
+      await assert.rejects(() => naming.nameWeddingAction(WS, "Someone else's idea"));
+    }
+    assert.equal((await workspaceRow(full.client))?.name, "Personal");
+  });
+});
 
 describe("reorderProject", () => {
   it("moves the position for an owner", async () => {

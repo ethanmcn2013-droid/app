@@ -31,6 +31,7 @@ import {
 } from "@/lib/wedding/guests";
 
 export type { GuestPatch, HouseholdPatch } from "@/lib/wedding/guests";
+import { isWeddingWorkspace } from "@/lib/wedding/is-wedding";
 import { DEMO_GUEST_LIST } from "@/server/wedding/guests-demo";
 
 /**
@@ -47,11 +48,6 @@ type Database = typeof db;
 type Executor = Pick<Database, "select" | "insert" | "update" | "delete">;
 
 export type WeddingProject = Readonly<{ isWedding: boolean; date: string | null; dateLabel: string | null }>;
-
-/** A Project is a wedding when it was made as one, by context, domain or template. */
-export function isWeddingWorkspace(row: { contextType: string | null; activeDomain: string | null; templateId: string | null }): boolean {
-  return row.contextType === "wedding" || row.activeDomain === "wedding" || Boolean(row.templateId?.toLowerCase().includes("wedding"));
-}
 
 export async function loadWeddingProject(workspaceId: string): Promise<WeddingProject> {
   if (isDemoMode()) return { isWedding: true, date: REVIEW_SUITE_FIXTURE.primaryDate.date, dateLabel: REVIEW_SUITE_FIXTURE.primaryDate.label };

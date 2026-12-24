@@ -276,6 +276,8 @@ export async function renameProject(input: {
   projectId: string | null | undefined;
   name: string;
   refusal?: string;
+  /** False when the person is about to leave the page that asked. Drawing a gift page again would redeem its code again. */
+  refresh?: boolean;
 }): Promise<{ id: ProjectId }> {
   const refusal = input.refusal ?? PROJECT_UNAVAILABLE;
   const grant = await provedProject(
@@ -346,7 +348,7 @@ export async function renameProject(input: {
   if (result.renameOperation) {
     await executeProjectDriveFolderOperation(result.renameOperation);
   }
-  revalidatePath(WEDDING_PAGES, "layout");
+  if (input.refresh !== false) revalidatePath(WEDDING_PAGES, "layout");
   return { id: grant.projectId };
 }
 

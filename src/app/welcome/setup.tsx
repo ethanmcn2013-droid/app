@@ -15,6 +15,7 @@ import { persistOnboardingSubmission, venueFirstRunRequestId } from "@/server/on
 import { authorizeProjectCandidate } from "@/server/actions/project-authz";
 import { PRODUCT_APP_PATHS } from "@/lib/product-urls";
 import { BARE_HOME, weddingUrl } from "@/lib/projects/wedding-address";
+import { askForName } from "@/server/projects/name-question";
 import { OnboardingFlow } from "@/components/welcome/onboarding-flow";
 import { segmentFromParam } from "@/lib/onboarding/segments";
 import { StillProvisioning } from "@/components/welcome/still-provisioning";
@@ -52,10 +53,11 @@ export async function WelcomeSetup({ named, use }: { named?: string | null; use?
     return <StillProvisioning />;
   }
   const [row] = await db
-    .select({ name: workspaces.name, templateId: workspaces.templateId })
+    .select({ templateId: workspaces.templateId })
     .from(workspaces)
     .where(eq(workspaces.id, ws));
-  const project = { id: ws, name: row?.name };
+  const { name, question } = await askForName(ws, me);
+  const project = { id: ws, name };
   // Returning users skip the welcome (they came here from the URL bar
   // or an old bookmark). Push them straight back into the workspace.
   if (!(await isFirstRun(ws))) {
@@ -123,6 +125,7 @@ export async function WelcomeSetup({ named, use }: { named?: string | null; use?
       key={`${me}:${ws}`}
       workspaceId={ws}
       projectName={project.name}
+      askName={question}
       actorUserId={me}
       pendingTemplate={pendingTemplate}
       preselectedSegment={preselectedSegment}

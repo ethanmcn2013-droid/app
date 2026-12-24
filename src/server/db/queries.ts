@@ -206,16 +206,6 @@ export async function getWorkspacePublishState(
   return { slug: row.slug, publishedAt: row.publishedAt };
 }
 
-/** Shared workspace-name lookup for print/export surfaces. */
-export async function getWorkspaceName(workspaceId: string): Promise<string> {
-  if (isDemoMode()) return DEMO_WORKSPACE_NAME;
-  const [row] = await db
-    .select({ name: workspaces.name })
-    .from(workspaces)
-    .where(eq(workspaces.id, workspaceId));
-  return row?.name ?? "Tasks";
-}
-
 export async function getTaskById(id: string): Promise<Task | null> {
   return withReadRetry(async () => {
     const [row] = await db

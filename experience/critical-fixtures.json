@@ -261,9 +261,8 @@
             },
             {
               "kind": "role",
-              "role": "link",
-              "name": "Open the workspace",
-              "href": "/the-orchard-events-demows/tasks?welcome=venue&v=the-orchard",
+              "role": "button",
+              "name": "Open your wedding",
               "proves": [
                 "success"
               ]

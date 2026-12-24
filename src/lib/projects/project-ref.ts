@@ -88,7 +88,10 @@ export type ProjectSummary = Readonly<{
   id: ProjectId;
   /** Display / public metadata. Never identity — renames must not break links. */
   slug: string;
+  /** What to show. A wedding nobody has named is "Your wedding", never what sign-up called it. */
   name: string;
+  /** A wedding nobody has named yet (`server/projects/wedding-name.ts`). */
+  unnamed?: true;
   role: ProjectRole;
   capabilities: ProjectCapabilities;
   /**

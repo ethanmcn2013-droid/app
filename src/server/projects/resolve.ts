@@ -32,7 +32,7 @@ import "server-only";
 import { and, eq, sql } from "drizzle-orm";
 import type { LibSQLDatabase } from "drizzle-orm/libsql";
 import * as schema from "@/server/db/schema";
-import { planningPeriods, workspaceMembers, workspaces } from "@/server/db/schema";
+import { planningPeriods, users, workspaceMembers, workspaces } from "@/server/db/schema";
 import {
   parseProjectId,
   type Brand,
@@ -41,6 +41,7 @@ import {
   type ProjectSummary,
 } from "@/lib/projects/project-ref";
 import { buildProjectCatalog, type ProjectCatalogRow } from "@/server/projects/catalog";
+import { NAMING_COLUMNS, namingFacts } from "@/server/projects/wedding-name";
 
 type ResolverQueryExecutor = Pick<LibSQLDatabase<typeof schema>, "select">;
 
@@ -145,10 +146,12 @@ async function loadAuthorizedProjectRow(
           AND counted.archived_at IS NULL
           AND counted.lane <> 'done'
       )`,
+      ...NAMING_COLUMNS,
     })
     .from(workspaceMembers)
     .innerJoin(workspaces, eq(workspaces.id, workspaceMembers.workspaceId))
     .leftJoin(planningPeriods, eq(planningPeriods.id, workspaces.planningPeriodId))
+    .leftJoin(users, eq(users.id, workspaces.ownerUserId))
     .where(
       and(
         eq(workspaceMembers.userId, actorUserId),
@@ -176,6 +179,7 @@ async function loadAuthorizedProjectRow(
     archivedAt: row.archivedAt === null ? null : Number(row.archivedAt),
     createdAt: Number(row.createdAt),
     activeRootTaskCount: Number(row.activeRootTaskCount),
+    naming: namingFacts(row),
   };
 }
 

@@ -2,8 +2,9 @@
 
 import { and, eq, inArray, like, sql } from "drizzle-orm";
 import { db } from "@/server/db";
-import { tasks, workspaceMembers, workspaces } from "@/server/db/schema";
+import { tasks, users, workspaceMembers, workspaces } from "@/server/db/schema";
 import { getCurrentUser } from "@/server/auth";
+import { NAMING_COLUMNS, shownProjectName } from "@/server/projects/wedding-name";
 import type { LaneId } from "@/lib/data";
 import { isDemoMode } from "@/lib/access-mode";
 import {
@@ -87,9 +88,11 @@ export async function searchAcrossWorkspacesAction(
       workspaceId: workspaceMembers.workspaceId,
       workspaceSlug: workspaces.slug,
       workspaceName: workspaces.name,
+      ...NAMING_COLUMNS,
     })
     .from(workspaceMembers)
     .innerJoin(workspaces, eq(workspaces.id, workspaceMembers.workspaceId))
+    .leftJoin(users, eq(users.id, workspaces.ownerUserId))
     .where(eq(workspaceMembers.userId, me));
 
   if (memberships.length === 0) return [];
@@ -98,7 +101,7 @@ export async function searchAcrossWorkspacesAction(
   const workspaceMeta = new Map(
     memberships.map((m) => [
       m.workspaceId,
-      { slug: m.workspaceSlug, name: m.workspaceName },
+      { slug: m.workspaceSlug, name: shownProjectName({ ...m, id: m.workspaceId, name: m.workspaceName }) },
     ]),
   );
 

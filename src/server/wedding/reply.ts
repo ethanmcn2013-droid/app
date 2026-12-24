@@ -9,7 +9,8 @@ import {
   REPLY_CHANGED, REPLY_GONE, REPLY_LIMIT, REPLY_NOTE_MAX, isReplyAnswer, settleAnswer,
   type ReplyGuest, type ReplyPageData, type ReplyResult, type ReplySubmission,
 } from "@/lib/wedding/reply";
-import { GuestListError, isWeddingWorkspace } from "@/server/wedding/guests";
+import { isWeddingWorkspace } from "@/lib/wedding/is-wedding";
+import { GuestListError } from "@/server/wedding/guests";
 import { readWeddingPartnersWith } from "@/server/wedding/settings";
 
 /**

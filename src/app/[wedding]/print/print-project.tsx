@@ -27,7 +27,7 @@ import { openWedding, type WeddingPageProps } from "@/server/projects/wedding-ro
 import type { ProjectId } from "@/lib/projects/project-ref";
 
 export type PrintProjectGate =
-  | Readonly<{ kind: "ready"; workspaceId: ProjectId }>
+  | Readonly<{ kind: "ready"; workspaceId: ProjectId; name: string }>
   | Readonly<{ kind: "refused" }>;
 
 /** Prove the Project one print route names. `page` is the route's own path. */
@@ -42,7 +42,7 @@ export async function gatePrintProject(page: string, props: WeddingPageProps): P
     redirect(await firstRunSetupPath(project.project));
   }
 
-  return { kind: "ready", workspaceId: project.workspaceId };
+  return { kind: "ready", workspaceId: project.workspaceId, name: project.project.name };
 }
 
 /**

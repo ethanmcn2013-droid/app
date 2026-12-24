@@ -21,10 +21,12 @@ export const BARE_HOME = "/app";
 /** Every page on a wedding, for `revalidatePath(WEDDING_PAGES, "layout")` after a change. */
 export const WEDDING_PAGES = "/(signed-in)/[wedding]";
 
-/** What a wedding with no name of its own is called in its address. */
+/** What a wedding nobody has named is called in its address, and on screen. */
 export const UNNAMED_WEDDING = "wedding";
+export const UNNAMED_WEDDING_NAME = "Your wedding";
 /** The name sign-up gives a first project when it has no other. */
 export const SIGN_UP_PROJECT_NAME = "Personal";
+const NOT_NAMES: ReadonlySet<string> = new Set([UNNAMED_WEDDING_NAME.toLowerCase(), SIGN_UP_PROJECT_NAME.toLowerCase()]);
 
 const NAME_LENGTH = 40;
 const CODE_LENGTH = 6;
@@ -43,7 +45,7 @@ export function weddingName(name?: string | null): string {
     .normalize("NFKD")
     .replace(/\p{M}+/gu, "")
     .replace(/[ßæœøðđþłı]/g, (letter) => FOLDED[letter]!);
-  if (!/[a-z0-9]/.test(plain) || plain.trim() === SIGN_UP_PROJECT_NAME.toLowerCase()) return UNNAMED_WEDDING;
+  if (!/[a-z0-9]/.test(plain) || NOT_NAMES.has(plain.trim())) return UNNAMED_WEDDING;
   const words = plain
     .replace(/[&+]/g, " and ")
     .replace(/[^a-z0-9]+/g, "-")

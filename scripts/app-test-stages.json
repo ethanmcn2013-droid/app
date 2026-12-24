@@ -243,6 +243,7 @@
     "src/server/project-drive-hard-rules.test.ts",
     "src/server/cross-tenant-digest-mentions.test.ts",
     "src/server/projects/catalog.test.ts",
+    "src/server/projects/wedding-name.test.ts",
     "src/server/projects/capabilities.test.ts",
     "src/server/projects/completion.persistence.test.ts",
     "src/server/projects/resolve.test.ts",

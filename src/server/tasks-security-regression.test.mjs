@@ -344,7 +344,6 @@ test("public routes use the explicit allowlisted projection", () => {
     "getPublishedWorkspaceBySlug",
     "await db",
   );
-  assertDemoGuardBefore(queries, "getWorkspaceName", "await db");
 });
 
 test("the share-card picture stays removed", () => {

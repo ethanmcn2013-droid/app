@@ -1,4 +1,4 @@
-import { getTasks, getWorkspaceName } from "@/server/db/queries";
+import { getTasks } from "@/server/db/queries";
 import { getColumnConfig } from "@/server/actions/board";
 import { publicBoardColumns } from "@/lib/public-board-lanes";
 import { PrintBoard } from "@/components/app/print/print-board";
@@ -11,9 +11,8 @@ export default async function PrintBoardPage(props: WeddingPageProps) {
   if (gate.kind === "refused") return <PrintRefusal />;
   const ws = gate.workspaceId;
 
-  const [tasks, workspaceName, columnConfig] = await Promise.all([
+  const [tasks, columnConfig] = await Promise.all([
     getTasks(ws),
-    getWorkspaceName(ws),
     getColumnConfig(ws),
   ]);
   const columns = publicBoardColumns(columnConfig, tasks);
@@ -28,7 +27,7 @@ export default async function PrintBoardPage(props: WeddingPageProps) {
     <PrintBoard
       columns={columns}
       tasks={tasks}
-      workspaceName={workspaceName}
+      workspaceName={gate.name}
       generatedAt={generatedAt}
     />
   );

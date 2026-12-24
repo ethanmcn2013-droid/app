@@ -53,7 +53,6 @@ import {
 import { workspaces } from "@/server/db/schema";
 import {
   DEMO_PRIMARY_USE_CASE,
-  DEMO_WORKSPACE_NAME,
   DEMO_WORKSPACE_SLUG,
 } from "@/server/demo/tasks-demo";
 
@@ -125,7 +124,6 @@ export async function TasksRuntimeShell({
     renderReads.currentUser,
     read(() => demo
       ? Promise.resolve({
-          name: DEMO_WORKSPACE_NAME,
           slug: DEMO_WORKSPACE_SLUG,
           description: null,
           budgetCents: null,
@@ -135,7 +133,6 @@ export async function TasksRuntimeShell({
         })
       : db
           .select({
-            name: workspaces.name,
             slug: workspaces.slug,
             description: workspaces.description,
             budgetCents: workspaces.budgetCents,
@@ -179,7 +176,7 @@ export async function TasksRuntimeShell({
         <DomainProvider
           domain={domain}
           boardName={boardName}
-          workspaceName={workspace?.name ?? null}
+          workspaceName={project.project.name}
           boardDescription={workspace?.description ?? null}
           currency={currency}
           budgetCents={workspace?.budgetCents ?? null}
@@ -212,7 +209,7 @@ export async function TasksRuntimeShell({
                       activeWorkspaceId={workspaceId}
                       edition={edition}
                       periodName={roomBrief?.periodName ?? null}
-                      workspaceTitle={workspace?.name ?? workspaceSlug}
+                      workspaceTitle={project.project.name}
                       workspaces={myWorkspaces}
                     />
                     <StudioChromeBridge />

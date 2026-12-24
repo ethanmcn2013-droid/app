@@ -89,6 +89,9 @@ export const ShellIcon = {
   thread: (p: IconProps) => (
     <Svg {...p}><path fill="currentColor" fillOpacity={0.14} data-fill="" d="M13.25 7.6c0 2.7-2.35 4.8-5.25 4.8-.72 0-1.4-.13-2.03-.37L3 13.2l.9-2.5A4.55 4.55 0 0 1 2.75 7.6c0-2.7 2.35-4.85 5.25-4.85s5.25 2.15 5.25 4.85Z" /><path data-part="draw" pathLength={1} d="m5.9 7.7 1.35 1.35 2.85-2.9" /></Svg>
   ),
+  pencil: (p: IconProps) => (
+    <Svg {...p}><path fill="currentColor" fillOpacity={0.14} data-fill="" d="m3.1 12.9.75-3.1 6.7-6.7a1.66 1.66 0 0 1 2.35 2.35l-6.7 6.7-3.1.75Z" /><path d="m9.1 4.55 2.35 2.35" /></Svg>
+  ),
   plus: (p: IconProps) => (
     <Svg {...p}><path d="M8 3v10M3 8h10" /></Svg>
   ),

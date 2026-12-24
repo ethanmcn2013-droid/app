@@ -11,10 +11,11 @@ import { SiteFooter } from "@/components/marketing/site-footer";
 import { AcceptInviteButton } from "./accept-button";
 import { isDemoMode } from "@/lib/access-mode";
 import { inviteAuthUrl } from "@/lib/auth/invite-intent";
-import { invitationCard } from "@/lib/link-card";
+import { invitationCard, invitationLine } from "@/lib/link-card";
 import { MY_WORK_APP_PATH } from "@/lib/product-urls";
 import { parseProjectId } from "@/lib/projects/project-ref";
 import { weddingUrl } from "@/lib/projects/wedding-address";
+import { readProjectName } from "@/server/projects/wedding-name";
 import { APP_LOCALE } from "@/lib/locale";
 
 export const dynamic = "force-dynamic";
@@ -35,7 +36,7 @@ export const dynamic = "force-dynamic";
  */
 
 type InvitePreview =
-  | { state: "ok"; workspaceName: string; inviterName: string; email: string; expiresLabel: string }
+  | { state: "ok"; workspaceName: string | null; inviterName: string; email: string; expiresLabel: string }
   | { state: "missing" }
   | { state: "expired" }
   | { state: "accepted"; workspaceId?: string; acceptedByUserId?: string | null };
@@ -74,10 +75,7 @@ const loadInvitePreview = cache(async (token: string): Promise<InvitePreview> =>
   };
   if (invite.expiresAt <= new Date()) return { state: "expired" };
 
-  const [workspace] = await db
-    .select({ name: workspaces.name })
-    .from(workspaces)
-    .where(eq(workspaces.id, invite.workspaceId));
+  const workspace = await readProjectName(db, invite.workspaceId);
   const [inviter] = await db
     .select({ name: users.name, email: users.email })
     .from(users)
@@ -85,7 +83,7 @@ const loadInvitePreview = cache(async (token: string): Promise<InvitePreview> =>
 
   return {
     state: "ok",
-    workspaceName: workspace?.name ?? "a workspace",
+    workspaceName: workspace ? workspace.shown : "a workspace",
     inviterName: inviter?.name ?? inviter?.email ?? "a teammate",
     email: invite.email,
     expiresLabel: invite.expiresAt.toLocaleDateString(APP_LOCALE, {
@@ -215,7 +213,7 @@ export default async function InviteAcceptPage({ params }: Props) {
             ) : (
               <>
                 <h1 className="mt-3 text-[26px] font-semibold leading-tight tracking-[-0.02em] text-ink">
-                  {preview.inviterName} added you to {preview.workspaceName}.
+                  {invitationLine({ from: preview.inviterName, to: preview.workspaceName })}.
                 </h1>
                 {/* E05.10: this page is the first thing a couple's spouse,
                     planner or family member sees, and a sponsored wedding

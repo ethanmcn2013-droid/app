@@ -50,7 +50,7 @@ async function makeTasksDatabase(): Promise<
   const url = pathToFileURL(path).href;
   const client = createClient({ url });
   await client.executeMultiple(`
-    CREATE TABLE users (id TEXT PRIMARY KEY, clerk_id TEXT);
+    CREATE TABLE users (id TEXT PRIMARY KEY, clerk_id TEXT, name TEXT);
     CREATE TABLE workspaces (
       id TEXT PRIMARY KEY,
       slug TEXT,
@@ -58,13 +58,14 @@ async function makeTasksDatabase(): Promise<
       owner_user_id TEXT,
       planning_period_id TEXT,
       active_domain TEXT,
+      context_type TEXT,
       archived_at INTEGER,
       created_at INTEGER DEFAULT 0
     );
     CREATE TABLE workspace_members (workspace_id TEXT, user_id TEXT, role TEXT);
   `);
   await client.execute({
-    sql: "INSERT INTO users VALUES (?, ?), (?, ?)",
+    sql: "INSERT INTO users (id, clerk_id) VALUES (?, ?), (?, ?)",
     args: [OWNER_TASKS_ID, OWNER_CLERK, COOWNER_TASKS_ID, COOWNER_CLERK],
   });
   process.env.TASKS_DATABASE_URL = url;

@@ -202,7 +202,7 @@ export default async function SettingsPage(props: WeddingPageProps) {
             ? {
                 id: workspaceRow.id,
                 slug: workspaceRow.slug,
-                name: workspaceRow.name,
+                name: project.project.name,
                 activeDomain: workspaceRow.activeDomain ?? null,
                 primaryUseCase: workspaceRow.primaryUseCase ?? null,
                 secondaryContext: workspaceRow.secondaryContext ?? null,

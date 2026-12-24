@@ -15,7 +15,7 @@ import { isDemoMode } from "@/lib/access-mode";
  * Settings, help and the theme.
  */
 
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { SidebarIntentLink } from "./sidebar-intent-link";
 import { usePathname } from "next/navigation";
 import { useActiveProject } from "@/components/app/active-project-provider";
@@ -35,6 +35,7 @@ import { ThemeCycleButton, useShell } from "./app-shell";
 import { SidebarIcon, type SidebarIconName } from "./sidebar-icon";
 import { ProjectContextMenu } from "./project-context-menu";
 import { ProjectSwitcher } from "./project-switcher";
+import { RenameProjectDialog } from "./rename-project-dialog";
 import { PROJECT_ROWS_CHANGED_EVENT, PROJECT_COLOR_CHANGED_EVENT, parseProjectColorIndex, projectColorToken, type ProjectColorIndex } from "@/lib/projects/project-appearance";
 import {
   activeDestinationId,
@@ -76,6 +77,9 @@ export function projectColor(id: string): string {
   for (let index = 0; index < id.length; index += 1) hash = (hash * 31 + id.charCodeAt(index)) >>> 0;
   return PROJECT_HUES[hash % PROJECT_HUES.length]!;
 }
+
+/** Said where the open wedding's name would be, until someone who can gives it one. */
+const NAME_YOUR_WEDDING = "Name your wedding";
 
 /** Rows listed before "All projects" takes over. */
 const PROJECT_LIMIT = 8;
@@ -271,7 +275,16 @@ export function AppSidebar({
   const shownId = opening?.projectId ?? currentProjectId;
   // A page that opens no project never says one. Once the list has answered
   // there is nothing left to wait for, so the button names the list instead.
-  const switcherLabel = opening?.label ?? openProject?.name ?? (rows || failed ? "Projects" : null);
+  const toName = openProject?.unnamed && openProject.capabilities.manageProject ? openProject : null;
+  const switcherLabel = opening?.label ?? (toName ? NAME_YOUR_WEDDING : openProject?.name) ?? (rows || failed ? "Projects" : null);
+
+  const [naming, setNaming] = useState(false);
+  const closeNaming = useCallback(() => setNaming(false), []);
+  // The row that opened the box goes once the wedding has a name.
+  const named = () => {
+    setListOpen(false);
+    document.querySelector<HTMLElement>("[data-sidebar-switcher] > button")?.focus();
+  };
 
   const link = (destination: ShellDestination, href = to(destination.page)) => {
     const Icon = ShellIcon[destination.icon];
@@ -344,7 +357,7 @@ export function AppSidebar({
       );
     }
     return (
-      <ProjectContextMenu key={row.id} projectId={row.id} projectName={row.name} role={row.role} colorIndex={colors[row.id]}>
+      <ProjectContextMenu key={row.id} projectId={row.id} projectName={row.name} unnamed={row.project.unnamed} role={row.role} colorIndex={colors[row.id]}>
         <SidebarIntentLink
           href={buildProjectUrl(landing, row.project)}
           className={list.row}
@@ -403,6 +416,14 @@ export function AppSidebar({
           open={listOpen}
           onOpenChange={setListOpen}
         >
+          {toName ? (
+            <div className={list.first}>
+              <button type="button" className={list.row} onClick={() => setNaming(true)}>
+                <ShellIcon.pencil />
+                <span className={list.name}>{NAME_YOUR_WEDDING}</span>
+              </button>
+            </div>
+          ) : null}
           <div className={list.list}>
             {rows === null && !failed ? <div className={list.note} role="status">Loading projects…</div> : null}
             {failed ? <div className={list.note}>Projects are unavailable right now.</div> : null}
@@ -434,6 +455,7 @@ export function AppSidebar({
           </div>
         </ProjectSwitcher>
       ) : null}
+      {toName ? <RenameProjectDialog open={naming} project={toName} unnamed onClose={closeNaming} onSaved={named} /> : null}
 
       {/* Search lives once, in the top bar (live QA H1): one box, one Ctrl K. */}
       <div className={styles.scroll}>

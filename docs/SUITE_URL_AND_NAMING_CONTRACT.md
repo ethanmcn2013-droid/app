@@ -25,7 +25,7 @@ How the name part is made (`weddingName` in `src/lib/projects/wedding-address.ts
 
 - "&" and "+" become "and". Fadas and other accents fold, so Seán gives `sean`. Apostrophes drop, so O'Brien gives `obrien`.
 - Anything else that isn't a to z or 0 to 9 becomes one hyphen. At most 40 characters, cut at a hyphen.
-- An empty name, or the sign-up default "Personal", gives `wedding`.
+- A wedding nobody has named gives `wedding`. That is an empty name, the sign-up default "Personal", or its owner's own name on their first project (`src/server/projects/wedding-name.ts`, the only place that decides it). On screen it is "Your wedding".
 
 ## Every page, old and new
 

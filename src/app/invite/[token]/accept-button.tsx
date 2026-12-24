@@ -19,7 +19,7 @@ export function AcceptInviteButton({ token }: { token: string }) {
     startTransition(async () => {
       try {
         const result = await acceptInviteAction(token);
-        toast(`Joined ${result.workspaceName}`, {
+        toast(`Joined ${result.workspaceName ?? "the wedding"}`, {
           tone: "success",
           body: "Your assigned tasks are in My work.",
         });
