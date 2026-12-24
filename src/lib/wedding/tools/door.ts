@@ -63,6 +63,8 @@ export const TOOLS_ADDRESS = "/api/wedding-tools";
  * `day`? A `PullResult` comes back.
  */
 export type ToolsAsk = Readonly<{ project: string; rev: number; day: string; steps?: readonly [SaveMark, ...Step[]] }>;
+/** Turns a family's reply link off, or makes a new one. A `SaveResult` comes back with it in `links`: "" when it is off. */
+export type ToolsLinkAsk = Readonly<{ project: string; link: readonly [household: string, to: "off" | "new"] }>;
 
 /**
  * The first step of a save says which presses it is. `page` is one open window,
