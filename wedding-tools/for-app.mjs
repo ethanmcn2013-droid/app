@@ -25,15 +25,22 @@ export const SWAPS = [
   ["guests/changes.js", `if (note !== undefined && text(note, 300) !== h.note) { h.note = text(note, 300);`, `if (note !== undefined && text(note, 500) !== h.note) { h.note = text(note, 500);`, "the same"],
   ["guests/changes.js", `for (const [k, most] of [["allergy", 120], ["needs", 120], ["short", 40]]) if (k in patch)`, `for (const [k, most] of [["allergy", 300], ["needs", 120], ["short", 40]]) if (k in patch)`, "a word added to a long one takes nothing off its end"],
   ["guests/changes.js", `most = { group: 60, email: 120, phone: 40, address: 200, ours: 600 }`, `most = { group: 60, email: 254, phone: 40, address: 500, ours: 1000 }`, "the same"],
-  ["guests/model.js", `wordsOr(S[k], 60)`, `wordsOr(S[k], 80)`, "a venue, a town and a time have 80 letters in the settings"],
-  ["guests/changes.js", `text(patch[k], 60)`, `text(patch[k], 80)`, "the same"],
+  ["guests/model.js", `must(wordsOr(S[k], 60)`, `must(!S[k] || wordsOr(S[k], 80)`, "a venue, a town and a time have 80 letters in the settings, and are empty while nobody has said", 1, /wordsOr\(S\[k\], 80\)/],
+  ["guests/changes.js", `text(patch[k], 60)`, `text(patch[k], 80) || ""`, "the same", 1, /text\(patch\[k\], 80\)/],
   ["guests/changes.js", `is.seats > 0 && is.seats < 1e5`, `is.seats > 0 && is.seats <= 2000`, "as many as the rows can say"],
   /* the day: what the wedding is called, and who asks, while it has no two names. They belong to the day, and never to the people */
   ["core/wedding.js", `"finalBy", "seats", "meals"], PAIR`, `"finalBy", "seats", "meals", "called", "host"], PAIR`, "they would end up among the people", 1, /DAY = \[[^\]]*"called"/],
-  ["core/doors.js", `if (i >= 0) S.couple[i] = v; else {`, `if (i >= 0) { if (typeof DOOR !== "undefined" && DOOR) return null; S.couple[i] = v; } else {`, "in the app the couple are who the wedding's own name says: nothing in the tools changes them, and the server refuses it"],
+  ["core/doors.js", `if (i >= 0) S.couple[i] = v; else {`, `if (i >= 0) { if (typeof DOOR !== "undefined" && DOOR) return null; S.couple[i] = v; } else {`, "in the app the couple are who the wedding's own name says: nothing in the tools changes them, and the server refuses it", 1, /Couple\.known\(S\)\) return null; S\.couple/],
+  ["core/doors.js", `{ if (Core.ways.name || !Couple.known(S)) return null; S.couple[i] = v;`, `{ if (typeof DOOR !== "undefined" && DOOR || Core.ways.name || !Couple.known(S)) return null; S.couple[i] = v;`, "the same, where that file knows a wedding without names", 1, /DOOR\) return null; S\.couple/],
+  /* what core/net.js has to say stands beside Undo, in the tool that is up. It is no change, so nobody counts it as one */
+  ["core/doors.js", `Core.on((why) => { turn(why.before);`, `Core.on((why) => { if (why.kind === "say") return; turn(why.before);`, "a few words are nothing that a tool has missed"],
+  ["core/doors.js", `  Core.on((why) => {\n    const other = why.load ?`, `  Core.on((why) => {\n    if (why.kind === "say") { if (!T.document.hidden && (why.text || part === "guests")) tell({ kind: "other", op: "net", text: why.text, from: null }); return; } // without words: a family has its link now\n    const other = why.load ?`, "they go to the tool that is up"],
+  ["core/line.js", `  if (why.kind === "load") return null; //`, `  if (why.op === "net") return why.text ? { last: false, line: [{ text: why.text, to: null }] } : null;\n  if (why.kind === "load") return null; //`, "and stand there for a while, without Undo"],
+  ["core/line.js", `if (k?.h === h && k.W === W) return k.l;`, `if (k?.h === h && k.W === W && k.late === Core.late) return k.l;`, "for as long as something isn't saved, the last thing they did says so"],
+  ["core/line.js", `  known.set(part, { h, W, l }); return l;`, `  if (Core.late) l.push({ text: "Not saved yet.", to: null }); known.set(part, { h, W, l, late: Core.late }); return l;`, "the same"],
   /* a project can hold another currency than euro and pound, from before a couple could choose only those two */
-  ["money/model.js", `const SIGN = { EUR: "€", GBP: "£" };`, `const SIGN = { EUR: "€", GBP: "£", USD: "US$", AUD: "A$", CAD: "CA$", NZD: "NZ$", CHF: "CHF", SEK: "SEK" };`, `it said "undefined450"`],
-  ["core/doors.js", `const SUM = "[€£][\\\\d,.]*\\\\d"`, `const SUM = "(?:[€£]|US\\\\$|A\\\\$|CA\\\\$|NZ\\\\$|CHF|SEK)[\\\\d,.]*\\\\d"`, "an amount never shows outside of Money, in any currency"],
+  ["money/model.js", `const SIGN = { EUR: "€", GBP: "£" };`, `const SIGN = { EUR: "€", GBP: "£", USD: "US$", AUD: "A$", CAD: "CA$", NZD: "NZ$", CHF: "CHF", SEK: "SEK" };`, `it said "undefined450"`, 1, /\bSEK: "SEK/],
+  ["core/doors.js", `const SUM = "[€£][\\\\d,.]*\\\\d"`, `const SUM = "(?:[€£]|US\\\\$|A\\\\$|CA\\\\$|NZ\\\\$|CHF|SEK)[\\\\d,.]*\\\\d"`, "an amount never shows outside of Money, in any currency", 1, /CHF\|SEK/],
 ];
 export const forApp = (file, text) => {
   let t = text.replace(/\r\n/g, "\n");
