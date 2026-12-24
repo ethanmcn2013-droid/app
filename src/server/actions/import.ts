@@ -9,6 +9,7 @@ import { privateTaskDbWrite } from "@/server/actions/private-task-db-write";
 import { tasks } from "@/server/db/schema";
 import { recordActivity } from "@/server/db/activity";
 import { emitTasksChanged } from "@/server/events";
+import { getCurrentUser } from "@/server/auth";
 import {
   authorizeProjectCandidate,
   type ProjectCapabilityKey,
@@ -30,6 +31,7 @@ async function provedProject(
   capability: ProjectCapabilityKey = "createOrEditTasks",
 ): Promise<string> {
   const grant = await authorizeProjectCandidate({
+    actorUserId: await getCurrentUser(),
     candidateProjectId: candidate,
     capability,
   });

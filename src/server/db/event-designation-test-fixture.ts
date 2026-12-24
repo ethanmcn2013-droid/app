@@ -5,6 +5,8 @@ import ts from "typescript";
 import { entitlementFixture } from "./entitlements-test-db";
 import { entitlements, eventPurchaseDesignations, users, workspaceMembers } from "./schema";
 import type { StripeAccess } from "@/server/stripe-access";
+import * as productUrls from "@/lib/product-urls";
+import * as weddingAddress from "@/lib/projects/wedding-address";
 
 let designation: typeof import("./event-designation");
 let access: typeof import("@/server/stripe-access");
@@ -75,7 +77,9 @@ const receipts = (f: Fixture) => f.local.db.select().from(eventPurchaseDesignati
 // isolation-ok: the isolated fixture must also prove zero unrelated grants.
 const localRows = (f: Fixture) => f.local.db.select().from(entitlements);
 
-function entryPoint<T>(path: string, imports: Record<string, unknown>): T {
+function entryPoint<T>(path: string, replaced: Record<string, unknown>): T {
+  // These two only put addresses together, so every entry point gets the real ones.
+  const imports: Record<string, unknown> = { "@/lib/product-urls": productUrls, "@/lib/projects/wedding-address": weddingAddress, ...replaced };
   const source = readFileSync(new URL(path, import.meta.url), "utf8");
   const compiled = ts.transpileModule(source, { compilerOptions: {
     module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, esModuleInterop: true,

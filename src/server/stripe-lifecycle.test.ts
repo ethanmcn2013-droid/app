@@ -12,6 +12,8 @@ import * as sharedSchema from "../lib/entitlements-shared/schema";
 import type { StripeAccess } from "./stripe-access";
 import * as billingAvailability from "../lib/billing-availability";
 import * as redeemCopy from "../components/redeem/redeem-copy";
+import * as productUrls from "../lib/product-urls";
+import * as weddingAddress from "../lib/projects/wedding-address";
 
 let access: typeof import("./stripe-access");
 let lifecycle: typeof import("./stripe-lifecycle");
@@ -129,7 +131,9 @@ const metadata = { userId: "buyer", workspaceId: "project-b", tier: "workspace" 
 
 // Execute the real entry-point bodies with only their external imports replaced.
 // Unexpected imports fail closed; no provider, Clerk, or production DB is loaded.
-function entryPoint<T>(path: string, imports: Record<string, unknown>): T {
+function entryPoint<T>(path: string, replaced: Record<string, unknown>): T {
+  // These two only put addresses together, so every entry point gets the real ones.
+  const imports: Record<string, unknown> = { "@/lib/product-urls": productUrls, "@/lib/projects/wedding-address": weddingAddress, ...replaced };
   const source = readFileSync(new URL(path, import.meta.url), "utf8");
   const compiled = ts.transpileModule(source, { compilerOptions: {
     module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, esModuleInterop: true, jsx: ts.JsxEmit.ReactJSX,
@@ -633,6 +637,7 @@ test("billing renders available offers and preserves the current Event holder wi
       "@/components/primitives/toast": { useToast: () => ({ toast: () => { throw new Error("Unexpected toast during render"); } }) },
       "@/server/actions/billing": {}, "@/server/actions/plan": {}, "@/server/actions/comp": {},
       "../settings-app": { SectionHeader: () => null },
+      "@/components/app/use-wedding-url": { useWeddingUrl: () => (page: string) => page },
       // The v3 settings primitives (groups, rows, badges, control classes)
       // render for real, so the assertions below read the actual markup.
       "../settings-ui": await import("../components/app/settings/settings-ui"),

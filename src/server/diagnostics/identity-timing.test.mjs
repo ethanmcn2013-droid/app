@@ -11,6 +11,7 @@ const authPath = fileURLToPath(new URL("../auth.ts", import.meta.url));
 const appAccessPath = fileURLToPath(new URL("../app-access.ts", import.meta.url));
 const operationalLogPath = fileURLToPath(new URL("../operational-log.ts", import.meta.url));
 const scrubPath = fileURLToPath(new URL("../../lib/sentry-scrub.ts", import.meta.url));
+const addressPath = fileURLToPath(new URL("../../lib/projects/wedding-address.ts", import.meta.url));
 const marker = "isolated-clerk-preview-v1";
 const optIn = "isolated-preview-auth-timing-v1";
 
@@ -86,7 +87,7 @@ test("opt-in requires the exact isolated Preview markers and a short live expiry
 });
 
 test("real operational logger retains the approved fixed numeric fields", async () => {
-  const scrub = loadSource(scrubPath, {});
+  const scrub = loadSource(scrubPath, {"@/lib/projects/wedding-address": loadSource(addressPath, {})});
   const operationalLog = loadSource(operationalLogPath, {"@/lib/sentry-scrub": scrub});
   const {helper, callbacks} = helperFixture(operationalLog);
   const env = enabledEnv();
