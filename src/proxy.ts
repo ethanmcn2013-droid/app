@@ -9,6 +9,7 @@ import { clerkAuthorizedParties } from "@/lib/auth/recipient-proof-authorized-pa
 import { signInUrlForAppReturn } from "@/lib/auth/app-return";
 import { SIGNED_IN_PAGE_HEADER } from "@/lib/auth/gate-header";
 import { isBarePage } from "@/lib/projects/old-addresses";
+import { VENUE_HOME, VENUE_SIGN_IN } from "@/lib/venue-console/addresses";
 import { BARE_HOME, isWeddingPath } from "@/lib/projects/wedding-address";
 
 /**
@@ -106,6 +107,8 @@ function signedInPage(request: NextRequest): NextResponse | undefined {
   requestHeaders.set(SIGNED_IN_PAGE_HEADER, "1");
   return NextResponse.next({ request: { headers: requestHeaders } });
 }
+
+const isVenuePath = (pathname: string) => pathname === VENUE_HOME || pathname.startsWith(`${VENUE_HOME}/`);
 
 function hostOf(request: NextRequest): string | undefined {
   return request.headers.get("host")?.split(":", 1)[0]?.toLowerCase();
@@ -218,6 +221,13 @@ const isPublicRoute = createRouteMatcher([
   "/robots.txt",
   "/sign-in(.*)",
   "/sign-up(.*)",
+  // The venue console's own door. An invitation opens for anyone who holds it
+  // and is used only by the proved address it was made for.
+  "/venue/sign-in(.*)",
+  "/venue/join/(.*)",
+  // Answers for itself with a 401, so the console's requests are never sent
+  // to a sign-in page in place of an answer (`src/server/venue-console/session.ts`).
+  "/api/venue/(.*)",
 ]);
 
 const clerkConfigured = Boolean(
@@ -262,7 +272,7 @@ const productionProxy = clerkMiddleware(async (auth, req) => {
     // NEXT_PUBLIC_CLERK_SIGN_IN_URL, which can be unset in deploys).
     await auth.protect({
       unauthenticatedUrl: new URL(
-        signInUrlForAppReturn(req.nextUrl.pathname + req.nextUrl.search), req.url,
+        isVenuePath(req.nextUrl.pathname) ? VENUE_SIGN_IN : signInUrlForAppReturn(req.nextUrl.pathname + req.nextUrl.search), req.url,
       ).toString(),
     });
   }
@@ -337,5 +347,6 @@ export const config = {
     "/redeem/:path*",
     "/invite/:path*",
     "/settings/:path*",
+    "/venue/:path*",
   ],
 };

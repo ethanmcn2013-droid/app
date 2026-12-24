@@ -64,6 +64,7 @@ export function cleanPlan(v: unknown): Plan {
 const PATH = /^[MLHVCSQTAZmlhvcsqtaz0-9 ,.\-\n]+$/;
 export function cleanSeal(v: unknown, venue: string): SealSpec {
   const s = bag(v), m = bag(s.mark);
+  let drawn = 0;
   return {
     border: oneOf(s.border, ["line", "pearls", "laurel", "name"]), line: words(s.line, 22), name: venue,
     mark: {
@@ -72,6 +73,7 @@ export function cleanSeal(v: unknown, venue: string): SealSpec {
       ...(m.text === undefined ? {} : { text: /^[\p{L}&]{1,3}$/u.test(String(m.text)) ? String(m.text) : no("letters") }),
       ...(m.art === undefined ? {} : { art: list(m.art, 400).map((x): SealLayer => {
         const l = bag(x);
+        if (typeof l.d === "string" && (drawn += l.d.length) > 150_000) return no("size");
         return { d: typeof l.d === "string" && l.d.length <= 20_000 && PATH.test(l.d) ? l.d : no("path"), ...(l.clear === true ? { clear: true } : {}), ...(l.twin === true ? { twin: true } : {}) };
       }) }),
       ...(m.fit === undefined ? {} : { fit: { x: num(bag(m.fit).x, -200, 300), y: num(bag(m.fit).y, -200, 300), k: num(bag(m.fit).k, 0.001, 100) } }),

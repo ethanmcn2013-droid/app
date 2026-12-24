@@ -69,5 +69,7 @@ export async function sendCountWith(tx: VenueTx, workspaceId: string, count: unk
 export async function noteUse(db: VenueDb, workspaceId: string, tool: Tool, now = Date.now()): Promise<void> {
   if (!venueUseCountsOn()) return;
   const plan = await planForProject(db, workspaceId); if (!plan) return;
-  await db.insert(organisationUseDays).values({ organisationId: plan.organisationId, planId: plan.id, day: irishDay(now), tool }).onConflictDoNothing();
+  await db.transaction(async (tx) => {
+    if (await readLinkedPlan(tx, workspaceId)) await tx.insert(organisationUseDays).values({ organisationId: plan.organisationId, planId: plan.id, day: irishDay(now), tool }).onConflictDoNothing();
+  }, { behavior: "immediate" });
 }

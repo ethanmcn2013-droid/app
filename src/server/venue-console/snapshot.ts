@@ -30,7 +30,7 @@ export async function readVenue(reader: VenueReader, seat: Seat, now = Date.now(
   const snaps = new Map<string, Snapshot[]>();
   for (const v of versions) snaps.set(v.layoutId, [...(snaps.get(v.layoutId) ?? []), { ...read<Omit<Snapshot, "version" | "on">>(v.snapshot), version: v.version, on: v.publishedOn }]);
   const ref = (id: string | null, version: number | null, on: string | null) => (id && version && on ? { id, version, on } : undefined);
-  const shown = layouts.filter((l) => seesDrafts || l.offered).map((l): Layout => {
+  const shown = layouts.filter((l) => seesDrafts || (l.offered && snaps.get(l.id)?.some((v) => v.version === l.publishedVersion))).map((l): Layout => {
     const all = snaps.get(l.id) ?? [], published = all.find((v) => v.version === l.publishedVersion) ?? null;
     const base = { id: l.id, roomId: l.roomId, revision: l.revision, published, offered: l.offered };
     if (!seesDrafts) return { ...base, name: published!.name, note: published!.note, canMove: published!.canMove, plan: published!.plan, versions: [published!] };
@@ -51,7 +51,8 @@ export async function readVenue(reader: VenueReader, seat: Seat, now = Date.now(
     venue: { name: o.name, joined: o.joinedOn }, rooms: rooms.map((r) => read<Room>(r.data)), layouts: shown, couples,
     people: people.map(({ m, name, email }) => ({ id: m.id, name: name || email || "A team member", email: email ?? "", role: m.role, joined: irishDay(m.createdAt), seen: m.lastSeenOn ?? "", ...(m.pausedAt ? { paused: true } : {}) })),
     invites: invites.map((i) => ({ id: i.id, email: i.email, role: i.role, by: i.invitedBy ?? "", sent: irishDay(i.createdAt) })),
-    log: events.map((e) => ({ id: e.id, who: e.kind.startsWith("couple_") && !e.actorMemberId || e.kind === "count_sent" ? `couple:${seesCouples ? e.planId ?? "" : ""}` : e.actorMemberId ?? "", what: recordLine(e.kind, read(e.detail), seesCouples && e.actorMemberId ? e.planId : null), on: irishDay(e.createdAt) })),
+    // A viewer is not shown the name of a layout that was never published.
+    log: events.filter((e) => seesDrafts || (e.kind !== "layout_asked" && e.kind !== "layout_deleted")).map((e) => ({ id: e.id, who: e.kind.startsWith("couple_") && !e.actorMemberId || e.kind === "count_sent" ? `couple:${seesCouples ? e.planId ?? "" : ""}` : e.actorMemberId ?? "", what: recordLine(e.kind, read(e.detail), seesCouples && e.actorMemberId ? e.planId : null), on: irishDay(e.createdAt) })),
     seal: can(member.role, "seal") ? seal(o.sealDraft) ?? seal(o.sealLive) : seal(o.sealLive), sealLive: seal(o.sealLive), sealVersion: o.sealVersion,
     use: venueUseCountsOn() ? await readUse(reader, o.id, year.start, today, plans) : null,
     may: { give: venuePlansOn() && o.standing !== "cancelled", draw: venueSealDrawingOn() },

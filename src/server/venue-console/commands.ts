@@ -10,7 +10,7 @@ import { can, ROLES, type Role, type Snapshot, type VenueCommand, type VenueMade
 import { APP_ORIGIN } from "@/lib/product-urls";
 import { opLog } from "@/server/operational-log";
 import { hashInviteToken, need, newId, newInviteToken, refuse, seatOf, VenueRefusal, type Seat, type VenueDb, type VenueTx } from "./access";
-import { newIssuanceIds, noticeStarts, planCode, stopPlanCode } from "./plans";
+import { eligible, forgetUnmade, newIssuanceIds, noticeStarts, planCode, stopPlanCode } from "./plans";
 
 /**
  * Every change a venue can make. One command is one immediate transaction:
@@ -73,10 +73,12 @@ async function carerIn(tx: Pick<VenueTx, "select">, org: string, member: unknown
 const PLANS = {
   async give(db: VenueDb, userId: string, c: Record<string, unknown>, now: number): Promise<VenueMade> {
     if (!venuePlansOn()) return refuse("unavailable", "Plans cannot be given just now.");
-    const requestKey = id(c.key), names = couple(c as never);
+    const requestKey = id(c.key); if (requestKey.length < 8) return refuse("invalid", "That change was not understood.");
+    const names = couple(c as never);
     const made = await db.transaction(async (tx) => {
       const seat = await seatFor(tx, userId), o = seat.organisation;
       if (o.standing === "cancelled") return refuse("forbidden", "Your venue’s plan has ended, so new plans cannot be given.");
+      eligible(o, now);
       const [again] = await tx.select().from(organisationPlans).where(and(eq(organisationPlans.organisationId, o.id), eq(organisationPlans.requestKey, requestKey)));
       if (again) return { o, plan: again };
       const year = allowanceYear(o.joinedOn, irishDay(now));
@@ -92,12 +94,15 @@ const PLANS = {
       return { o, plan: row! };
     }, { behavior: "immediate" });
     if (made.plan.withdrawnAt) return refuse("invalid", "That plan was withdrawn.");
-    return { id: made.plan.id, link: planLink(await planCode(db, made.o, made.plan, now)) };
+    try { return { id: made.plan.id, link: planLink(await planCode(db, made.o, made.plan, now)) }; } catch (error) {
+      await forgetUnmade(db, made.plan); // So a gift that was refused is not counted, and not on the list.
+      throw error;
+    }
   },
   async plan_link(db: VenueDb, userId: string, c: Record<string, unknown>, now: number): Promise<VenueMade> {
     const seat = await seatFor(db, userId), plan = await myPlan(db, seat.organisation.id, c.id);
     if (plan.startedOn) return refuse("started", "They have started, so the link has done its job.");
-    if (seat.organisation.standing === "cancelled") return refuse("forbidden", "Your venue’s plan has ended, so its links have stopped.");
+    if (seat.organisation.standing === "cancelled") return refuse("forbidden", "Your venue’s plan has ended, so its links are no longer given out.");
     const link = planLink(await planCode(db, seat.organisation, plan, now));
     await recordWith(db, seat.organisation.id, "plan_link", {}, { member: seat.member.id, plan: plan.id }, now);
     return { id: plan.id, link };
@@ -113,6 +118,9 @@ const PLANS = {
       await tx.update(organisationPlans).set({ withdrawnAt: now, email: null, phone: null, notes: null, offerLayoutId: null, offerVersion: null, offerOn: null }).where(and(eq(organisationPlans.id, plan.id), eq(organisationPlans.organisationId, o.id)));
       await recordWith(tx, o.id, "plan_withdrawn", {}, { member: seat.member.id, plan: plan.id }, now);
     }, { behavior: "immediate" });
+    // A link asked for in the same moment: made before this line it is stopped
+    // here, made after it `planCode` sees the plan is withdrawn and stops it.
+    await stopPlanCode(db, o, plan, now);
     return { id: plan.id };
   },
 };
@@ -144,8 +152,8 @@ async function anotherOwner(c: Ctx, not: string) {
 }
 const role = (v: unknown): Role => ROLES.find((r) => r.id === v)?.id ?? refuse("invalid", "Choose a role.");
 const revise = (l: { revision: number }, expected: unknown) => { if (l.revision !== expected) refuse("stale", "Someone on your team changed this layout while you had it open. Here is theirs."); };
-/** Couples still to marry whose room this is. */
-const using = (c: Ctx, layoutId: string) => c.tx.select().from(organisationPlans).where(and(eq(organisationPlans.organisationId, c.org), isNull(organisationPlans.withdrawnAt), eq(organisationPlans.layoutId, layoutId), or(isNull(organisationPlans.weddingDate), gte(organisationPlans.weddingDate, c.today))));
+/** Couples still to marry whose room this is, or `ever` for those already married too. */
+const using = (c: Ctx, layoutId: string, ever = false) => c.tx.select().from(organisationPlans).where(and(eq(organisationPlans.organisationId, c.org), isNull(organisationPlans.withdrawnAt), eq(organisationPlans.layoutId, layoutId), ever ? undefined : or(isNull(organisationPlans.weddingDate), gte(organisationPlans.weddingDate, c.today))));
 async function publishVersion(c: Ctx, l: typeof organisationLayouts.$inferSelect, set: { name: string; offered: boolean }) {
   const [top] = await c.tx.select({ v: sql<number | null>`max(${organisationLayoutVersions.version})` }).from(organisationLayoutVersions).where(and(eq(organisationLayoutVersions.organisationId, c.org), eq(organisationLayoutVersions.layoutId, l.id)));
   const version = (top?.v ?? 0) + 1; if (version > MOST.versions) refuse("limit", "This layout has been published as often as it can be. Copy it and carry on with the copy.");
@@ -225,11 +233,11 @@ const WRITES: { [K in Exclude<VenueCommand["do"], keyof typeof PLANS>]: (c: Ctx,
     await c.tx.update(organisationLayouts).set({ offered, updatedAt: c.now }).where(and(eq(organisationLayouts.organisationId, c.org), eq(organisationLayouts.id, l.id))); await say(c, offered ? "layout_offered" : "layout_stopped", { name: l.name });
   },
   async layout_ask(c, a) {
-    need(c.seat, "draft"); const l = await myLayout(c, a.id); await c.tx.update(organisationLayouts).set({ askedOn: c.today, askedByMemberId: c.seat.member.id }).where(and(eq(organisationLayouts.organisationId, c.org), eq(organisationLayouts.id, l.id))); await say(c, "layout_asked", { name: l.name });
+    need(c.seat, "draft"); const l = await myLayout(c, a.id); if (l.onlyPlanId) return refuse("invalid", "That room is for one couple only."); await c.tx.update(organisationLayouts).set({ askedOn: c.today, askedByMemberId: c.seat.member.id }).where(and(eq(organisationLayouts.organisationId, c.org), eq(organisationLayouts.id, l.id))); await say(c, "layout_asked", { name: l.name });
   },
   async layout_delete(c, a) {
     const l = await myLayout(c, a.id); need(c.seat, l.publishedVersion && !l.onlyPlanId ? "publish" : "draft");
-    if ((await using(c, l.id)).length) return refuse("invalid", "A couple has chosen this layout, so it has to stay. You can stop offering it.");
+    if ((await using(c, l.id, true)).length) return refuse("invalid", "A couple has chosen this layout, so it has to stay. You can stop offering it.");
     await dropLayouts(c, [l.id]); await say(c, l.onlyPlanId ? "own_deleted" : "layout_deleted", l.onlyPlanId ? {} : { name: l.name }, l.onlyPlanId);
   },
   async room_save(c, a) {
@@ -240,7 +248,7 @@ const WRITES: { [K in Exclude<VenueCommand["do"], keyof typeof PLANS>]: (c: Ctx,
   },
   async room_delete(c, a) {
     need(c.seat, "publish"); const room = await myRoom(c, id(a.id)); const inside = await c.tx.select({ id: organisationLayouts.id }).from(organisationLayouts).where(and(eq(organisationLayouts.organisationId, c.org), eq(organisationLayouts.roomId, room.id)));
-    for (const l of inside) if ((await using(c, l.id)).length) return refuse("invalid", "Couples have layouts in this room, so it cannot be deleted.");
+    for (const l of inside) if ((await using(c, l.id, true)).length) return refuse("invalid", "Couples have layouts in this room, so it cannot be deleted.");
     await dropLayouts(c, inside.map((l) => l.id)); await c.tx.delete(organisationRooms).where(and(eq(organisationRooms.organisationId, c.org), eq(organisationRooms.id, room.id))); await say(c, "room_deleted", { name: room.name });
   },
 
@@ -263,7 +271,9 @@ const WRITES: { [K in Exclude<VenueCommand["do"], keyof typeof PLANS>]: (c: Ctx,
     need(c.seat, "team"); const [i] = await c.tx.select().from(organisationInvitations).where(and(eq(organisationInvitations.organisationId, c.org), eq(organisationInvitations.id, id(a.id)))); if (!i) return refuse("stale", "That invitation has been used or cancelled."); if (i.role === "owner") need(c.seat, "owners");
     const made = await newInvite(c, i.email, i.role); await say(c, "invite_link"); return { links: [made] };
   },
-  async invite_cancel(c, a) { need(c.seat, "team"); await c.tx.delete(organisationInvitations).where(and(eq(organisationInvitations.organisationId, c.org), eq(organisationInvitations.id, id(a.id)))); await say(c, "invite_cancelled"); },
+  async invite_cancel(c, a) {
+    need(c.seat, "team"); const [i] = await c.tx.select().from(organisationInvitations).where(and(eq(organisationInvitations.organisationId, c.org), eq(organisationInvitations.id, id(a.id)))); if (i?.role === "owner") need(c.seat, "owners");
+    await c.tx.delete(organisationInvitations).where(and(eq(organisationInvitations.organisationId, c.org), eq(organisationInvitations.id, id(a.id)))); await say(c, "invite_cancelled"); },
   async member_role(c, a) {
     need(c.seat, "team"); const m = await myMember(c, a.id), next = role(a.role); if (next === m.role) return; if (next === "owner") need(c.seat, "owners"); if (m.role === "owner") await anotherOwner(c, m.id);
     if (!can(next, "couples") && (await inCare(c, m.id))) refuse("invalid", "They look after couples. Give those to someone else first.");

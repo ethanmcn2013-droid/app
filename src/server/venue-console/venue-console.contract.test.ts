@@ -9,7 +9,7 @@ import { eraseCoupleFromVenueWith, eraseVenueMemberWith } from "./erasure";
 import { joinVenue, readInvite } from "./join";
 import { provisionVenue } from "./provision";
 import { readVenue } from "./snapshot";
-import { noticeStarts } from "./plans";
+import { newIssuanceIds, noticeStarts, planCode } from "./plans";
 import { seatOf } from "./access";
 import { irishDay, plus } from "@/lib/venue-console/days";
 import type { VenueCommand, VenueReply } from "@/lib/venue-console/types";
@@ -79,6 +79,8 @@ test("each role can do its own work and no more", async () => {
   no(await run("dara", { do: "member_role", id: coordinator, role: "owner" }), "forbidden");
   no(await run("dara", { do: "member_remove", id: owner, to: manager }), "forbidden");
   no(await run("dara", { do: "invite", emails: ["new@venue.example"], role: "owner" }), "forbidden");
+  ok(await run("roisin", { do: "invite", emails: ["owner2@venue.example"], role: "owner" })); const open = (await see("dara")).invites[0]!.id;
+  no(await run("dara", { do: "invite_cancel", id: open }), "forbidden"); ok(await run("roisin", { do: "invite_cancel", id: open }));
   no(await run("roisin", { do: "member_role", id: owner, role: "manager" }), "invalid");
   no(await run("stranger", { do: "room_save", room }), "forbidden");
   ok(await run("roisin", { do: "member_pause", id: coordinator, on: true })); no(await run("siobhan", { do: "room_save", room }), "forbidden"); assert.equal(await seatOf(db, "siobhan"), null);
@@ -96,6 +98,22 @@ test("one request makes one gift, and the year’s number is kept", async () => 
   const [gone] = await db.select().from(organisationPlans).where(eq(organisationPlans.id, rest[0]!.id!)); assert.deepEqual([gone!.email, gone!.phone, gone!.notes], [null, null, null]);
   for (const g of rest.slice(1)) ok(await run("siobhan", { do: "withdraw", id: g.id }));
   assert.equal((await see("roisin")).given, 1);
+});
+
+test("a plan withdrawn while its link is being made leaves no live link", async () => {
+  const made = await give("siobhan", "Race"), o = (await seatOf(db, "roisin"))!.organisation;
+  const [plan] = await db.select().from(organisationPlans).where(eq(organisationPlans.id, made.id!));
+  // As if the withdrawal finished between reading the plan and making its code.
+  const fresh = { ...plan!, ...newIssuanceIds() };
+  await db.update(organisationPlans).set({ issuanceId: fresh.issuanceId, licenceCodeId: fresh.licenceCodeId, withdrawnAt: NOW }).where(eq(organisationPlans.id, plan!.id));
+  await assert.rejects(planCode(db, o, fresh, NOW), /withdrawn/);
+  const live = (await db.select().from(compCodes)).filter((c) => c.expiresAt === null && c.notes?.includes(fresh.licenceCodeId)); assert.equal(live.length, 0);
+});
+
+test("a gift that is refused is neither counted nor listed", async () => {
+  const before = (await see("roisin")).couples.length, later = NOW + 366 * 86_400_000;
+  no(await run("roisin", { do: "give", key: "after-the-term", a: "A", b: "B", date: null, carer: await idOf("roisin") }, later), "forbidden");
+  assert.equal((await see("roisin")).couples.length, before);
 });
 
 test("a started plan is the couple’s to keep, and the venue learns only the day", async () => {

@@ -1,13 +1,13 @@
 import "server-only";
 import { randomBytes } from "node:crypto";
 import { and, eq, inArray, isNull } from "drizzle-orm";
-import { compCodes, entitlements, meta, organisationPlanLinks, organisationPlans } from "@/server/db/schema";
+import { compCodes, entitlements, meta, organisationEvents, organisationPlanLinks, organisationPlans } from "@/server/db/schema";
 import { generateCompCode } from "@/lib/comp-code";
 import { issuanceReceiptKey, manifestHash, parseManifest, venueCodeFingerprint, VenueIssuanceError, type IssuanceManifest } from "@/lib/venue-issuance/protocol";
 import { canonicalVenueCodeNotes, readCanonicalVenueClaim, readCode, readManifest } from "@/server/venue-issuance/canonical";
 import { executeVenueIssuance } from "@/server/venue-issuance/store";
 import { irishDay } from "@/lib/venue-console/days";
-import { refuse, type Organisation, type VenueDb, type VenueReader } from "./access";
+import { refuse, type Organisation, type VenueDb, type VenueReader, type VenueTx } from "./access";
 
 type PlanRow = typeof organisationPlans.$inferSelect;
 
@@ -25,7 +25,7 @@ export async function planCode(db: VenueDb, organisation: Organisation, plan: Pl
     return (await readCode(db, manifest, manifest.codes[0]!)).code;
   };
   try { return await read(); } catch (error) { if (!(error instanceof VenueIssuanceError) || error.code !== "not_found") throw error; }
-  if (now < organisation.eligibilityStartsAt || now >= organisation.eligibilityEndsAt) return refuse("forbidden", "Your venue’s plan has ended, so new plans cannot be given.");
+  eligible(organisation, now);
   const code = generateCompCode("VENUE");
   const manifest: IssuanceManifest = {
     version: 1, issuanceId: plan.issuanceId, sponsorId: organisation.sponsorId, sponsorSlug: organisation.slug, sponsorName: organisation.name,
@@ -37,7 +37,26 @@ export async function planCode(db: VenueDb, organisation: Organisation, plan: Pl
     if (error instanceof VenueIssuanceError && error.code === "conflict") return read(); // The same plan, asked for twice at once.
     throw error;
   }
+  // isolation-ok: the plan just read inside its own venue. It may have been withdrawn while its code was made.
+  const [still] = await db.select({ withdrawnAt: organisationPlans.withdrawnAt }).from(organisationPlans).where(eq(organisationPlans.id, plan.id));
+  if (!still || still.withdrawnAt) {
+    await stopPlanCode(db, organisation, plan, now);
+    return refuse("invalid", "That plan was withdrawn.");
+  }
   return code;
+}
+
+export function eligible(o: Organisation, now: number): void {
+  if (now < o.eligibilityStartsAt || now >= o.eligibilityEndsAt) refuse("forbidden", "Your venue’s plan has ended, so new plans cannot be given.");
+}
+/** Takes back a plan whose code was never made. One that has a code stays, and can be asked for its link again. */
+export async function forgetUnmade(db: VenueDb, plan: PlanRow): Promise<void> {
+  await db.transaction(async (tx) => {
+    const [made] = await tx.select({ key: meta.key }).from(meta).where(eq(meta.key, issuanceReceiptKey(plan.issuanceId)));
+    if (made) return;
+    await tx.delete(organisationEvents).where(and(eq(organisationEvents.organisationId, plan.organisationId), eq(organisationEvents.planId, plan.id)));
+    await tx.delete(organisationPlans).where(and(eq(organisationPlans.organisationId, plan.organisationId), eq(organisationPlans.id, plan.id)));
+  }, { behavior: "immediate" });
 }
 
 /** Stops a code nobody has used. True when it is stopped; false when the couple has already started. */
@@ -81,8 +100,13 @@ export async function noticeStarts(db: VenueDb, organisation: Organisation): Pro
 async function markStarted(db: VenueDb, planId: string, workspaceId: string | null, day: string): Promise<void> {
   await db.transaction(async (tx) => {
     const done = await tx.update(organisationPlans).set({ startedOn: day }).where(and(eq(organisationPlans.id, planId), isNull(organisationPlans.startedOn), isNull(organisationPlans.withdrawnAt))).returning({ id: organisationPlans.id });
-    if (done.length && workspaceId) await tx.insert(organisationPlanLinks).values({ planId, workspaceId, createdAt: Date.now() }).onConflictDoNothing();
+    if (done.length && workspaceId) await linkWith(tx, planId, workspaceId);
   }, { behavior: "immediate" });
+}
+/** Only while the gift is still there, so a wedding being deleted is not written down again behind it. */
+async function linkWith(tx: VenueTx, planId: string, workspaceId: string): Promise<void> {
+  const [grant] = await tx.select({ id: entitlements.id }).from(entitlements).where(and(eq(entitlements.workspaceId, workspaceId), eq(entitlements.source, "comp"))).limit(1);
+  if (grant) await tx.insert(organisationPlanLinks).values({ planId, workspaceId, createdAt: Date.now() }).onConflictDoNothing();
 }
 
 /** The plan a venue gave this project, found once from the gift itself and remembered after that. */
@@ -99,7 +123,7 @@ export async function planForProject(db: VenueDb, workspaceId: string): Promise<
     // isolation-ok: found from the project's own proven gift, by its unique licence.
     const [plan] = await db.select().from(organisationPlans).where(eq(organisationPlans.licenceCodeId, claim.licenseCodeId)).limit(1);
     if (!plan) continue; // Given before the console existed.
-    if (plan.startedOn) await db.insert(organisationPlanLinks).values({ planId: plan.id, workspaceId, createdAt: Date.now() }).onConflictDoNothing();
+    if (plan.startedOn) await db.transaction((tx) => linkWith(tx, plan.id, workspaceId), { behavior: "immediate" });
     else await markStarted(db, plan.id, workspaceId, irishDay(claim.grantStartsAt));
     return linked();
   }
