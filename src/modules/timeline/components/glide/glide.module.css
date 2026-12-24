@@ -1,0 +1,426 @@
+/*
+ * The wedding's page: names and count, the line of photos, the day.
+ * Colours are the page's own (`m4.module.css`), so light and dark follow the
+ * app. Sizes on the line come from `glide-layout.ts` as `--g-*`, `--x`, `--w`.
+ */
+.glide {
+  --tint: color-mix(in srgb, var(--m4-accent) 7%, var(--m4-bg));
+  --tint-2: color-mix(in srgb, var(--m4-accent) 12%, var(--m4-bg));
+  --tint-line: color-mix(in srgb, var(--m4-accent) 16%, var(--m4-bg));
+  --quiet: color-mix(in srgb, var(--m4-ink) 5%, var(--m4-bg));
+  --quiet-line: color-mix(in srgb, var(--m4-ink) 10%, var(--m4-bg));
+  display: flex; flex-direction: column;
+}
+/* On the dark ground the same share of violet reads as one more grey. */
+:global(html[data-theme="dark"]) .glide { --tint: color-mix(in srgb, var(--m4-accent) 9%, var(--m4-bg)); --tint-2: color-mix(in srgb, var(--m4-accent) 32%, var(--m4-bg)); --tint-2-over: color-mix(in srgb, var(--m4-accent) 38%, var(--m4-bg)); }
+/* The header has a least height, so a full page would squeeze it to that. */
+.glide > * { flex: none; }
+.sr { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* ── Names and count ──────────────────────────────────────────────────── */
+.hero { display: flex; align-items: flex-end; justify-content: space-between; gap: 32px; padding: 22px 0 36px; }
+.whose { min-width: 0; }
+/* The couple can write this line themselves, so it is always here. */
+.eyebrow { margin: 0 0 6px 4px; font-size: 16px; line-height: 20px; overflow-wrap: anywhere; color: var(--m4-ink-2); }
+.title { min-width: 0; margin: 0; font-size: 96px; line-height: 92px; font-weight: 600; letter-spacing: -0.05em; overflow-wrap: anywhere; color: var(--m4-ink); }
+.name2 { font-size: 80px; line-height: 80px; }
+.name3 { font-size: 60px; line-height: 62px; }
+.name4 { font-size: 46px; line-height: 50px; letter-spacing: -0.04em; }
+.countBox { display: flex; flex: none; flex-direction: column; align-items: flex-end; gap: 12px; }
+.count { display: flex; align-items: flex-end; gap: 14px; margin: 0; }
+.big { display: block; font-size: 128px; line-height: 98px; font-weight: 600; letter-spacing: -0.055em; white-space: nowrap; }
+.bigWord { font-size: 96px; line-height: 88px; }
+.unit { display: block; font-size: 20px; line-height: 26px; color: var(--m4-ink-2); }
+.unit > span { display: block; max-width: 11em; }
+.turned { animation: turned 0.36s ease-out; }
+@keyframes turned { from { opacity: 0; } }
+
+/* The sizes are long sums, and each is used many times. Said to be lengths, each is worked out
+ * once, on the line; otherwise the browser pastes the whole sum in everywhere, and one layout of
+ * the page takes ten times as long. */
+@property --g-H { syntax: "<length>"; inherits: true; initial-value: 0px; }
+@property --g-W { syntax: "<length>"; inherits: true; initial-value: 0px; }
+@property --g-n { syntax: "<length>"; inherits: true; initial-value: 0px; }
+@property --g-s { syntax: "<length>"; inherits: true; initial-value: 0px; }
+@property --g-t { syntax: "<length>"; inherits: true; initial-value: 0px; }
+@property --g-f { syntax: "<length>"; inherits: true; initial-value: 0px; }
+@property --g-e { syntax: "<length>"; inherits: true; initial-value: 0px; }
+@property --g-d { syntax: "<length>"; inherits: true; initial-value: 0px; }
+@property --g-S { syntax: "<length>"; inherits: true; initial-value: 0px; }
+@property --g-over { syntax: "<length>"; inherits: true; initial-value: 0px; }
+
+/* ── The line ─────────────────────────────────────────────────────────── */
+.line { position: relative; min-width: 0; }
+.box { position: relative; }
+/* Longer than the page: it fades where it goes on. */
+.box { -webkit-mask-image: linear-gradient(90deg, transparent, #000 min(48px, var(--g-S)), #000 calc(100% - clamp(0px, var(--g-over) - var(--g-S), 48px)), transparent); mask-image: linear-gradient(90deg, transparent, #000 min(48px, var(--g-S)), #000 calc(100% - clamp(0px, var(--g-over) - var(--g-S), 48px)), transparent); margin: -4px; padding: 4px; overflow-x: clip; }
+/* The wedding day keeps to the far edge, and the rest fades as it goes under it. */
+.line[data-pin] { --fade: clamp(0px, var(--g-over) - var(--g-S), 48px); }
+.line[data-pin] .box { -webkit-mask-image: linear-gradient(90deg, transparent, #000 min(48px, var(--g-S))); mask-image: linear-gradient(90deg, transparent, #000 min(48px, var(--g-S))); }
+/* A name may take a line more than there is kept for it, into the room above the day. */
+.box:has(> .names:not([data-none])) { margin-bottom: -26px; }
+.pin { position: absolute; z-index: 1; left: calc(4px - 8px - var(--fade)); top: 0; bottom: 0; width: calc(var(--w) + var(--fade) + 4px); background: linear-gradient(90deg, transparent, var(--m4-bg) var(--fade)); transform: translate3d(calc(var(--x) - var(--g-S)), 0, 0); }
+.pin::after { content: ""; position: absolute; left: var(--fade); right: 4px; top: calc(4px + var(--g-H) + 21px); height: 2px; background: var(--m4-line); }
+.box [data-held] { z-index: 2; }
+.tiles { position: relative; height: var(--g-H); margin: 0; padding: 0; list-style: none; }
+.tile { position: absolute; left: 0; top: 0; width: var(--w); height: 100%; transform: translate3d(calc(var(--x) - var(--g-S)), 0, 0); border-radius: 8px; }
+/* The photo is always as large as when it is open. A closed one shows its middle. */
+.photo { --cut: calc((var(--g-W) - var(--w)) / 2); width: var(--g-W); background: var(--quiet); transform: translate3d(calc(var(--x) - var(--g-S) - var(--cut)), 0, 0); clip-path: inset(0 var(--cut) round 8px); }
+.line[data-laid] .photo { width: var(--w); background: none; transform: translate3d(calc(var(--x) - var(--g-S)), 0, 0); clip-path: none; }
+.press { position: absolute; inset: 0; display: block; width: 100%; padding: 0; border: 0; border-radius: inherit; background: none; overflow: hidden; cursor: pointer; touch-action: pan-y; -webkit-tap-highlight-color: transparent; -webkit-touch-callout: none; user-select: none; }
+.glide .press:focus-visible { outline: none; }
+.press:focus-visible::after { content: ""; position: absolute; inset: 0; border: 3px solid var(--m4-accent); border-radius: 8px; box-shadow: inset 0 0 0 2px var(--m4-bg); pointer-events: none; }
+.tile:not([data-open]) .press:focus-visible::after { inset: 0 var(--cut, 0px); }
+.shots { position: absolute; inset: 0; display: block; }
+.layer { position: absolute; inset: 0; display: block; overflow: hidden; visibility: hidden; }
+.layer[data-on] { visibility: inherit; }
+.picture { position: absolute; inset: 0; display: block; }
+.shot { position: absolute; inset: 0; display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 22%; }
+.broken { position: absolute; inset: 0; display: grid; place-items: center; font-size: 15px; line-height: 20px; color: var(--m4-ink-2); }
+/* Picked up: its place stays, and it is not in it. */
+.layer[data-lifted] { opacity: 0; }
+.press:has([data-lifted]) .bars { opacity: 0; transition: none; }
+/* The only date with photos: they lie side by side, the one that is meant whole. */
+.line[data-laid] .layer {
+  --d: calc(var(--k) - var(--at)); --before: clamp(0, var(--d), 1);
+  right: auto; width: var(--g-W); visibility: inherit; --side: calc(min(1, max(var(--d), -1 * var(--d))) * (var(--g-W) - var(--g-s)) / 2);
+  transform: translate3d(calc(var(--k) * (var(--g-s) + 2px) + var(--before) * (var(--g-W) - var(--g-s)) - var(--side)), 0, 0);
+  clip-path: inset(0 var(--side) round 8px);
+}
+.bars { position: absolute; left: 12px; bottom: 12px; display: flex; gap: 5px; padding: 7px 9px; border-radius: 999px; background: rgb(12 12 16 / 0.34); opacity: 0; transition: opacity 0.2s; }
+.tile[data-open] .bars, .window .bars { opacity: 1; }
+.bars i { width: 34px; height: 4px; border-radius: 2px; background: rgb(255 255 255); opacity: 0.45; transition: opacity 0.2s; }
+.bars i[data-on] { opacity: 1; }
+
+/* Dates in words */
+.opens { font: inherit; color: inherit; text-align: left; border: 0; background: none; cursor: pointer; transition: background 0.12s; }
+.through { display: contents; }
+.quiet { background: var(--quiet); }
+.quietIn { display: flex; flex-direction: column; justify-content: flex-end; width: 100%; height: 100%; padding: 16px; border-radius: 8px; }
+.quietIn:hover:is(button) { background: var(--quiet-line); }
+.coming { --quiet-line: var(--tint-line); background: var(--tint); }
+.coming .num { color: var(--m4-ink); }
+.num { font-size: 40px; line-height: 40px; font-weight: 600; letter-spacing: -0.045em; color: var(--m4-ink); }
+.mon { margin-top: 4px; font-size: 15px; line-height: 20px; color: var(--m4-ink-2); }
+.list { overflow: hidden; background: var(--tint); }
+.past { --tint-line: var(--quiet-line); background: var(--quiet); }
+.rows { display: flex; flex-direction: column; height: 100%; margin: 0; padding: 0; list-style: none; }
+.row { container-type: size; flex: 1 1 0; min-height: 0; }
+.row + .row { border-top: 1px solid var(--tint-line); }
+.rowIn { display: grid; grid-template-columns: 74px minmax(0, 1fr); align-items: center; gap: 14px; width: 100%; height: 100%; padding: 4px 16px 4px 18px; }
+.rowIn:is(button):hover { background: var(--tint-line); }
+.glide .rowIn:focus-visible, .glide .quietIn:focus-visible, .glide .dayIn:focus-visible { outline-offset: -3px; }
+.rowMore { display: flex; font-size: 15px; line-height: 20px; font-weight: 600; }
+.rowDay { font-size: 22px; line-height: 26px; font-weight: 600; letter-spacing: -0.03em; white-space: nowrap; }
+.rowDay small { display: block; font-size: 14px; line-height: 17px; font-weight: 400; letter-spacing: 0; color: var(--m4-ink-2); }
+.rowWords { min-width: 0; }
+.rowTitle { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-size: 17px; line-height: 21px; font-weight: 600; letter-spacing: -0.01em; }
+.rowTitle > svg, .what > svg, .dayTitle > svg, .wTitle > svg, .leanWords b > svg { margin: 0 5px 0 0; }
+.rowSub { display: block; overflow: hidden; margin-top: 2px; font-size: 14px; line-height: 19px; text-overflow: ellipsis; white-space: nowrap; color: var(--m4-ink-2); }
+/* One or two: they stand at the foot, in line with the wedding day's own words. */
+.rows[data-few] { justify-content: flex-end; }
+.rows[data-few] .row { flex: 0 0 96px; }
+.rows:not([data-many]) .rowSub { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; white-space: normal; }
+.rows[data-many] .rowIn { padding-top: 0; padding-bottom: 0; }
+.rows[data-many] .rowTitle { line-height: 18px; }
+.rows[data-many] .rowSub { margin-top: 0; line-height: 17px; }
+/* A row that cannot hold two lines of each keeps the whole title. */
+@container (min-height: 100px) { .rows:not([data-many]) .rowSub { -webkit-line-clamp: 3; } }
+@container (max-height: 82px) { .rows:not([data-many]) .rowTitle[data-long] + .rowSub { -webkit-line-clamp: 1; } }
+.next { margin-right: 8px; font-size: 0.92em; font-weight: 600; color: var(--m4-accent); }
+.forYou { margin-right: 8px; font-size: 0.92em; font-weight: 600; color: var(--m4-ink); text-decoration: underline; text-decoration-color: var(--m4-accent); text-decoration-thickness: 2px; text-underline-offset: 3px; }
+.day { container-type: inline-size; background: var(--tint-2); }
+.dayIn { display: flex; flex-direction: column; justify-content: flex-end; width: 100%; height: 100%; padding: 18px 14px 18px 16px; border-radius: 8px; }
+.dayIn:is(button):hover { background: var(--tint-2-over, var(--tint-line)); }
+.dayNum { font-size: 84px; line-height: 74px; font-weight: 600; letter-spacing: -0.055em; color: var(--m4-ink); }
+.dayMon { margin-top: 6px; font-size: 17px; line-height: 22px; color: var(--m4-ink-2); }
+.dayTitle { margin-top: 12px; font-size: 17px; line-height: 21px; font-weight: 600; letter-spacing: -0.01em; overflow-wrap: anywhere; }
+.daySub { margin-top: 2px; font-size: 15px; line-height: 20px; color: var(--m4-ink-2); }
+.daySub > span { display: block; }
+.track { position: relative; height: 44px; overflow: visible; }
+.track > * { position: absolute; }
+.rail { left: 4px; right: 4px; top: 21px; height: 2px; border-radius: 1px; background: var(--m4-line); }
+.track > .rail { left: 0; right: 0; }
+.gone { left: 0; top: 21px; width: 100%; height: 2px; background: var(--m4-ink); clip-path: inset(0 calc(100% - var(--x) + var(--g-S)) 0 0); }
+.drawn { transform-origin: left; animation: draw 0.9s cubic-bezier(0.77, 0, 0.175, 1) both; }
+@keyframes draw { from { transform: scaleX(0); } }
+.dot, .ring, .today { left: 0; transform: translate3d(calc(var(--x) - var(--g-S)), 0, 0); }
+.dot::before { content: ""; position: absolute; left: -4px; top: 18px; width: 8px; height: 8px; border: 2px solid var(--m4-ink-3); border-radius: 50%; background: var(--m4-bg); }
+.dot[data-gone]::before { border-color: var(--m4-ink); background: var(--m4-ink); }
+.anchor { left: calc(var(--x) - var(--g-S) - 14px); top: 8px; width: 28px; height: 28px; visibility: hidden; }
+.ring > svg { position: absolute; left: -14px; top: 8px; width: 28px; height: 28px; padding: 4px; border-radius: 50%; background: var(--m4-bg); color: var(--m4-accent); }
+.today b { position: absolute; top: 12px; padding: 0 10px 0 4px; font-size: 14px; line-height: 20px; font-weight: 600; background: var(--m4-bg); }
+.today b[data-side="right"] { left: 14px; }
+.today b[data-side="left"] { right: 14px; padding: 0 4px 0 10px; }
+
+.names { position: relative; height: 84px; }
+.names[data-none] { height: 0; }
+.name { container-type: inline-size; position: absolute; left: 0; top: 0; width: var(--w); height: 100%; transform: translate3d(calc(var(--x) - var(--g-S)), 0, 0); }
+.nameBtn { display: block; width: 100%; padding: 0; border: 0; background: none; font: inherit; color: inherit; text-align: left; }
+.nameBtn:is(button) { cursor: pointer; }
+.nameBtn:is(button):hover .what { text-decoration: underline; text-decoration-thickness: 1px; text-decoration-color: var(--m4-edge); text-underline-offset: 3px; }
+.when { display: block; overflow: hidden; text-overflow: ellipsis; font-size: 15px; line-height: 20px; white-space: nowrap; color: var(--m4-ink-2); }
+.when > span + span { margin-left: 10px; }
+/* The open one says more: all of it, on a second line if it must. */
+.name[data-open] .when, .span { white-space: normal; }
+.name[data-open] .when > span { display: inline-block; }
+.name[data-open] .when > span + span { margin-left: 0; }
+.name[data-open] .when > span:not(:last-child) { margin-right: 10px; }
+.when .next, .when .forYou { margin-right: 0; font-size: 14px; }
+.nth { font-weight: 600; color: var(--m4-ink); }
+.what { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; font-size: 15px; line-height: 20px; font-weight: 600; color: var(--m4-ink); overflow-wrap: anywhere; }
+/* A tag is there whole or not at all. */
+@container (max-width: 165px) { .when .forYou { display: none; } }
+@container (max-width: 145px) { .when:has(.year) .next { display: none; } }
+@container (max-width: 115px) { .when .year, .when .next, .when .forYou { display: none; } }
+@container (max-width: 91px) { .what { font-size: 13px; line-height: 16px; letter-spacing: -0.01em; } }
+@container (max-width: 60px) { .what { display: none; } }
+
+/* ── Under the line ───────────────────────────────────────────────────── */
+.facts { display: flex; align-items: center; gap: 16px 28px; flex-wrap: wrap; padding: 26px 0 0; }
+.facts p { display: flex; flex-wrap: wrap; gap: 4px 20px; margin: 0; font-size: 15px; line-height: 22px; color: var(--m4-ink-2); }
+.facts strong { font-weight: 600; color: var(--m4-ink); }
+/* Once it has been: thank you, the day, and the photos from the start. */
+.ending { display: flex; align-items: center; gap: 14px 28px; flex-wrap: wrap; padding: 30px 0 0; }
+.ending h2 { margin: 0; font-size: 28px; line-height: 36px; font-weight: 600; letter-spacing: -0.035em; text-wrap: balance; }
+.ending p { display: flex; flex-wrap: wrap; gap: 4px 20px; margin: 0; font-size: 15px; line-height: 22px; color: var(--m4-ink-2); }
+.ending p:empty { display: none; }
+.ending strong { font-weight: 600; color: var(--m4-ink); }
+.under { display: grid; grid-template-columns: minmax(0, 1fr) 380px; column-gap: 72px; row-gap: 32px; padding: 40px 0 44px; }
+.under[data-none] { padding: 44px 0 0; }
+.under[data-solo] { grid-template-columns: minmax(0, 520px); }
+.part { min-width: 0; }
+.part > * + * { margin-top: 28px; }
+.progress { max-width: 420px; }
+.part h2 { font-size: 14px; line-height: 20px; letter-spacing: 0; text-transform: none; }
+.told { margin: 8px 0 0; padding: 0; list-style: none; }
+.told > li { border-top: 1px solid var(--m4-line); }
+.told > li:last-child { border-bottom: 1px solid var(--m4-line); }
+.toldIn { display: grid; grid-template-columns: 116px minmax(0, 1fr); gap: 4px 16px; width: 100%; padding: 13px 0; font-size: 15px; line-height: 21px; }
+.toldIn:is(button):hover b { text-decoration: underline; text-decoration-thickness: 1px; text-decoration-color: var(--m4-edge); text-underline-offset: 3px; }
+.toldIn b { margin-right: 6px; font-weight: 600; }
+.toldWhen { color: var(--m4-ink-2); }
+.toldNote, .toldMind { display: block; margin-top: 2px; }
+.toldMind { color: var(--m4-ink-2); }
+.heroDay { display: none; }
+.part > .seeAll { display: block; min-height: 32px; font-size: 14px; }
+/* Named twice: it also wears the shared button, and must win whichever file comes last. */
+.addDown.addDown { display: none; }
+@container m4 (max-width: 1120px) {
+  .long { display: none; }
+}
+/* Before there is a date: a panel as high as the photos will be. */
+.start { position: relative; display: flex; align-items: flex-end; min-height: clamp(300px, 100vh - 516px, 500px); overflow: hidden; border-radius: 8px; background: var(--tint-2); }
+.startRing { position: absolute; right: -4%; top: 50%; height: 150%; transform: translateY(-50%); color: color-mix(in srgb, var(--m4-accent) 16%, var(--tint-2)); }
+.startIn { position: relative; width: 100%; max-width: 620px; padding: 40px 48px 44px; }
+.start h2 { margin: 0 0 0 -3px; font-size: 64px; line-height: 66px; font-weight: 600; letter-spacing: -0.045em; text-wrap: balance; overflow-wrap: anywhere; color: var(--m4-accent); }
+/* On the raised dark tint the accent itself is too close to its ground. */
+:global(html[data-theme="dark"]) .start h2 { color: color-mix(in srgb, var(--m4-accent) 55%, var(--m4-ink)); }
+.startIn > p { margin: 12px 0 0; font-size: 17px; line-height: 24px; color: var(--m4-ink); }
+.glide .startAct { margin-top: 24px; }
+.glide .startAct > button { height: 48px; margin: 0; padding: 0 24px; border-color: transparent; background: var(--m4-btn); font-size: 15px; font-weight: 600; color: var(--m4-btn-fg); }
+.glide .startAct > button:hover { background: color-mix(in srgb, var(--m4-btn) 86%, var(--m4-bg)); }
+/* The panel has said what this is; the signup's own heading is there for whoever listens. */
+.startFollow { max-width: 420px; }
+.startFollow section > h2 { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.start[data-asked] { min-height: 220px; }
+.start[data-asked] h2 { font-size: 28px; line-height: 34px; letter-spacing: -0.035em; }
+.start[data-asked] p { margin-top: 4px; font-size: 15px; line-height: 22px; }
+.footer { display: flex; justify-content: space-between; gap: 8px 24px; flex-wrap: wrap; margin-top: auto; padding: 18px 0 24px; border-top: 1px solid var(--m4-line); font-size: 14px; line-height: 20px; color: var(--m4-ink-2); }
+.footer p { display: flex; align-items: center; gap: 6px 20px; flex-wrap: wrap; margin: 0; }
+.footer strong { font-weight: 600; color: var(--m4-ink); }
+.mark { display: inline-flex; align-items: center; gap: 7px; font-weight: 600; color: var(--m4-ink); }
+
+/* A date just added comes up once. */
+.pop { animation: pop 0.52s cubic-bezier(0.23, 1, 0.32, 1) 0.12s backwards; }
+@keyframes pop { from { opacity: 0; transform: translateY(16px); } }
+.land > * { animation: pop 0.5s cubic-bezier(0.23, 1, 0.32, 1) 0.7s backwards; }
+
+/* ── Smaller laptops ──────────────────────────────────────────────────── */
+@container m4 (max-width: 1500px) {
+  .title { font-size: 64px; line-height: 62px; }
+  .name2 { font-size: 56px; line-height: 58px; }
+  .name3 { font-size: 46px; line-height: 50px; }
+  .name4 { font-size: 36px; line-height: 40px; }
+  .big { font-size: 96px; line-height: 73px; }
+  .bigWord { font-size: 72px; line-height: 66px; }
+  .unit { font-size: 17px; line-height: 22px; }
+  .hero { padding: 18px 0 24px; }
+  .eyebrow { margin: 0 0 4px 2px; font-size: 15px; }
+  .rowIn { grid-template-columns: 62px minmax(0, 1fr); gap: 12px; padding: 4px 12px 4px 14px; }
+  .rowDay { font-size: 18px; line-height: 21px; }
+  .rowDay small { font-size: 13px; line-height: 15px; }
+  .rowTitle { font-size: 15px; line-height: 18px; }
+  .rowSub { font-size: 13px; line-height: 17px; }
+  .name2, .name3 { letter-spacing: -0.045em; }
+}
+@media (max-height: 820px) {
+  .title { font-size: 64px; line-height: 62px; }
+  .name2 { font-size: 56px; line-height: 58px; }
+  .name3 { font-size: 46px; line-height: 50px; }
+  .name4 { font-size: 36px; line-height: 40px; }
+  .big { font-size: 96px; line-height: 73px; }
+  .bigWord { font-size: 72px; line-height: 66px; }
+  .unit { font-size: 17px; line-height: 22px; }
+  .hero { padding: 14px 0 20px; }
+  .eyebrow { margin: 0 0 4px 2px; font-size: 15px; }
+}
+
+@container m4 (min-width: 961px) and (max-width: 1500px) {
+  .dayNum { font-size: 60px; line-height: 54px; }
+  .dayTitle { font-size: 15px; line-height: 19px; }
+  .dayMon, .daySub { font-size: 14px; line-height: 18px; }
+}
+/* The day has the line to itself, or nearly. */
+@container (min-width: 380px) {
+  .day .dayIn { padding: 24px 28px; }
+  .day .dayNum { margin-left: -6px; font-size: 120px; line-height: 98px; }
+  .day .dayMon { font-size: 22px; line-height: 28px; }
+  .day .dayTitle { font-size: 20px; line-height: 26px; }
+  .day .daySub { font-size: 16px; line-height: 22px; }
+}
+@container (min-width: 700px) {
+  .day .dayIn { display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: 1fr auto auto; align-items: end; column-gap: 40px; padding: 32px 36px; }
+  .day .dayNum { grid-area: 1 / 1 / 4 / 2; font-size: 200px; line-height: 150px; }
+  .day .dayMon { grid-area: 1 / 2; margin: 0; }
+  .day .dayTitle { grid-area: 2 / 2; margin: 4px 0 0; font-size: 38px; line-height: 42px; letter-spacing: -0.035em; }
+  .day .daySub { grid-area: 3 / 2; margin: 8px 0 0; font-size: 17px; line-height: 24px; }
+}
+
+/* ── The phone: the line goes down the page ───────────────────────────── */
+.down { display: none; }
+@container m4 (max-width: 960px) {
+  .wide, .part > .wideOnly, .wideOnly { display: none; }
+  .down { display: block; }
+  a.mark { min-height: 44px; }
+  .hero { flex-direction: column; align-items: flex-start; gap: 6px; padding: 24px 0 20px; }
+  .eyebrow { margin: 0 0 4px; }
+  .title { font-size: 46px; line-height: 48px; letter-spacing: -0.045em; }
+  .name2, .name3 { font-size: 38px; line-height: 42px; }
+  .name4 { font-size: 30px; line-height: 34px; }
+  .countBox { align-items: flex-start; }
+  .count { gap: 10px; }
+  .big { font-size: 72px; line-height: 58px; }
+  .bigWord { font-size: 56px; line-height: 54px; }
+  .unit { font-size: 16px; line-height: 20px; }
+  .heroDay { display: block; margin: 8px 0 0; font-size: 16px; line-height: 23px; color: var(--m4-ink-2); }
+  .heroDay > span { display: block; }
+  .facts { padding-top: 32px; }
+  .toldIn { grid-template-columns: minmax(0, 1fr); }
+  .facts p { display: block; font-size: 16px; line-height: 24px; }
+  .facts p > * { display: block; }
+  .addDown.addDown { display: inline-flex; align-self: flex-start; height: 44px; margin-top: 32px; }
+  .under { display: block; padding: 36px 0 40px; }
+  .part + .part { margin-top: 36px; }
+  .under[data-none] { padding: 32px 0 0; }
+  .ending { flex-direction: column; align-items: flex-start; padding-top: 40px; }
+  .ending p { display: block; font-size: 16px; line-height: 24px; }
+  .ending p > * { display: block; }
+  .start { min-height: 0; margin: 12px calc(-1 * var(--bleed)) 0; border-radius: var(--round); }
+  .startIn { padding: 132px 24px 32px; }
+  .startRing { right: -84px; top: -96px; height: 260px; transform: none; }
+  .start h2 { font-size: 46px; line-height: 48px; }
+  .start[data-asked] { min-height: 0; margin-top: 0; }
+  .start[data-asked] .startIn { padding: 84px 24px 24px; }
+}
+/* The way there is a line of text with a thumb's room round it. */
+@container m4 (max-width: 960px) {
+  .count a, .countBox a { position: relative; }
+  .count a::after, .countBox a::after { content: ""; position: absolute; inset: -13px -8px; }
+}
+@container m4 (min-width: 961px) { .glide .phoneOnly { display: none; } }
+.lead { margin-top: 12px; padding: 20px; border-radius: 12px; background: var(--tint-2); }
+.lead > section + section { margin-top: 20px; }
+.leadActions > a { justify-content: center; }
+.leadActions { display: flex; flex-direction: column; gap: 10px; margin-top: 20px; }
+.cover { margin: 16px 0 0; }
+.words { position: relative; z-index: 1; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 12px; width: 100%; padding: 8px 0 12px; }
+.wTitle { font-size: 20px; line-height: 26px; font-weight: 600; letter-spacing: -0.02em; overflow-wrap: anywhere; color: var(--m4-ink); }
+.wTitle .next, .wTitle .forYou { margin: 0 0 0 9px; font-size: 14px; letter-spacing: 0; white-space: nowrap; }
+.wFar { padding-top: 4px; font-size: 14px; line-height: 20px; white-space: nowrap; color: var(--m4-ink-2); }
+.wNth { justify-self: end; font-size: 14px; line-height: 20px; font-weight: 600; color: var(--m4-ink); }
+.wWhen { grid-column: 1; min-width: 0; font-size: 15px; line-height: 20px; color: var(--m4-ink-2); }
+.wMore { grid-column: 1 / -1; font-size: 15px; line-height: 20px; color: var(--m4-ink-2); }
+/* Never taller than a phone on its side. */
+.window { position: relative; aspect-ratio: 3 / 2; max-height: 70svh; overflow: hidden; touch-action: pan-y; background: var(--quiet); }
+.cover .window { margin: 0 calc(-1 * var(--bleed)); border-radius: var(--round); }
+.windowBig { aspect-ratio: 1 / 1.14; }
+/* On a phone photos go to the edges. With more room than that they keep to a column. */
+.glide { --bleed: 0px; --round: 8px; }
+.down { max-width: 680px; }
+.began { margin: 40px 0 0; font-size: 28px; line-height: 34px; font-weight: 600; letter-spacing: -0.035em; }
+.spine { margin: 20px 0 0; padding: 0; list-style: none; }
+.item { --y: 21px; position: relative; padding: 0 0 0 32px; }
+.item::before { content: ""; position: absolute; left: 5px; top: 0; bottom: 0; width: 2px; background: var(--m4-edge-soft); }
+.item[data-gone]::before { background: var(--m4-ink); }
+.item:first-child::before { top: var(--y); }
+.item:last-child::before { bottom: auto; height: var(--y); }
+.item:first-child:last-child::before { display: none; }
+.spot { position: absolute; left: 1px; top: calc(var(--y) - 5px); width: 10px; height: 10px; border: 2px solid var(--m4-ink-3); border-radius: 50%; background: var(--m4-bg); }
+.item[data-gone] > .spot { border-color: var(--m4-ink); background: var(--m4-ink); }
+.itemPhoto { padding-bottom: 24px; }
+.itemPhoto .window { margin-right: calc(-1 * var(--bleed)); border-radius: 8px var(--round) var(--round) 8px; }
+/* The day itself goes from edge to edge. */
+.itemBig .window { margin-left: calc(-1 * var(--bleed) - 32px); border-radius: var(--round); }
+.ringDown { position: absolute; left: -8px; top: calc(var(--y) - 14px); width: 28px; height: 28px; padding: 4px; border-radius: 50%; background: var(--m4-bg); color: var(--m4-accent); }
+.item[data-now]:not(:last-child)::before { background: linear-gradient(var(--m4-ink) var(--y), var(--m4-edge-soft) var(--y)); }
+.itemToday { --y: 24px; padding-top: 14px; padding-bottom: 14px; font-size: 15px; line-height: 20px; font-weight: 600; }
+.itemLean { --y: 32px; }
+.leanIn { display: grid; grid-template-columns: 78px minmax(0, 1fr); gap: 12px; width: 100%; padding: 14px 0; border-bottom: 1px solid var(--m4-line); }
+.leanDay { font-size: 28px; line-height: 32px; font-weight: 600; letter-spacing: -0.04em; }
+.leanDay small { display: block; font-size: 14px; line-height: 18px; font-weight: 400; letter-spacing: 0; white-space: nowrap; color: var(--m4-ink-2); }
+.leanWords { min-width: 0; padding-top: 5px; }
+.leanWords b { display: block; font-size: 17px; line-height: 22px; font-weight: 600; letter-spacing: -0.01em; overflow-wrap: anywhere; }
+.leanWords b .next, .leanWords b .forYou { margin: 0 0 0 9px; font-size: 14px; white-space: nowrap; }
+.leanWords > span:last-child { display: block; margin-top: 2px; font-size: 15px; line-height: 20px; color: var(--m4-ink-2); }
+.itemAgain { --y: 30px; padding-bottom: 6px; }
+.again { display: grid; grid-template-columns: 74px minmax(0, 1fr); align-items: center; gap: 14px; width: 100%; min-height: 60px; padding: 0; border: 0; background: none; font: inherit; text-align: left; color: inherit; cursor: pointer; }
+.again b { display: block; font-size: 16px; line-height: 21px; font-weight: 600; }
+.again b + span { font-size: 14px; line-height: 19px; color: var(--m4-ink-2); }
+.thumb { position: relative; height: 49px; overflow: hidden; border-radius: 6px; background: var(--quiet); }
+.moreBtn { min-height: 44px; padding: 0; border: 0; background: none; font: inherit; font-size: 15px; font-weight: 600; text-decoration: underline; text-decoration-thickness: 1px; text-decoration-color: var(--m4-edge); text-underline-offset: 3px; color: var(--m4-ink); cursor: pointer; }
+.itemDay { --y: 36px; margin: 16px calc(-1 * var(--bleed)) 0; padding: 0 var(--bleed) 28px calc(var(--bleed) + 32px); border-radius: var(--round); background: var(--tint-2); }
+.glide .itemDay::before { left: calc(var(--bleed) + 5px); top: -16px; }
+.glide .itemDay:last-child::before { bottom: auto; height: calc(var(--y) + 16px); }
+.glide .itemDay:not(:last-child)::before { bottom: -16px; }
+.glide .itemDay:first-child::before { top: var(--y); }
+.itemDay:not(:last-child) { margin-bottom: 16px; }
+.itemDay > .spot { left: calc(var(--bleed) + 1px); background: var(--tint-2); }
+.itemDay > .ringDown { left: calc(var(--bleed) - 8px); background: var(--tint-2); }
+.itemDay .dayIn { height: auto; padding: 24px 0 0; border-radius: 0; background: none !important; }
+.itemDay .dayTitle { order: -3; margin: 0; font-size: 20px; line-height: 26px; }
+.itemDay .daySub { order: -2; margin: 0 0 14px; font-size: 15px; line-height: 21px; }
+.itemDay .dayNum { margin-top: 10px; font-size: 84px; line-height: 70px; }
+.itemDay .dayMon { font-size: 20px; line-height: 26px; }
+.dayCal { margin-top: 18px; }
+@media (max-width: 640px) {
+  .glide { --bleed: 20px; --round: 0px; }
+}
+@media (max-width: 640px) {
+  .glide .play { flex: none; width: 44px; padding: 0; justify-content: center; }
+  .play > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  /* The shared page: the logo, Play all and Share in one row. */
+  .glide > header[data-shared] { flex-wrap: nowrap; gap: 8px; min-height: 60px; padding: 8px 0; }
+  .glide > header[data-shared] > :last-child { flex: none; width: auto; }
+  .glide > header[data-shared] > :last-child > * { flex: none; padding: 0 15px 0 12px; gap: 7px; }
+}
+@container m4 (min-width: 345px) and (max-width: 640px) {
+  .glide > header[data-shared] .play { width: auto; }
+  .glide > header[data-shared] .play > span { position: static; width: auto; height: auto; clip: auto; }
+}
+/* Only a real phone has just the sign there: the couple's preview is as narrow, and keeps the words. */
+@media (max-width: 640px) { @container m4 (max-width: 344px) { .glide > header[data-shared] .play { padding: 0; } } }
+@media (pointer: coarse) {
+  .moreBtn, .part > .seeAll { min-height: 44px; }
+  /* A line of words, with a thumb's room round it. */
+  .heroDay a, .facts p a { display: inline-block; margin: -11px 0; padding: 11px 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .drawn, .pop, .land > *, .turned { animation: none; }
+  .bars, .bars i, .opens { transition: none; }
+}
+@media (forced-colors: active) {
+  .rail, .gone, .item::before { background: CanvasText; }
+  .dot[data-gone]::before, .item[data-gone] > .spot { background: CanvasText; }
+  .bars i { forced-color-adjust: none; }
+}

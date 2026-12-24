@@ -4,6 +4,12 @@
 
 A wedding's date is now one date. Say it on the Timeline, on the project page or on the venue gift's form, and Home, Guests, Seating, Money, the Timeline and the page guests see all agree. Before, Home could say "Set the date" while the Timeline was counting down to it. Weddings that already had two answers now have one, with nothing to do. Clearing the date clears it everywhere, and the wedding day keeps its name, photos and notes for when there's a new one.
 
+## 2026-12-24 · A wedding's timeline opens on its photos
+
+A wedding's timeline is now one line of photos, for the couple and for their guests. Go onto a date and it opens; go across it to see its other photos; press it to see one large, and go on from there through all of them. Play all does that by itself. Dates with no photo are words beside them, and the wedding day has a card of its own. On a phone the line goes down the page. Everything the page could do before is still there, and every other kind of plan looks as it did.
+
+Where a date can hold three photos, its card shows them in order: add one, replace one, move one or remove one. A new date or photo grows into its place on the line. A shared timeline can now be read with scripts turned off.
+
 ## 2026-12-24 · A button guests can read
 
 A guest who asks for email updates from a shared timeline gets a link to confirm it. The button on that page had black words on black, so it looked blank. So did the ones to stop the emails and to undo that. All three can be read again.

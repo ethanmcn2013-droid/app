@@ -18,6 +18,10 @@ Source: `design-refs/timeline-master-4` (M4-Core, M4-System, m4.css). Master 4 r
 - Single column at 960px and under (container query), so the shell sidebar never squeezes the stage.
 - Phone header: Preview and Share shorten to one word each and share one row.
 
+## The wedding's page
+
+A wedding (`m4VariantOf(dto) === "wedding"`) is drawn by `../glide`, for the couple and for guests: see `../glide/SPEC.md`. Every other plan keeps the page described here.
+
 ## Motion
 
 - Next pulse: 2.4s, two runs, then still. Off under reduced motion.
@@ -91,7 +95,7 @@ Source: `design-refs/timeline-master-4` (M4-Core, M4-System, m4.css). Master 4 r
 
 ## Photos
 
-- One per date, owner-added. A guest gets a photo only for a date on the published page; addresses are made by `guestPhotos` from the page's own ids.
+- One per date, owner-added. A wedding's date can hold more: see `../glide/SPEC.md`. A guest gets a photo only for a date on the published page; addresses are made by `guestPhotos` from the page's own ids.
 - On the line the dot becomes a 44px round picture, and the words and months stand further off (`data-photos`). The ring is its state, 2px off: done and passed grey, next violet with the pulse, the final ink with a small flag. With a fine pointer the picture is held up over its mark; nothing depends on that.
 - On the phone the list keeps the state dot. A date to come has a 60px print on the right; one behind us is a 3:2 picture with "7 months ago". While folded, the earlier ones are one row of square prints; past four, three and a tile that opens the rest.
 - `M4Photo.width` and `height` hold every space before a picture loads. A small one that will not load leaves the plain dot and row; in the folded row it leaves a quiet square.
@@ -118,5 +122,5 @@ Source: `design-refs/timeline-master-4` (M4-Core, M4-System, m4.css). Master 4 r
 - Current preview: `M4Timeline` as the guest with `privatePreview` (no calendar, no follow, no share).
 - Audience studio: the owner view in the canvas (Edit opens the settings form below), plus the phone preview.
 - `TimelinePhonePreview`: the guest view in a 390px frame.
-- `/s/[token]` loading: `M4Skeleton`, blocks on the M4 grid. OG image: M4 type and layout; data-free unless the owner opted in.
+- `/s/[token]` and the owner's page while they load: `M4Skeleton`, laid out like the wedding's page. OG image: M4 type and layout; data-free unless the owner opted in.
 - Follow confirm and unsubscribe: `M4ActionPage` frame with the follow action in M4's look.

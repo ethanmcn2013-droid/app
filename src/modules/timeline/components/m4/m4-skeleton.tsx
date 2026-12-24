@@ -1,64 +1,51 @@
 import { Lockup } from "@/components/brand/lockup";
 import styles from "./m4.module.css";
+import glide from "../glide/glide.module.css";
 import sk from "./m4-skeleton.module.css";
 
 /**
- * The shared page while it loads: Master 4's own frame (header and mark,
- * hero and day panel, the rail, the band and the side column), drawn as
- * quiet blocks in the same places, so nothing jumps when the page arrives.
- * The phone column gets its own single-column blocks by the same container
- * query the page uses. No data: this renders before the link is resolved.
+ * A timeline while it loads, in quiet blocks: the names and the count, the row
+ * of photos on its line, the words under them, and the date below. It is drawn
+ * with the wedding view's own frame and heights, so nothing jumps when that
+ * arrives; the phone gets its single column by the same container query.
+ * No data: this renders before the link is resolved, and before anybody knows
+ * what kind of plan it is.
  * The owner's page has its tabs and actions where a guest sees the mark.
  */
 export function M4Skeleton({ viewer = "guest" }: { viewer?: "guest" | "owner" }) {
+  const block = (...more: string[]) => [sk.block, ...more].join(" ");
   return (
-    <div className={styles.m4} data-m4-skeleton="" data-viewer={viewer}>
-      <header className={styles.header}>
-        <div className={styles.headerLeft}>
-          {viewer === "owner" ? <span className={`${sk.block} ${sk.tabs}`} /> : <Lockup />}
+    <div className={`${styles.m4} ${glide.glide}`} data-m4-skeleton="" data-viewer={viewer}>
+      {/* The page itself comes in a hidden part, which a script puts in place. Where there are none, it is shown as it stands.
+          In the first layer, because Tailwind hides `[hidden]` with an important rule in a later one, and there the earlier wins. */}
+      <noscript><style>{'@layer theme{[role="status"]:has(> [data-m4-skeleton]){display:none!important}div[hidden][id^="S:"]{display:block!important}}'}</style></noscript>
+      <header className={styles.header} data-shared={viewer === "guest" ? "" : undefined}>
+        <div className={`${styles.headerLeft} ${sk.left}`}>
+          {viewer === "owner" ? <span className={block(sk.tabs)} /> : <Lockup />}
         </div>
-        <div className={styles.headerRight}><span className={`${sk.block} ${sk.pill}`} /></div>
+        <div className={styles.headerRight}><span className={block(sk.pill)} /></div>
       </header>
-      <div className={styles.stage} aria-hidden="true">
-        <div className={styles.top}>
-          <div>
-            <span className={`${sk.block} ${sk.label}`} />
-            <span className={`${sk.block} ${sk.title}`} />
-            <span className={`${sk.block} ${sk.count}`} />
-          </div>
-          <div>
-            <span className={`${sk.block} ${sk.label}`} />
-            <span className={`${sk.block} ${sk.date}`} />
-            <span className={`${sk.block} ${sk.line}`} />
-            <span className={`${sk.block} ${sk.button}`} />
-          </div>
+      <div className={glide.hero} aria-hidden="true">
+        <div className={sk.whose}>
+          <span className={block(sk.label)} />
+          <span className={block(sk.title)} />
         </div>
-        <div className={sk.rail}><span /><span /><span /><span /><span /></div>
-        <div className={styles.bottom}>
-          <div>
-            <span className={`${sk.block} ${sk.label}`} />
-            <span className={`${sk.block} ${sk.row}`} />
-            <span className={`${sk.block} ${sk.row}`} />
-          </div>
-          <div>
-            <span className={`${sk.block} ${sk.label}`} />
-            <span className={`${sk.block} ${sk.field}`} />
-          </div>
-        </div>
+        <span className={block(sk.count)} />
       </div>
-      <div className={styles.stack} aria-hidden="true">
-        <div className={styles.stackHero}>
-          <span className={`${sk.block} ${sk.label}`} />
-          <span className={`${sk.block} ${sk.titleStack}`} />
-          <span className={`${sk.block} ${sk.countStack}`} />
-          <span className={`${sk.block} ${sk.line}`} />
-        </div>
-        <div className={sk.vlist}>
-          <span className={`${sk.block} ${sk.row}`} />
-          <span className={`${sk.block} ${sk.row}`} />
-          <span className={`${sk.block} ${sk.row}`} />
-        </div>
+      <div className={glide.wide} aria-hidden="true">
+        <div className={sk.tiles}><span /><span /><span className={sk.open} /><span /><span /><span /></div>
+        <div className={sk.track} />
+        <div className={sk.names}><span className={block(sk.line)} /><span className={block(sk.line)} /></div>
       </div>
+      <div className={glide.down} aria-hidden="true">
+        <span className={block(sk.day)} />
+        <span className={block(sk.words)} />
+        <div className={sk.shot} />
+        <span className={block(sk.row)} />
+        <span className={block(sk.row)} />
+        <span className={block(sk.row)} />
+      </div>
+      <div className={`${glide.facts} ${glide.wideOnly}`} aria-hidden="true"><span className={block(sk.date)} /></div>
       <span className={styles.sr}>Loading the timeline</span>
     </div>
   );

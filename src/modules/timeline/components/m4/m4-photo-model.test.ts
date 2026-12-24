@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { PHOTO_NOT_SAVED, PHOTO_TOO_LARGE } from "@/modules/timeline/lib/date-photo";
 import { shrunkSize } from "@/modules/timeline/lib/shrink-photo";
-import { drawnPhoto, guestPhotos, howFar, liftFrom, photoAlt, reviewPhotoFor } from "./m4-photo-model";
+import { drawnPhoto, drawnSets, guestPhotos, howFar, liftFrom, photoAlt, reviewPhotoFor } from "./m4-photo-model";
 
 test("how far off a day is, as a person would say it", () => {
   const said: [number, string][] = [[0, "Today"], [1, "Tomorrow"], [-1, "Yesterday"], [12, "In 12 days"], [-13, "13 days ago"], [-14, "2 weeks ago"], [-59, "8 weeks ago"], [-60, "2 months ago"], [-208, "7 months ago"], [-800, "2 years ago"]];
@@ -63,4 +63,15 @@ test("words, and what review can ask for", () => {
   assert.deepEqual(reviewPhotoFor("photo-slow"), { slow: true, fails: null });
   assert.equal(reviewPhotoFor("photo-failed").fails, PHOTO_NOT_SAVED);
   assert.equal(reviewPhotoFor("photo-large").fails, PHOTO_TOO_LARGE);
+});
+
+test("the couple's preview of what guests see has every photo of a date, not only its cover", () => {
+  const photo = (id: string) => ({ id, width: 1200, height: 1600, version: "0123456789abcdef" });
+  const sets = drawnSets(new Map([["a", [photo("one"), photo("two"), photo("three")]], ["b", []]]));
+  assert.deepEqual(Object.keys(sets), ["a"]);
+  assert.deepEqual(sets.a.map((each) => each.id), ["one", "two", "three"]);
+  // The page that draws the preview sends the sets as they are.
+  const page = readFileSync(new URL("../../app/audience/[publicationId]/page.tsx", import.meta.url), "utf8");
+  assert.match(page, /drawnSets\(await ownerPhotosForPublication/);
+  assert.match(page, /maraFinnDemoGuestPhotos\(\)/);
 });

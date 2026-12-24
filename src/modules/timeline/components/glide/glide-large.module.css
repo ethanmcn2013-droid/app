@@ -1,0 +1,102 @@
+/*
+ * The large view. Dark in both themes, so the photo is the light. Where things
+ * are comes from `large-engine.ts` as `--l-*`; colours are its own.
+ */
+.large {
+  --m4-bg: rgb(15 15 16); --m4-ink: rgb(255 255 255); --m4-ink-2: rgb(255 255 255 / 0.74); --m4-accent: rgb(148 142 255);
+  position: fixed; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; overflow: hidden;
+  background: none; color: var(--m4-ink); touch-action: pinch-zoom; overscroll-behavior: contain; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent;
+}
+.large::backdrop { background: none; }
+dialog.large:focus-visible { outline: none; }
+dialog.large :focus-visible { outline: 2px solid var(--m4-ink); outline-offset: 3px; }
+.dark { position: absolute; inset: 0; background: var(--m4-bg); opacity: var(--l-dark, 1); }
+.cars { position: absolute; inset: 0; touch-action: none; }
+.car { position: absolute; left: 0; top: 0; width: var(--l-W); height: var(--l-H); transform: translate3d(var(--l-X), var(--l-Y), 0); will-change: transform; }
+.car[data-moving] { overflow: hidden; }
+.car[data-moving] .layer { background: var(--m4-bg); }
+/* Named twice: it also wears the line's layer, and must win whichever file comes last. */
+.layer.layer { overflow: visible; }
+.car[data-moving] .layer.layer { overflow: hidden; }
+.fit {
+  position: absolute; left: 50%; top: 50%; display: block; width: min(var(--l-W), calc(var(--l-H) * var(--shape)), var(--full)); aspect-ratio: var(--shape);
+  transform: translate(-50%, -50%); overflow: hidden; border-radius: 8px; background: rgb(255 255 255 / 0.06);
+}
+
+.under {
+  position: absolute; left: var(--l-X); top: calc(var(--l-Y) + var(--l-H) + 16px); width: var(--l-W); opacity: var(--l-ui, 1);
+  display: grid; grid-template-columns: auto minmax(0, 1fr) auto; column-gap: 32px; align-items: center;
+}
+.says { position: relative; min-height: 58px; }
+.says p { margin: 0; }
+.says b { display: block; font-size: 28px; line-height: 34px; font-weight: 600; letter-spacing: -0.03em; }
+.says b > svg { width: 20px; height: 20px; margin: 0 9px 0 0; }
+.says p > span { display: block; margin-top: 2px; font-size: 16px; line-height: 22px; font-variant-numeric: tabular-nums; color: var(--m4-ink-2); }
+.nth { margin-right: 12px; font-style: normal; font-weight: 600; color: var(--m4-ink); }
+.brief { display: none; }
+.come { animation: come 0.24s ease-out 0.1s backwards; }
+.says > .was { position: absolute; left: 0; top: 0; width: 100%; opacity: 0; animation: come 0.13s ease-in reverse; }
+@keyframes come { from { opacity: 0; } to { opacity: 1; } }
+.end { display: flex; align-items: center; justify-content: flex-end; gap: 16px; min-width: 0; }
+.note { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; max-width: 560px; margin: 0; font-size: 16px; line-height: 22px; text-align: right; color: var(--m4-ink-2); animation: come 0.24s ease-out 0.1s backwards; }
+.edit { flex: none; min-height: 44px; padding: 0 14px; border: 0; border-radius: 999px; background: none; font-size: 16px; font-weight: 600; color: var(--m4-ink); cursor: pointer; }
+.edit:hover { background: rgb(255 255 255 / 0.12); }
+
+.line { position: relative; grid-column: 1 / -1; height: 44px; margin-top: 4px; }
+.track, .gone { position: absolute; left: 0; right: 0; top: 21px; height: 2px; border-radius: 1px; background: rgb(255 255 255 / 0.24); }
+.gone { background: var(--m4-ink); transform-origin: left; }
+.to { position: absolute; left: 0; top: 0; height: 44px; padding: 0; border: 0; background: none; cursor: pointer; }
+.to > i { position: absolute; left: -3px; top: 19px; width: 6px; height: 6px; border-radius: 50%; background: rgb(119 119 122); }
+.to > i::before { content: ""; position: absolute; inset: 0; border-radius: 50%; background: inherit; }
+.to[data-mine] > i::before { inset: -1.5px; }
+.to > i[data-past] { background: var(--m4-ink); }
+.to > span { position: absolute; left: 50%; bottom: 40px; z-index: 1; padding: 4px 10px; border-radius: 6px; background: var(--m4-ink); font-size: 14px; line-height: 20px; font-weight: 600; white-space: nowrap; color: var(--m4-bg); transform: translateX(-50%); opacity: 0; pointer-events: none; }
+.to[data-to="0"] > span { left: 0; transform: none; }
+.to:nth-last-of-type(1) > span { left: auto; right: 0; transform: none; }
+.ring { position: absolute; left: -14px; top: 8px; width: 28px; height: 28px; padding: 4px; border-radius: 50%; background: var(--m4-bg); color: var(--m4-accent); pointer-events: none; }
+.ring > svg { display: block; }
+
+.round { display: grid; place-items: center; width: 48px; height: 48px; padding: 0; border: 0; border-radius: 50%; background: rgb(255 255 255 / 0.12); color: var(--m4-ink); cursor: pointer; transition: background 0.15s, opacity 0.2s; }
+.round:hover { background: rgb(255 255 255 / 0.22); }
+.round[aria-disabled="true"] { opacity: calc(var(--l-ui, 1) * 0.3); cursor: default; }
+.close, .back, .on { position: absolute; opacity: var(--l-ui, 1); }
+.close { top: calc(16px + env(safe-area-inset-top)); right: 16px; }
+.back, .on { top: calc(50% - 60px); }
+.back { left: 14px; }
+.on { right: 14px; }
+/* It plays by itself: only a hand that moves brings the rest back. */
+.large[data-playing] :is(.back, .on, .edit) { opacity: 0; pointer-events: none; }
+.large[data-playing] :is(.back, .on, .edit):focus-visible { opacity: 1; }
+.large[data-playing]:not([data-moved]) .cars { cursor: none; }
+
+@media (hover: hover) {
+  .to:hover > span { opacity: 1; }
+}
+@media (max-width: 1100px) {
+  .whole { display: none; }
+  .brief { display: inline; }
+}
+@media (max-width: 759px) {
+  .fit { border-radius: 0; }
+  .under { left: 20px; top: calc(var(--l-Y) + var(--l-H) + 20px); width: calc(100% - 40px); grid-template-columns: minmax(0, 1fr) auto; column-gap: 16px; }
+  .says b { font-size: 24px; line-height: 30px; }
+  .line { order: 2; }
+  .end { order: 3; grid-column: 1 / -1; justify-content: space-between; align-items: flex-start; margin-top: 4px; }
+  .note { padding-top: 11px; text-align: left; }
+  .edit { margin: 0 -14px 0 auto; }
+  .end > .edit:only-child { margin: 0 auto 0 -14px; }
+  .close { top: calc(12px + env(safe-area-inset-top)); right: 12px; }
+  /* A thumb goes through them on the photo itself. These stay for a screen reader and a keyboard. */
+  .back, .on { top: calc(12px + env(safe-area-inset-top)); right: auto; }
+  .back:not(:focus-visible), .on:not(:focus-visible) { width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .back { left: 12px; }
+  .on { left: 72px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .come, .note, .says > .was { animation: none; }
+  .round { transition: none; }
+}
+@media (forced-colors: active) {
+  .round, .edit { border: 1px solid CanvasText; }
+  .dark, .track, .gone, .to > i { forced-color-adjust: none; }
+}

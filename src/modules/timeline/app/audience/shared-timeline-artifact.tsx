@@ -7,7 +7,7 @@ import { TimelineFollow, TimelineFollowAction } from "../../components/artifact/
 import { Lockup } from "@/components/brand/lockup";
 import { M4Timeline } from "@/modules/timeline/components/m4/m4-timeline";
 import type { M4Options } from "@/modules/timeline/components/m4/m4-model";
-import { guestPhotos, type M4Photo } from "@/modules/timeline/components/m4/m4-photo-model";
+import { guestPhotoSets, type M4PhotosById } from "@/modules/timeline/components/m4/m4-photo-model";
 import { followerPhotoUrl, guestPhotoUrl } from "@/modules/timeline/lib/date-photo";
 import styles from "@/modules/timeline/components/m4/m4.module.css";
 import { PRODUCT_MARKETING_URLS } from "@/lib/product-urls";
@@ -108,7 +108,7 @@ export function SharedTimelineArtifact({ timeline, shareToken, services, subscri
   services?: GuestTimelineServices | null;
   subscriber?: { emailHint: string; unsubscribeProof: string; viewProof: string };
   /** Review only: its photos are files that come with the app. */
-  photoFiles?: Readonly<Record<string, M4Photo>>;
+  photoFiles?: M4PhotosById;
 }) {
   const origin = useSyncExternalStore<string | undefined>(subscribeOrigin, getBrowserOrigin, getServerOrigin);
   // A signed subscriber URL is a personal capability and is never shareable.
@@ -120,8 +120,8 @@ export function SharedTimelineArtifact({ timeline, shareToken, services, subscri
   const viewProof = subscriber?.viewProof;
   const photos = useMemo(
     () => photoFiles ?? (shareToken
-      ? guestPhotos(timeline, (id, photo, size) => guestPhotoUrl(shareToken, id, photo, size))
-      : viewProof ? guestPhotos(timeline, (id, photo, size) => followerPhotoUrl(viewProof, id, photo, size)) : {}),
+      ? guestPhotoSets(timeline, (id, photo, size) => guestPhotoUrl(shareToken, id, photo, size))
+      : viewProof ? guestPhotoSets(timeline, (id, photo, size) => followerPhotoUrl(viewProof, id, photo, size)) : {}),
     [photoFiles, shareToken, timeline, viewProof],
   );
   const options = useMemo<M4Options>(() => ({ viewer: "guest", shareUrl: shareUrl ?? null, feedUrl, photos }), [shareUrl, feedUrl, photos]);

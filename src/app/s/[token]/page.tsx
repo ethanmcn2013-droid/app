@@ -85,8 +85,7 @@ export default async function SharedTimelinePage({
   return (
     <main className="contents">
       <SharedTimelineArtifact timeline={result.dto} shareToken={token}
-        // The page draws one photo per date for now: each date's cover.
-        photoFiles={demoPhotos ? Object.fromEntries(Object.entries(demoPhotos).map(([id, set]) => [id, set[0]])) : undefined}
+        photoFiles={demoPhotos ?? undefined}
         services={await getTimelineGuestServices(token)} />
     </main>
   );
