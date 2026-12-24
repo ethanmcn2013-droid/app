@@ -17,15 +17,16 @@ import { isDemoMode } from "@/lib/access-mode";
 
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { SidebarIntentLink } from "./sidebar-intent-link";
-import { usePathname, useSearchParams } from "next/navigation";
+import { usePathname } from "next/navigation";
 import { useActiveProject } from "@/components/app/active-project-provider";
-import { useSuiteContext } from "@/components/app/use-suite-context";
+import { useWeddingUrl } from "@/components/app/use-wedding-url";
 import { useToast } from "@/components/primitives/toast";
 import { loadSidebarProjectsAction, loadSidebarWeddingAction, type SidebarWedding } from "@/server/actions/sidebar-projects";
 import { switchDestinationFor, type ChooserRow } from "@/lib/projects/project-chooser";
-import { buildProjectUrl, withActiveProject } from "@/lib/projects/project-url";
+import { buildProjectUrl } from "@/lib/projects/project-url";
+import { splitWeddingPath, weddingUrl } from "@/lib/projects/wedding-address";
 import { PROJECT_APP_PATH, PROJECTS_ARCHIVED_ANCHOR } from "@/lib/product-urls";
-import { CREATE_PROJECT_HREF, CREATE_PROJECT_READY_ATTRIBUTE, SHELL_CREATE_PROJECT_EVENT } from "@/lib/shell-create";
+import { CREATE_PROJECT_PAGE, CREATE_PROJECT_READY_ATTRIBUTE, SHELL_CREATE_PROJECT_EVENT } from "@/lib/shell-create";
 import { SIDEBAR_MARK_LABEL, type SidebarProjectMark } from "@/lib/projects/sidebar-mark";
 import { ShellIcon } from "./shell-icons";
 import { useFaviconBadge } from "./favicon-badge";
@@ -34,7 +35,6 @@ import { ThemeCycleButton, useShell } from "./app-shell";
 import { SidebarIcon, type SidebarIconName } from "./sidebar-icon";
 import { ProjectContextMenu } from "./project-context-menu";
 import { ProjectSwitcher } from "./project-switcher";
-import { useProjectHref } from "./use-project-href";
 import { PROJECT_ROWS_CHANGED_EVENT, PROJECT_COLOR_CHANGED_EVENT, parseProjectColorIndex, projectColorToken, type ProjectColorIndex } from "@/lib/projects/project-appearance";
 import {
   activeDestinationId,
@@ -176,22 +176,21 @@ function useProjectRows(enabled: boolean) {
 }
 
 /**
- * The wedding the route boundary proves for this reader, for the Wedding hub
- * when the Project list cannot say (the active-Project flag off). Read again
- * when the address names another Project.
+ * The wedding in the address, for the Wedding hub when the Project list cannot
+ * say (the active-Project flag off). Read again when the address names another.
  */
-function useRouteWedding(requested: string | null, skip: boolean): SidebarWedding {
-  const [read, setRead] = useState<{ key: string | null; wedding: SidebarWedding } | null>(null);
+function useRouteWedding(segment: string | null, skip: boolean): SidebarWedding {
+  const [read, setRead] = useState<{ key: string; wedding: SidebarWedding } | null>(null);
   useEffect(() => {
-    if (skip) return;
+    if (skip || !segment) return;
     let live = true;
-    loadSidebarWeddingAction(requested).then(
-      (wedding) => { if (live) setRead({ key: requested, wedding }); },
-      () => { if (live) setRead({ key: requested, wedding: null }); },
+    loadSidebarWeddingAction(segment).then(
+      (wedding) => { if (live) setRead({ key: segment, wedding }); },
+      () => { if (live) setRead({ key: segment, wedding: null }); },
     );
     return () => { live = false; };
-  }, [requested, skip]);
-  return read && read.key === requested ? read.wedding : null;
+  }, [segment, skip]);
+  return read && read.key === segment ? read.wedding : null;
 }
 
 export function AppSidebar({
@@ -201,11 +200,9 @@ export function AppSidebar({
 } = {}) {
   useFaviconBadge(waitingCount);
   const pathname = usePathname() ?? "";
-  const searchParams = useSearchParams();
   const activeId = activeDestinationId(pathname);
-  const suiteContext = useSuiteContext();
   const activeProject = useActiveProject();
-  const hrefFor = useProjectHref();
+  const to = useWeddingUrl();
   const { toast } = useToast();
   const { collapsed, toggleCollapsed, setMobileOpen } = useShell();
   const { rows, marks, weddingIds, seatingIds, failed, colors } = useProjectRows(Boolean(activeProject));
@@ -261,20 +258,13 @@ export function AppSidebar({
   };
 
   // The Projects page opens its form where it stands; anywhere else the link
-  // goes there. It names the open project, so the page has nothing to redirect.
-  const newProjectHref = currentProjectId ? withActiveProject(CREATE_PROJECT_HREF, currentProjectId) : CREATE_PROJECT_HREF;
+  // goes there.
   const newProject = (event: React.MouseEvent) => {
     closeList();
     if (!document.documentElement.hasAttribute(CREATE_PROJECT_READY_ATTRIBUTE)) return;
     event.preventDefault();
     window.dispatchEvent(new CustomEvent(SHELL_CREATE_PROJECT_EVENT));
   };
-
-  // The list's archived section, on the Project already open so the list
-  // does not have to redirect (and drop the anchor) to name one.
-  const archivedHref = currentProjectId
-    ? withActiveProject(`${PROJECT_APP_PATH}#${PROJECTS_ARCHIVED_ANCHOR}`, currentProjectId)
-    : `${PROJECT_APP_PATH}#${PROJECTS_ARCHIVED_ANCHOR}`;
 
   const colorOf = (id: string) => (colors[id] ? projectColorToken(colors[id]) : projectColor(id));
   const opening = activeProject?.pending ?? null;
@@ -283,14 +273,14 @@ export function AppSidebar({
   // there is nothing left to wait for, so the button names the list instead.
   const switcherLabel = opening?.label ?? openProject?.name ?? (rows || failed ? "Projects" : null);
 
-  const link = (destination: ShellDestination) => {
+  const link = (destination: ShellDestination, href = to(destination.page)) => {
     const Icon = ShellIcon[destination.icon];
     const sidebarIcon = SIDEBAR_ICON[destination.icon];
     const current = activeId === destination.id;
     return (
       <SidebarIntentLink
         key={destination.id}
-        href={hrefFor(destination)}
+        href={href}
         className={styles.item}
         aria-current={current ? "page" : undefined}
         title={collapsed ? destination.label : undefined}
@@ -356,7 +346,7 @@ export function AppSidebar({
     return (
       <ProjectContextMenu key={row.id} projectId={row.id} projectName={row.name} role={row.role} colorIndex={colors[row.id]}>
         <SidebarIntentLink
-          href={buildProjectUrl(landing, row.id)}
+          href={buildProjectUrl(landing, row.project)}
           className={list.row}
           data-project-row=""
           data-current-project={current ? "" : undefined}
@@ -373,26 +363,18 @@ export function AppSidebar({
     );
   };
 
-  // The wedding the hub's tools open: the open Project when it is one, then
-  // the Project in the address, otherwise the first wedding in the list.
-  const routeProjectId = suiteContext?.workspaceId ?? searchParams?.get("workspaceId") ?? null;
-  // With the Project list available it already says which are weddings.
-  const routeWedding = useRouteWedding(routeProjectId, isDemoMode() || Boolean(activeProject));
-  const listedWeddingId = currentProjectId && weddingIds.has(currentProjectId)
-    ? currentProjectId
-    : routeProjectId && weddingIds.has(routeProjectId)
-      ? routeProjectId
-      : null;
-  const hubWeddingId = listedWeddingId
-    ?? routeWedding?.id
-    ?? rows?.find((row) => weddingIds.has(row.id))?.id
-    ?? null;
-  const hubHasGuests = hubWeddingId !== null && (seatingIds.has(hubWeddingId) || (routeWedding?.id === hubWeddingId && routeWedding.hasGuests));
+  // The wedding the hub's tools open: the open Project when it is one,
+  // otherwise the first wedding in the list. With no list, the server says
+  // whether the one in the address is a wedding.
+  const routeWedding = useRouteWedding(splitWeddingPath(pathname).wedding, isDemoMode() || Boolean(activeProject));
+  const listedWedding = openProject && weddingIds.has(openProject.id) ? openProject : rows?.find((row) => weddingIds.has(row.id));
+  const hubWedding = listedWedding ?? routeWedding;
+  const hubHasGuests = listedWedding ? seatingIds.has(listedWedding.id) : Boolean(routeWedding?.hasGuests);
 
   return (
     <aside className={styles.sidebar} aria-label="Signal Studio">
       <div className={styles.brandRow}>
-        <SidebarIntentLink href={hrefFor(HOME_DESTINATION)} className={styles.brand} aria-label="Signal Studio home">
+        <SidebarIntentLink href={to(HOME_DESTINATION.page)} className={styles.brand} aria-label="Signal Studio home">
           <span className={styles.brandMark} aria-hidden="true">
             {/* The Signal Studio mark, the same ring and dot as the tab icon.
                 It holds the page's state: drawing while a wait runs, apart
@@ -427,12 +409,12 @@ export function AppSidebar({
             {rows?.length === 0 ? (
               <div className={list.note}>
                 <span>No projects yet</span>
-                <SidebarIntentLink href={PROJECT_APP_PATH} onClick={closeList}>Start one</SidebarIntentLink>
+                <SidebarIntentLink href={to(PROJECT_APP_PATH)} onClick={closeList}>Start one</SidebarIntentLink>
               </div>
             ) : null}
             {rows?.slice(0, PROJECT_LIMIT).map((row) => projectRow(row))}
             {rows && rows.length > PROJECT_LIMIT ? (
-              <SidebarIntentLink href={hrefFor(PROJECTS_TAB)} className={list.row} onClick={closeList}>
+              <SidebarIntentLink href={to(PROJECTS_TAB.page)} className={list.row} onClick={closeList}>
                 <ShellIcon.chevronRight />
                 <span className={list.name}>All {rows.length} projects</span>
               </SidebarIntentLink>
@@ -440,12 +422,12 @@ export function AppSidebar({
           </div>
           <div className={list.more}>
             {rows?.length === 0 ? null : (
-              <SidebarIntentLink href={newProjectHref} className={list.row} onClick={newProject}>
+              <SidebarIntentLink href={to(CREATE_PROJECT_PAGE)} className={list.row} onClick={newProject}>
                 <ShellIcon.plus />
                 <span className={list.name}>New project</span>
               </SidebarIntentLink>
             )}
-            <SidebarIntentLink href={archivedHref} className={list.row} onClick={closeList}>
+            <SidebarIntentLink href={to(`${PROJECT_APP_PATH}#${PROJECTS_ARCHIVED_ANCHOR}`)} className={list.row} onClick={closeList}>
               <ShellIcon.archive />
               <span className={list.name}>Archived projects</span>
             </SidebarIntentLink>
@@ -461,9 +443,9 @@ export function AppSidebar({
 
         {group(groupById("wedding-hub"), weddingHubRows({
           demo: isDemoMode(),
-          weddingId: hubWeddingId,
+          hasWedding: Boolean(hubWedding),
           hasGuests: hubHasGuests,
-        }).map((destination) => link(destination)))}
+        }).map((destination) => link(destination, hubWedding ? weddingUrl(hubWedding, destination.page) : undefined)))}
       </div>
 
       <div className={styles.footer}>

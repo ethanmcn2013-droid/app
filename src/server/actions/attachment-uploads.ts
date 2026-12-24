@@ -2,6 +2,7 @@
 
 import { and, eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
+import { WEDDING_PAGES } from "@/lib/projects/wedding-address";
 import { db } from "@/server/db";
 import { attachments } from "@/server/db/schema";
 import { recordActivity } from "@/server/db/activity";
@@ -161,7 +162,7 @@ export async function finalizeUpload(
     { workspaceId: row.workspaceId },
   );
 
-  revalidatePath("/app", "layout");
+  revalidatePath(WEDDING_PAGES, "layout");
   emitTasksChanged({ kind: "attachments" });
 
   return { ok: true, attachmentId };
@@ -227,7 +228,7 @@ export async function abandonStaleUploads(taskId: string): Promise<number> {
   }
 
   if (removed > 0) {
-    revalidatePath("/app", "layout");
+    revalidatePath(WEDDING_PAGES, "layout");
     emitTasksChanged({ kind: "attachments" });
   }
   return removed;

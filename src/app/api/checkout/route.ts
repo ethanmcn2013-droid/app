@@ -9,6 +9,7 @@ import {
   type PaidTier,
 } from "@/server/stripe";
 import { isDemoMode } from "@/lib/access-mode";
+import { PRODUCT_APP_PATHS } from "@/lib/product-urls";
 import { checkoutAvailable, EVENT_UNAVAILABLE_MESSAGE } from "@/lib/billing-availability";
 
 /**
@@ -68,7 +69,7 @@ export async function GET(req: Request) {
 
   if (isDemoMode()) {
     return NextResponse.redirect(
-      new URL(`/app/tasks?checkout=review&tier=${tier}`, req.url),
+      new URL(`${PRODUCT_APP_PATHS.tasks}?checkout=review&tier=${tier}`, req.url),
     );
   }
 

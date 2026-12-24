@@ -439,7 +439,7 @@ const nextConfig: NextConfig = {
       {
         source: "/app",
         has: [{ type: "host", value: "tasks.signalstudio.ie" }],
-        destination: "https://app.signalstudio.ie/app/tasks",
+        destination: "https://app.signalstudio.ie/tasks",
         permanent: true,
       },
       {
@@ -448,80 +448,7 @@ const nextConfig: NextConfig = {
         destination: "https://app.signalstudio.ie/app/:path*",
         permanent: true,
       },
-      {
-        source: "/app/board",
-        destination: "/app/tasks",
-        permanent: false,
-      },
-      {
-        source: "/app/tasks/board",
-        destination: "/app/tasks",
-        permanent: false,
-      },
-      {
-        source: "/app/list",
-        destination: "/app/tasks/list",
-        permanent: false,
-      },
-      {
-        source: "/app/calendar",
-        destination: "/app/tasks/calendar",
-        permanent: false,
-      },
-      {
-        source: "/app/plan",
-        destination: "/app/timeline",
-        permanent: false,
-      },
-      {
-        source: "/app/plan/:path*",
-        destination: "/app/timeline/:path*",
-        permanent: false,
-      },
-      {
-        source: "/app/brief",
-        destination: "/app/home",
-        permanent: false,
-      },
-      {
-        source: "/app/brief/:path*",
-        destination: "/app/home",
-        permanent: false,
-      },
-      // Notes and Inbox are retired (Notes removed 9 December 2026, both
-      // retired 21 December 2026). Old links go to /app, the front door,
-      // which lands on Home. Their data is kept for export and erasure.
-      {
-        source: "/app/notes",
-        destination: "/app",
-        permanent: false,
-      },
-      {
-        source: "/app/notes/:path*",
-        destination: "/app",
-        permanent: false,
-      },
-      {
-        source: "/app/inbox",
-        destination: "/app",
-        permanent: false,
-      },
-      {
-        source: "/app/inbox/:path*",
-        destination: "/app",
-        permanent: false,
-      },
-      // Chat was removed on 9 December 2026. Old links land on Home.
-      {
-        source: "/app/messages",
-        destination: "/app/home",
-        permanent: false,
-      },
-      {
-        source: "/app/messages/:path*",
-        destination: "/app/home",
-        permanent: false,
-      },
+      // Every other old address is read in src/lib/projects/old-addresses.ts.
       // The two /templates slug renames (final-paper-sprint,
       // job-application-sprint) were removed in the 2026-08-12 estate
       // consolidation. They resolved to sibling template pages that no

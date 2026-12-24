@@ -9,6 +9,8 @@ import { deleteWorkspaceAction } from "@/server/actions/settings";
 import { SectionHeader } from "../settings-app";
 import { DialogBody, OptionCard, SettingsGroup, SettingsRow, cx, ui } from "../settings-ui";
 import { projectRecoveryPath } from "@/lib/projects/recovery";
+import { PRODUCT_APP_PATHS } from "@/lib/product-urls";
+import { weddingUrl } from "@/lib/projects/wedding-address";
 import { DOMAINS, DOMAIN_ORDER, type DomainId } from "@/lib/domains";
 import { updateWorkspaceAction } from "@/server/actions/settings";
 
@@ -124,9 +126,9 @@ export function DangerSection({
       try {
         await deleteWorkspaceAction(projectId ?? undefined);
         toast(`${name} is deleted`, { tone: "success" });
-        // Bounce to /app, the layout will re-resolve the active
-        // workspace (or punt to /welcome for fresh users).
-        router.push("/app/tasks");
+        // This address has gone. The bare one opens another wedding, or
+        // setup when there is none.
+        router.push(weddingUrl(null, PRODUCT_APP_PATHS.tasks));
         router.refresh();
       } catch (e) {
         toast("Couldn’t delete", {

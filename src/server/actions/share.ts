@@ -4,7 +4,8 @@ import { and, desc, eq, or, sql } from "drizzle-orm";
 import { db } from "@/server/db";
 import { shareLinks, users, workspaces } from "@/server/db/schema";
 import { revalidatePath } from "next/cache";
-import { getActiveWorkspaceOrNull, getCurrentUser } from "@/server/auth";
+import { WEDDING_PAGES } from "@/lib/projects/wedding-address";
+import { getCurrentUser } from "@/server/auth";
 import {
   authorizeProjectCandidate,
   authorizeStoredProject,
@@ -12,10 +13,9 @@ import {
 } from "@/server/actions/project-authz";
 
 /**
- * The Project this action acts on — ADR 0001 §9, create/list.
- *
- * Resolved through the fail-closed accessor so the cookie can no longer decay
- * into LEGACY_WORKSPACE_ID (D-005), then proved against live membership.
+ * The Project this action acts on: the one on the caller's screen, proved
+ * against live membership (ADR 0001 §9). It is never the last one chosen,
+ * which another tab may have changed.
  */
 async function provedProject(
   candidate: string | null | undefined,
@@ -90,6 +90,7 @@ export type ShareLinkSummary = {
  * stays until a dedicated write-capability guard exists.
  */
 export async function createShareLinkAction(input: {
+  projectId: string | null;
   view: ShareView;
   mode?: ShareMode;
   expiresInDays?: number | null;
@@ -99,7 +100,7 @@ export async function createShareLinkAction(input: {
   // The resolved id is written into the link row and becomes what the public
   // page serves, so it is the destination rather than a filter: a wrong
   // Project here publishes the wrong Project.
-  const ws = await provedProject(await getActiveWorkspaceOrNull());
+  const ws = await provedProject(input.projectId);
   const secret = generateShareSecret();
   const expiresAt =
     input.expiresInDays != null
@@ -123,9 +124,9 @@ export async function createShareLinkAction(input: {
 }
 
 /** List every minted share link, newest first. Used by the manage-
- *  links popover. Scoped to the caller's active workspace, the
- *  earlier global query leaked tokens across tenants. */
-export async function listShareLinksAction(): Promise<ShareLinkSummary[]> {
+ *  links popover. Scoped to one proved Project, the earlier global
+ *  query leaked tokens across tenants. */
+export async function listShareLinksAction(projectId: string | null): Promise<ShareLinkSummary[]> {
   if (isDemoMode()) {
     return [
       {
@@ -140,7 +141,7 @@ export async function listShareLinksAction(): Promise<ShareLinkSummary[]> {
       },
     ];
   }
-  const ws = await provedProject(await getActiveWorkspaceOrNull(), "open");
+  const ws = await provedProject(projectId, "open");
   const rows = await db
     .select()
     .from(shareLinks)
@@ -176,7 +177,7 @@ export async function revokeShareLinkAction(token: string): Promise<void> {
   // Same object-owned member population, now re-proved in the transaction.
   // Revocation is a negative operation independent of task-edit entitlement.
   if (!(await revokeTaskShareByIdWith(db, me, token))) return;
-  revalidatePath("/app", "layout");
+  revalidatePath(WEDDING_PAGES, "layout");
   revalidatePath(`/share/${encodeURIComponent(token)}`);
 }
 
@@ -211,7 +212,7 @@ export async function bumpShareLinkVisitAction(
   }
   // The manage-links popover surfaces visit counts; revalidate so an
   // open admin window picks up the new total on its next hit.
-  revalidatePath("/app", "layout");
+  revalidatePath(WEDDING_PAGES, "layout");
 }
 
 /** Per-link analytics shape returned to the manage-links UI. */
@@ -233,7 +234,7 @@ export type ShareLinkAnalyticsSummary = {
  * table existed) fall back to all-zero buckets, the lifetime
  * counter on `share_links` still reflects the truth.
  */
-export async function listShareLinkAnalyticsAction(): Promise<
+export async function listShareLinkAnalyticsAction(projectId: string | null): Promise<
   ShareLinkAnalyticsSummary[]
 > {
   if (isDemoMode()) {
@@ -246,7 +247,7 @@ export async function listShareLinkAnalyticsAction(): Promise<
       },
     ];
   }
-  const ws = await provedProject(await getActiveWorkspaceOrNull(), "open");
+  const ws = await provedProject(projectId, "open");
   const rows = await db
     .select({
       token: shareLinks.token,

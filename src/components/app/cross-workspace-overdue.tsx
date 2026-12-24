@@ -8,6 +8,8 @@ import {
   useTransition,
 } from "react";
 import { useWaitingRouter } from "@/lib/connection/navigation-wait";
+import { PRODUCT_APP_PATHS } from "@/lib/product-urls";
+import { weddingUrl } from "@/lib/projects/wedding-address";
 import { motion, AnimatePresence, useReducedMotion } from "motion/react";
 import { createPortal } from "react-dom";
 import {
@@ -20,10 +22,10 @@ import {
  * Global ⌘. (Cmd+Period on macOS, Ctrl+Period elsewhere) toggles a
  * popover showing every overdue task across every workspace the user
  * belongs to. Clicking an item sets that workspace as active and
- * navigates to /app/tasks.
+ * opens its board.
  *
  * Mounted once at the app layout level so the shortcut is live on
- * every /app/* page. Skips the listener when focus is inside an
+ * every Tasks page. Skips the listener when focus is inside an
  * editable surface, same rule as the existing keyboard-nav code in
  * board-app / list-app.
  */
@@ -101,11 +103,10 @@ export function CrossWorkspaceOverdue() {
         try {
           await selectWorkspaceAction(item.workspaceId);
         } catch {
-          // Best-effort: even if the cookie write throws, navigating
-          // to /app/tasks lands the user on whichever workspace
-          // resolves, strictly better than freezing.
+          // Best-effort: the address names the wedding, so it opens even
+          // when the choice wasn't remembered.
         }
-        router.push("/app/tasks");
+        router.push(weddingUrl({ id: item.workspaceId, name: item.workspaceName }, PRODUCT_APP_PATHS.tasks));
         router.refresh();
       });
     },

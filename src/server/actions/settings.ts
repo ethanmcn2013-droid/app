@@ -44,7 +44,7 @@ import { createProjectDriveMemberRemovalService } from "@/server/connections/pro
 import { setProjectDriveMemberRole } from "@/server/connections/project-drive-member-role";
 import { MY_WORK_APP_PATH } from "@/lib/product-urls";
 import { parseProjectId, type ProjectId } from "@/lib/projects/project-ref";
-import { withActiveProject } from "@/lib/projects/project-url";
+import { WEDDING_PAGES, weddingUrl } from "@/lib/projects/wedding-address";
 import { writeActiveProjectCookie } from "@/server/projects/active-project-cookie";
 import { APP_LOCALE } from "@/lib/locale";
 
@@ -236,7 +236,7 @@ export async function updateWorkspaceAction(input: {
     // tasks-changed event and revalidates /app.
     await seedDomainAction(input.domain, ws);
   }
-  revalidatePath("/app", "layout");
+  revalidatePath(WEDDING_PAGES, "layout");
   return { ok: true };
 }
 
@@ -287,7 +287,7 @@ export async function setProjectDescriptionAction(
     },
     { behavior: "immediate" },
   );
-  revalidatePath("/app", "layout");
+  revalidatePath(WEDDING_PAGES, "layout");
   return { ok: true };
 }
 
@@ -316,7 +316,7 @@ export async function setProjectCurrencyAction(
     },
     { behavior: "immediate" },
   );
-  revalidatePath("/app", "layout");
+  revalidatePath(WEDDING_PAGES, "layout");
   return { ok: true };
 }
 
@@ -350,7 +350,7 @@ export async function setProjectBudgetAction(
     },
     { behavior: "immediate" },
   );
-  revalidatePath("/app", "layout");
+  revalidatePath(WEDDING_PAGES, "layout");
   return { ok: true };
 }
 
@@ -379,7 +379,7 @@ export async function removeMemberAction(
     database: db,
     revokeExactGrant: revokeExactDriveFolderGrant,
   }).remove({ workspaceId: ws, memberUserId: userId });
-  revalidatePath("/app", "layout");
+  revalidatePath(WEDDING_PAGES, "layout");
   return { ok: true };
 }
 
@@ -404,7 +404,7 @@ export async function setMemberRoleAction(
     memberUserId: userId,
     role,
   });
-  revalidatePath("/app", "layout");
+  revalidatePath(WEDDING_PAGES, "layout");
   return { ok: true };
 }
 
@@ -454,7 +454,7 @@ export async function publishWorkspaceAction(projectId?: string): Promise<{
   );
   if (!row) throw new Error("Workspace vanished mid-publish.");
   revalidatePath(`/p/${row.slug}`);
-  revalidatePath("/app", "layout");
+  revalidatePath(WEDDING_PAGES, "layout");
   return { ok: true, slug: row.slug };
 }
 
@@ -475,7 +475,7 @@ export async function unpublishWorkspaceAction(projectId?: string): Promise<{
   const row = await unpublishProjectWith(db, await getCurrentUser(), ws);
   if (!row) throw new Error("That project isn’t available.");
   revalidatePath(`/p/${row.slug}`);
-  revalidatePath("/app", "layout");
+  revalidatePath(WEDDING_PAGES, "layout");
   return { ok: true };
 }
 
@@ -624,7 +624,7 @@ export async function inviteMemberByEmailAction(
   // call sendEmail's legacy no-key success shim or record delivery evidence.
   const acceptUrl = `${siteUrl()}/invite/${encodeURIComponent(token)}`;
   if (!emailConfigured) {
-    revalidatePath("/app/settings");
+    revalidatePath(WEDDING_PAGES, "layout");
     return { ok: true, email: trimmed, sent: false, reason: "email-unavailable", acceptUrl };
   }
   const html = inviteEmailHtml({
@@ -644,7 +644,7 @@ export async function inviteMemberByEmailAction(
     text: `${inviterName} added you to ${workspaceName}. Accept the invite: ${acceptUrl}`,
   });
   if (!result.ok || !result.id || result.id === "dev-no-resend") {
-    revalidatePath("/app/settings");
+    revalidatePath(WEDDING_PAGES, "layout");
     return { ok: true, email: trimmed, sent: false, reason: "delivery-unconfirmed", acceptUrl };
   }
 
@@ -707,13 +707,13 @@ export async function inviteMemberByEmailAction(
       // Unknown is not evidence that the invite was revoked. Refuse a bearer
       // link and keep delivery uncertain if the proof/read is unavailable.
     }
-    revalidatePath("/app/settings");
+    revalidatePath(WEDDING_PAGES, "layout");
     if (stillLive === true) return { ok: true, email: trimmed, sent: false, reason: "delivery-unconfirmed", acceptUrl };
     if (stillLive === false) return { ok: true, email: trimmed, sent: false, reason: "invite-no-longer-active" };
     return { ok: true, email: trimmed, sent: false, reason: "delivery-unconfirmed" };
   }
 
-  revalidatePath("/app/settings");
+  revalidatePath(WEDDING_PAGES, "layout");
   return { ok: true, email: trimmed, sent: true };
 }
 
@@ -750,8 +750,8 @@ function mintEventId(): string {
  *  - Writes the invite's role (not hardcoded 'member') into workspace_members.
  *  - Records workspace_events {kind:'inviteAccepted', payload:{userId, role}}.
  *
- *  Acceptance explicitly selects the joined Project. Returns its canonical
- *  My work URL; the destination independently authorizes the Project. */
+ *  Acceptance explicitly selects the joined Project. Returns the address of
+ *  My tasks on it; the destination independently authorizes the Project. */
 export async function acceptInviteAction(token: string): Promise<{
   ok: true;
   workspaceId: ProjectId;
@@ -816,7 +816,6 @@ export async function acceptInviteAction(token: string): Promise<{
   if (!projectId) {
     throw new Error("This project is unavailable.");
   }
-  const redirectTo = withActiveProject(MY_WORK_APP_PATH, projectId);
 
   // ── 4. Resolve identity, then claim and revalidate inside the transaction ─
   const me = await getCurrentUser();
@@ -932,13 +931,13 @@ export async function acceptInviteAction(token: string): Promise<{
     maxAge: 60 * 60 * 24 * 30,
   });
 
-  revalidatePath("/app", "layout");
+  revalidatePath(WEDDING_PAGES, "layout");
   return {
     ok: true,
     workspaceId: projectId,
     workspaceSlug: workspace.slug,
     workspaceName: workspace.name,
-    redirectTo,
+    redirectTo: weddingUrl({ id: projectId, name: workspace.name }, MY_WORK_APP_PATH),
   };
 }
 
@@ -1040,7 +1039,7 @@ export async function revokePendingInviteAction(
   if (result.length === 0) {
     throw new Error("That invite was already accepted or has been revoked.");
   }
-  revalidatePath("/app/settings");
+  revalidatePath(WEDDING_PAGES, "layout");
   return { ok: true, token };
 }
 

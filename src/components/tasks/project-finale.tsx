@@ -14,7 +14,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { useActiveWorkspace } from "@/lib/domain-context";
-import { projectSummaryUrl } from "@/lib/projects/project-url";
+import { useWeddingUrl } from "@/components/app/use-wedding-url";
+import { PROJECT_SUMMARY_PATH } from "@/lib/product-urls";
 import { completionHistoryLine } from "@/lib/projects/completion-metrics";
 import { eligibilityFingerprint } from "@/lib/projects/completion-eligibility";
 import { completeProjectAction, listProjectCompletionsAction, reopenProjectAction } from "@/server/actions/project-completion";
@@ -28,13 +29,12 @@ import styles from "./finished-bar.module.css";
 
 const newKey = () => (typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : `k${Date.now()}${Math.random().toString(36).slice(2)}`);
 
-export const summaryHref = projectSummaryUrl;
-
 export function ProjectFinale() {
   const surface = useSurface();
   const workspace = useActiveWorkspace();
   const router = useRouter();
   const { toast } = useToast();
+  const summaryHref = useWeddingUrl()(PROJECT_SUMMARY_PATH);
   const projectId = workspace?.id ?? null;
   const [records, setRecords] = useState<CompletionRecord[] | null>(null);
   const [playing, setPlaying] = useState<CompletionRecord | null>(null);
@@ -102,13 +102,13 @@ export function ProjectFinale() {
             <strong>Completed</strong>{" "}
             <span>{completionHistoryLine(records!.length, latest.completedAt).replace(/^Completed /, "")}</span>
           </p>
-          <a className={styles.link} href={summaryHref(projectId)}>See the summary</a>
+          <a className={styles.link} href={summaryHref}>See the summary</a>
           {surface.canManage ? <Button variant="ghost" onClick={reopen} disabled={pending}>{pending ? "Reopening…" : "Reopen project"}</Button> : null}
         </div>
       ) : (
         <FinishedBar onComplete={complete} pending={pending} error={error} />
       )}
-      {playing ? <FinaleOverlay metrics={playing.metrics} summaryHref={summaryHref(projectId)} onClose={close} /> : null}
+      {playing ? <FinaleOverlay metrics={playing.metrics} summaryHref={summaryHref} onClose={close} /> : null}
     </>
   );
 }

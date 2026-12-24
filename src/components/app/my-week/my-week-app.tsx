@@ -23,8 +23,7 @@ import {
   usePersonalization,
 } from "@/lib/domain-context";
 import { PRODUCT_APP_PATHS } from "@/lib/product-urls";
-import { parseProjectId } from "@/lib/projects/project-ref";
-import { withActiveProject } from "@/lib/projects/project-url";
+import { useWeddingUrl } from "@/components/app/use-wedding-url";
 import {
   columnDisplayName,
   effectiveColumnKey,
@@ -95,8 +94,7 @@ export function MyWeekApp({ canSetUpProject = false }: { canSetUpProject?: boole
   const [filter, setFilter] = useState<Filter>("all");
 
   const meId = useCurrentUser();
-  const projectId = parseProjectId(workspace?.id);
-  const tasksHref = projectId ? withActiveProject(PRODUCT_APP_PATHS.tasks, projectId) : PRODUCT_APP_PATHS.tasks;
+  const tasksHref = useWeddingUrl()(PRODUCT_APP_PATHS.tasks);
   const projectName = pack.workspaceName?.trim() || pack.boardName || shortProjectTitle(pack.workspaceTitle);
   const description = projectName ? <>Tasks assigned to you in {projectName}.</> : <>Tasks assigned to you.</>;
 

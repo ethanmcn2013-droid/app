@@ -1,45 +1,31 @@
 import { redirect } from "next/navigation";
 import { isFirstRun } from "@/server/db/queries";
-import { requireRouteProjectId } from "@/server/projects/route-authz";
-import { getActiveWorkspaceNameAction } from "@/server/actions/import";
 import { ImportApp } from "@/components/app/import/import-app";
+import { ProjectUnavailable } from "@/components/app/project/project-unavailable";
 import { TasksRuntimePageMount } from "@/components/app/tasks-runtime-mount";
-import { isDemoMode } from "@/lib/access-mode";
-import { DEMO_WORKSPACE_NAME } from "@/server/demo/tasks-demo";
+import { firstRunSetupPath } from "@/server/projects/first-run-setup";
+import { openWedding, type WeddingPageProps } from "@/server/projects/wedding-route";
 
-// /app/import is a runtime, DB-backed view, never prerender it.
+// A runtime, DB-backed view, never prerender it.
 export const dynamic = "force-dynamic";
 
 export const metadata = {
   title: "Import · Signal Studio",
 };
 
-export default async function ImportPage() {
-  if (isDemoMode()) {
-    return (
-      <TasksRuntimePageMount>
-        <ImportApp workspaceName={DEMO_WORKSPACE_NAME} />
-      </TasksRuntimePageMount>
-    );
-  }
-
-  // WP3: fail closed rather than fall through to LEGACY_WORKSPACE_ID (D-005).
-  // Import writes INTO this Project, so an unproved one here is the worst
-  // case in the file: a destination nobody authorized. The runtime mounts
-  // with no explicit `workspaceId` on purpose (D-022): the import's write
-  // target below is ambient, and chrome naming a different Project than the
-  // one being written into is the worst possible place for the ADR 0001 §2
-  // inequality. Both halves stay ambient.
-  const ws = await requireRouteProjectId();
-  // Mirror the rest of the /app shell: fresh installs land at /welcome
-  // first, even if the user typed /app/import directly.
-  if (await isFirstRun(ws)) {
-    redirect("/welcome");
-  }
-  const workspaceName = await getActiveWorkspaceNameAction();
+/**
+ * The import writes into the wedding in the address, and says its name. The
+ * action proves that same Project again before it writes a row.
+ */
+export default async function ImportPage(props: WeddingPageProps) {
+  const wedding = await openWedding({ page: "/import", ...props });
+  if (!wedding) return <ProjectUnavailable />;
+  // Mirror the rest of the signed-in shell: fresh installs land in setup
+  // first, even if someone typed this address directly.
+  if (await isFirstRun(wedding.workspaceId)) redirect(await firstRunSetupPath(wedding.project));
   return (
-    <TasksRuntimePageMount>
-      <ImportApp workspaceName={workspaceName} />
+    <TasksRuntimePageMount projectId={wedding.workspaceId}>
+      <ImportApp projectId={wedding.workspaceId} workspaceName={wedding.name} />
     </TasksRuntimePageMount>
   );
 }

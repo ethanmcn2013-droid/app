@@ -1,5 +1,5 @@
 import { requireAppAccessTasks } from "@/server/app-access";
-import { resolveProjectForRoute } from "@/server/projects/route-authz";
+import { openWedding, type WeddingPageProps } from "@/server/projects/wedding-route";
 import { getCurrentUser } from "@/server/auth";
 import { getUserPreferences } from "@/server/db/preferences";
 import { validTimeZone } from "@/server/projects/project-console-facts";
@@ -7,6 +7,7 @@ import { dayOrdinalIn, ordinalToIsoDate } from "@/lib/projects/project-console";
 import { loadGuestList, loadWeddingProject } from "@/server/wedding/guests";
 import { peopleNamedIn } from "@/lib/wedding/guests";
 import { ActiveProjectRouteSync } from "@/components/app/active-project-route-sync";
+import { ProjectUnavailable } from "@/components/app/project/project-unavailable";
 import { GuestsSuite } from "@/components/app/wedding/suite/guests-suite";
 import { WeddingProvider } from "@/components/app/wedding/suite/wedding-context";
 import { loadWeddingView } from "@/server/wedding/view";
@@ -18,38 +19,29 @@ export const dynamic = "force-dynamic";
 export const metadata = { title: "Guests · Signal Studio" };
 
 /**
- * /app/wedding/guests: the guest list of the active wedding Project (Wedding
- * tools, 12 Oct 2026). The Project comes from the same route boundary as
- * Tasks, so a stale cookie or a Project the reader cannot open is one quiet
- * "unavailable" answer. A Project that is not a wedding says so plainly.
+ * The guest list of the wedding in the address (Wedding tools, 12 Oct 2026).
+ * One the reader can't open is the same quiet "unavailable" as on every other
+ * page. A Project that is not a wedding says so plainly.
  */
-export default async function WeddingGuestsPage({ searchParams }: {
-  searchParams?: Promise<Record<string, string | string[] | undefined>>;
-}) {
+export default async function WeddingGuestsPage(props: WeddingPageProps) {
   await requireAppAccessTasks();
-  const params = await searchParams ?? {};
-  const requested = typeof params.workspaceId === "string" ? params.workspaceId : null;
-  const decision = await resolveProjectForRoute(requested);
-  if (decision.kind === "unavailable" || decision.kind === "empty") {
-    return <>
-      <ActiveProjectRouteSync project={null} requestedProjectId={requested} />
-      <WeddingUnavailable kind="no-project" />
-    </>;
-  }
-  const wedding = await loadWeddingProject(decision.workspaceId);
+  const open = await openWedding({ page: "/guests", ...props });
+  if (!open) return <ProjectUnavailable />;
+  const params = await props.searchParams;
+  const wedding = await loadWeddingProject(open.workspaceId);
   if (!wedding.isWedding) {
     return <>
-      <ActiveProjectRouteSync project={decision.project} requestedProjectId={requested} />
-      <WeddingUnavailable kind="not-wedding" projectName={decision.name} />
+      <ActiveProjectRouteSync project={open.project} />
+      <WeddingUnavailable projectName={open.name} />
     </>;
   }
   const sample = isDemoMode();
-  const [read, today, view] = await Promise.all([loadGuestList(decision.workspaceId), readerToday(sample), sample ? null : loadWeddingView(decision.workspaceId)]);
+  const [read, today, view] = await Promise.all([loadGuestList(open.workspaceId), readerToday(sample), sample ? null : loadWeddingView(open.workspaceId)]);
   const tab = params.tab === "replies" || params.tab === "numbers" ? params.tab : "list";
-  const suite = <GuestsSuite projectName={decision.name} weddingDate={wedding.date} today={today} households={read.households} initialTab={tab} />;
+  const suite = <GuestsSuite projectName={open.name} weddingDate={wedding.date} today={today} households={read.households} initialTab={tab} />;
   return <>
-    <ActiveProjectRouteSync project={decision.project} requestedProjectId={requested} />
-    {view ? <WeddingProvider projectId={decision.workspaceId} {...view} mentioned={peopleNamedIn(read.households)}>{suite}</WeddingProvider> : suite}
+    <ActiveProjectRouteSync project={open.project} />
+    {view ? <WeddingProvider projectId={open.workspaceId} {...view} mentioned={peopleNamedIn(read.households)}>{suite}</WeddingProvider> : suite}
   </>;
 }
 

@@ -17,6 +17,7 @@
 
 import { and, asc, desc, eq, inArray, isNull, sql } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
+import { WEDDING_PAGES } from "@/lib/projects/wedding-address";
 import { db } from "@/server/db";
 import { readSponsoredWeddingDate } from "@/server/db/sponsored-wedding-date";
 import type { SponsoredWeddingDate } from "@/lib/sponsored-wedding-date";
@@ -535,8 +536,7 @@ export async function setProjectStatusAction(
       value = excluded.value,
       updated_at = excluded.updated_at
   `);
-  revalidatePath("/app", "layout");
-  revalidatePath("/app/project");
+  revalidatePath(WEDDING_PAGES, "layout");
   return { ok: true };
 }
 
@@ -569,7 +569,6 @@ export async function setProjectTargetDateAction(
       value = excluded.value,
       updated_at = excluded.updated_at
   `);
-  revalidatePath("/app", "layout");
-  revalidatePath("/app/project");
+  revalidatePath(WEDDING_PAGES, "layout");
   return { ok: true };
 }

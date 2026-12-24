@@ -1,12 +1,12 @@
 "use client";
 
 import { useEffect } from "react";
-import Link from "next/link";
+import { WeddingLink } from "@/components/app/wedding-link";
 import { AUTOMATIONS_APP_PATH, AUTOMATIONS_LABEL } from "@/lib/product-urls";
 import styles from "@/components/app/automations/automations.module.css";
 
 /**
- * /app/automations error boundary, for the list and the canvas. Drafts are
+ * The Automations error boundary, for the list and the canvas. Drafts are
  * saved as they change, so the last saved one is still in this browser.
  */
 export default function AutomationsError({
@@ -31,9 +31,9 @@ export default function AutomationsError({
           <button type="button" className={styles.primary} onClick={() => (retry ?? reset)?.()}>
             Try again
           </button>
-          <Link href={AUTOMATIONS_APP_PATH} className={styles.button}>
+          <WeddingLink page={AUTOMATIONS_APP_PATH} className={styles.button}>
             Back to {AUTOMATIONS_LABEL}
-          </Link>
+          </WeddingLink>
         </div>
       </div>
     </main>

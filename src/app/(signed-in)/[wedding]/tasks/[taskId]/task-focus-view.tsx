@@ -18,7 +18,8 @@ import { useTasksState } from "@/lib/tasks/tasks-context";
 import { TaskSheet } from "@/components/app/detail-panel/task-sheet";
 import { plainToTask, type TaskPlain } from "@/components/app/task-detail/task-plain";
 import { getVisibleTaskOrder } from "@/components/tasks/sheet-bridge";
-import { taskFocusPath } from "@/lib/product-urls";
+import { useWeddingUrl } from "@/components/app/use-wedding-url";
+import { taskFocusPath, taskLinkPath } from "@/lib/product-urls";
 import type { Task } from "@/lib/data";
 
 export function TaskFocusView({
@@ -29,6 +30,7 @@ export function TaskFocusView({
   initialTask: TaskPlain;
 }) {
   const router = useWaitingRouter();
+  const to = useWeddingUrl();
   const state = useTasksState();
   const [serverTask] = useState<Task>(() => plainToTask(initialTask));
   const task = state.tasks.find((t) => t.id === taskId) ?? serverTask;
@@ -41,15 +43,15 @@ export function TaskFocusView({
       const at = ids.indexOf(taskId);
       if (at === -1) return;
       const next = ids[Math.max(0, Math.min(ids.length - 1, at + (direction === "prev" ? -1 : 1)))];
-      if (next && next !== taskId) router.replace(taskFocusPath(next));
+      if (next && next !== taskId) router.replace(to(taskLinkPath(next)));
     },
-    [router, state.tasks, taskId],
+    [router, state.tasks, taskId, to],
   );
 
   // Back to the board with this task open in the sheet.
   const collapse = useCallback(() => {
-    router.push(`/app/tasks?task=${encodeURIComponent(taskId)}`);
-  }, [router, taskId]);
+    router.push(to(taskFocusPath(taskId)));
+  }, [router, taskId, to]);
 
   return <TaskSheet task={task} mode="page" onClose={collapse} onExpand={collapse} onNavigate={navigate} />;
 }

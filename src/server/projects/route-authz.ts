@@ -40,7 +40,6 @@ import "server-only";
  * returns it, so a route cannot forward it by accident.
  */
 
-import { redirect } from "next/navigation";
 import { cache } from "react";
 import type { UserId } from "@/lib/data";
 import { isDemoMode } from "@/lib/access-mode";
@@ -185,6 +184,16 @@ function toDecision(
   }
 }
 
+const readActorFresh = (): Promise<UserId> =>
+  withIdentityOutboundScope("routeResolver", () => withRouteResolverIdentityTiming(getCurrentUser));
+
+/**
+ * Who is asking, read once for a whole render. Reading it is a call to Clerk,
+ * and a page needs it twice: to find the wedding its address names among the
+ * reader's own, then to prove it.
+ */
+export const routeActor = cache(readActorFresh);
+
 /**
  * Resolve the Project for a route that may or may not name one.
  *
@@ -197,10 +206,11 @@ function toDecision(
  */
 async function resolveProjectForRouteWithActorFresh(
   requestedWorkspaceId?: string | readonly string[] | null,
+  readActor: () => Promise<UserId> = readActorFresh,
 ): Promise<{ actorUserId: UserId; decision: RouteProjectDecision }> {
   if (isDemoMode()) return { actorUserId: DEMO_USER_ID, decision: demoDecision() };
 
-  const actorUserId = await withIdentityOutboundScope("routeResolver", () => withRouteResolverIdentityTiming(getCurrentUser));
+  const actorUserId = await readActor();
   const { unified, legacy } = await readActiveProjectCookies();
 
   const decision = toDecision(
@@ -230,6 +240,7 @@ function classifyRequestedForRender(value: string | readonly string[] | null | u
 const resolveForRender = cache(async (kind: RequestedClass, id: string | null) =>
   resolveProjectForRouteWithActorFresh(
     kind === "absent" ? undefined : kind === "malformed" ? " malformed " : id,
+    routeActor,
   ),
 );
 
@@ -247,29 +258,6 @@ export async function resolveProjectForRoute(
   requestedWorkspaceId?: string | readonly string[] | null,
 ): Promise<RouteProjectDecision> {
   return (await resolveProjectForRouteWithActorFresh(requestedWorkspaceId)).decision;
-}
-
-/**
- * Bare-entry Project id for a surface that renders *inside*
- * `TasksRuntimeShell` and therefore cannot accept an explicit Project of its
- * own without letting the URL and the chrome disagree.
- *
- * The drop-in replacement for `getActiveWorkspace` on those pages: same
- * cookie, same first-membership fallback, and then it **stops**. Where
- * `getActiveWorkspace` returns `LEGACY_WORKSPACE_ID` — a real workspace,
- * holding real tasks, for which the caller has produced no membership proof —
- * this redirects to the onboarding surface (DECISIONS D-005, ADR 0001 §4
- * step 4).
- *
- * `redirect()` throws Next's control-flow exception, so callers must not wrap
- * this in a try/catch.
- */
-export async function requireRouteProjectId(): Promise<ProjectId> {
-  const project = await resolveProjectForRoute(undefined);
-  if (project.kind !== "ready" && project.kind !== "archived") {
-    redirect("/welcome");
-  }
-  return project.workspaceId;
 }
 
 /**
@@ -306,7 +294,7 @@ export async function authorizeObjectProject(
       : { kind: "unavailable" };
   }
 
-  const actorUserId = await withIdentityOutboundScope("routeResolver", () => withRouteResolverIdentityTiming(getCurrentUser));
+  const actorUserId = await readActorFresh();
   const decision = toDecision(
     await resolveActiveProjectForRoute({
       actorUserId,

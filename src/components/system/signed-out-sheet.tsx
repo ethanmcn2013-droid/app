@@ -7,19 +7,20 @@
  * veiled (text goes to fills), so nothing readable shows while nobody is
  * signed in. The mark is unlit. Sign in returns you to this page.
  *
- * Triggers: under Clerk, the session ending while an /app page is open. In
+ * Triggers: under Clerk, the session ending while a signed-in page is open. In
  * demo and review there is no session, so `?state=signed-out` shows it for
  * review.
  */
 import { useEffect, useRef, useState } from "react";
 import { useAuth, useUser } from "@clerk/nextjs";
 import { usePathname, useSearchParams } from "next/navigation";
+import { BARE_HOME } from "@/lib/projects/wedding-address";
 import { StateMark } from "./state-mark";
 import styles from "./signed-out-sheet.module.css";
 
 function Sheet({ email }: { email: string | null }) {
   const headRef = useRef<HTMLHeadingElement>(null);
-  const pathname = usePathname() ?? "/app/home";
+  const pathname = usePathname() ?? BARE_HOME;
   const back = encodeURIComponent(pathname);
 
   useEffect(() => {

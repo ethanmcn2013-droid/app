@@ -1,5 +1,5 @@
 /**
- * The apps and tools catalogue, listed by the /app/tools page. Nothing in the
+ * The apps and tools catalogue, listed by the `/tools` page. Nothing in the
  * app links there any more (23 Dec 2026): the top bar's button for it is gone,
  * and Automations is on no list. Both pages still open from a direct link.
  * Pure data and pure functions, no React, so the order, the copy and the
@@ -14,6 +14,17 @@
  *   Whiteboard, Process map, Docs, Forms) was removed on 11 Dec 2026.
  * - The only external address is the feedback mailbox.
  */
+import {
+  ANALYTICS_APP_PATH,
+  ARCHIVED_APP_PATH,
+  FILES_APP_PATH,
+  PRODUCT_APP_PATHS,
+  PROJECT_APP_PATH,
+  PROJECT_PAGE_PATH,
+  PROJECT_SUMMARY_PATH,
+  SETTINGS_APP_PATH,
+} from "@/lib/product-urls";
+import { splitWeddingPath } from "@/lib/projects/wedding-address";
 import type { ShellIconName } from "../shell-icons";
 
 /** Glyphs drawn in launcher-icons.tsx. */
@@ -25,10 +36,11 @@ export type AppEntry = Readonly<{
   kind: "app";
   id: AppId;
   label: string;
-  href: string;
+  /** The page it opens, on the open wedding. */
+  page: string;
   icon: ShellIconName;
   description: string;
-  /** Paths that make this the current app (aria-current). */
+  /** Pages that make this the current app (aria-current). */
   owns: readonly string[];
   /** Only listed when the viewer can use Messages. */
   requiresMessages?: boolean;
@@ -49,7 +61,6 @@ export type ConnectedEntry = Readonly<{
   label: string;
   description: string;
   icon: ToolGlyph;
-  settingsHref?: string;
   keywords: readonly string[];
 }>;
 
@@ -79,10 +90,10 @@ export const APP_ENTRIES: readonly AppEntry[] = [
     id: "tasks",
     identity: 1,
     label: "Tasks",
-    href: "/app/tasks",
+    page: PRODUCT_APP_PATHS.tasks,
     icon: "tasks",
     description: "Plan and track work together",
-    owns: ["/app/tasks", "/app/task"],
+    owns: [PRODUCT_APP_PATHS.tasks],
     keywords: ["to do", "todo", "checklist", "board", "list", "jobs"],
   },
   {
@@ -90,10 +101,10 @@ export const APP_ENTRIES: readonly AppEntry[] = [
     id: "timeline",
     identity: 3,
     label: "Timeline",
-    href: "/app/timeline",
+    page: PRODUCT_APP_PATHS.timeline,
     icon: "timeline",
     description: "Dates and the run of the day",
-    owns: ["/app/timeline"],
+    owns: [PRODUCT_APP_PATHS.timeline],
     keywords: ["schedule", "roadmap", "calendar", "dates", "run sheet", "milestones"],
   },
   {
@@ -101,10 +112,10 @@ export const APP_ENTRIES: readonly AppEntry[] = [
     id: "files",
     identity: 2,
     label: "Files",
-    href: "/app/files",
+    page: FILES_APP_PATH,
     icon: "files",
     description: "Every file in one place",
-    owns: ["/app/files"],
+    owns: [FILES_APP_PATH],
     keywords: ["attachments", "uploads", "photos", "pdf", "contracts"],
   },
   {
@@ -112,10 +123,10 @@ export const APP_ENTRIES: readonly AppEntry[] = [
     id: "analytics",
     identity: 4,
     label: "Analytics",
-    href: "/app/analytics",
+    page: ANALYTICS_APP_PATH,
     icon: "analytics",
     description: "See how the work is going",
-    owns: ["/app/analytics"],
+    owns: [ANALYTICS_APP_PATH],
     keywords: ["reports", "charts", "stats", "insights", "numbers", "progress"],
   },
   {
@@ -123,10 +134,10 @@ export const APP_ENTRIES: readonly AppEntry[] = [
     id: "projects",
     identity: 6,
     label: "Projects",
-    href: "/app/project",
+    page: PROJECT_APP_PATH,
     icon: "projects",
     description: "Every project you are part of",
-    owns: ["/app/project", "/app/archived"],
+    owns: [PROJECT_APP_PATH, PROJECT_PAGE_PATH, PROJECT_SUMMARY_PATH, ARCHIVED_APP_PATH],
     keywords: ["project", "events", "clients", "archive"],
   },
 ];
@@ -138,7 +149,6 @@ export const CONNECTED_ENTRIES: readonly ConnectedEntry[] = [
     label: "Google Drive",
     description: "Keep Project files in your Drive",
     icon: "drive",
-    settingsHref: "/app/settings",
     keywords: ["drive", "google", "storage", "folder", "cloud"],
   },
 ];
@@ -180,12 +190,12 @@ export function visibleApps(messagesEnabled: boolean): AppEntry[] {
   return APP_ENTRIES.filter((app) => !app.requiresMessages || messagesEnabled);
 }
 
-export type DriveRowState = Readonly<{ label: string; href: string }>;
+export type DriveRowState = Readonly<{ label: string; page: string }>;
 
 /** What the Drive row says. Reads the build flag only; never "Connected".
  *  Null when the flag is off: the row is not listed at all. */
 export function driveRowState(flagOn: boolean): DriveRowState | null {
-  return flagOn ? { label: "Set up in Settings", href: "/app/settings" } : null;
+  return flagOn ? { label: "Set up in Settings", page: SETTINGS_APP_PATH } : null;
 }
 
 /** The connections a viewer is offered: Drive only when its flag is on. */
@@ -193,12 +203,13 @@ export function connectedEntries(driveFlag: boolean): ConnectedEntry[] {
   return driveFlag ? [...CONNECTED_ENTRIES] : [];
 }
 
-/** The app that owns a path, for the current-app marker. */
+/** The app that owns an address, for the current-app marker. */
 export function currentAppId(pathname: string): AppId | null {
+  const { page } = splitWeddingPath(pathname);
   let best: { id: AppId; length: number } | null = null;
   for (const app of APP_ENTRIES) {
     for (const prefix of app.owns) {
-      const owns = pathname === prefix || pathname.startsWith(`${prefix}/`);
+      const owns = page === prefix || page.startsWith(`${prefix}/`);
       if (owns && (!best || prefix.length > best.length)) best = { id: app.id, length: prefix.length };
     }
   }

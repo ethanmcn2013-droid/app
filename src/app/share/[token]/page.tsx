@@ -1,5 +1,5 @@
-import { buildProjectUrl } from "@/lib/projects/project-url";
-import { parseProjectId } from "@/lib/projects/project-ref";
+import { PRODUCT_APP_PATHS } from "@/lib/product-urls";
+import { weddingUrl } from "@/lib/projects/wedding-address";
 import { notFound } from "next/navigation";
 import {
   resolveShareLink,
@@ -40,7 +40,6 @@ export default async function SharePage({
   // Owner-preview affordance only; never rendered for ordinary recipients.
   // The check never throws for anonymous visitors.
   const viewerIsMember = await viewerIsWorkspaceMember(data.workspaceId);
-  const projectId = parseProjectId(data.workspaceId);
 
   return (
     <div className="flex h-screen w-full flex-col overflow-hidden bg-bg">
@@ -48,7 +47,10 @@ export default async function SharePage({
         <div className="flex items-center justify-center gap-2 border-b border-line-soft bg-bg-sunken px-6 py-1.5 text-[12px] text-ink-soft">
           You are viewing the shared version.
           <PageLoadLink
-            href={projectId ? buildProjectUrl({ surface: "tasks" }, projectId, data.workspaceTitle) : "/app/tasks"}
+            href={weddingUrl(
+              data.workspaceId ? { id: data.workspaceId, name: data.workspaceTitle } : null,
+              PRODUCT_APP_PATHS.tasks,
+            )}
             className="font-medium text-ink underline underline-offset-2 hover:text-ink-soft"
           >
             Return to workspace
@@ -80,7 +82,7 @@ export default async function SharePage({
           </span>
           {!viewerIsMember ? (
             <PageLoadLink
-              href="/app/tasks"
+              href={PRODUCT_APP_PATHS.tasks}
               className="inline-flex items-center gap-1.5 rounded-full bg-ink px-3 py-1 text-[12px] font-medium text-white transition-transform hover:-translate-y-px"
             >
               Make this yours

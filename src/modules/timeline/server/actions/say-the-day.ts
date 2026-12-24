@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { WEDDING_PAGES } from "@/lib/projects/wedding-address";
 import { isDemoMode } from "@/lib/access-mode";
 import { dayOrdinalIn, ordinalToIsoDate } from "@/lib/projects/project-console";
 import { requireUser, resolveTimelineContext } from "@/modules/timeline/server/auth";
@@ -67,9 +68,8 @@ export async function sayTheDayAction(
       ensurePrimaryPlan: (slug, tasksWorkspaceId) =>
         ensurePrimaryPlan(slug, tasksWorkspaceId, { kind: "inherits-workspace-binding" }),
       ensureBigDayRow,
-      revalidate: (planSlug) => {
-        revalidatePath("/app/timeline");
-        revalidatePath(`/app/timeline/${planSlug}`);
+      revalidate: () => {
+        revalidatePath(WEDDING_PAGES, "layout");
       },
     },
     workspaceSlug,

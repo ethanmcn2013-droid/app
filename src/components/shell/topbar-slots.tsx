@@ -10,6 +10,8 @@
 
 import { useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
+import { PRODUCT_APP_PATHS } from "@/lib/product-urls";
+import { splitWeddingPath } from "@/lib/projects/wedding-address";
 
 export type TopbarSlotName = "crumb" | "actions";
 
@@ -18,7 +20,8 @@ export const TOPBAR_SLOT_ATTRIBUTE = "data-topbar-slot";
 /** The Tasks floor: board, list and calendar. Its top bar carries the
  *  project's progress and actions in place of the search field. */
 export function isTasksFloorPath(pathname: string): boolean {
-  return pathname === "/app/tasks" || pathname.startsWith("/app/tasks/");
+  const { page } = splitWeddingPath(pathname);
+  return page === PRODUCT_APP_PATHS.tasks || page.startsWith(`${PRODUCT_APP_PATHS.tasks}/`);
 }
 
 // The slots live in the persistent top bar, so they exist before any page

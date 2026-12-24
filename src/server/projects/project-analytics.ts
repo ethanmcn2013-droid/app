@@ -321,6 +321,7 @@ export async function readPortfolioInputWith(
       dueAt: epoch(row.dueAt),
       isMilestone: row.isMilestone,
       project: projectNames.get(row.workspaceId)!,
+      projectId: row.workspaceId,
     });
   }
 

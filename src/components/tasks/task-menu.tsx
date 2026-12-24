@@ -9,7 +9,8 @@
 import { useLabStore } from "@/components/hybrid/store";
 import { useTasksDispatch } from "@/lib/tasks/tasks-context";
 import { useToast } from "@/components/primitives/toast";
-import { taskFocusPath } from "@/lib/product-urls";
+import { taskLinkPath } from "@/lib/product-urls";
+import { useWeddingUrl } from "@/components/app/use-wedding-url";
 import { useSurface } from "./surface";
 import { StatusGlyph, Kbd } from "./atoms";
 import { TIcon } from "./icons";
@@ -51,6 +52,7 @@ function TaskMenuItems({ id }: { id: string }) {
   const store = useLabStore();
   const prod = useTasksDispatch();
   const { toast } = useToast();
+  const to = useWeddingUrl();
   const task = surface.all.find((t) => t.id === id);
   if (!task) return null;
   const done = surface.isDone(task);
@@ -92,7 +94,7 @@ function TaskMenuItems({ id }: { id: string }) {
       <MenuItem
         icon={<TIcon.link />}
         onSelect={() => {
-          const url = `${window.location.origin}${taskFocusPath(id)}`;
+          const url = `${window.location.origin}${to(taskLinkPath(id))}`;
           void navigator.clipboard.writeText(url).then(
             () => toast("Link copied", { tone: "success", body: "Anyone in this project can open it." }),
             () => toast("Couldn't copy", { tone: "error" }),

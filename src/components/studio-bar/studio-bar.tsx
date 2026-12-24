@@ -43,6 +43,8 @@ import {
   suiteSurfaceFromAppPath,
   type SuiteSurfaceId,
 } from "@/lib/product-urls";
+import { useWeddingUrl } from "@/components/app/use-wedding-url";
+import { splitWeddingPath } from "@/lib/projects/wedding-address";
 import { UserButtonWithSuite } from "@/components/app/user-button-with-suite";
 import {
   ActiveProjectBarCell,
@@ -84,13 +86,13 @@ const MODULE_LABELS: Readonly<Record<SuiteSurfaceId, string>> = Object.freeze({
   home: "Home",
   tasks: "Tasks",
   timeline: "Timeline",
-  // Legacy id: /app/signal permanently redirects into Home, so this
-  // identity never renders; kept for type completeness only.
+  // Legacy id: its old address forwards to Home, so this identity never
+  // renders; kept for type completeness only.
   signal: "Signal",
 });
 
 function activeModuleIdentity(pathname: string): { word: string; home: string; label: string } {
-  if (pathname === PROJECT_APP_PATH || pathname.startsWith(`${PROJECT_APP_PATH}/`)) {
+  if (splitWeddingPath(pathname).page === PROJECT_APP_PATH) {
     return { word: "projects", home: PROJECT_APP_PATH, label: "Projects" };
   }
   const surfaceId = suiteSurfaceFromAppPath(pathname);
@@ -110,12 +112,13 @@ function activeModuleIdentity(pathname: string): { word: string; home: string; l
  * The suite's brand dot lives in the wordmark in the next cell.
  */
 function MarkCell() {
+  const to = useWeddingUrl();
   return (
     <div className="hidden h-full w-[60px] flex-none items-center justify-center md:flex">
       <a
         aria-label="Signal Studio Home"
         className="flex h-[44px] w-[44px] items-center justify-center rounded-lg text-[var(--x-studio-ink-soft)] outline-none transition-colors hover:bg-white/[0.05] hover:text-[var(--x-studio-ink)] focus-visible:ring-2 focus-visible:ring-[var(--x-studio-focus)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--x-studio-chrome)]"
-        href={HOME_APP_PATH}
+        href={to(HOME_APP_PATH)}
       >
         <RailIcon name="home" size={18} />
       </a>
@@ -138,10 +141,11 @@ function MarkCell() {
 function IdentityCell({ edition }: { edition: string | null }) {
   const pathname = usePathname();
   const identity = activeModuleIdentity(pathname ?? "");
+  const to = useWeddingUrl();
   return (
     <div className="flex h-full min-w-0 flex-none items-center gap-2.5 pl-4 pr-3 md:w-[248px] md:pl-4 md:pr-4">
       <a
-        href={identity.home}
+        href={to(identity.home)}
         aria-label={identity.label}
         className="inline-flex min-h-[44px] flex-none select-none items-center rounded text-[22px] font-semibold lowercase leading-none text-[var(--x-studio-ink-strong)] outline-none transition-colors hover:text-white focus-visible:text-white md:min-h-0 md:text-[27px] md:pointer-coarse:min-h-[44px]"
         style={{ letterSpacing: "-0.045em" }}
@@ -177,10 +181,7 @@ export function StudioBar() {
   const pathname = usePathname() ?? "";
   const activeProduct = suiteSurfaceFromAppPath(pathname);
   const homeSurface = activeProduct === "home";
-  const tasksSurface =
-    !homeSurface &&
-    !pathname.startsWith("/app/timeline") &&
-    !pathname.startsWith("/app/signal");
+  const tasksSurface = activeProduct === "tasks";
   // Home is cross-product, so its command field speaks for the suite
   // (the suite command root owns ⌘K there). The create action stays a
   // Tasks-surface control: its event bridge lives in the Tasks runtime,

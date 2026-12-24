@@ -28,9 +28,10 @@
  *     subset (D-016 R10). The model carries the flag; the control states it.
  */
 
-import { PRODUCT_APP_PATHS, PROJECT_APP_PATH, PROJECT_PAGE_PATH, SETTINGS_APP_PATH, TASKS_VIEW_PATHS, taskFocusPath } from "@/lib/product-urls";
+import { PRODUCT_APP_PATHS, PROJECT_APP_PATH, PROJECT_PAGE_PATH, SETTINGS_APP_PATH, TASKS_VIEW_PATHS } from "@/lib/product-urls";
 import type { ProjectId, ProjectRole, ProjectSummary } from "@/lib/projects/project-ref";
-import { buildProjectUrl, type ProjectDestination } from "@/lib/projects/project-url";
+import { projectPageUrl, type ProjectDestination } from "@/lib/projects/project-url";
+import { splitWeddingPath, type WeddingRef } from "@/lib/projects/wedding-address";
 import type {
   ProjectCatalog,
   ProjectCatalogGroup,
@@ -309,19 +310,19 @@ export function rowFor(catalog: ChooserCatalog, id: ProjectId | null): ChooserRo
  * list today.
  *
  * A page that belongs to the Project you are leaving opens as its own kind on
- * the new one: a task becomes the board, a plan becomes the new Project's own
- * plan. Carrying a task or a plan across would open somebody else's row, or
- * nothing at all.
+ * the new one: a task becomes the board, a named plan becomes the new
+ * Project's own timeline. Carrying a task or a plan across would open somebody
+ * else's row, or nothing at all.
  */
 export function switchDestinationFor(pathname: string): ProjectDestination {
-  if (pathname === PROJECT_PAGE_PATH) return { surface: "project" };
-  if (pathname === PROJECT_APP_PATH) return { surface: "projects" };
-  if (pathname === SETTINGS_APP_PATH) return { surface: "settings" };
-  if (pathname === TASKS_VIEW_PATHS.list) return { surface: "tasks", view: "list" };
-  if (pathname === TASKS_VIEW_PATHS.calendar) return { surface: "tasks", view: "calendar" };
-  if (pathname === TASKS_VIEW_PATHS.board || pathname.startsWith(taskFocusPath(""))) return { surface: "tasks" };
-  if (pathname === PRODUCT_APP_PATHS.timeline) return { surface: "timeline" };
-  if (pathname.startsWith(`${PRODUCT_APP_PATHS.timeline}/`)) return { surface: "timeline", plan: "primary" };
+  const { page } = splitWeddingPath(pathname);
+  if (page === PROJECT_PAGE_PATH) return { surface: "project" };
+  if (page === PROJECT_APP_PATH) return { surface: "projects" };
+  if (page === SETTINGS_APP_PATH) return { surface: "settings" };
+  if (page === TASKS_VIEW_PATHS.list) return { surface: "tasks", view: "list" };
+  if (page === TASKS_VIEW_PATHS.calendar) return { surface: "tasks", view: "calendar" };
+  if (page === TASKS_VIEW_PATHS.board || page.startsWith(`${TASKS_VIEW_PATHS.board}/`)) return { surface: "tasks" };
+  if (page === PRODUCT_APP_PATHS.timeline || page.startsWith(`${PRODUCT_APP_PATHS.timeline}/`)) return { surface: "timeline" };
   return { surface: "home" };
 }
 
@@ -331,6 +332,6 @@ export function switchDestinationFor(pathname: string): ProjectDestination {
  * ordinary selection would be a dead row. The Project overview is the landing
  * surface because it is the one that reads correctly with every write disabled.
  */
-export function archivedProjectUrl(id: ProjectId): string {
-  return buildProjectUrl({ surface: "project" }, id);
+export function archivedProjectUrl(project: WeddingRef): string {
+  return projectPageUrl(project);
 }

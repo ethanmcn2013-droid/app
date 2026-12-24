@@ -1,9 +1,9 @@
-import Link from "next/link";
+import { WeddingLink } from "@/components/app/wedding-link";
 import { WeddingCard } from "./wedding-card";
 import type { HomeWedding } from "@/server/wedding/home";
 import { ShellIcon } from "@/components/shell/shell-icons";
-import { CREATE_PROJECT_HREF } from "@/lib/shell-create";
-import { PRODUCT_APP_PATHS, PROJECT_APP_PATH } from "@/lib/product-urls";
+import { CREATE_PROJECT_PAGE, CREATE_TASK_PAGE } from "@/lib/shell-create";
+import { FILES_APP_PATH, PRODUCT_APP_PATHS, PROJECT_APP_PATH } from "@/lib/product-urls";
 import { bigDayBesideWedding, type HomeBento, type StartFigure } from "@/lib/home/home-bento";
 import { ActivityCard } from "./activity-card";
 import { EnterOnce } from "./enter-once";
@@ -19,7 +19,7 @@ import styles from "./home-bento.module.css";
  * Every figure comes from one model (`buildHomeBento`), so no two sections
  * can disagree. Server component; the charts are client islands.
  */
-export function HomeBentoView({ model, targetHref = PROJECT_APP_PATH, wedding = null }: { model: HomeBento; targetHref?: string; wedding?: HomeWedding | null }) {
+export function HomeBentoView({ model, targetHref = PROJECT_APP_PATH, wedding = null }: { model: HomeBento; /** Where "Set a target date" goes, with its wedding. */ targetHref?: string; wedding?: HomeWedding | null }) {
   const newUser = !model.hasProjects;
   const beside = bigDayBesideWedding(model, wedding?.projectId ?? null);
   return (
@@ -45,10 +45,10 @@ export function HomeBentoView({ model, targetHref = PROJECT_APP_PATH, wedding = 
               figure={model.start.tasks}
               empty="No tasks yet. Add your first."
               noun="Tasks"
-              viewHref={PRODUCT_APP_PATHS.tasks}
+              view={PRODUCT_APP_PATHS.tasks}
               viewLabel={(n) => `View ${n} open tasks`}
               action="New task"
-              actionHref={`${PRODUCT_APP_PATHS.tasks}?create=task`}
+              actionPage={CREATE_TASK_PAGE}
               newUser={newUser}
             />
             <StartCard
@@ -56,10 +56,10 @@ export function HomeBentoView({ model, targetHref = PROJECT_APP_PATH, wedding = 
               figure={model.start.projects}
               empty="Start one for each big piece of work"
               noun="Projects"
-              viewHref={PROJECT_APP_PATH}
+              view={PROJECT_APP_PATH}
               viewLabel={(n) => `View ${n} active projects`}
               action="New project"
-              actionHref={CREATE_PROJECT_HREF}
+              actionPage={CREATE_PROJECT_PAGE}
               newUser={newUser}
             />
             <StartCard
@@ -67,10 +67,10 @@ export function HomeBentoView({ model, targetHref = PROJECT_APP_PATH, wedding = 
               figure={model.start.files}
               empty="Keep briefs and drafts in one place"
               noun="Files"
-              viewHref="/app/files"
+              view={FILES_APP_PATH}
               viewLabel={(n) => `View files, ${n} added in the last 30 days`}
               action="Attach to a task"
-              actionHref={PRODUCT_APP_PATHS.tasks}
+              actionPage={PRODUCT_APP_PATHS.tasks}
               newUser={newUser}
             />
             <StartCard
@@ -78,10 +78,10 @@ export function HomeBentoView({ model, targetHref = PROJECT_APP_PATH, wedding = 
               figure={model.start.timeline}
               empty="Map the dates that matter"
               noun="Timeline"
-              viewHref={PRODUCT_APP_PATHS.timeline}
+              view={PRODUCT_APP_PATHS.timeline}
               viewLabel={(n) => `Open Timeline, ${n} ${n === 1 ? "date" : "dates"} coming up`}
               action="Open Timeline"
-              actionHref={PRODUCT_APP_PATHS.timeline}
+              actionPage={PRODUCT_APP_PATHS.timeline}
               newUser={newUser}
             />
           </section>
@@ -97,27 +97,28 @@ function StartCard({
   figure,
   empty,
   noun,
-  viewHref,
+  view,
   viewLabel,
   action,
-  actionHref,
+  actionPage,
   newUser,
 }: Readonly<{
   icon: React.ReactNode;
   figure: StartFigure;
   empty: string;
   noun: string;
-  viewHref: string;
+  /** The page the card opens. */
+  view: string;
   viewLabel: (n: number) => string;
   action: string;
-  actionHref: string;
+  actionPage: string;
   newUser: boolean;
 }>) {
   const known = figure !== null;
   const value = known && !newUser ? figure.value : newUser ? 0 : null;
   return (
     <div className={styles.card}>
-      <Link className={styles.cardLink} href={viewHref} aria-label={value === null ? `Open ${noun}. The count could not be read just now` : viewLabel(value)}>
+      <WeddingLink className={styles.cardLink} page={view} aria-label={value === null ? `Open ${noun}. The count could not be read just now` : viewLabel(value)}>
         <span className={styles.cardIcon} aria-hidden>
           {icon}
         </span>
@@ -130,11 +131,11 @@ function StartCard({
             </span>
           </span>
         </span>
-      </Link>
-      <Link className={styles.cardGo} href={actionHref}>
+      </WeddingLink>
+      <WeddingLink className={styles.cardGo} page={actionPage}>
         {action}
         <ShellIcon.arrowRight />
-      </Link>
+      </WeddingLink>
     </div>
   );
 }
@@ -148,9 +149,9 @@ export function HomeBentoUnavailable() {
           <h1 className={styles.h1}>Home could not read your work just now</h1>
           <p className={styles.welcome}>Nothing has changed. Try again in a moment, or go straight to your tasks.</p>
         </header>
-        <Link className={`${styles.btn} ${styles.btnPrimary}`} href={PRODUCT_APP_PATHS.tasks}>
+        <WeddingLink className={`${styles.btn} ${styles.btnPrimary}`} page={PRODUCT_APP_PATHS.tasks}>
           Open Tasks
-        </Link>
+        </WeddingLink>
       </div>
     </div>
   );

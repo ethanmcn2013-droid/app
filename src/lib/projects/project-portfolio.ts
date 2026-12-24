@@ -1,8 +1,7 @@
 /**
  * All projects: the presentation model (v3 redesign, 24 Sep 2026).
  *
- * `/app/timeline` opens on every Project the reader can open, one bar each on
- * one time scale. This module turns the server's facts into rows, groups,
+ * Every Project the reader can open, one bar each on one time scale. This module turns the server's facts into rows, groups,
  * sorts, bar geometry and the sentences the page speaks. Pure and client-safe;
  * the read lives in `src/server/projects/project-portfolio.ts`, which only ever
  * passes facts for Projects the chooser catalog already authorized.
@@ -12,7 +11,8 @@
  * and its bar.
  */
 
-import { PROJECT_PAGE_PATH } from "@/lib/product-urls";
+import { PRODUCT_APP_PATHS, PROJECT_PAGE_PATH } from "@/lib/product-urls";
+import { weddingUrl } from "@/lib/projects/wedding-address";
 import {
   progressPercent,
   projectStatusOption,
@@ -106,12 +106,6 @@ export const MILESTONES_PER_ROW = 12;
 
 export const PORTFOLIO_ROW_LIMIT = 200;
 
-/** Where a row opens: the index resolves and authorizes it (spec §2). */
-export function portfolioRowHref(projectId: string): string {
-  const query = new URLSearchParams({ workspaceId: projectId, open: "project" });
-  return `/app/timeline?${query.toString()}`;
-}
-
 export type CatalogRowInput = Readonly<{
   id: string;
   name: string;
@@ -177,7 +171,7 @@ export function assemblePortfolioRows(
       milestoneOverflow: Math.max(0, dated.length - MILESTONES_PER_ROW),
       ...(today ? { lateDates: dated.filter((m) => !m.done && m.date.slice(0, 10) < today).length } : {}),
       timelineName: facts.timelineNames?.get(entry.id) ?? null,
-      href: openable ? portfolioRowHref(entry.id) : null,
+      href: openable ? weddingUrl(entry, PRODUCT_APP_PATHS.timeline) : null,
       overviewHref: `${PROJECT_PAGE_PATH}?${new URLSearchParams({ workspaceId: entry.id }).toString()}`,
       sample: false,
     };

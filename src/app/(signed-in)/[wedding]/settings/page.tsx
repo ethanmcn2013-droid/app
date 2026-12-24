@@ -1,11 +1,8 @@
 import { eq } from "drizzle-orm";
-import { redirect } from "next/navigation";
 import { db } from "@/server/db";
 import { users, workspaceMembers, workspaces } from "@/server/db/schema";
-import { getCurrentUser } from "@/server/auth";
-import { isActiveProjectV3Enabled } from "@/lib/projects/flags";
 import { DEFAULT_CURRENCY } from "@/lib/money";
-import { resolveProjectForRoute } from "@/server/projects/route-authz";
+import { openWedding, type WeddingPageProps } from "@/server/projects/wedding-route";
 import { readProjectCurrencyWith } from "@/server/projects/project-currency";
 import { getEffectiveTier } from "@/server/db/entitlements";
 import { getMemberCapacity } from "@/server/db/membership";
@@ -22,6 +19,7 @@ import { getUserPreferences } from "@/server/db/preferences";
 import { getWorkspaceStorageUsage } from "@/server/actions/attachments";
 import { SettingsApp } from "@/components/app/settings/settings-app";
 import { AppPageHeader } from "@/components/app/page-header";
+import { ProjectUnavailable } from "@/components/app/project/project-unavailable";
 import { TasksRuntimePageMount } from "@/components/app/tasks-runtime-mount";
 import { isDemoMode } from "@/lib/access-mode";
 import {
@@ -31,17 +29,16 @@ import {
   DEMO_WORKSPACE_NAME,
 } from "@/server/demo/tasks-demo";
 import { readWeddingIdsWith } from "@/server/wedding/guests";
-import { SETTINGS_APP_PATH } from "@/lib/product-urls";
 import { listInvoicesForWorkspace } from "@/server/invoices/store";
 import { todayInDublin } from "@/lib/invoices/model";
 
 export const dynamic = "force-dynamic";
 
 /**
- * Single-page settings surface, tabbed sub-views. NOT split into
- * /app/settings/billing etc., owner-gated mutations would have to
- * re-resolve role in every nested layout, and the v1.0 spec is small
- * enough that one client-rendered tab switcher beats nine layouts.
+ * Settings for the wedding in the address: a single page with tabbed
+ * sub-views. NOT split into /settings/billing etc., owner-gated mutations
+ * would have to re-resolve role in every nested layout, and the v1.0 spec is
+ * small enough that one client-rendered tab switcher beats nine layouts.
  *
  * All sub-views (workspace, members, notifications, appearance,
  * security, storage, billing, privacy, danger) read their server-side
@@ -49,12 +46,14 @@ export const dynamic = "force-dynamic";
  * orchestrator. New data fetches are folded into the existing
  * Promise.all — never serial.
  */
-export default async function SettingsPage({
-  searchParams,
-}: {
-  searchParams: Promise<{ workspaceId?: string | string[] }>;
-}) {
-  const { workspaceId: named } = await searchParams;
+export default async function SettingsPage(props: WeddingPageProps) {
+  // The address decides which Project this is, after the membership check
+  // every other page runs: Money links here to change one wedding's currency,
+  // and must never land on another's. The chrome is mounted on the same
+  // Project, so the two cannot disagree (ADR 0001 §2).
+  const project = await openWedding({ page: "/settings", ...props });
+  if (!project) return <ProjectUnavailable />;
+  const { workspaceId: ws, actorUserId: me } = project;
   // Demo/Review: render a coherent settings surface from the synthetic
   // workspace instead of the real DB (whose tables aren't present on a
   // keyless preview). Interactions are inert in demo; the surface is for
@@ -62,7 +61,7 @@ export default async function SettingsPage({
   if (isDemoMode()) {
     const nowIso = new Date().toISOString();
     return (
-      <TasksRuntimePageMount>
+      <TasksRuntimePageMount projectId={ws}>
         {/* The read-only notice rides the title row as a status pill: it
             names the page's state once, in the column, instead of a
             full-bleed band between the header and the content. */}
@@ -126,21 +125,6 @@ export default async function SettingsPage({
       </TasksRuntimePageMount>
     );
   }
-
-  // The address decides which Project this is, after the membership check
-  // every other page runs: Money links here to change one wedding's currency,
-  // and must never land on another's. A bare address opens the Active Project,
-  // and fails closed when there is none (DECISIONS D-005). The chrome is
-  // mounted on the same Project, so the two cannot disagree (ADR 0001 §2).
-  // With V3 off the chrome cannot follow an address, so neither does this page.
-  const [me, project] = await Promise.all([
-    getCurrentUser(),
-    resolveProjectForRoute(isActiveProjectV3Enabled() ? named : undefined),
-  ]);
-  const ws = project.kind === "ready" || project.kind === "archived" ? project.workspaceId : null;
-  // Missing, forbidden, deleted and mistyped are one answer: the bare address.
-  if (named !== undefined && named !== ws) redirect(SETTINGS_APP_PATH);
-  if (ws === null) redirect("/welcome");
 
   const [workspaceRow] = await db
     .select()
@@ -206,7 +190,7 @@ export default async function SettingsPage({
   const currentUserEmail = myMember?.email ?? "";
 
   return (
-    <TasksRuntimePageMount searchParams={searchParams}>
+    <TasksRuntimePageMount projectId={ws}>
       <AppPageHeader />
       <SettingsApp
         isWeddingProject={weddingIds.includes(ws)}

@@ -94,6 +94,7 @@ export async function switchActiveProjectAction(
     const [row] = await db
       .select({
         id: workspaces.id,
+        name: workspaces.name,
         archivedAt: sql<number | null>`${workspaces.archivedAt}`,
       })
       .from(workspaceMembers)
@@ -120,7 +121,7 @@ export async function switchActiveProjectAction(
     // bare entry would silently land in a Project the user believes they never
     // opened. Plan §3.5 step 8 forbids exactly that — "failure before
     // validation/redirect commits no B URL or cookie".
-    target = buildProjectUrl(destination, projectId);
+    target = buildProjectUrl(destination, { id: projectId, name: row.name });
 
     // 4. Cookie last, after every check and every fallible computation.
     stage = "cookie";

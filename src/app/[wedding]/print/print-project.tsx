@@ -1,83 +1,45 @@
 import "server-only";
 
 /**
- * The Project gate every print route shares — WP3 defect 3.
+ * The gate every print route shares.
  *
- * ── What they did before ───────────────────────────────────────────────────
- *
- * `layout.tsx:13` and all four pages called `getActiveWorkspace`. **No print
- * route accepted `searchParams` at all**, so there was no way to ask for a
- * particular Project's artefact: whichever Project the cookie last pointed at
- * was the one that printed. Worse, `getActiveWorkspace`'s third fallback
- * returns `LEGACY_WORKSPACE_ID` for a caller with no membership at all, so a
- * print job could render a workspace nobody had proved access to.
- *
- * A print route is where a wrong-Project artefact leaves the building — a PDF
- * handed to a client, a board pinned to a wall. It is the one surface where
- * the mistake is not recoverable by clicking back.
- *
- * ── What they do now ───────────────────────────────────────────────────────
- *
- * Every page takes `searchParams`, resolves `workspaceId` explicitly, and
- * proves membership before any task is read. The layout no longer resolves a
- * Project at all — a layout cannot receive `searchParams` in Next.js (see
- * `layout.tsx` for the citation), so it had no way to gate the *requested*
- * Project and could only ever have gated the cookie's.
+ * A print route is where a wrong-Project artefact leaves the building: a PDF
+ * handed to a client, a board pinned to a wall. It is the one surface where the
+ * mistake is not recoverable by clicking back. So a page prints the Project its
+ * address names, with membership proved before any task is read, and never the
+ * last one opened. The address is also what gets bookmarked, mailed and opened
+ * again months later, and it still produces the same artefact then.
  *
  * ── An empty board and a refused one are different artefacts ───────────────
  *
- * This is the distinction the gate exists to preserve. An authorized Project
- * with no tasks prints an empty board — correct, and useful. An unauthorized
- * or unresolvable Project must print a **refusal**, never an empty board:
- * a blank artefact is indistinguishable from a real one that happens to have
- * nothing in it, and it carries the workspace name and the generated date as
- * if it were evidence. "You may not read this" and "there is nothing here"
- * must not produce the same page.
+ * An authorized Project with no tasks prints an empty board: correct, and
+ * useful. An unauthorized or unknown Project must print a **refusal**, never an
+ * empty board: a blank artefact is indistinguishable from a real one that
+ * happens to have nothing in it, and it carries the workspace name and the
+ * generated date as if it were evidence. "You may not read this" and "there is
+ * nothing here" must not produce the same page.
  */
 
 import { redirect } from "next/navigation";
 import { isFirstRun } from "@/server/db/queries";
 import { firstRunSetupPath } from "@/server/projects/first-run-setup";
-import { resolveProjectForRoute } from "@/server/projects/route-authz";
-import { withActiveProject } from "@/lib/projects/project-url";
+import { openWedding, type WeddingPageProps } from "@/server/projects/wedding-route";
 import type { ProjectId } from "@/lib/projects/project-ref";
-
-export type PrintSearchParams = Promise<{ workspaceId?: string | string[] }>;
 
 export type PrintProjectGate =
   | Readonly<{ kind: "ready"; workspaceId: ProjectId }>
   | Readonly<{ kind: "refused" }>;
 
-/**
- * Resolve and prove the Project for one print route.
- *
- * `printPath` is the route's own path, used to build the canonical URL when
- * the caller arrived without naming a Project. Canonicalising matters more
- * here than elsewhere: a print URL gets bookmarked, mailed, and re-opened
- * months later, and one that names its Project explicitly still produces the
- * same artefact then.
- */
-export async function gatePrintProject(
-  printPath: string,
-  searchParams: PrintSearchParams,
-): Promise<PrintProjectGate> {
-  const { workspaceId } = await searchParams;
-  const project = await resolveProjectForRoute(workspaceId);
+/** Prove the Project one print route names. `page` is the route's own path. */
+export async function gatePrintProject(page: string, props: WeddingPageProps): Promise<PrintProjectGate> {
+  const project = await openWedding({ page, ...props });
+  if (!project) return { kind: "refused" };
 
-  if (project.kind === "unavailable" || project.kind === "empty") {
-    return { kind: "refused" };
-  }
-
-  if (project.kind === "ready" && project.canonicalRedirectTo !== null) {
-    // Outside any try/catch: `redirect` throws Next's control-flow exception.
-    redirect(withActiveProject(printPath, project.canonicalRedirectTo));
-  }
-
-  // The first-run gate, previously in the layout against the cookie's Project
-  // and now against the one actually requested. An uninitialized Project must
-  // pick a starter before any view — including print — is meaningful.
+  // An uninitialized Project must pick a starter before any view, including
+  // print, is meaningful. Outside any try/catch: `redirect` throws Next's
+  // control-flow exception.
   if (await isFirstRun(project.workspaceId)) {
-    redirect(await firstRunSetupPath(project.workspaceId));
+    redirect(await firstRunSetupPath(project.project));
   }
 
   return { kind: "ready", workspaceId: project.workspaceId };

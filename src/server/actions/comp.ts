@@ -1,8 +1,9 @@
 "use server";
 
 import * as Sentry from "@sentry/nextjs";
+import { eq } from "drizzle-orm";
 import { db } from "@/server/db";
-import { compCodes } from "@/server/db/schema";
+import { compCodes, workspaces } from "@/server/db/schema";
 import { getActiveWorkspaceOrNull, getCurrentUser } from "@/server/auth";
 import { callerIsAdmin } from "@/server/admin";
 import { ensureUserProvisioned } from "@/server/db/ensure-user";
@@ -119,11 +120,13 @@ export type RedeemResult =
       expiresAt: string;
       notes: string | null;
       /** Set when the redeemed code is a venue-edition wedding comp.
-       *  Result card uses it to deep-link straight to
-       *  /app/tasks?welcome=venue&v=<slug>, skipping /welcome. */
+       *  Result card uses it to deep-link straight to the board with
+       *  ?welcome=venue&v=<slug>, skipping /welcome. */
       sponsorSlug?: string;
       /** Stored destination of this grant, independent of the active cookie. */
       projectId?: string;
+      /** Its name, which goes in the link that opens it. */
+      projectName?: string;
     }
   | {
       ok: false;
@@ -239,12 +242,17 @@ async function redeemCompCodeImpl(code: string): Promise<RedeemResult> {
     code, actorUserId: userId, candidateProjectId: await getActiveWorkspaceOrNull(),
   });
   if (!claim.ok) return claim;
+  const projectId = claim.entitlement.workspaceId ?? undefined;
+  const [project] = projectId
+    ? await db.select({ name: workspaces.name }).from(workspaces).where(eq(workspaces.id, projectId)).limit(1)
+    : [];
   return {
     ok: true, tier: claim.entitlement.tier,
     expiresAt: claim.entitlement.expiresAt?.toISOString() ?? "",
     notes: coupleVisibleCompNotes(claim.codeNotes),
     sponsorSlug: claim.sponsorSlug,
-    projectId: claim.entitlement.workspaceId ?? undefined,
+    projectId,
+    projectName: project?.name,
   };
 }
 

@@ -10,6 +10,7 @@
  */
 import type { ReactNode } from "react";
 import type { MarkState } from "@/lib/connection/connection-model";
+import { BARE_HOME } from "@/lib/projects/wedding-address";
 import { PageLoadLink } from "./page-load-link";
 import { StateMark } from "./state-mark";
 import { HoldLockup } from "./connection-status";
@@ -59,7 +60,7 @@ export function DeadEnd({
     >
       {inApp ? <HoldLockup state={smallMark ?? mark} /> : (
         <div className={styles.top}>
-          <PageLoadLink className={styles.lock} href="/app/home" aria-label="Signal Studio">
+          <PageLoadLink className={styles.lock} href={BARE_HOME} aria-label="Signal Studio">
             <span className={styles.slot} data-dead-lock=""><StateMark state={smallMark ?? mark} size="small" /></span>
             Signal Studio
           </PageLoadLink>

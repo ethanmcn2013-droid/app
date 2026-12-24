@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { WEDDING_PAGES } from "@/lib/projects/wedding-address";
 import { db } from "@/server/db";
 import { getCurrentUser } from "@/server/auth";
 import { isDemoMode } from "@/lib/access-mode";
@@ -60,8 +61,7 @@ async function withGuestListWrite<T>(projectId: string, write: (workspaceId: str
   const result = await runWeddingWrite(db, actorUserId, projectId, (ws, tx) => write(ws, actorUserId, tx));
   if (result.ok) {
     try {
-      revalidatePath("/app/wedding", "layout");
-      revalidatePath("/app/home");
+      revalidatePath(WEDDING_PAGES, "layout");
     } catch {
       // Outside a request (tests), there is no cache to refresh.
     }

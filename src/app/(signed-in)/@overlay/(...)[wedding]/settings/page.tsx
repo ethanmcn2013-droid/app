@@ -1,16 +1,16 @@
-import SettingsPage from "../../settings/page";
+import SettingsPage from "../../../[wedding]/settings/page";
 import { SettingsOverlay } from "@/components/app/settings/settings-overlay";
+import type { WeddingPageProps } from "@/server/projects/wedding-route";
 
-export default function InterceptedSettingsPage({
-  searchParams,
-}: {
-  searchParams: Promise<{ workspaceId?: string | string[] }>;
-}) {
-  // The Project switch lands on Settings with the Project it made active; the
-  // overlay passes that on so the switch can verify itself here too.
+/**
+ * Settings over the page it was opened from. The wedding comes from the link,
+ * not from the page underneath, so opening another wedding's Settings never
+ * shows this one's.
+ */
+export default function InterceptedSettingsPage(props: WeddingPageProps) {
   return (
     <SettingsOverlay>
-      <SettingsPage searchParams={searchParams} />
+      <SettingsPage {...props} />
     </SettingsOverlay>
   );
 }

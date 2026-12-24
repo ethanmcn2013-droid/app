@@ -14,6 +14,7 @@
 
 import { eq, sql } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
+import { WEDDING_PAGES } from "@/lib/projects/wedding-address";
 import { db } from "@/server/db";
 import { meta } from "@/server/db/schema";
 import { getActiveWorkspaceOrNull } from "@/server/auth";
@@ -115,7 +116,7 @@ export async function addTagAction(
   }
   const tag: TagDef = { name: trimmed, color: chosen };
   await writeTagDefs(ws, [...defs, tag]);
-  revalidatePath("/app", "layout");
+  revalidatePath(WEDDING_PAGES, "layout");
   return { ok: true, tag };
 }
 
@@ -132,7 +133,7 @@ export async function setTagColorAction(
     tagKey(d.name) === tagKey(name) ? { ...d, color } : d,
   );
   await writeTagDefs(ws, next);
-  revalidatePath("/app", "layout");
+  revalidatePath(WEDDING_PAGES, "layout");
   return { ok: true };
 }
 
@@ -146,6 +147,6 @@ export async function deleteTagAction(name: string): Promise<{ ok: true }> {
     ws,
     defs.filter((d) => tagKey(d.name) !== tagKey(name)),
   );
-  revalidatePath("/app", "layout");
+  revalidatePath(WEDDING_PAGES, "layout");
   return { ok: true };
 }

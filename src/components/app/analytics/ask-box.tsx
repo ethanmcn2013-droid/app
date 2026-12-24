@@ -59,9 +59,10 @@ export function AskBox({
   }, []);
 
   function open(question: Question | undefined) {
-    if (!question) return;
+    const href = question && hrefs[question.id];
+    if (!href) return;
     setValue("");
-    router.push(hrefs[question.id] ?? "/app/analytics", { scroll: false });
+    router.push(href, { scroll: false });
   }
 
   function onKeyDown(event: React.KeyboardEvent<HTMLInputElement>) {

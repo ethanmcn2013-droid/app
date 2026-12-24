@@ -277,7 +277,7 @@ export function withPrimaryDates<T extends Pick<HomeRow, "id" | "target">>(rows:
 export function bigDayFacts(rows: readonly HomeRow[]): HomeBigDayFact[] {
   return rows.flatMap((row) =>
     row.target && row.status !== "complete" && !row.archived && !(row.sample && !isDemoMode()) && isProjectId(row.id)
-      ? [{ id: row.id, name: row.name, date: row.target, href: row.href ?? buildProjectUrl({ surface: "timeline" }, row.id, row.name) }]
+      ? [{ id: row.id, name: row.name, date: row.target, href: row.href ?? buildProjectUrl({ surface: "timeline" }, row) }]
       : [],
   );
 }
@@ -288,8 +288,8 @@ function launchFact(row: HomeRow, completions: readonly number[], dueThisWeek: n
   return {
     id: row.id,
     name: row.name,
-    href: row.href ?? buildProjectUrl({ surface: "timeline" }, row.id, row.name),
-    tasksHref: buildProjectUrl({ surface: "tasks" }, row.id, row.name),
+    href: row.href ?? buildProjectUrl({ surface: "timeline" }, row),
+    tasksHref: buildProjectUrl({ surface: "tasks" }, row),
     start: row.start,
     target: row.target,
     total: row.total,

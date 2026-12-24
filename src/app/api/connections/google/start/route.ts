@@ -3,6 +3,9 @@ import "server-only";
 import { auth } from "@clerk/nextjs/server";
 import { NextResponse, type NextRequest } from "next/server";
 import { isDemoMode } from "@/lib/access-mode";
+import { SETTINGS_APP_PATH } from "@/lib/product-urls";
+import { parseProjectId } from "@/lib/projects/project-ref";
+import { weddingUrl } from "@/lib/projects/wedding-address";
 import {
   beginGoogleDriveConnection,
   GOOGLE_OAUTH_STATE_COOKIE,
@@ -14,9 +17,11 @@ import { authorizeProjectDrive } from "@/server/connections/project-drive-authz"
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-function settingsRedirect(request: NextRequest, status: string): NextResponse {
+/** Settings on the wedding that was asked for, which checks it again. */
+function settingsRedirect(request: NextRequest, status: string, projectId?: string | null): NextResponse {
+  const id = parseProjectId(projectId);
   const url = new URL(
-    "/app/settings",
+    weddingUrl(id ? { id } : null, SETTINGS_APP_PATH),
     googleDriveReturnOriginFromEnv(request.nextUrl.origin),
   );
   url.searchParams.set("drive", status);
@@ -69,6 +74,6 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
     response.headers.set("Referrer-Policy", "no-referrer");
     return response;
   } catch {
-    return settingsRedirect(request, "unavailable");
+    return settingsRedirect(request, "unavailable", projectId);
   }
 }

@@ -11,8 +11,7 @@ import { isDemoMode } from "@/lib/access-mode";
 import { inviteAuthUrl } from "@/lib/auth/invite-intent";
 import { MY_WORK_APP_PATH } from "@/lib/product-urls";
 import { parseProjectId } from "@/lib/projects/project-ref";
-import { withActiveProject } from "@/lib/projects/project-url";
-import { isActiveProjectV3Enabled } from "@/lib/projects/flags";
+import { weddingUrl } from "@/lib/projects/wedding-address";
 import { APP_LOCALE } from "@/lib/locale";
 
 export const dynamic = "force-dynamic";
@@ -120,13 +119,11 @@ export default async function InviteAcceptPage({
     emailVerified = primary?.verification?.status === "verified";
 
     // A used token is not an access grant. Only its accepting account with
-    // current membership gets a contextual link; a removed member gets none.
-    // Flag-off My work still reads the legacy cookie. A contextual GET must
-    // not select a Project, so only offer this link when its URL is honoured.
-    if (isActiveProjectV3Enabled() && preview.state === "accepted" && preview.acceptedByUserId === me) {
+    // current membership gets a link to it; a removed member gets none.
+    if (preview.state === "accepted" && preview.acceptedByUserId === me) {
       const projectId = parseProjectId(preview.workspaceId);
       if (projectId) {
-        const [membership] = await db.select({ id: workspaceMembers.workspaceId })
+        const [membership] = await db.select({ id: workspaces.id, name: workspaces.name })
           .from(workspaceMembers)
           .innerJoin(workspaces, eq(workspaces.id, workspaceMembers.workspaceId))
           .where(and(
@@ -134,7 +131,7 @@ export default async function InviteAcceptPage({
             eq(workspaceMembers.workspaceId, projectId),
             isNull(workspaces.archivedAt),
           ));
-        if (membership) acceptedProjectUrl = withActiveProject(MY_WORK_APP_PATH, projectId);
+        if (membership) acceptedProjectUrl = weddingUrl(membership, MY_WORK_APP_PATH);
       }
     }
   }

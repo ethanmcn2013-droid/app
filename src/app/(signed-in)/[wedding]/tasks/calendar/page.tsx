@@ -1,21 +1,17 @@
 import { HybridWorkspace } from "@/components/hybrid/hybrid-workspace";
+import { ProjectUnavailable } from "@/components/app/project/project-unavailable";
 import { TasksRuntimePageMount } from "@/components/app/tasks-runtime-mount";
+import { openWedding, type WeddingPageProps } from "@/server/projects/wedding-route";
 import { tasksViewCapabilities } from "../capabilities";
 
 export const metadata = { title: "Calendar · Tasks · Signal Studio" };
 
-export default async function TasksCalendarPage({
-  searchParams,
-}: {
-  searchParams: Promise<{ workspaceId?: string | string[]; preview?: string }>;
-}) {
-  const sp = await searchParams;
-  const { canEdit, canManage } = await tasksViewCapabilities(sp.workspaceId, sp.preview);
-  // The view renders entirely from the runtime's providers, so the whole
-  // surface, chrome and content together, follows the URL's Project when
-  // the flag-on page mount consumes it (D-022).
+export default async function TasksCalendarPage(props: WeddingPageProps) {
+  const wedding = await openWedding({ page: "/tasks/calendar", ...props });
+  if (!wedding) return <ProjectUnavailable />;
+  const { canEdit, canManage } = tasksViewCapabilities(wedding, await props.searchParams);
   return (
-    <TasksRuntimePageMount searchParams={searchParams}>
+    <TasksRuntimePageMount projectId={wedding.workspaceId}>
       <HybridWorkspace view="calendar" canEdit={canEdit} canManage={canManage} />
     </TasksRuntimePageMount>
   );

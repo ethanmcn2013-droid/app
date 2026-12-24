@@ -1,5 +1,5 @@
 import { requireAppAccessTasks } from "@/server/app-access";
-import { resolveProjectForRoute } from "@/server/projects/route-authz";
+import { openWedding, type WeddingPageProps } from "@/server/projects/wedding-route";
 import { getCurrentUser } from "@/server/auth";
 import { getUserPreferences } from "@/server/db/preferences";
 import { validTimeZone } from "@/server/projects/project-console-facts";
@@ -8,6 +8,7 @@ import { loadGuestList, loadWeddingProject } from "@/server/wedding/guests";
 import { loadMoney } from "@/server/wedding/money";
 import { loadWeddingView } from "@/server/wedding/view";
 import { ActiveProjectRouteSync } from "@/components/app/active-project-route-sync";
+import { ProjectUnavailable } from "@/components/app/project/project-unavailable";
 import { MoneySuite } from "@/components/app/wedding/suite/money-suite";
 import { WeddingProvider } from "@/components/app/wedding/suite/wedding-context";
 import { WeddingUnavailable } from "@/components/app/wedding/wedding-states";
@@ -18,46 +19,37 @@ export const dynamic = "force-dynamic";
 export const metadata = { title: "Money · Signal Studio" };
 
 /**
- * /app/wedding/money: the wedding's budget, payments and who's paying
- * (live since 19 Dec 2026). Demo and review show the sample couple from
- * memory; a real wedding reads and saves its own money through the guarded
- * wedding actions. The Project comes from the same route boundary as Tasks.
+ * The wedding's budget, payments and who's paying (live since 19 Dec 2026).
+ * Demo and review show the sample couple from memory; a real wedding reads and
+ * saves its own money through the guarded wedding actions.
  */
-export default async function WeddingMoneyPage({ searchParams }: {
-  searchParams?: Promise<Record<string, string | string[] | undefined>>;
-}) {
+export default async function WeddingMoneyPage(props: WeddingPageProps) {
   await requireAppAccessTasks();
-  const params = await searchParams ?? {};
-  const requested = typeof params.workspaceId === "string" ? params.workspaceId : null;
+  const open = await openWedding({ page: "/money", ...props });
+  if (!open) return <ProjectUnavailable />;
+  const params = await props.searchParams;
   // A Calendar payment opens its cost line.
   const openCost = typeof params.cost === "string" ? params.cost : null;
-  const decision = await resolveProjectForRoute(requested);
-  if (decision.kind === "unavailable" || decision.kind === "empty") {
-    return <>
-      <ActiveProjectRouteSync project={null} requestedProjectId={requested} />
-      <WeddingUnavailable kind="no-project" />
-    </>;
-  }
-  const wedding = await loadWeddingProject(decision.workspaceId);
+  const wedding = await loadWeddingProject(open.workspaceId);
   if (!wedding.isWedding) {
     return <>
-      <ActiveProjectRouteSync project={decision.project} requestedProjectId={requested} />
-      <WeddingUnavailable kind="not-wedding" projectName={decision.name} />
+      <ActiveProjectRouteSync project={open.project} />
+      <WeddingUnavailable projectName={open.name} />
     </>;
   }
   const sample = isDemoMode();
-  const read = await loadGuestList(decision.workspaceId);
+  const read = await loadGuestList(open.workspaceId);
   if (sample) {
     return <>
-      <ActiveProjectRouteSync project={decision.project} requestedProjectId={requested} />
-      <MoneySuite projectName={decision.name} weddingDate={wedding.date} today={REVIEW_SUITE_FIXTURE.reviewToday} households={read.households} openCost={openCost} />
+      <ActiveProjectRouteSync project={open.project} />
+      <MoneySuite projectName={open.name} weddingDate={wedding.date} today={REVIEW_SUITE_FIXTURE.reviewToday} households={read.households} openCost={openCost} />
     </>;
   }
-  const [money, view, today] = await Promise.all([loadMoney(decision.workspaceId), loadWeddingView(decision.workspaceId), readerToday()]);
+  const [money, view, today] = await Promise.all([loadMoney(open.workspaceId), loadWeddingView(open.workspaceId), readerToday()]);
   return <>
-    <ActiveProjectRouteSync project={decision.project} requestedProjectId={requested} />
-    <WeddingProvider projectId={decision.workspaceId} {...view}>
-      <MoneySuite projectName={decision.name} weddingDate={wedding.date} today={today} households={read.households} initial={money} openCost={openCost} />
+    <ActiveProjectRouteSync project={open.project} />
+    <WeddingProvider projectId={open.workspaceId} {...view}>
+      <MoneySuite projectName={open.name} weddingDate={wedding.date} today={today} households={read.households} initial={money} openCost={openCost} />
     </WeddingProvider>
   </>;
 }

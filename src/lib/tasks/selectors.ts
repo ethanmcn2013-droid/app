@@ -83,7 +83,7 @@ export function laneOrder(): LaneId[] {
 }
 
 /**
- * My Week buckets, the calm editorial briefing for `/app/my-tasks`.
+ * My Week buckets, the calm editorial briefing for My tasks.
  *
  * Each of the caller's open + recently-done tasks lands in exactly one
  * bucket. Priority order (first match wins) keeps the surface from

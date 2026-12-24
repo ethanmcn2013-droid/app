@@ -201,7 +201,7 @@ function ActiveProjectControlInner({
     },
     onOpenArchived: (row) => {
       close();
-      startTransition(() => router.push(archivedProjectUrl(row.id)));
+      startTransition(() => router.push(archivedProjectUrl(row)));
     },
     onBlocked: (row) => setBlocked(row),
   });

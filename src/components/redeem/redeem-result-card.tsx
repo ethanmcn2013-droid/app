@@ -3,9 +3,8 @@
 import { motion } from "motion/react";
 import Link from "next/link";
 import type { RedeemResult } from "@/server/actions/comp";
-import { withActiveProject } from "@/lib/projects/project-url";
-import { parseProjectId } from "@/lib/projects/project-ref";
 import { PRODUCT_APP_PATHS } from "@/lib/product-urls";
+import { weddingUrl } from "@/lib/projects/wedding-address";
 import { formatRedeemExpiryDate } from "./redeem-expiry-date";
 import { REDEEM_FAILURE_COPY, REDEEM_TIER_LABELS } from "./redeem-copy";
 
@@ -27,11 +26,12 @@ export function RedeemResultCard({
     // board with the sponsor banner. The template + workspace flag
     // are already applied server-side in redeemCompCodeAction.
     // Non-venue success falls back to /welcome (picker flow).
-    const destination = result.sponsorSlug
-      ? `/app/tasks?welcome=venue&v=${encodeURIComponent(result.sponsorSlug)}`
-      : "/welcome";
-    const projectId = parseProjectId(result.projectId);
-    const href = projectId ? withActiveProject(destination, projectId) : destination;
+    const href = weddingUrl(
+      result.projectId ? { id: result.projectId, name: result.projectName } : null,
+      result.sponsorSlug
+        ? `${PRODUCT_APP_PATHS.tasks}?welcome=venue&v=${encodeURIComponent(result.sponsorSlug)}`
+        : "/welcome",
+    );
     return (
       <motion.div
         initial={{ opacity: 0, y: 10 }}

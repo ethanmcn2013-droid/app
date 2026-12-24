@@ -227,7 +227,7 @@ export async function getTaskById(id: string): Promise<Task | null> {
 }
 
 /**
- * Single-task fetch for the focus route (/app/task/[id]).
+ * Single-task fetch for a task's own page (`/{wedding}/tasks/{taskId}`).
  *
  * Cross-workspace safety: both id AND workspaceId must match — a caller
  * who knows a foreign task id gets null, not a data leak. Existence is

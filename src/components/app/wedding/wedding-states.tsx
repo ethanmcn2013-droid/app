@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { WeddingLink } from "@/components/app/wedding-link";
+import { PROJECT_APP_PATH } from "@/lib/product-urls";
 import styles from "./wedding.module.css";
 
 /** The page frame every guest-list state shares, so nothing jumps on arrival. */
@@ -23,29 +25,17 @@ function Frame({ summary, children }: { summary: string; children: React.ReactNo
   );
 }
 
-export function WeddingUnavailable({ kind, projectName }: { kind: "no-project" | "not-wedding"; projectName?: string }) {
-  if (kind === "no-project") {
-    return (
-      <Frame summary="Choose a wedding to see its guests.">
-        <section className={styles.empty}>
-          <h2 className={styles.emptyTitle}>No project open</h2>
-          <p className={styles.emptyBody}>A guest list belongs to a wedding project. Open one from the sidebar, or see them all in Projects.</p>
-          <div className={styles.emptyActions}>
-            <Link href="/app/project" className={styles.btnPrimary}>See projects</Link>
-          </div>
-        </section>
-      </Frame>
-    );
-  }
+/** A project that isn't a wedding has no guest list, budget or tables. */
+export function WeddingUnavailable({ projectName }: { projectName: string }) {
   return (
-    <Frame summary={`${projectName ?? "This project"} isn’t set up as a wedding.`}>
+    <Frame summary={`${projectName} isn’t set up as a wedding.`}>
       <section className={styles.empty}>
         <h2 className={styles.emptyTitle}>Wedding tools are for wedding projects</h2>
         <p className={styles.emptyBody}>
           The guest list appears on projects made for a wedding. Open a wedding from the sidebar, or start one from Projects.
         </p>
         <div className={styles.emptyActions}>
-          <Link href="/app/project" className={styles.btnPrimary}>See projects</Link>
+          <WeddingLink page={PROJECT_APP_PATH} className={styles.btnPrimary}>See projects</WeddingLink>
         </div>
       </section>
     </Frame>

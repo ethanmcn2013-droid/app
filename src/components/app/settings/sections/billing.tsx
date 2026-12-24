@@ -2,6 +2,8 @@
 
 import { useState, useTransition } from "react";
 import { useToast } from "@/components/primitives/toast";
+import { useWeddingUrl } from "@/components/app/use-wedding-url";
+import { SETTINGS_APP_PATH } from "@/lib/product-urls";
 import { createCheckoutSessionAction } from "@/server/actions/billing";
 import { createBillingPortalSessionAction } from "@/server/actions/plan";
 import { redeemCompCodeAction } from "@/server/actions/comp";
@@ -163,6 +165,7 @@ const TIER_RANK: Record<EntitlementTier, number> = {
 
 export function BillingSection({ tier, invoices = [] }: { tier: EntitlementTier; invoices?: InvoiceListItem[] }) {
   const { toast } = useToast();
+  const to = useWeddingUrl();
   const [pending, startTransition] = useTransition();
   const [code, setCode] = useState("");
   const isPaid = tier !== "free";
@@ -185,7 +188,7 @@ export function BillingSection({ tier, invoices = [] }: { tier: EntitlementTier;
   function openPortal() {
     startTransition(async () => {
       try {
-        const { url } = await createBillingPortalSessionAction("/app/settings");
+        const { url } = await createBillingPortalSessionAction(to(SETTINGS_APP_PATH));
         window.location.href = url;
       } catch (e) {
         toast("Couldn’t open billing portal", {

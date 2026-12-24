@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { SuiteSwitcher } from "@/components/app/suite-switcher-pills";
+import { PRODUCT_APP_PATHS } from "@/lib/product-urls";
 
 const TABS = [
   { href: "/settings/profile", label: "Profile" },
@@ -26,7 +27,7 @@ export function SettingsChrome({ children }: { children: React.ReactNode }) {
           <span className="text-[13px] text-ink-soft">Settings</span>
           <div className="flex-1" />
           <Link
-            href="/app/tasks"
+            href={PRODUCT_APP_PATHS.tasks}
             className="hidden text-[12.5px] text-ink-quiet transition-colors hover:text-ink md:inline-flex"
           >
             Back to workspace

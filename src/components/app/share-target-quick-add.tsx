@@ -3,6 +3,7 @@
 import { useMemo, useState, useTransition } from "react";
 import Link from "next/link";
 import { useWaitingRouter } from "@/lib/connection/navigation-wait";
+import { PRODUCT_APP_PATHS } from "@/lib/product-urls";
 import { addTaskAction } from "@/server/actions/tasks";
 
 /**
@@ -58,7 +59,7 @@ export function ShareTargetQuickAdd({
     startTransition(async () => {
       try {
         await addTaskAction({ title: trimmed });
-        router.replace("/app/tasks?from=share");
+        router.replace(`${PRODUCT_APP_PATHS.tasks}?from=share`);
       } catch {
         setError("Couldn’t save that. Try again.");
       }
@@ -111,7 +112,7 @@ export function ShareTargetQuickAdd({
 
         <div className="mt-5 flex items-center justify-between">
           <Link
-            href="/app/tasks"
+            href={PRODUCT_APP_PATHS.tasks}
             className="text-[13px] text-ink-quiet underline-offset-4 hover:text-ink hover:underline"
           >
             Discard

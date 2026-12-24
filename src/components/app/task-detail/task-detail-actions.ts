@@ -14,6 +14,7 @@ import { LANES, LANE_ORDER, PRIORITY_LABEL } from "@/lib/data";
 import type { TasksDispatchers } from "@/lib/tasks/tasks-context";
 import { isTaskDone } from "@/lib/board-columns";
 import type { ColumnConfig } from "@/lib/board-config";
+import { taskLinkPath } from "@/lib/product-urls";
 
 export type TaskDetailActionDeps = {
   dispatchers: TasksDispatchers;
@@ -22,13 +23,15 @@ export type TaskDetailActionDeps = {
   onClosePanel: () => void;
   /** Threaded from the caller's useColumnConfig() (T·122). */
   columnConfig: ColumnConfig | null;
+  /** The address of a page on the open wedding: the caller's useWeddingUrl(). */
+  to: (page: string) => string;
 };
 
 export function buildTaskDetailActions(
   task: Task,
   deps: TaskDetailActionDeps,
 ): ActionItem[] {
-  const { dispatchers, isFocus, onOpenFocus, onClosePanel, columnConfig } = deps;
+  const { dispatchers, isFocus, onOpenFocus, onClosePanel, columnConfig, to } = deps;
 
   // ── open ──────────────────────────────────────────────────────────────────
   const displayId = task.id.replace(/^t-/, "T-").toUpperCase();
@@ -52,7 +55,7 @@ export function buildTaskDetailActions(
         const origin =
           typeof window !== "undefined" ? window.location.origin : "";
         navigator.clipboard
-          ?.writeText(`${origin}/app/task/${task.id}`)
+          ?.writeText(`${origin}${to(taskLinkPath(task.id))}`)
           .catch(() => undefined);
       },
     },

@@ -1,11 +1,10 @@
 /**
  * Stale-response guard for the shared Active Project provider — plan §3.4.
  *
- * A Next.js layout persists across navigation and does not receive updated
- * search parameters, so the shared provider learns the Active Project from two
- * different places at two different times:
+ * A Next.js layout persists across navigation, so the shared provider learns
+ * the Active Project from two different places at two different times:
  *
- *   - the URL bridge, which reads the live route synchronously on the client;
+ *   - the address, which it reads synchronously on the client;
  *   - the route sync, which carries the Project the *server* verified for one
  *     particular render of one particular page.
  *
@@ -21,25 +20,33 @@
  */
 
 import type { ProjectId, ProjectSummary } from "@/lib/projects/project-ref";
+import { splitWeddingPath, weddingKey } from "@/lib/projects/wedding-address";
 import type { SelectProjectRefusal } from "@/lib/projects/unsaved-work";
 
 /**
- * Normalized identity of a route for snapshot matching: the pathname plus the
- * canonical Project parameter. Deliberately excludes local view state (Notes'
- * `view`, Timeline's `mode`) — those change what is rendered, not which
- * Project is authoritative, and including them would reject a valid snapshot
- * every time a local filter moved.
+ * Normalized identity of a route for snapshot matching: the page, and which
+ * wedding its address names. A name that has changed since the link was made
+ * still names the same one. View state after the question mark is left out: it
+ * changes what is rendered, not which Project is authoritative.
  */
-export function routeKey(pathname: string, workspaceId: string | null): string {
-  return `${pathname}::${workspaceId ?? ""}`;
+export function routeKey(pathname: string): string {
+  const { wedding, page } = splitWeddingPath(pathname);
+  return `${page}::${weddingKey(wedding) ?? ""}`;
+}
+
+/**
+ * The route a verified Project belongs on: this page, under that Project. A
+ * payload for another one than the address names never matches the live route.
+ */
+export function projectRouteKey(pathname: string, projectId: ProjectId): string {
+  return `${splitWeddingPath(pathname).page}::${weddingKey(projectId) ?? projectId}`;
 }
 
 /**
  * Whether a verified page is where a switch was going: the destination itself,
- * or a page one of its redirects opened under it, for the same Project.
- * Timeline is why: a switch asks for `/app/timeline` and the server answers
- * with that Project's plan at `/app/timeline/<plan>`. Without this the switch
- * was never seen to arrive, and held the next one for half a minute.
+ * or a page under it, for the same Project. Someone may move on inside the new
+ * Project before the switch is seen to arrive, and without this the next
+ * switch was held for half a minute.
  */
 export function settlesAt(destinationKey: string, arrivedKey: string): boolean {
   if (arrivedKey === destinationKey) return true;
@@ -273,7 +280,7 @@ export type ActiveProjectEvent =
 
 export function initialActiveProjectState(): ActiveProjectState {
   return {
-    live: { routeKey: routeKey("", null), epoch: 0 },
+    live: { routeKey: routeKey(""), epoch: 0 },
     committed: null,
     coldEntry: true,
     pending: null,

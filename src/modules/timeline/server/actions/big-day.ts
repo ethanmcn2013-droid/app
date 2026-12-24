@@ -59,8 +59,8 @@ export async function healBigDayAction(
           input,
         ),
       archivedRefusal: ARCHIVED_PROJECT_REFUSAL,
-      revalidate: (slug) => {
-        for (const path of syncRevalidationPaths(slug)) revalidatePath(path);
+      revalidate: () => {
+        for (const path of syncRevalidationPaths()) revalidatePath(path, "layout");
       },
     },
     workspaceSlug,

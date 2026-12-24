@@ -1,16 +1,13 @@
 "use client";
 
 import { useState } from "react";
-import Link from "next/link";
+import { WeddingLink } from "@/components/app/wedding-link";
 import { PROJECT_PAGE_PATH } from "@/lib/product-urls";
-import { withActiveProject } from "@/lib/projects/project-url";
-import type { ProjectId } from "@/lib/projects/project-ref";
 import { useHydrated } from "@/lib/use-hydrated";
 
 type Props = {
   sponsorName: string;
   sponsorSlug: string;
-  projectId: ProjectId;
   canManageWeddingDate: boolean;
 };
 
@@ -19,12 +16,12 @@ const DISMISS_PREFIX_OLD = "venue-welcome-dismissed:";
 
 /**
  * One-time dismissible card shown after a venue-edition redemption
- * lands the user on /app/tasks. Persists dismissal in localStorage,
+ * lands the user on the board. Persists dismissal in localStorage,
  * keyed by sponsor slug so a future venue (Lamb's Hill → Glin Castle)
  * gets its own card. Copy locked in BRAND.md voice; do not edit at
  * venue boundary.
  */
-export function VenueWelcomeCard({ sponsorName, sponsorSlug, projectId, canManageWeddingDate }: Props) {
+export function VenueWelcomeCard({ sponsorName, sponsorSlug, canManageWeddingDate }: Props) {
   const mounted = useHydrated();
   const [dismissed, setDismissed] = useState(() => {
     if (typeof localStorage === "undefined") return false;
@@ -76,9 +73,9 @@ export function VenueWelcomeCard({ sponsorName, sponsorSlug, projectId, canManag
             {canManageWeddingDate ? "Add your wedding date when you know it." : "Someone who can manage this project can add the wedding date."}{" "}
             When no date is known, sponsored access starts with at least 548 days from redemption.
           </p>
-          <Link href={withActiveProject(`${PROJECT_PAGE_PATH}#wedding-date`, projectId)} className="mt-2 inline-flex min-h-[44px] items-center text-[13px] font-medium text-brand underline underline-offset-4">
+          <WeddingLink page={`${PROJECT_PAGE_PATH}#wedding-date`} className="mt-2 inline-flex min-h-[44px] items-center text-[13px] font-medium text-brand underline underline-offset-4">
             {canManageWeddingDate ? "Add or update your wedding date" : "View wedding date"}
-          </Link>
+          </WeddingLink>
         </div>
         <button
           type="button"

@@ -18,6 +18,8 @@ export type WeddingRef = Readonly<{ id: string; name?: string | null }>;
 export const HOME_PAGE = "/";
 /** Home when no wedding is known. The sign-in and payment providers return here too. */
 export const BARE_HOME = "/app";
+/** Every page on a wedding, for `revalidatePath(WEDDING_PAGES, "layout")` after a change. */
+export const WEDDING_PAGES = "/(signed-in)/[wedding]";
 
 /** What a wedding with no name of its own is called in its address. */
 export const UNNAMED_WEDDING = "wedding";
@@ -57,11 +59,21 @@ export function weddingCode(id: string): string | null {
   return plain.length >= CODE_LENGTH ? plain.slice(-CODE_LENGTH) : null;
 }
 
+/** Which wedding a path names, whatever name it uses. Null when it names none. */
+export function weddingKey(segment: string | null): string | null {
+  const asked = segment ? parseWeddingSegment(segment) : null;
+  if (!asked) return null;
+  return asked.kind === "named" ? asked.code : (weddingCode(asked.id) ?? asked.id);
+}
+
 /** The first part of the path for one wedding. */
 export function weddingSegment({ id, name }: WeddingRef): string {
   const code = weddingCode(id);
   return code && typeof name === "string" ? `${weddingName(name)}-${code}` : encodeURIComponent(id);
 }
+
+/** A bare `/settings` is the person's own account, so a wedding's Settings can't be asked for there. */
+const ACCOUNT_PAGE = /^\/settings(?=$|[/?#])/;
 
 /**
  * The one builder. `page` is a path of its own, with whatever comes after it:
@@ -71,7 +83,7 @@ export function weddingSegment({ id, name }: WeddingRef): string {
 export function weddingUrl(wedding: WeddingRef | string | null | undefined, page: string = HOME_PAGE): string {
   if (!/^\/(?![/\\])/.test(page)) throw new Error("weddingUrl expects a page path.");
   const rest = page.replace(/^\/(?=$|[?#])/, "");
-  if (!wedding) return rest === page ? page : `${BARE_HOME}${rest}`;
+  if (!wedding) return rest === page && !ACCOUNT_PAGE.test(page) ? page : `${BARE_HOME}${rest}`;
   return `/${typeof wedding === "string" ? wedding : weddingSegment(wedding)}${rest}`;
 }
 

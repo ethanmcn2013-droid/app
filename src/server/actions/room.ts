@@ -12,6 +12,7 @@
  */
 
 import { revalidatePath } from "next/cache";
+import { WEDDING_PAGES } from "@/lib/projects/wedding-address";
 import { eq, sql } from "drizzle-orm";
 import { db } from "@/server/db";
 import { meta, planningPeriods, users, workspaces } from "@/server/db/schema";
@@ -220,6 +221,6 @@ export async function setWorkspacePurposeAction(
       value = excluded.value,
       updated_at = excluded.updated_at
   `);
-  revalidatePath("/app", "layout");
+  revalidatePath(WEDDING_PAGES, "layout");
   return { ok: true };
 }

@@ -13,7 +13,7 @@ export async function loadHomeWedding(workspaceId: string, projectName: string):
     const date = REVIEW_SUITE_FIXTURE.primaryDate.date;
     return {
       projectId: workspaceId, projectName, date, daysToGo: daysBetween(today, date),
-      steps: weddingSteps({ workspaceId, today, households: DEMO_GUEST_LIST.households, currency: "EUR", seated: null, payment: { label: "Balance", cost: "The Orchard", amountCents: 450_000, due: "2026-08-01" } }),
+      steps: weddingSteps({ wedding: { id: workspaceId, name: projectName }, today, households: DEMO_GUEST_LIST.households, currency: "EUR", seated: null, payment: { label: "Balance", cost: "The Orchard", amountCents: 450_000, due: "2026-08-01" } }),
     };
   }
   return readHomeWeddingWith(db, workspaceId, projectName, new Date().toISOString().slice(0, 10));

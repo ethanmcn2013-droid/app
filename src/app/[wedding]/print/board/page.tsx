@@ -2,19 +2,12 @@ import { getTasks, getWorkspaceName } from "@/server/db/queries";
 import { getColumnConfig } from "@/server/actions/board";
 import { publicBoardColumns } from "@/lib/public-board-lanes";
 import { PrintBoard } from "@/components/app/print/print-board";
-import {
-  gatePrintProject,
-  PrintRefusal,
-  type PrintSearchParams,
-} from "../print-project";
+import { gatePrintProject, PrintRefusal } from "../print-project";
+import type { WeddingPageProps } from "@/server/projects/wedding-route";
 import { APP_LOCALE } from "@/lib/locale";
 
-export default async function PrintBoardPage({
-  searchParams,
-}: {
-  searchParams: PrintSearchParams;
-}) {
-  const gate = await gatePrintProject("/print/board", searchParams);
+export default async function PrintBoardPage(props: WeddingPageProps) {
+  const gate = await gatePrintProject("/print/board", props);
   if (gate.kind === "refused") return <PrintRefusal />;
   const ws = gate.workspaceId;
 

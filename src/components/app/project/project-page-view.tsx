@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * One Project's own page (11 Dec 2026): `/app/project/overview`.
+ * One Project's own page (11 Dec 2026): a wedding's `/overview`.
  *
  * The overview (`project-overview.tsx`) in its page mode, with every link
  * naming this Project: Tasks, its own plan on Timeline (never All projects),
@@ -16,11 +16,11 @@ import type { ProjectOverviewData } from "@/server/actions/project-overview";
 import type { ChooserRow } from "@/lib/projects/project-chooser";
 import { monogramOf } from "@/lib/projects/project-chooser";
 import { projectColorToken, type ProjectColorIndex } from "@/lib/projects/project-appearance";
-import { parseProjectId } from "@/lib/projects/project-ref";
-import { buildProjectUrl, projectPlanUrl, withActiveProject } from "@/lib/projects/project-url";
+import { CREATE_TASK_PAGE } from "@/lib/shell-create";
 import { projectPlan, projectRoleLabel } from "@/lib/projects/project-page";
 import type { ConsoleFacts } from "@/lib/projects/project-console";
-import { PROJECT_APP_PATH, SETTINGS_APP_PATH } from "@/lib/product-urls";
+import { FILES_APP_PATH, PRODUCT_APP_PATHS, PROJECT_APP_PATH, SETTINGS_APP_PATH, taskFocusPath } from "@/lib/product-urls";
+import { useWeddingUrl } from "@/components/app/use-wedding-url";
 import { ProjectOverview, type ProjectOverviewLinks } from "./project-overview";
 import styles from "./projects-hub.module.css";
 
@@ -42,15 +42,14 @@ export function ProjectPageView({
   const router = useRouter();
   const openTargetDate = useSearchParams()?.get("set") === "target";
   const { toast } = useToast();
-  const id = parseProjectId(data.workspaceId);
-  const contextual = (path: string) => (id ? withActiveProject(path, id) : path);
+  const to = useWeddingUrl();
   const links: ProjectOverviewLinks = {
-    tasks: id ? buildProjectUrl({ surface: "tasks" }, id, data.displayName) : "/app/tasks",
-    timeline: id ? projectPlanUrl(id) : "/app/timeline",
-    addTask: contextual("/app/tasks?create=task"),
-    task: (taskId) => contextual(`/app/tasks?task=${encodeURIComponent(taskId)}`),
-    files: contextual("/app/files"),
-    invite: contextual(SETTINGS_APP_PATH),
+    tasks: to(PRODUCT_APP_PATHS.tasks),
+    timeline: to(PRODUCT_APP_PATHS.timeline),
+    addTask: to(CREATE_TASK_PAGE),
+    task: (taskId) => to(taskFocusPath(taskId)),
+    files: to(FILES_APP_PATH),
+    invite: to(SETTINGS_APP_PATH),
   };
   const owner = data.members.find((member) => member.userId === data.ownerUserId) ?? null;
   const ownerName = !data.isOwner && owner ? owner.name?.trim() || owner.email?.split("@")[0] || null : null;
@@ -67,7 +66,7 @@ export function ProjectPageView({
             monogram={row?.monogram ?? monogramOf(data.displayName)}
             links={links}
             page={{
-              listHref: id ? buildProjectUrl({ surface: "projects" }, id) : PROJECT_APP_PATH,
+              listHref: to(PROJECT_APP_PATH),
               roleLabel: projectRoleLabel(role),
               ownerName,
               plan: facts ? projectPlan(facts.timeline, today, facts.timelineTruncated ?? false) : null,

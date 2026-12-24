@@ -2,6 +2,8 @@
 
 import { randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
+import { PRODUCT_APP_PATHS } from "@/lib/product-urls";
+import { WEDDING_PAGES } from "@/lib/projects/wedding-address";
 import { redirect } from "next/navigation";
 import { clerkClient } from "@clerk/nextjs/server";
 import { requireUser } from "@/modules/timeline/server/auth";
@@ -176,8 +178,8 @@ export async function createWorkspaceAction(
     await seedWorkspaceFromTemplate({ workspaceSlug: slug, template, anchorDate });
   }
 
-  revalidatePath("/app/timeline");
-  redirect(template ? `/${slug}` : "/app/timeline");
+  revalidatePath(WEDDING_PAGES, "layout");
+  redirect(template ? `/${slug}` : PRODUCT_APP_PATHS.timeline);
 }
 
 // ---------------------------------------------------------------------------
@@ -231,7 +233,7 @@ export async function createProjectAction(
   const publishedAt = workspaceIsPublished ? new Date() : null;
   await createProject({ slug, name, workspaceSlug, publishedAt });
 
-  revalidatePath("/app/timeline");
+  revalidatePath(WEDDING_PAGES, "layout");
   return { ok: true, slug };
 }
 
@@ -568,8 +570,7 @@ export async function syncMilestonesAction(
   // Skipped when the digest did not move: nothing was rewritten, so there is
   // nothing to invalidate.
   if (!unchanged) {
-    revalidatePath("/app/timeline");
-    revalidatePath(`/app/timeline/${targetProject.slug}`);
+    revalidatePath(WEDDING_PAGES, "layout");
   }
 
   return plan.reconcile === "destructive"
@@ -798,7 +799,7 @@ export async function upsertNodeOverlayAction(
   );
 
   // Revalidate curation view only, public URL not touched until Publish
-  revalidatePath(`/app/timeline/${projectSlug}`);
+  revalidatePath(WEDDING_PAGES, "layout");
 
   return {
     ok: true,
@@ -904,7 +905,7 @@ export async function saveMilestoneDetailsAction(
       ...("forYou" in details ? { forYou: details.forYou === true } : {}),
     });
     const sharedPage = await updateSharedPage(userId, workspace, projectSlug, nodeId, "exact");
-    revalidatePath(`/app/timeline/${projectSlug}`);
+    revalidatePath(WEDDING_PAGES, "layout");
     return { ok: true, ...(sharedPage.status === "none" ? {} : { sharedPage }), details: { time: saved.time ?? null, place: saved.place ?? null, note: saved.note ?? null, forYou: saved.forYou === true } };
   } catch (error) {
     if (error instanceof TypeError) return { error: error.message };
@@ -973,7 +974,7 @@ export async function createManualMilestoneAction(
     };
   }
 
-  revalidatePath(`/app/timeline/${projectSlug}`);
+  revalidatePath(WEDDING_PAGES, "layout");
   return { ok: true, nodeId };
 }
 
@@ -1037,8 +1038,7 @@ export async function reorderNodesAction(
   }
 
   // Revalidate private curation view only, D6 invariant preserved
-  revalidatePath("/app/timeline");
-  revalidatePath(`/app/timeline/${projectSlug}`);
+  revalidatePath(WEDDING_PAGES, "layout");
 
   return { ok: true };
 }

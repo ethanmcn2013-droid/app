@@ -1,58 +1,65 @@
 /**
- * A signed-out visitor may resume only a known, local App or print page. This is a
+ * A signed-out visitor may resume only an address this app has: a wedding's
+ * page, the same page with no wedding in front, or an old `/app` one. This is a
  * navigation hint, never authorization; the destination still proves Clerk
  * identity, Project membership, and access to any selected Task.
  */
+import { isBarePage, readOldAddress } from "@/lib/projects/old-addresses";
+import { BARE_HOME, parseWeddingSegment, splitWeddingPath, weddingUrl } from "@/lib/projects/wedding-address";
 import { inviteAuthUrl, inviteReturnPath } from "./invite-intent";
 
-const STATIC_APP_PATHS = new Set([
-  "/app", "/app/home", "/app/project",
-  "/app/your-work", "/app/tasks", "/app/tasks/list",
-  "/app/tasks/timeline", "/app/tasks/calendar", "/app/my-tasks",
-  "/app/archived", "/app/timeline",
-  "/app/settings", "/app/import",
-]);
-/** What a project's Print and Download PDF open. */
-const PRINT_PATHS = new Set([
-  "/print/board", "/print/list", "/print/timeline", "/print/calendar", "/print/summary",
-]);
-const FLOOR_PATHS = new Set([
-  "/app/tasks", "/app/tasks/list", "/app/tasks/timeline", "/app/tasks/calendar",
-]);
 const SAFE_ID = /^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$/;
-const TASK_PATH = /^\/app\/task\/[A-Za-z0-9][A-Za-z0-9_-]{0,127}$/;
-const TIMELINE_PATH = /^\/app\/timeline\/[A-Za-z0-9][A-Za-z0-9_-]{0,127}(?:\/preview)?$/;
-const AUDIENCE_PATH = /^\/app\/timeline\/audience\/[A-Za-z0-9][A-Za-z0-9_-]{0,127}$/;
 
-function knownPath(pathname: string): boolean {
-  return STATIC_APP_PATHS.has(pathname) || PRINT_PATHS.has(pathname) || TASK_PATH.test(pathname) ||
-    TIMELINE_PATH.test(pathname) || AUDIENCE_PATH.test(pathname);
+type Known = Readonly<{ path: string; page: string; names: "wedding" | "nothing" }>;
+
+/** The address, made again from the parts this app knows, or null. */
+function knownAddress(pathname: string): Known | null {
+  const { wedding, page } = splitWeddingPath(pathname);
+  if (wedding) {
+    const asked = parseWeddingSegment(wedding);
+    if (!asked || !(page === "/welcome" || pageOf(page))) return null;
+    const segment = asked.kind === "named" ? `${asked.name}-${asked.code}` : asked.id;
+    return { path: weddingUrl(segment, page), page, names: "wedding" };
+  }
+  const old = pathname === BARE_HOME || pathname.startsWith(`${BARE_HOME}/`);
+  if (!old && !isBarePage(pathname)) return null;
+  const opens = pageOf(old ? pathname.slice(BARE_HOME.length) : pathname);
+  return opens ? { path: pathname, page: opens, names: "nothing" } : null;
 }
 
-function allowedQuery(pathname: string, key: string, value: string): boolean {
-  if (key === "workspaceId") return SAFE_ID.test(value);
-  if (key === "task" && FLOOR_PATHS.has(pathname)) return SAFE_ID.test(value);
-  if (TIMELINE_PATH.test(pathname) && key === "mode") return value === "view" || value === "edit";
-  if (pathname === "/app/your-work" && key === "projectId") return SAFE_ID.test(value);
-  return false;
+/**
+ * The page a path opens. Every part is a plain word or an ID: nothing encoded,
+ * empty or dotted, which could change what the address means.
+ */
+function pageOf(path: string): string | null {
+  const parts = path === "" || path === "/" ? [] : path.slice(1).split("/");
+  return parts.every((part) => SAFE_ID.test(part)) ? (readOldAddress(parts, {})?.page ?? null) : null;
+}
+
+function allowedQuery({ page, names }: Known, key: string, value: string): boolean {
+  // Only an address with no wedding in it could name one after its question mark.
+  if (key === "workspaceId" || key === "projectId") return names === "nothing" && SAFE_ID.test(value);
+  if (key === "task") return page.startsWith("/tasks") && SAFE_ID.test(value);
+  if (!page.startsWith("/timeline")) return false;
+  if (key === "mode") return value === "view" || value === "edit";
+  return (key === "view" && value === "guest") || (key === "share" && value === "open");
 }
 
 export function appAuthReturnPath(value: unknown): string | null {
-  if (typeof value !== "string" || value.length === 0 || value.length > 1024) return null;
-  if (!/^\/(?:app|print)/.test(value) || /[\\#\u0000-\u001f\u007f]/.test(value)) return null;
+  if (typeof value !== "string" || !value.startsWith("/") || value.length > 1024) return null;
+  if (/[\\#\u0000-\u001f\u007f]/.test(value)) return null;
   const question = value.indexOf("?");
-  const pathname = question === -1 ? value : value.slice(0, question);
   const rawQuery = question === -1 ? "" : value.slice(question + 1);
-  // Encoded separators, dots, and backslashes cannot change route identity.
-  if (pathname.includes("%") || !knownPath(pathname) || rawQuery.includes("?")) return null;
-  if (!rawQuery) return pathname;
+  const known = knownAddress(question === -1 ? value : value.slice(0, question));
+  if (!known || rawQuery.includes("?")) return null;
+  if (!rawQuery) return known.path;
   const params = new URLSearchParams(rawQuery);
   const seen = new Set<string>();
   for (const [key, item] of params) {
-    if (seen.has(key) || !allowedQuery(pathname, key, item)) return null;
+    if (seen.has(key) || !allowedQuery(known, key, item)) return null;
     seen.add(key);
   }
-  return `${pathname}?${params.toString()}`;
+  return `${known.path}?${params.toString()}`;
 }
 
 export function signInUrlForAppReturn(value: unknown): string {
@@ -73,5 +80,5 @@ export function signInRedirectProps(value: unknown): {
     signUpUrl: inviteAuthUrl("sign-up", invitePath),
   };
   if (value === undefined) return {};
-  return { forceRedirectUrl: appAuthReturnPath(value) ?? "/app" };
+  return { forceRedirectUrl: appAuthReturnPath(value) ?? BARE_HOME };
 }

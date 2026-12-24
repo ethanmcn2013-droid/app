@@ -3,10 +3,11 @@
 import { useEffect } from "react";
 import Link from "next/link";
 import { ShellIcon } from "@/components/shell/shell-icons";
+import { useWeddingUrl } from "@/components/app/use-wedding-url";
 import styles from "@/components/app/files/files.module.css";
 
 /**
- * /app/files error boundary. The read failed; nothing was changed, and every
+ * Files error boundary. The read failed; nothing was changed, and every
  * file is still on its task. Retry re-fetches the segment (Next 16 `retry`),
  * falling back to `reset` where it is absent.
  */
@@ -19,6 +20,7 @@ export default function FilesError({
   retry?: () => void;
   reset?: () => void;
 }) {
+  const to = useWeddingUrl();
   useEffect(() => {
     console.error("files: uncaught error", error);
   }, [error]);
@@ -49,7 +51,7 @@ export default function FilesError({
             <button type="button" className={styles.btnPrimary} onClick={() => (retry ?? reset)?.()}>
               Try again
             </button>
-            <Link href="/app/tasks" className={styles.btn}>
+            <Link href={to("/tasks")} className={styles.btn}>
               Open Tasks
             </Link>
           </div>

@@ -4,7 +4,7 @@ import { usePathname } from "next/navigation";
 import { ShellIcon } from "./shell-icons";
 import { HOME_TABS, homeTabForPath } from "./shell-nav";
 import { SidebarIntentLink } from "./sidebar-intent-link";
-import { useProjectHref } from "./use-project-href";
+import { useWeddingUrl } from "@/components/app/use-wedding-url";
 import switchStyles from "./view-switch.module.css";
 import styles from "./home-tabs.module.css";
 
@@ -15,7 +15,7 @@ import styles from "./home-tabs.module.css";
  */
 export function HomeTabs() {
   const current = homeTabForPath(usePathname() ?? "");
-  const hrefFor = useProjectHref();
+  const to = useWeddingUrl();
   return (
     <div className={styles.bar}>
       <nav className={switchStyles.switch} aria-label="Home views" data-words="">
@@ -24,7 +24,7 @@ export function HomeTabs() {
           return (
             <SidebarIntentLink
               key={tab.id}
-              href={hrefFor(tab)}
+              href={to(tab.page)}
               className={switchStyles.option}
               aria-current={tab === current ? "page" : undefined}
             >

@@ -83,6 +83,7 @@ import { setProjectArchivedInTransaction, ProjectArchiveRefusal } from "./archiv
 import { randomUUID } from "node:crypto";
 import { and, asc, eq, sql } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
+import { WEDDING_PAGES } from "@/lib/projects/wedding-address";
 import { db } from "@/server/db";
 import { nextTaskSeq } from "@/server/db/task-seq";
 import {
@@ -262,7 +263,7 @@ export async function createProject(input: {
     });
   });
 
-  revalidatePath("/app", "layout");
+  revalidatePath(WEDDING_PAGES, "layout");
   return { id, slug, periodContext, contextType };
 }
 
@@ -351,7 +352,7 @@ export async function renameProject(input: {
   if (result.renameOperation) {
     await executeProjectDriveFolderOperation(result.renameOperation);
   }
-  revalidatePath("/app", "layout");
+  revalidatePath(WEDDING_PAGES, "layout");
   return { id: grant.projectId };
 }
 
@@ -388,7 +389,7 @@ export async function reorderProject(input: {
     { behavior: "immediate" },
   );
   if (!updated[0]) throw new Error(RECEIPT_MISSING);
-  revalidatePath("/app", "layout");
+  revalidatePath(WEDDING_PAGES, "layout");
   return { id: grant.projectId };
 }
 
@@ -421,7 +422,7 @@ export async function setProjectArchived(input: {
     if(error instanceof ProjectArchiveRefusal)throw new Error(RECEIPT_MISSING);
     throw error;
   });
-  revalidatePath("/app", "layout");
+  revalidatePath(WEDDING_PAGES, "layout");
   return { id: grant.projectId, contextType: updated.contextType };
 }
 
@@ -482,7 +483,7 @@ export async function moveProjectToPeriod(input: {
     { behavior: "immediate" },
   );
   if (!updated[0]) throw new Error(RECEIPT_MISSING);
-  revalidatePath("/app", "layout");
+  revalidatePath(WEDDING_PAGES, "layout");
   return {
     id: grant.projectId,
     contextType: current.contextType,
@@ -584,7 +585,7 @@ export async function duplicateProject(input: {
     });
   });
 
-  revalidatePath("/app", "layout");
+  revalidatePath(WEDDING_PAGES, "layout");
   return {
     id: result.id,
     slug: result.slug,
@@ -765,7 +766,7 @@ export async function deleteProject(input: {
   revalidatePath(`/p/${removed.slug}`);
   // Its timeline's shared pages went with it.
   revalidatePath("/s/[token]", "page");
-  revalidatePath("/app", "layout");
+  revalidatePath(WEDDING_PAGES, "layout");
   emitTasksChanged({ kind: "seed" });
   return {
     id: grant.projectId,

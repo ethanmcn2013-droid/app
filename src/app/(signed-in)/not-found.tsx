@@ -1,6 +1,6 @@
-import Link from "next/link";
 import { DeadEnd, deadEndButton } from "@/components/system/dead-end";
 import { CurrentAddress } from "@/components/system/dead-end-parts";
+import { WeddingLink } from "@/components/app/wedding-link";
 
 export const metadata = {
   title: "Not found · Signal Studio",
@@ -18,8 +18,8 @@ export default function AppNotFound() {
       mark="notfound"
       actions={
         <>
-          <Link className={deadEndButton} href="/app/tasks">Go to Tasks</Link>
-          <Link className={deadEndButton} data-ghost="" href="/app/home">Go home</Link>
+          <WeddingLink className={deadEndButton} page="/tasks">Go to Tasks</WeddingLink>
+          <WeddingLink className={deadEndButton} data-ghost="" page="/">Go home</WeddingLink>
         </>
       }
       facts={[{ label: "Address", value: <CurrentAddress fallback="This address" /> }]}

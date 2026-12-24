@@ -3,10 +3,11 @@
 import { useEffect } from "react";
 import Link from "next/link";
 import { ShellIcon } from "@/components/shell/shell-icons";
+import { useWeddingUrl } from "@/components/app/use-wedding-url";
 import styles from "@/components/app/analytics/analytics.module.css";
 
 /**
- * /app/analytics error boundary. The read failed; nothing was changed, and
+ * Analytics error boundary. The read failed; nothing was changed, and
  * the work itself is one click away on the board. Retry re-fetches the
  * segment (Next 16 `retry`), falling back to `reset` where it is absent.
  */
@@ -19,6 +20,7 @@ export default function AnalyticsError({
   retry?: () => void;
   reset?: () => void;
 }) {
+  const to = useWeddingUrl();
   useEffect(() => {
     console.error("analytics: uncaught error", error);
   }, [error]);
@@ -47,7 +49,7 @@ export default function AnalyticsError({
             <button type="button" className={styles.buttonPrimary} onClick={() => (retry ?? reset)?.()}>
               Try again
             </button>
-            <Link href="/app/tasks" className={styles.button}>
+            <Link href={to("/tasks")} className={styles.button}>
               Open Tasks
             </Link>
           </div>

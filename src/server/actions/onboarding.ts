@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { WEDDING_PAGES } from "@/lib/projects/wedding-address";
 import { getCurrentUser } from "@/server/auth";
 import { emitTasksChanged } from "@/server/events";
 import { getSegment, type PrimaryUseCase } from "@/lib/onboarding/segments";
@@ -19,7 +20,7 @@ export async function completeOnboardingAction(input: CompleteOnboardingInput): 
   if (isDemoMode()) throw new Error("Setup changes are unavailable in this preview.");
   const actorUserId = await getCurrentUser();
   await persistOnboardingSubmission(input, actorUserId, { seedDomain: seedDomainAction });
-  revalidatePath("/app", "layout");
+  revalidatePath(WEDDING_PAGES, "layout");
   emitTasksChanged({ kind: "seed" });
   const segment = getSegment(input.primaryUseCase);
   await trackOnboardingEventServer(actorUserId, "onboarding_completed", {
@@ -41,7 +42,7 @@ export async function confirmExistingSetupAction(input: { workspaceId: string; r
   if (isDemoMode()) throw new Error("Setup changes are unavailable in this preview.");
   const actorUserId = await getCurrentUser();
   await persistOnboardingSubmission({ ...input, primaryUseCase: "other", seedMode: "existing" }, actorUserId);
-  revalidatePath("/app", "layout");
+  revalidatePath(WEDDING_PAGES, "layout");
 }
 
 export type UpdateSegmentInput = {
@@ -61,8 +62,7 @@ export async function updateSegmentAction(input: UpdateSegmentInput): Promise<vo
   if (isDemoMode()) throw new Error("Setup changes are unavailable in this preview.");
   const actorUserId = await getCurrentUser();
   await persistOnboardingSubmission({ ...input, seedMode: "metadata" }, actorUserId);
-  revalidatePath("/app", "layout");
-  revalidatePath("/app/settings");
+  revalidatePath(WEDDING_PAGES, "layout");
   await trackOnboardingEventServer(actorUserId, "onboarding_segment_selected", {
     primary_use_case: input.primaryUseCase,
     secondary_context: input.secondaryContext ?? undefined,

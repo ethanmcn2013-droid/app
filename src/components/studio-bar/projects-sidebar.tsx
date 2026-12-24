@@ -26,6 +26,10 @@ import { parseProjectId } from "@/lib/projects/project-ref";
 import { announceProjectRowsChanged } from "@/lib/projects/project-appearance";
 import { isDemoMode } from "@/lib/access-mode";
 import { useActiveProject } from "@/components/app/active-project-provider";
+import { useWeddingUrl } from "@/components/app/use-wedding-url";
+import { isFloorPath } from "@/lib/bare-artifact-path";
+import { HOME_APP_PATH, MY_WORK_APP_PATH, PRODUCT_APP_PATHS } from "@/lib/product-urls";
+import { splitWeddingPath, weddingUrl } from "@/lib/projects/wedding-address";
 import { selectWorkspaceAction } from "@/server/actions/cross-workspace";
 import {
   archiveProjectAction,
@@ -134,7 +138,7 @@ export function AddProjectRow({ onCreated }: { onCreated?: () => void }) {
         setAdding(false);
         setDraft("");
         onCreated?.();
-        router.refresh();
+        router.push(weddingUrl({ id: result.id, name: trimmed }, PRODUCT_APP_PATHS.tasks));
       } catch {
         // Keep the draft so the founder can retry or amend the name.
       }
@@ -425,7 +429,9 @@ function SidebarBody({
   const pathname = usePathname() ?? "";
   // A project reads as "where you are" only on the Tasks views
   // themselves - on Home or My work, exactly one row lights up.
-  const onTasksSurface = pathname === "/app/tasks" || pathname.startsWith("/app/tasks/");
+  const onTasksSurface = isFloorPath(pathname);
+  const { page } = splitWeddingPath(pathname);
+  const to = useWeddingUrl();
   const reduceMotion = useReducedMotion();
   const router = useRouter();
   // Null with Active Project V3 off — the /app shell mounts no provider then,
@@ -481,7 +487,7 @@ function SidebarBody({
       setSwitchPendingId(id);
       try {
         await selectWorkspaceAction(id);
-        router.refresh();
+        router.push(weddingUrl({ id, name }, PRODUCT_APP_PATHS.tasks));
       } finally {
         setShowSwitchPending(false);
         setSwitchPendingId(null);
@@ -501,18 +507,18 @@ function SidebarBody({
         {/* Home leads: the suite landing left the black rail (pass 4),
             so local navigation is its front door. */}
         <Link
-          aria-current={pathname === "/app/home" || pathname.startsWith("/app/home/") ? "page" : undefined}
+          aria-current={page === HOME_APP_PATH ? "page" : undefined}
           className={styles.navRow}
-          href="/app/home"
+          href={to(HOME_APP_PATH)}
           onClick={onNavigate}
         >
           <RailIcon name="home" size={16} />
           <span>Home</span>
         </Link>
         <Link
-          aria-current={pathname === "/app/my-tasks" ? "page" : undefined}
+          aria-current={page === MY_WORK_APP_PATH ? "page" : undefined}
           className={styles.navRow}
-          href="/app/my-tasks"
+          href={to(MY_WORK_APP_PATH)}
           onClick={onNavigate}
         >
           <SidebarGlyph name="agenda" size={16} />

@@ -3,29 +3,31 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import { useWaitingRouter } from "@/lib/connection/navigation-wait";
-import { useSuiteContext } from "@/components/app/use-suite-context";
+import { useWeddingUrl } from "@/components/app/use-wedding-url";
 import { chatEnabled } from "@/components/shell/app-shell";
 import { ShellIcon, type ShellIconName } from "@/components/shell/shell-icons";
 import { STUDIO_PALETTE_EVENT } from "@/components/studio-bar/studio-chrome-context";
 import { isPaletteShortcut } from "@/lib/palette-shortcut";
 import {
+  ANALYTICS_APP_PATH,
+  FILES_APP_PATH,
   HOME_APP_PATH,
   MY_WORK_APP_PATH,
   PRODUCT_APP_PATHS,
   PROJECT_APP_PATH,
+  SETTINGS_APP_PATH,
   suiteSurfaceFromAppPath,
 } from "@/lib/product-urls";
-import { withSuiteContext } from "@/lib/suite-context";
+import { splitWeddingPath } from "@/lib/projects/wedding-address";
 
 type SuiteDestination = Readonly<{
   id: string;
   name: string;
   promise: string;
   searchTerms: string;
-  path: string;
+  /** Its page, on the open wedding. */
+  page: string;
   icon: ShellIconName;
-  /** Carries the open Project across, as the sidebar's own rows do. */
-  suite?: boolean;
   /** Listed only where the sidebar lists Chat. */
   requiresChat?: boolean;
 }>;
@@ -41,43 +43,39 @@ const DESTINATIONS: readonly SuiteDestination[] = Object.freeze([
     promise: "Your next big day, this week and your year.",
     searchTerms:
       "home countdown target date launch week activity streak start overview",
-    path: HOME_APP_PATH,
+    page: HOME_APP_PATH,
     icon: "home",
-    suite: true,
   },
   {
     id: "projects",
     name: "Projects",
     promise: "Every project you are part of.",
     searchTerms: "project projects events clients archive",
-    path: PROJECT_APP_PATH,
+    page: PROJECT_APP_PATH,
     icon: "projects",
-    suite: true,
   },
   {
     id: "tasks",
     name: "Tasks",
     promise: "Move the work from start to finish.",
     searchTerms: "work project board list calendar task execute",
-    path: PRODUCT_APP_PATHS.tasks,
+    page: PRODUCT_APP_PATHS.tasks,
     icon: "tasks",
-    suite: true,
   },
   {
     id: "timeline",
     name: "Timeline",
     promise: "See the milestones and what comes next.",
     searchTerms: "milestone plan progress publish share project",
-    path: PRODUCT_APP_PATHS.timeline,
+    page: PRODUCT_APP_PATHS.timeline,
     icon: "timeline",
-    suite: true,
   },
   {
     id: "files",
     name: "Files",
     promise: "Every file in one place.",
     searchTerms: "files attachments uploads photos pdf contracts documents",
-    path: "/app/files",
+    page: FILES_APP_PATH,
     icon: "files",
   },
   {
@@ -85,7 +83,7 @@ const DESTINATIONS: readonly SuiteDestination[] = Object.freeze([
     name: "Analytics",
     promise: "See how the work is going.",
     searchTerms: "analytics reports charts stats insights numbers progress",
-    path: "/app/analytics",
+    page: ANALYTICS_APP_PATH,
     icon: "analytics",
   },
   {
@@ -93,7 +91,7 @@ const DESTINATIONS: readonly SuiteDestination[] = Object.freeze([
     name: "My tasks",
     promise: "The tasks that are yours.",
     searchTerms: "my tasks mine assigned to me your work to do",
-    path: MY_WORK_APP_PATH,
+    page: MY_WORK_APP_PATH,
     icon: "myTasks",
   },
   {
@@ -101,17 +99,17 @@ const DESTINATIONS: readonly SuiteDestination[] = Object.freeze([
     name: "Settings",
     promise: "Your account, appearance and connections.",
     searchTerms: "settings preferences account profile theme appearance import",
-    path: "/app/settings",
+    page: SETTINGS_APP_PATH,
     icon: "settings",
   },
 ]);
 
-/** The destination a path belongs to; the most specific path wins. */
-function currentDestinationId(pathname: string): string | null {
+/** The destination a page belongs to; the most specific one wins. */
+function currentDestinationId(page: string): string | null {
   let best: SuiteDestination | null = null;
   for (const destination of DESTINATIONS) {
-    const owns = pathname === destination.path || pathname.startsWith(`${destination.path}/`);
-    if (owns && (!best || destination.path.length > best.path.length)) best = destination;
+    const owns = page === destination.page || page.startsWith(`${destination.page}/`);
+    if (owns && (!best || destination.page.length > best.page.length)) best = destination;
   }
   return best?.id ?? null;
 }
@@ -135,12 +133,13 @@ function matches(destination: SuiteDestination, query: string): boolean {
 export function SuiteCommandRoot() {
   const pathname = usePathname() ?? "";
   const router = useWaitingRouter();
-  const suiteContext = useSuiteContext();
+  const to = useWeddingUrl();
+  const { page } = splitWeddingPath(pathname);
   const activeProduct = suiteSurfaceFromAppPath(pathname);
   // Home has no product runtime of its own, so the suite switcher owns
   // the command field there, exactly as on the sibling canvases.
   const ownsCommand = activeProduct !== "tasks";
-  const currentId = currentDestinationId(pathname);
+  const currentId = currentDestinationId(page);
   const [open, setOpen] = useState(false);
   // Read when the palette opens: Chat is offered only where the sidebar offers it.
   const [chat, setChat] = useState(false);
@@ -178,17 +177,13 @@ export function SuiteCommandRoot() {
   const navigate = useCallback(
     (destination: SuiteDestination) => {
       setOpen(false);
-      if (destination.id === currentId && pathname === destination.path) {
+      if (page === destination.page) {
         window.setTimeout(() => returnFocusRef.current?.focus(), 0);
         return;
       }
-      router.push(
-        destination.suite
-          ? withSuiteContext(destination.path, suiteContext)
-          : destination.path,
-      );
+      router.push(to(destination.page));
     },
-    [currentId, pathname, router, suiteContext],
+    [page, router, to],
   );
 
   useEffect(() => {

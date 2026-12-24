@@ -1,7 +1,8 @@
 import "server-only";
 import { Resend } from "resend";
 import type { DailyDigest } from "@/server/db/daily-digest";
-import { APP_DOMAIN, APP_ORIGIN, CONTACT_EMAIL } from "@/lib/product-urls";
+import { APP_DOMAIN, APP_ORIGIN, CONTACT_EMAIL, HOME_APP_URL, SETTINGS_APP_PATH } from "@/lib/product-urls";
+import { weddingUrl } from "@/lib/projects/wedding-address";
 import { opLog, redactEmail } from "@/server/operational-log";
 
 const KEY = process.env.RESEND_API_KEY;
@@ -150,8 +151,8 @@ export function digestEmailHtml(digest: DailyDigest, recipientName: string): str
     <hr style="margin:28px 0;border:0;border-top:1px solid #e5e7eb">
     <p style="margin:0;font-size:11.5px;color:#94a3b8;line-height:1.55">
       Signal Studio. This is the only scheduled email we send.
-      <a href="${APP_ORIGIN}/app/home" style="color:#4f46e5;text-decoration:none">Open Signal Studio</a> ·
-      <a href="${APP_ORIGIN}/app/settings" style="color:#94a3b8;text-decoration:none">Notification settings</a>
+      <a href="${HOME_APP_URL}" style="color:#4f46e5;text-decoration:none">Open Signal Studio</a> ·
+      <a href="${APP_ORIGIN}${weddingUrl(null, SETTINGS_APP_PATH)}" style="color:#94a3b8;text-decoration:none">Notification settings</a>
     </p>
   </div>
 </body></html>`;

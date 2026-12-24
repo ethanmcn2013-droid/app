@@ -27,7 +27,7 @@ import { formatTasksAsCsv, formatTasksAsMarkdown } from "@/lib/exports";
 import { publicBoardColumns } from "@/lib/public-board-lanes";
 import { PROJECT_APP_PATH } from "@/lib/product-urls";
 import { parseProjectId } from "@/lib/projects/project-ref";
-import { withActiveProject } from "@/lib/projects/project-url";
+import { useWeddingUrl } from "@/components/app/use-wedding-url";
 import { floorProjectName } from "@/lib/projects/floor-project-name";
 import { useTaskPanel } from "@/lib/tasks/use-task-panel";
 import { isDemoMode } from "@/lib/access-mode";
@@ -63,6 +63,7 @@ export function useProjectIdentity() {
     domainExample: domain.workspaceTitle,
   });
   const projectId = parseProjectId(workspace?.id);
+  const to = useWeddingUrl();
   const story = reviewStoryProject();
   return {
     id: workspace?.id ?? "project",
@@ -70,13 +71,14 @@ export function useProjectIdentity() {
     name: story?.name ?? name,
     /** The same colour the sidebar gives this project: identity, never status. */
     colour: identityHue(story?.id ?? workspace?.id ?? name),
-    href: projectId ? withActiveProject(PROJECT_APP_PATH, projectId) : PROJECT_APP_PATH,
+    href: to(PROJECT_APP_PATH),
   };
 }
 
 export function TasksHeader() {
   const surface = useSurface();
   const said = useDoneAnnouncement();
+  const { projectId } = useProjectIdentity();
   return (
     <header className={styles.header} data-floor-head="">
       {/* The top bar's breadcrumb names the page; the heading stays for
@@ -92,7 +94,7 @@ export function TasksHeader() {
         <ProgressMeter />
         <span className={styles.topbarActions} data-new-task-anchor="">
           <span className={styles.shareSlot}>
-            <ShareButton view={surface.view} variant="band" />
+            <ShareButton key={projectId} projectId={projectId} view={surface.view} variant="band" />
           </span>
           <OverflowMenu />
         </span>
@@ -189,9 +191,7 @@ function OverflowMenu() {
   const { tasks } = useTasksState();
   const columnConfig = useColumnConfig();
   const project = useProjectIdentity();
-  const printPath = project.projectId
-    ? withActiveProject(`/print/${surface.view}`, project.projectId)
-    : `/print/${surface.view}`;
+  const printPath = useWeddingUrl()(`/print/${surface.view}`);
 
   const copy = async (text: string, title: string, body: string) => {
     try {

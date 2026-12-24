@@ -1,13 +1,13 @@
 "use client";
 
 /**
- * Projects hub (v3 redesign, 24 Sep 2026): `/app/project`.
+ * Projects hub (v3 redesign, 24 Sep 2026): a wedding's `/projects`.
  *
  * Top: every Project the viewer can open. The Console (3 Oct 2026) is the
  * default view: one measured row per Project under the figures that matter
  * this week. The Cards view behind the switcher is the earlier grid, with the
  * same facts each Project's overview shows. Opening a Project from any view
- * lands on that Project's own page (`/app/project/overview`, 11 Dec 2026)
+ * lands on that Project's own page (`/overview`, 11 Dec 2026)
  * through the guarded Active Project switch, so the URL, chrome and content
  * move together (ADR 0001, D-022). "See timeline" opens that Project's plan.
  *
@@ -30,15 +30,18 @@ import { ShellIcon } from "@/components/shell/shell-icons";
 import { CREATE_PROJECT_READY_ATTRIBUTE, focusShellCreate, SHELL_CREATE_PROJECT_EVENT } from "@/lib/shell-create";
 import { MonthlyTemplateChoice } from "@/components/studio-bar/monthly-template-choice";
 import { isDemoMode } from "@/lib/access-mode";
-import { PROJECTS_ARCHIVED_ANCHOR } from "@/lib/product-urls";
+import { ANALYTICS_APP_PATH, FILES_APP_PATH, PRODUCT_APP_PATHS, PROJECTS_ARCHIVED_ANCHOR, taskFocusPath } from "@/lib/product-urls";
+import { weddingUrl, type WeddingRef } from "@/lib/projects/wedding-address";
+import { useWeddingUrl } from "@/components/app/use-wedding-url";
 import { useToast } from "@/components/primitives/toast";
 import { sendNudgeAction } from "@/server/actions/nudge";
 import { createProjectAction } from "@/server/actions/planning";
 import type { ProjectOverviewData } from "@/server/actions/project-overview";
 import { monogramOf, type ChooserRow } from "@/lib/projects/project-chooser";
-import { parseProjectId, type ProjectId } from "@/lib/projects/project-ref";
+import { parseProjectId } from "@/lib/projects/project-ref";
 import { buildConsole, consoleGroups, type ConsoleFilter, type ConsoleRow, type ConsoleView } from "@/lib/projects/project-console";
-import { buildProjectUrl, projectPageUrl, projectPlanUrl, projectSummaryUrl, withActiveProject, type ProjectDestination } from "@/lib/projects/project-url";
+import { buildProjectUrl, projectPageUrl, projectSummaryUrl } from "@/lib/projects/project-url";
+import { CREATE_TASK_PAGE } from "@/lib/shell-create";
 import { longDate } from "@/lib/projects/completion-metrics";
 import { reopenProjectAction } from "@/server/actions/project-completion";
 import {
@@ -57,22 +60,9 @@ import { ProjectConsole, type ConsoleNudgeState, type ConsoleSurface } from "./p
 import { ProjectPeek } from "./project-peek";
 import { ProjectList } from "./project-list";
 import { ProjectViewSwitch } from "./project-view-switch";
-import { ProjectOverview, type ProjectDeclaredState, type ProjectOverviewLinks } from "./project-overview";
+import { ProjectOverview, type ProjectDeclaredState } from "./project-overview";
 import { StatusPill } from "./project-status-pill";
 import styles from "./projects-hub.module.css";
-
-
-/** Every overview link carries its Project (ADR 0001 §8). */
-function overviewLinks(workspaceId: string): ProjectOverviewLinks {
-  const id = parseProjectId(workspaceId);
-  const contextual = (path: string) => (id ? withActiveProject(path, id) : path);
-  return {
-    tasks: id ? buildProjectUrl({ surface: "tasks" }, id) : "/app/tasks",
-    timeline: id ? projectPlanUrl(id) : "/app/timeline",
-    addTask: contextual("/app/tasks?create=task"),
-    task: (taskId) => contextual(`/app/tasks?task=${encodeURIComponent(taskId)}`),
-  };
-}
 
 export function ProjectsHub({
   hub,
@@ -88,6 +78,7 @@ export function ProjectsHub({
   initialFilter?: ConsoleFilter;
 }) {
   const activeProject = useActiveProject();
+  const to = useWeddingUrl();
   const [declared, setDeclared] = useState<ProjectDeclaredState>({
     status: data.declaredStatus,
     targetDate: data.targetDate,
@@ -118,7 +109,12 @@ export function ProjectsHub({
               titleLevel={1}
               identityColor={projectColor(data.workspaceId)}
               monogram={openRow?.monogram ?? monogramOf(data.displayName)}
-              links={overviewLinks(data.workspaceId)}
+              links={{
+                tasks: to(PRODUCT_APP_PATHS.tasks),
+                timeline: to(PRODUCT_APP_PATHS.timeline),
+                addTask: to(CREATE_TASK_PAGE),
+                task: (taskId) => to(taskFocusPath(taskId)),
+              }}
               onDeclaredChange={setDeclared}
             />
           </div>
@@ -129,16 +125,6 @@ export function ProjectsHub({
 }
 
 // ── Index ────────────────────────────────────────────────────────────
-
-/** Where each row action goes: the Project's page, its board, its own plan. */
-function destinationOf(surface: ConsoleSurface): ProjectDestination {
-  return surface === "timeline" ? { surface: "timeline", plan: "primary" } : { surface };
-}
-
-function hrefOf(projectId: string, surface: ConsoleSurface): string {
-  const id = projectId as ProjectId;
-  return surface === "project" ? projectPageUrl(id) : surface === "timeline" ? projectPlanUrl(id) : buildProjectUrl({ surface }, id);
-}
 
 function writeViewToAddress(view: ConsoleView) {
   const url = new URL(window.location.href);
@@ -257,6 +243,11 @@ export function ProjectsIndex({
   const sortedCards = [...cards].sort((a, b) => rank(a.row.id) - rank(b.row.id));
   const shownCards = needle ? sortedCards.filter((card) => card.row.name.toLowerCase().includes(needle)) : sortedCards;
 
+  // The rows below know a project by its ID, and a link needs its name too.
+  const refOf = (projectId: string): WeddingRef => cards.find((card) => card.row.id === projectId)?.row.project ?? { id: projectId };
+  /** Where each row action goes: the Project's page, its board, its own plan. */
+  const hrefOf = (projectId: string, surface: ConsoleSurface) => buildProjectUrl({ surface }, refOf(projectId));
+
   function go(projectId: string, surface: ConsoleSurface) {
     // Already the active Project: no switch to run, just go.
     if (projectId === data.workspaceId) {
@@ -265,7 +256,7 @@ export function ProjectsIndex({
     }
     const row = cards.find((card) => card.row.id === projectId)?.row;
     if (!row || !row.selectable) return;
-    activeProject.selectProject(row.project, destinationOf(surface));
+    activeProject.selectProject(row.project, { surface });
   }
 
   const peekRow = peek ? model.rows.find((row) => row.id === peek.id) ?? null : null;
@@ -287,7 +278,7 @@ export function ProjectsIndex({
         position={peek.order.length > 1 && peekAt >= 0 ? `${peekAt + 1} of ${peek.order.length}` : null}
         isOpenProject={peekRow.id === data.workspaceId}
         hrefFor={hrefOf}
-        filesHref={withActiveProject("/app/files", peekRow.id as ProjectId)}
+        filesHref={weddingUrl(refOf(peekRow.id), FILES_APP_PATH)}
         onStep={stepPeek}
         onGo={(projectId, surface) => {
           setPeek(null);
@@ -344,7 +335,7 @@ export function ProjectsIndex({
 
   // One page shows the same week only when there is one Project to show.
   const weekHref =
-    cards.length === 1 && cards[0]!.row.id === data.workspaceId ? withActiveProject("/app/analytics", cards[0]!.row.id) : null;
+    cards.length === 1 && cards[0]!.row.id === data.workspaceId ? weddingUrl(cards[0]!.row.project, ANALYTICS_APP_PATH) : null;
 
   return (
     <section aria-labelledby="projects-index-title">
@@ -429,7 +420,7 @@ export function ProjectsIndex({
                 openProjectId={data.workspaceId}
                 pendingProjectId={activeProject.pending?.projectId ?? null}
                 hrefFor={hrefOf}
-                taskHref={(projectId, taskId) => withActiveProject(`/app/tasks?task=${encodeURIComponent(taskId)}`, projectId as ProjectId)}
+                taskHref={(projectId, taskId) => weddingUrl(refOf(projectId), taskFocusPath(taskId))}
                 weekHref={weekHref}
                 onGo={go}
                 onPeek={(id, order) => setPeek({ id, order })}
@@ -865,7 +856,7 @@ function CompletedProjects({ rows }: { rows: readonly ChooserRow[] }) {
           const at = row.project.completedAt ? longDate(new Date(row.project.completedAt * 1000).toISOString()) : null;
           return (
             <li key={row.id} className={styles.completedRow} data-completed-project={row.id}>
-              <Link href={projectPageUrl(row.id)} className={styles.completedOpen} aria-label={`${row.name}. Completed${at ? ` on ${at}` : ""}.`}>
+              <Link href={projectPageUrl(row.project)} className={styles.completedOpen} aria-label={`${row.name}. Completed${at ? ` on ${at}` : ""}.`}>
                 <span className={styles.monogram} style={{ background: projectColor(row.id) }} aria-hidden="true">
                   {row.monogram}
                 </span>
@@ -874,7 +865,7 @@ function CompletedProjects({ rows }: { rows: readonly ChooserRow[] }) {
                   <span className={styles.archivedMeta}>{at ? `Completed on ${at}` : "Completed"}</span>
                 </span>
               </Link>
-              <Link href={projectSummaryUrl(row.id)} className={styles.completedAction} aria-label={`See the summary: ${row.name}`}>
+              <Link href={projectSummaryUrl(row.project)} className={styles.completedAction} aria-label={`See the summary: ${row.name}`}>
                 See the summary
               </Link>
               {row.project.capabilities.manageProject ? (
@@ -935,7 +926,7 @@ function ArchivedProjects({ rows }: { rows: readonly ChooserRow[] }) {
           {rows.map((row) => (
             <li key={row.id}>
               <ProjectContextMenu projectId={row.id} projectName={row.name} role={row.role} archived>
-              <Link href={projectPageUrl(row.id)} className={styles.archivedRow} aria-label={row.accessibleName}>
+              <Link href={projectPageUrl(row.project)} className={styles.archivedRow} aria-label={row.accessibleName}>
                 <span className={styles.monogram} style={{ background: projectColor(row.id) }} aria-hidden="true">
                   {row.monogram}
                 </span>

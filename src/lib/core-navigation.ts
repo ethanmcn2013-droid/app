@@ -3,8 +3,9 @@ import {
   PRODUCT_APP_PATHS,
   PROJECT_APP_PATH,
 } from "@/lib/product-urls";
+import { splitWeddingPath } from "@/lib/projects/wedding-address";
 
-/** The four everyday destinations. Notes remains available under More. */
+/** The four everyday destinations. */
 export const CORE_DESTINATIONS = [
   { id: "home", label: "Home", path: HOME_APP_PATH },
   { id: "project", label: "Projects", path: PROJECT_APP_PATH },
@@ -19,9 +20,10 @@ function owns(pathname: string, path: string): boolean {
 }
 
 export function activeCoreDestination(pathname: string): CoreDestinationId | null {
-  if (owns(pathname, PROJECT_APP_PATH)) return "project";
-  if (owns(pathname, HOME_APP_PATH)) return "home";
-  if (owns(pathname, PRODUCT_APP_PATHS.timeline)) return "timeline";
-  if (owns(pathname, PRODUCT_APP_PATHS.tasks) || owns(pathname, "/app/task")) return "tasks";
+  const { page } = splitWeddingPath(pathname);
+  if (page === HOME_APP_PATH) return "home";
+  if (owns(page, PROJECT_APP_PATH)) return "project";
+  if (owns(page, PRODUCT_APP_PATHS.timeline)) return "timeline";
+  if (owns(page, PRODUCT_APP_PATHS.tasks)) return "tasks";
   return null;
 }

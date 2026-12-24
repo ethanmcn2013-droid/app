@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { WEDDING_PAGES } from "@/lib/projects/wedding-address";
 import { isDemoMode } from "@/lib/access-mode";
 import { requireUser } from "@/modules/timeline/server/auth";
 import { eraseOrphanTimelines } from "@/modules/timeline/server/orphan-timelines";
@@ -20,7 +21,7 @@ export async function deleteOrphanTimelinesAction(
   if (!valid) return { error: FAILED };
   try {
     const { ok } = await eraseOrphanTimelines(await requireUser(), slugs);
-    revalidatePath("/app/timeline", "layout");
+    revalidatePath(WEDDING_PAGES, "layout");
     revalidatePath("/s/[token]", "page");
     return ok ? { ok: true } : { error: FAILED };
   } catch {

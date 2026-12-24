@@ -4,8 +4,8 @@ import { diffMoney, newMoneyId, type MoneyState } from "@/lib/wedding/money-sync
 import { syncMoneyAction } from "@/server/actions/wedding-guests";
 import { useMoneyView, useWedding } from "./wedding-context";
 import { currencyWords } from "@/lib/money";
-import { parseProjectId } from "@/lib/projects/project-ref";
-import { projectCurrencyUrl } from "@/lib/projects/project-url";
+import { useWeddingUrl } from "@/components/app/use-wedding-url";
+import { SETTINGS_APP_PATH, SETTINGS_CURRENCY_ANCHOR } from "@/lib/product-urls";
 import Link from "next/link";
 
 import { useEffect, useId, useMemo, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode } from "react";
@@ -439,14 +439,14 @@ Next, add what you expect to pay for, one cost at a time. A rough amount is enou
 
 /** Which currency this wedding is in, with the way to the one place it is chosen. The sample has no Settings to open. */
 function CurrencyLine({ className }: { className: string }) {
-  const { projectId: id, settings: { currency } } = useWedding();
-  const projectId = id ? parseProjectId(id) : null;
+  const { projectId, settings: { currency } } = useWedding();
+  const to = useWeddingUrl();
   if (!projectId) return null;
   const other = currency === "EUR" ? "GBP" : currency === "GBP" ? "EUR" : null;
   return (
     <p className={`${m.currency} ${className}`} data-currency={currency}>
       Amounts are in {currencyWords(currency)}.{" "}
-      <Link className={`${ui.linkBtn} ${m.quietLink}`} href={projectCurrencyUrl(projectId)}>
+      <Link className={`${ui.linkBtn} ${m.quietLink}`} href={to(`${SETTINGS_APP_PATH}#${SETTINGS_CURRENCY_ANCHOR}`)}>
         {other ? `Switch to ${currencyWords(other)}` : "Change this"} in Settings
       </Link>
     </p>

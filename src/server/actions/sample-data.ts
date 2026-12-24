@@ -16,6 +16,7 @@
  */
 
 import { revalidatePath } from "next/cache";
+import { WEDDING_PAGES } from "@/lib/projects/wedding-address";
 import { db } from "@/server/db";
 import { getCurrentUser } from "@/server/auth";
 import { callerIsAdmin } from "@/server/admin";
@@ -105,7 +106,7 @@ export async function seedSampleSetAction(setId: SampleSetId): Promise<SeedSampl
   if (isDemoMode()) return { ok: false, reason: "demo" };
   const deps = await operatorDependencies();
   const result = await seedSampleSet(deps, requireSetId(setId));
-  revalidatePath("/app", "layout");
+  revalidatePath(WEDDING_PAGES, "layout");
   emitTasksChanged({ kind: "seed" });
   return result;
 }
@@ -115,7 +116,7 @@ export async function removeSampleSetAction(setId: SampleSetId): Promise<RemoveS
   if (isDemoMode()) return { ok: false, reason: "demo" };
   const deps = await operatorDependencies();
   const result = await removeSampleSet(deps, requireSetId(setId));
-  revalidatePath("/app", "layout");
+  revalidatePath(WEDDING_PAGES, "layout");
   emitTasksChanged({ kind: "seed" });
   return result;
 }
@@ -127,7 +128,7 @@ export async function removeAllSampleDataAction(): Promise<
   if (isDemoMode()) return { ok: false, reason: "demo" };
   const deps = await operatorDependencies();
   const results = await removeAllSampleData(deps);
-  revalidatePath("/app", "layout");
+  revalidatePath(WEDDING_PAGES, "layout");
   emitTasksChanged({ kind: "seed" });
   return results;
 }

@@ -11,6 +11,7 @@ import {
 } from "drizzle-orm";
 import { cookies } from "next/headers";
 import { revalidatePath } from "next/cache";
+import { WEDDING_PAGES } from "@/lib/projects/wedding-address";
 import { db } from "@/server/db";
 import {
   planningOnboardingSessions,
@@ -381,7 +382,7 @@ export async function createProjectAction(
   const created = await createProject({ actorUserId, name, planningPeriodId });
 
   await selectWorkspaceCookie(created.id);
-  revalidatePath("/app", "layout");
+  revalidatePath(WEDDING_PAGES, "layout");
   await trackPlanningEvent(actorUserId, "workspace_bulk_created", {
     planning_period_context: created.periodContext,
     workspace_context: created.contextType,
@@ -1000,7 +1001,6 @@ async function selectWorkspaceCookie(workspaceId: string): Promise<void> {
 }
 
 function revalidatePlanningSurfaces(): void {
-  revalidatePath("/app", "layout");
-  revalidatePath("/app/your-work");
+  revalidatePath(WEDDING_PAGES, "layout");
   revalidatePath("/welcome/plan");
 }

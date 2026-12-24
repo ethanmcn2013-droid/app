@@ -1,11 +1,11 @@
 "use client";
 
 import { useEffect } from "react";
-import Link from "next/link";
+import { WeddingLink } from "@/components/app/wedding-link";
 import { HOME_APP_PATH } from "@/lib/product-urls";
 
 /**
- * /app/tasks error boundary. A Tasks failure speaks Tasks, stays inside the
+ * The Tasks error boundary. A Tasks failure speaks Tasks, stays inside the
  * app shell, and says the one thing the reader needs to know first: the
  * work is still there. One way to try again, one way home.
  */
@@ -41,12 +41,12 @@ export default function TasksError({
           >
             Try again
           </button>
-          <Link
-            href={HOME_APP_PATH}
+          <WeddingLink
+            page={HOME_APP_PATH}
             className="inline-flex min-h-[44px] items-center rounded-[var(--v3-radius)] border border-[color:var(--v3-border)] bg-[color:var(--v3-surface)] px-4 text-[13px] font-medium text-[color:var(--v3-text)] hover:bg-[color:var(--v3-hover)] md:min-h-[36px]"
           >
             Go to Home
-          </Link>
+          </WeddingLink>
         </div>
       </div>
     </div>

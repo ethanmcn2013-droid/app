@@ -73,9 +73,12 @@ const SHARE_TRIGGER_CLASS: Record<ShareButtonVariant, string> = {
 };
 
 export function ShareButton({
+  projectId,
   view,
   variant = "accent",
 }: {
+  /** The wedding on screen. */
+  projectId: string | null;
   view: ShareView;
   variant?: ShareButtonVariant;
 }) {
@@ -123,8 +126,8 @@ export function ShareButton({
     startTransition(async () => {
       try {
         const [list, stats] = await Promise.all([
-          listShareLinksAction(),
-          listShareLinkAnalyticsAction(),
+          listShareLinksAction(projectId),
+          listShareLinkAnalyticsAction(projectId),
         ]);
         setLinks(list);
         setAnalytics(stats);
@@ -134,7 +137,7 @@ export function ShareButton({
         setAnalytics([]);
       }
     });
-  }, []);
+  }, [projectId]);
   useEffect(() => {
     if (open && tab === "manage") refreshLinks();
   }, [open, tab, refreshLinks]);
@@ -148,6 +151,7 @@ export function ShareButton({
     startTransition(async () => {
       try {
         const { token: t } = await createShareLinkAction({
+          projectId,
           view,
           mode,
           expiresInDays: expiryDays,

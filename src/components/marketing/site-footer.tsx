@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Wordmark } from "@/components/brand/wordmark";
-import { PRODUCT_MARKETING_URLS, STUDIO_URL } from "@/lib/product-urls";
+import { PRODUCT_APP_PATHS, PRODUCT_MARKETING_URLS, STUDIO_URL } from "@/lib/product-urls";
 
 type FooterLink = {
   href: string;
@@ -59,7 +59,7 @@ export function SiteFooter() {
           links={[
             { href: "/#demo", label: "Demo" },
             { href: "/#anatomy", label: "Anatomy" },
-            { href: "/app/tasks", label: "Workspace" },
+            { href: PRODUCT_APP_PATHS.tasks, label: "Workspace" },
           ]}
         />
         <FooterCol

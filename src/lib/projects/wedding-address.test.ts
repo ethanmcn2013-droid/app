@@ -37,6 +37,8 @@ test("one builder puts the wedding in front, or gives the bare address", () => {
   assert.equal(weddingUrl(null), "/app");
   assert.equal(weddingUrl(null, "/?a=1"), "/app?a=1");
   assert.equal(weddingUrl(null, "/tasks/list"), "/tasks/list");
+  // Bare `/settings` is the person's own account, a different page.
+  assert.equal(weddingUrl(null, "/settings#project-currency"), "/app/settings#project-currency");
   for (const page of ["tasks", "//evil.example", "/\\evil.example", "https://evil.example"]) {
     assert.throws(() => weddingUrl(AOIFE, page), undefined, page);
   }

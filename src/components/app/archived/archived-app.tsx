@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * Archived tasks surface (/app/archived). Lists the workspace's archived
+ * Archived tasks surface. Lists the workspace's archived
  * tasks with Restore (clears archived_at → back to the board) and Delete
  * (permanent). Server-rendered list; mutations refresh via the router so the
  * list re-reads from the DB.

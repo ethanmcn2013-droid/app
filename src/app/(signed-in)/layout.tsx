@@ -1,4 +1,6 @@
 import { Suspense } from "react";
+import { headers } from "next/headers";
+import { notFound } from "next/navigation";
 import { ClerkRuntimeProvider } from "@/components/clerk-runtime-provider";
 import { AppShell } from "@/components/shell/app-shell";
 import { AppSidebar } from "@/components/shell/app-sidebar";
@@ -10,6 +12,7 @@ import { SuiteLoading } from "@/components/app/suite-loading";
 import { ThemeRuntime } from "./theme-runtime";
 import { StudioChromeProvider } from "@/components/studio-bar/studio-chrome-context";
 import { isDemoMode } from "@/lib/access-mode";
+import { SIGNED_IN_PAGE_HEADER } from "@/lib/auth/gate-header";
 import { requireAppAccessTasks } from "@/server/app-access";
 import { ActiveProjectProvider } from "@/components/app/active-project-provider";
 import { ConversationSessionRuntime } from "@/components/app/conversation-session-runtime";
@@ -27,7 +30,7 @@ export const dynamic = "force-dynamic";
  *
  * Everything else the resolver reaches lives inside the document; the
  * phone's address bar does not. Next merges viewport exports shallowly, so
- * this replaces the root's single theme-color for /app routes only and
+ * this replaces the root's single theme-color for signed-in pages only and
  * leaves width, initialScale and viewportFit exactly as the root set them.
  *
  * Dark, because the app is dark unless a person chose light (5 Oct 2026),
@@ -62,7 +65,7 @@ async function SharedAppGate({ children }: { children: React.ReactNode }) {
  *
  * Off by default and byte-identical when off: the flag path returns `children`
  * untouched, so no provider, no context, and no extra client module reach the
- * tree. On, it mounts the shared provider here — at the `/app` shell, above
+ * tree. On, it mounts the shared provider here — at the signed-in shell, above
  * the chrome — with a **cheap validated-cookie bootstrap only**. No membership
  * query runs to render chrome: the bootstrap is a bare-entry preference, and
  * the provider's projection is written so it can never be painted as a Project
@@ -101,24 +104,30 @@ const SKIP_LINK_CLASS =
  * the navigation on those paths, and by SuiteScrollFrame, which releases the
  * one-viewport window so the document scrolls the way the public /s/[token]
  * route does. Branching the tree here instead would look simpler and be wrong:
- * this layout is a server component shared by every /app route, so it does not
+ * this layout is a server component shared by every signed-in page, so it does not
  * run again on a client navigation, and whichever branch the first document
  * happened to take would then be stuck for the rest of the session. Everything
  * the gates do not wrap — the access gate, the main landmark, the skip link —
- * is identical on every route, which is why Tasks and Notes see no change at
- * all.
+ * is identical on every route.
+ *
+ * It sits above the wedding's own folder on purpose. Moving to another wedding
+ * draws everything under that folder again, and the sidebar, its open list,
+ * the "Opening …" label and any toast have to survive it.
  */
-export default function AppLayout({
+export default async function AppLayout({
   children,
   overlay,
 }: {
   children: React.ReactNode;
   overlay: React.ReactNode;
 }) {
+  // The wedding's folder catches any first word at the root. One the gate
+  // never checked is not an address of ours.
+  if (!(await headers()).has(SIGNED_IN_PAGE_HEADER)) notFound();
   const shell = (
     <ToastRoot>
     <StudioChromeProvider>
-      {/* First thing in the /app document body: the theme resolves before the
+      {/* First thing in the signed-in document body: the theme resolves before the
           app paints, and only documents that render THIS layout carry it. */}
       <ThemeRuntime />
       <ActiveProjectRuntime>
@@ -127,7 +136,7 @@ export default function AppLayout({
             Skip to main content
           </a>
           {/* v3 shell (redesign sprint, 24 Sep 2026): one persistent sidebar
-              and top bar for every /app page. It renders bare on the
+              and top bar for every signed-in page. It renders bare on the
               chrome-free routes, exactly as the old gate did. */}
           <AppShell
             sidebar={

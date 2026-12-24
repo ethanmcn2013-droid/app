@@ -6,6 +6,8 @@ import { getCurrentUserOrNull } from "@/server/auth";
 import { LANES } from "@/lib/data";
 import { buildIcsCalendar, type ICalEvent } from "@/lib/ical";
 import { isDemoMode } from "@/lib/access-mode";
+import { APP_ORIGIN, taskLinkPath } from "@/lib/product-urls";
+import { weddingUrl } from "@/lib/projects/wedding-address";
 import {
   DEMO_WORKSPACE_ID,
   DEMO_WORKSPACE_NAME,
@@ -82,7 +84,7 @@ export async function GET(
         summary: t.title,
         description: descParts.join(" · "),
         start: t.dueAt,
-        url: `/app/tasks?task=${encodeURIComponent(t.id)}`,
+        url: `${APP_ORIGIN}${weddingUrl({ id: workspaceId, name: workspaceName }, taskLinkPath(t.id))}`,
       };
     });
 

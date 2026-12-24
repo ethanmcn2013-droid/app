@@ -1,11 +1,12 @@
 "use client";
 
 import { useEffect } from "react";
-import Link from "next/link";
+import { WeddingLink } from "@/components/app/wedding-link";
+import { PRODUCT_APP_PATHS } from "@/lib/product-urls";
 import styles from "@/components/app/wedding/wedding-error.module.css";
 
 /**
- * /app/wedding/guests error boundary. The read failed; nothing was changed
+ * The guest list's error boundary. The read failed; nothing was changed
  * and every guest is still on the list. Retry re-fetches the segment (Next 16
  * `retry`), falling back to `reset` where it is absent.
  */
@@ -32,7 +33,7 @@ export default function WeddingGuestsError({
           {error.digest ? <p className={styles.hint}>Reference {error.digest}</p> : null}
           <div className={styles.actions}>
             <button type="button" className={styles.btnPrimary} onClick={() => (retry ?? reset)?.()}>Try again</button>
-            <Link href="/app/tasks" className={styles.btn}>Open Tasks</Link>
+            <WeddingLink page={PRODUCT_APP_PATHS.tasks} className={styles.btn}>Open Tasks</WeddingLink>
           </div>
         </section>
       </div>

@@ -4,7 +4,10 @@ import { useCallback, useState, useTransition, type ReactNode } from "react";
 import * as ContextMenu from "@radix-ui/react-context-menu";
 import * as DropdownMenu from "@radix-ui/react-dropdown-menu";
 import { useWaitingRouter } from "@/lib/connection/navigation-wait";
-import { buildProjectUrl, withActiveProject, type ProjectDestination } from "@/lib/projects/project-url";
+import { FILES_APP_PATH, SETTINGS_APP_PATH } from "@/lib/product-urls";
+import { buildProjectUrl, projectPageUrl, type ProjectDestination } from "@/lib/projects/project-url";
+import { splitWeddingPath, weddingKey, weddingSegment, weddingUrl } from "@/lib/projects/wedding-address";
+import { isDemoMode } from "@/lib/access-mode";
 import type { ProjectId, ProjectRole } from "@/lib/projects/project-ref";
 import { PROJECT_COLOR_CHANGED_EVENT, PROJECT_ROWS_CHANGED_EVENT, PROJECT_COLOR_INDICES, PROJECT_COLOR_NAMES, projectColorToken, type ProjectColorIndex } from "@/lib/projects/project-appearance";
 import { archiveProjectAction, restoreProjectAction, deleteProjectAction } from "@/server/actions/planning";
@@ -34,8 +37,10 @@ export function ProjectContextMenu({ projectId, projectName, role, colorIndex, a
   const [pending, startTransition] = useTransition();
   const closePanel = useCallback(() => { if (!pending) setPanel(null); }, [pending]);
   const canManage = role === "primary-owner" || role === "owner";
-  const project = buildProjectUrl({ surface: "project" }, projectId, projectName);
-  const refresh = () => { window.dispatchEvent(new Event(PROJECT_ROWS_CHANGED_EVENT)); router.refresh(); };
+  const project = { id: projectId, name: projectName };
+  const projectUrl = projectPageUrl(project);
+  const reloadRows = () => { window.dispatchEvent(new Event(PROJECT_ROWS_CHANGED_EVENT)); };
+  const refresh = () => { reloadRows(); router.refresh(); };
   const held = () => {
     if (!claims.length) return false;
     toast("Save your work first", { body: "Finish or save the open draft before leaving, archiving or deleting a project.", tone: "warn" });
@@ -43,9 +48,21 @@ export function ProjectContextMenu({ projectId, projectName, role, colorIndex, a
   };
   const go = (destination: ProjectDestination) => {
     if (held()) return;
-    if (archived) { router.push(project); return; }
-    if (active) active.selectProject({ id: projectId, name: projectName }, destination);
-    else router.push(buildProjectUrl(destination, projectId, projectName));
+    if (archived) { router.push(projectUrl); return; }
+    if (active) active.selectProject(project, destination);
+    else router.push(buildProjectUrl(destination, project));
+  };
+  /**
+   * With this project on screen, the address follows its new name. That draws
+   * the page again, so a half-finished draft keeps the old one, which still
+   * opens.
+   */
+  const renamed = (newName: string) => {
+    const { pathname, search, hash } = window.location;
+    const { wedding, page } = splitWeddingPath(pathname);
+    if (isDemoMode() || claims.length || weddingKey(wedding) !== weddingKey(weddingSegment(project))) return refresh();
+    reloadRows();
+    router.replace(weddingUrl({ id: projectId, name: newName }, `${page}${search}${hash}`), { scroll: false });
   };
   const show = (next: Panel) => { setError(null); setName(projectName); setConfirmation(""); setColor(colorIndex ?? null); setPanel(next); };
   const run = (effect: () => Promise<void>) => {
@@ -62,24 +79,24 @@ export function ProjectContextMenu({ projectId, projectName, role, colorIndex, a
         void restoreProjectAction(projectId).then(() => { refresh(); toast("Project restored"); }).catch(() => toast("Couldn’t restore the project", { body: "Try again from Projects.", tone: "error" }));
       } } });
       refresh();
-      if (active?.chrome.kind === "verified" && active.chrome.project.id === projectId) router.push("/app/home");
+      if (active?.chrome.kind === "verified" && active.chrome.project.id === projectId) router.push(weddingUrl(null));
     });
   };
   const actions = [
     { label: "Open project", run: () => go({ surface: "project" }) },
     ...(!archived ? [
     { label: "Open Tasks", run: () => go({ surface: "tasks" }) },
-    { label: "Open Timeline", run: () => go({ surface: "timeline", plan: "primary" }) },
-    { label: "Open Files", run: () => { if (!held()) router.push(`/app/files?workspaceId=${encodeURIComponent(projectId)}`); } },
+    { label: "Open Timeline", run: () => go({ surface: "timeline" }) },
+    { label: "Open Files", run: () => { if (!held()) router.push(weddingUrl(project, FILES_APP_PATH)); } },
     ] : []),
     { label: "Copy project link", run: async () => {
-      try { await navigator.clipboard.writeText(new URL(project, window.location.origin).href); toast("Project link copied"); }
+      try { await navigator.clipboard.writeText(new URL(projectUrl, window.location.origin).href); toast("Project link copied"); }
       catch { toast("Couldn’t copy the link", { body: "Open the project and copy its address from your browser.", tone: "error" }); }
     } },
     ...(canManage && !archived ? [
       { label: "Change dot colour", run: () => show("color") },
       { label: "Rename", run: () => show("rename") },
-      { label: "Invite people", run: () => { if (!held()) router.push(withActiveProject("/app/settings", projectId)); } },
+      { label: "Invite people", run: () => { if (!held()) router.push(weddingUrl(project, SETTINGS_APP_PATH)); } },
       { label: "Archive project", run: archive },
     ] : []),
     ...(canManage && archived ? [{ label: "Restore project", run: () => run(async () => { await restoreProjectAction(projectId); refresh(); toast("Project restored"); }) }] : []),
@@ -116,8 +133,8 @@ export function ProjectContextMenu({ projectId, projectName, role, colorIndex, a
             else if (panel === "color") { const result = await setProjectColorAction(projectId, color); window.dispatchEvent(new CustomEvent(PROJECT_COLOR_CHANGED_EVENT, { detail: { projectId, colorIndex: result.colorIndex } })); }
             else if (panel === "delete") await deleteProjectAction(projectId);
             else return;
-            setPanel(null); if (panel !== "color") refresh(); toast(panel === "delete" ? "Project deleted" : panel === "rename" ? "Project renamed" : "Project colour saved");
-            if (panel === "delete" && active?.chrome.kind === "verified" && active.chrome.project.id === projectId) router.push("/app/home");
+            setPanel(null); if (panel === "rename") renamed(name.trim()); else if (panel === "delete") refresh(); toast(panel === "delete" ? "Project deleted" : panel === "rename" ? "Project renamed" : "Project colour saved");
+            if (panel === "delete" && active?.chrome.kind === "verified" && active.chrome.project.id === projectId) router.push(weddingUrl(null));
           });
         }}>
           <h2>{panel === "delete" ? "Delete project?" : panel === "rename" ? "Rename project" : "Project dot colour"}</h2>

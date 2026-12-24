@@ -17,7 +17,7 @@ import {
   confirmExistingSetupAction,
 } from "@/server/actions/onboarding";
 import { createRetainedSubmission } from "@/lib/onboarding/retained-submission";
-import { withActiveProject } from "@/lib/projects/project-url";
+import { weddingUrl } from "@/lib/projects/wedding-address";
 import type { ProjectId } from "@/lib/projects/project-ref";
 import { trackOnboardingEvent } from "@/lib/onboarding/analytics";
 
@@ -187,12 +187,14 @@ function ProgressDots({ step }: { step: Step }) {
 
 export function OnboardingFlow({
   workspaceId,
+  projectName,
   actorUserId,
   pendingTemplate = null,
   preselectedSegment = null,
   offersPlanSetup = false,
 }: {
   workspaceId: ProjectId;
+  projectName?: string;
   actorUserId: string;
   pendingTemplate?: PendingTemplate | null;
   preselectedSegment?: PrimaryUseCase | null;
@@ -200,6 +202,7 @@ export function OnboardingFlow({
   offersPlanSetup?: boolean;
 }) {
   const router = useWaitingRouter();
+  const home = weddingUrl({ id: workspaceId, name: projectName });
   const [pending, startTransition] = useTransition();
   const [step, setStep] = useState<Step>(() =>
     initialStep(preselectedSegment, pendingTemplate),
@@ -251,7 +254,7 @@ export function OnboardingFlow({
         });
         if (completed) {
           setFailedIntent(null);
-          router.push(withActiveProject("/app/home", workspaceId));
+          router.push(home);
         }
       } catch {
         setFailedIntent(controller.retained() ?? intent);
@@ -614,7 +617,7 @@ export function OnboardingFlow({
                 : "Try again to check your previous setup without adding another starter."}</p>
               {uncertainDomain ? (
                 <>
-                  <a className="mt-4 inline-block underline underline-offset-4" href={withActiveProject("/app/home", workspaceId)}>Check project</a>
+                  <a className="mt-4 inline-block underline underline-offset-4" href={home}>Check project</a>
                   <details className="mt-3 text-xs text-ink-soft"><summary>Setup details for recovery</summary><pre className="mt-2 overflow-x-auto whitespace-pre-wrap break-all">{JSON.stringify({ version: 1, actorUserId, ...failedIntent }, null, 2)}</pre></details>
                 </>
               ) : (

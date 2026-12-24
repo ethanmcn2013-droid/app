@@ -16,14 +16,14 @@ import { useRoomTools, type RoomDueFilter, type RoomSortMode } from "@/component
 import { useWorkspaceMembers } from "@/lib/domain-context";
 import { useLabelNames } from "./task-bits";
 import { useTaskPanel } from "@/lib/tasks/use-task-panel";
-import { floorViewHref } from "@/lib/projects/floor-view-href";
+import { floorViewPage } from "@/lib/projects/floor-view-href";
 import { useActiveProject } from "@/components/app/active-project-provider";
+import { useWeddingUrl } from "@/components/app/use-wedding-url";
 import { tagDisplayName } from "@/lib/tags";
 import { useFitColumns, useShowStatusDescriptions } from "@/components/hybrid/view-prefs";
 import type { TasksViewId } from "@/lib/product-urls";
 import { priorityToLab } from "@/components/hybrid/adapter";
 import { useSurface } from "./surface";
-import { useProjectIdentity } from "./header";
 import { isBareClick } from "./submenu-pointer";
 import { TIcon } from "./icons";
 import { Kbd, PriorityIcon, StatusGlyph } from "./atoms";
@@ -61,20 +61,14 @@ const VIEWS: { id: TasksViewId; label: string; icon: (p: { size?: number }) => R
 ];
 
 export function useViewHref() {
-  const project = useProjectIdentity();
   const active = useActiveProject();
   const { taskId } = useTaskPanel();
-  // V3 supplies only a verified Project. While it is pending, a view switch
-  // must not fall back to a stale ambient Project.
-  const verified = active?.enabled
-    ? active.chrome.kind === "verified"
-      ? active.chrome.project.id
-      : null
-    : project.projectId;
-  const blocked = Boolean(active?.enabled && !verified);
+  const to = useWeddingUrl();
   return {
-    blocked,
-    href: (view: TasksViewId) => floorViewHref(view, verified, taskId),
+    // V3 supplies only a verified Project. Until it has, there is no view to
+    // switch to.
+    blocked: Boolean(active?.enabled && active.chrome.kind !== "verified"),
+    href: (view: TasksViewId) => to(floorViewPage(view, taskId)),
   };
 }
 

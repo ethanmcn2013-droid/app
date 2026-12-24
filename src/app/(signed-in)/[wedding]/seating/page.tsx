@@ -1,5 +1,5 @@
 import { requireAppAccessTasks } from "@/server/app-access";
-import { resolveProjectForRoute } from "@/server/projects/route-authz";
+import { openWedding, type WeddingPageProps } from "@/server/projects/wedding-route";
 import { db } from "@/server/db";
 import { getCurrentUser } from "@/server/auth";
 import { getUserPreferences } from "@/server/db/preferences";
@@ -9,58 +9,51 @@ import { loadGuestList, loadWeddingProject } from "@/server/wedding/guests";
 import { readSeatingStateWith } from "@/server/wedding/seating";
 import { loadWeddingView } from "@/server/wedding/view";
 import { ActiveProjectRouteSync } from "@/components/app/active-project-route-sync";
+import { ProjectUnavailable } from "@/components/app/project/project-unavailable";
 import { SeatingSuite } from "@/components/app/wedding/suite/seating-suite";
 import { WeddingProvider } from "@/components/app/wedding/suite/wedding-context";
 import { SeatingNeedsGuests, WeddingUnavailable } from "@/components/app/wedding/wedding-states";
 import { isDemoMode } from "@/lib/access-mode";
 import { REVIEW_SUITE_FIXTURE } from "@/lib/review-suite-fixture";
 import { WEDDING_GUESTS_APP_PATH } from "@/lib/product-urls";
+import { weddingUrl } from "@/lib/projects/wedding-address";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Seating · Signal Studio" };
 
 /**
- * /app/wedding/seating (19 Dec 2026): the table plan of the active wedding
- * Project. Demo and review show the sample; a real wedding loads its saved
- * plan, and with nobody on the guest list yet it points to Guests.
+ * The wedding's table plan (19 Dec 2026). Demo and review show the sample; a
+ * real wedding loads its saved plan, and with nobody on the guest list yet it
+ * points to Guests.
  */
-export default async function WeddingSeatingSuitePage({ searchParams }: {
-  searchParams?: Promise<Record<string, string | string[] | undefined>>;
-}) {
+export default async function WeddingSeatingSuitePage(props: WeddingPageProps) {
   await requireAppAccessTasks();
-  const params = await searchParams ?? {};
-  const requested = typeof params.workspaceId === "string" ? params.workspaceId : null;
-  const decision = await resolveProjectForRoute(requested);
-  if (decision.kind === "unavailable" || decision.kind === "empty") {
-    return <>
-      <ActiveProjectRouteSync project={null} requestedProjectId={requested} />
-      <WeddingUnavailable kind="no-project" />
-    </>;
-  }
-  const wedding = await loadWeddingProject(decision.workspaceId);
+  const open = await openWedding({ page: "/seating", ...props });
+  if (!open) return <ProjectUnavailable />;
+  const wedding = await loadWeddingProject(open.workspaceId);
   if (!wedding.isWedding) {
     return <>
-      <ActiveProjectRouteSync project={decision.project} requestedProjectId={requested} />
-      <WeddingUnavailable kind="not-wedding" projectName={decision.name} />
+      <ActiveProjectRouteSync project={open.project} />
+      <WeddingUnavailable projectName={open.name} />
     </>;
   }
   const sample = isDemoMode();
   const [read, view, saved, today] = await Promise.all([
-    loadGuestList(decision.workspaceId),
-    sample ? null : loadWeddingView(decision.workspaceId),
-    sample ? null : readSeatingStateWith(db, decision.workspaceId),
+    loadGuestList(open.workspaceId),
+    sample ? null : loadWeddingView(open.workspaceId),
+    sample ? null : readSeatingStateWith(db, open.workspaceId),
     sample ? REVIEW_SUITE_FIXTURE.reviewToday : readerToday(),
   ]);
   if (!sample && read.households.length === 0) {
     return <>
-      <ActiveProjectRouteSync project={decision.project} requestedProjectId={requested} />
-      <SeatingNeedsGuests guestsHref={`${WEDDING_GUESTS_APP_PATH}?workspaceId=${encodeURIComponent(decision.workspaceId)}`} />
+      <ActiveProjectRouteSync project={open.project} />
+      <SeatingNeedsGuests guestsHref={weddingUrl(open.project, WEDDING_GUESTS_APP_PATH)} />
     </>;
   }
-  const suite = <SeatingSuite projectName={decision.name} weddingDate={wedding.date} today={today} households={read.households} saved={saved} />;
+  const suite = <SeatingSuite projectName={open.name} weddingDate={wedding.date} today={today} households={read.households} saved={saved} />;
   return <>
-    <ActiveProjectRouteSync project={decision.project} requestedProjectId={requested} />
-    {view ? <WeddingProvider projectId={decision.workspaceId} {...view}>{suite}</WeddingProvider> : suite}
+    <ActiveProjectRouteSync project={open.project} />
+    {view ? <WeddingProvider projectId={open.workspaceId} {...view}>{suite}</WeddingProvider> : suite}
   </>;
 }
 

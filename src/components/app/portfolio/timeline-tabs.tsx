@@ -7,8 +7,7 @@
  *
  * Two real link tabs. The second always leads with the Project, never with
  * a plan inside it: a plan name ("Mara & Finn") is the H1 on its own page
- * and never stands in for the Project it belongs to. With no Project known
- * yet it reads "One project".
+ * and never stands in for the Project it belongs to.
  *
  * The chevron is a separate button that opens the switcher: "Timelines in
  * <Project>" (the plans, the open one ticked) and "Other projects" (catalog
@@ -28,7 +27,7 @@ export type TimelineTabProject = Readonly<{
   id: string;
   name: string;
   monogram: string;
-  /** Where the tab goes: the last plan opened, or the plan on screen. */
+  /** Where the tab goes: the Project's own timeline, or the plan on screen. */
   href: string;
 }>;
 
@@ -53,14 +52,6 @@ function BarsIcon() {
   );
 }
 
-function DiamondIcon() {
-  return (
-    <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true" className={styles.tabIcon}>
-      <path d="M8 2.5 13.5 8 8 13.5 2.5 8Z" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" />
-    </svg>
-  );
-}
-
 /** A Project's identity tile, for server pages that cannot call `projectColor`. */
 export function ProjectTile({ id, monogram, className }: { id: string; monogram: string; className?: string }) {
   return (
@@ -78,13 +69,12 @@ export function TimelineTabs({
 }: {
   current: "all" | "project";
   allHref: string;
-  project: TimelineTabProject | null;
+  project: TimelineTabProject;
   sections: readonly SwitcherSection[];
 }) {
   const router = useWaitingRouter();
   const [menu, setMenu] = useState<RowMenuState | null>(null);
   const options = sections.flatMap((section) => section.options);
-  const projectHref = project?.href ?? "/app/timeline?open=project";
 
   function openMenu(button: HTMLButtonElement) {
     const items: RowMenuEntry[] = [];
@@ -128,23 +118,19 @@ export function TimelineTabs({
             <span className={styles.tabLabel}>All projects</span>
           </Link>
           <Link
-            href={projectHref}
+            href={project.href}
             role="tab"
             aria-selected={current === "project"}
             aria-current={current === "project" ? "page" : undefined}
             className={styles.tab}
             prefetch={false}
-            title={project ? `${project.name} timeline` : undefined}
+            title={`${project.name} timeline`}
             data-timeline-tab="project"
           >
-            {project ? (
-              <span className={styles.tabTile} style={{ background: projectColor(project.id) }} aria-hidden="true">
-                {project.monogram}
-              </span>
-            ) : (
-              <DiamondIcon />
-            )}
-            <span className={styles.tabLabel}>{project?.name ?? "One project"}</span>
+            <span className={styles.tabTile} style={{ background: projectColor(project.id) }} aria-hidden="true">
+              {project.monogram}
+            </span>
+            <span className={styles.tabLabel}>{project.name}</span>
           </Link>
         </div>
         {options.length > 1 ? (

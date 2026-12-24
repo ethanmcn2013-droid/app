@@ -2,6 +2,7 @@
 
 import { and, eq, isNull, sql } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
+import { WEDDING_PAGES } from "@/lib/projects/wedding-address";
 import { db } from "@/server/db";
 import { tasks } from "@/server/db/schema";
 import { getTasks } from "@/server/db/queries";
@@ -129,7 +130,7 @@ export async function setParentAction(
     { workspaceId: ws },
   );
 
-  revalidatePath("/app", "layout");
+  revalidatePath(WEDDING_PAGES, "layout");
   emitTasksChanged({ kind: "tasks" });
   return { ok: true, tasks: await getTasks(ws) };
 }

@@ -23,8 +23,8 @@ export type OverviewProject = Readonly<{
   tileId: string;
   active: boolean;
   overviewHref: string | null;
-  /** Pages still live with no timeline left to turn them off from. */
-  stillShared?: ReactNode;
+  /** With no timeline to open: a way to connect one, and any page still live that would be turned off from it. */
+  below?: ReactNode;
   openHref: string | null;
   plans: readonly OverviewPlan[];
 }>;
@@ -139,7 +139,7 @@ export function M4Overview({ projects, viewSwitch, sample, children }: { project
                 No timeline in this project yet.{" "}
                 {project.openHref ? <Link href={project.openHref} className={styles.link} prefetch={false}>Start one</Link> : null}
               </p>
-              {project.stillShared}
+              {project.below}
             </>
           )}
         </section>

@@ -1,3 +1,4 @@
+import { BARE_HOME, HOME_PAGE, splitWeddingPath } from "@/lib/projects/wedding-address";
 import suiteContracts from "./suite-contracts.v1.json";
 
 export type ProductId = "tasks" | "timeline" | "signal";
@@ -21,20 +22,22 @@ export const PRODUCT_MARKETING_URLS: Readonly<Record<ProductId, string>> =
     signal: `${STUDIO_ORIGIN}/signal`,
   });
 
+/*
+ * Pages. Every signed-in page sits under a wedding: `/{wedding}{page}`. The
+ * constants here are the page half. `weddingUrl`, or `useWeddingUrl` and
+ * `WeddingLink` in a component, puts the wedding in front. Without one a page
+ * is a bare address, which forwards to the last wedding the person chose.
+ */
+
+/** Each product's own page. Signal's is Home. */
 export const PRODUCT_APP_PATHS: Readonly<Record<ProductId, string>> =
   Object.freeze({
-    tasks: "/app/tasks",
-    timeline: "/app/timeline",
-    signal: "/app/signal",
+    tasks: "/tasks",
+    timeline: "/timeline",
+    signal: HOME_PAGE,
   });
 
-/**
- * Canonical Tasks view destinations.
- *
- * Keep this map explicit: `/app/timeline` belongs to the Timeline product.
- * Tasks has three views. The retired Schedule view's old address,
- * `/app/tasks/timeline`, redirects to the board and is never emitted.
- */
+/** The three Tasks views. The retired Schedule view's address goes to the board. */
 export const TASKS_VIEW_PATHS: Readonly<Record<TasksViewId, string>> =
   Object.freeze({
     board: PRODUCT_APP_PATHS.tasks,
@@ -42,19 +45,21 @@ export const TASKS_VIEW_PATHS: Readonly<Record<TasksViewId, string>> =
     calendar: `${PRODUCT_APP_PATHS.tasks}/calendar`,
   });
 
-/**
- * One task, opened on its own. The approved focus experience that both the
- * Tasks drawer and other surfaces hand off to, so none invents a path of its own.
- */
+/** One task, open over the board. For every link inside the app. */
 export function taskFocusPath(taskId: string): string {
-  return `/app/task/${encodeURIComponent(taskId)}`;
+  return `${PRODUCT_APP_PATHS.tasks}?task=${encodeURIComponent(taskId)}`;
+}
+
+/** One task as a link to send someone. It opens the same thing. */
+export function taskLinkPath(taskId: string): string {
+  return `${PRODUCT_APP_PATHS.tasks}/${encodeURIComponent(taskId)}`;
 }
 
 export const PRODUCT_APP_URLS: Readonly<Record<ProductId, string>> =
   Object.freeze({
     tasks: `${APP_ORIGIN}${PRODUCT_APP_PATHS.tasks}`,
     timeline: `${APP_ORIGIN}${PRODUCT_APP_PATHS.timeline}`,
-    signal: `${APP_ORIGIN}${PRODUCT_APP_PATHS.signal}`,
+    signal: `${APP_ORIGIN}${BARE_HOME}`,
   });
 
 export const TASKS_PUBLIC_ORIGIN =
@@ -82,40 +87,29 @@ export const CONTACT_EMAIL = "hello@signalstudio.ie";
 export const APP_DOMAIN = new URL(APP_ORIGIN).hostname;
 export const TASKS_PUBLIC_DOMAIN = new URL(TASKS_PUBLIC_ORIGIN).hostname;
 
-/**
- * Home — the authenticated front door. Not a product: Tasks and Timeline
- * are the products. The Full Briefing was retired on 20 October
- * 2026; /app/home/briefing and the legacy /app/signal routes redirect here.
- */
-export const HOME_APP_PATH = "/app/home";
-export const HOME_APP_URL = `${APP_ORIGIN}${HOME_APP_PATH}`;
+/** Home, the first page of a wedding. Not a product: Tasks and Timeline are. */
+export const HOME_APP_PATH = HOME_PAGE;
+export const HOME_APP_URL = `${APP_ORIGIN}${BARE_HOME}`;
 
-/**
- * Project Overview and Your Work. Both routes already exist
- * (`src/app/app/(home)/project`, `src/app/app/your-work`); neither had a typed
- * constant, so callers wrote the literal. Named here because the Active
- * Project destination allowlist must be built from typed constants — an enum
- * of hand-written paths is an enum that can drift from the router.
- */
-export const PROJECT_APP_PATH = "/app/project";
-/**
- * One Project's own page (11 Dec 2026). `PROJECT_APP_PATH` stays the list of
- * every Project; this page is where opening one lands. It names its Project
- * the way every other surface does: `?workspaceId=` for identity, plus the
- * readable `?project=` hint when a name is known.
- */
-export const PROJECT_PAGE_PATH = `${PROJECT_APP_PATH}/overview`;
+/** Every project the reader belongs to. */
+export const PROJECT_APP_PATH = "/projects";
+/** The wedding's own page: its day, its people and its facts. */
+export const PROJECT_PAGE_PATH = "/overview";
+/** What was finished in this wedding, kept for good. */
+export const PROJECT_SUMMARY_PATH = "/summary";
 /** The list's archived section. The sidebar and the archive toast link here. */
 export const PROJECTS_ARCHIVED_ANCHOR = "archived-projects";
-/** The plural address people type; it redirects to the list. */
-export const PROJECTS_ALIAS_PATH = "/app/projects";
-/** Settings. Its Project-scoped half acts on the Project in the address, or the Active Project without one. */
-export const SETTINGS_APP_PATH = "/app/settings";
+/** Settings for the wedding. A bare `/settings` is the person's own account settings. */
+export const SETTINGS_APP_PATH = "/settings";
 /** The currency field in Settings. Money links straight to it. */
 export const SETTINGS_CURRENCY_ANCHOR = "project-currency";
-export const YOUR_WORK_APP_PATH = "/app/your-work";
-/** Assigned work within the selected Project (the existing My work page). */
-export const MY_WORK_APP_PATH = "/app/my-tasks";
+/** The reader's own tasks in this wedding. */
+export const MY_WORK_APP_PATH = "/my-tasks";
+export const FILES_APP_PATH = "/files";
+export const ANALYTICS_APP_PATH = "/analytics";
+/** Archived tasks. Archived projects are a section of `PROJECT_APP_PATH`. */
+export const ARCHIVED_APP_PATH = "/archived";
+export const IMPORT_APP_PATH = "/import";
 
 /** The authenticated suite surfaces the shell can mark as current. */
 export type SuiteSurfaceId = "home" | ProductId;
@@ -125,26 +119,16 @@ function ownsPath(pathname: string, productPath: string): boolean {
 }
 
 /**
- * Resolve the active product from a signed-in app pathname.
- *
- * Tasks owns shared operational routes such as `/app/import` and
- * `/app/settings`; sibling modules own only their explicit namespaces.
+ * Which product a signed-in address is in. Tasks owns the shared pages, such
+ * as Import and Settings.
  */
 export function productIdFromAppPath(pathname: string): ProductId {
-  for (const productId of ["timeline", "signal"] as const) {
-    if (ownsPath(pathname, PRODUCT_APP_PATHS[productId])) return productId;
-  }
-  return "tasks";
+  return ownsPath(splitWeddingPath(pathname).page, PRODUCT_APP_PATHS.timeline) ? "timeline" : "tasks";
 }
 
-/**
- * Resolve the active suite surface (Home included) from a signed-in app
- * pathname. Shell chrome (pills, mobile nav) should prefer this over
- * productIdFromAppPath so Home and the briefing mark Home as current.
- */
+/** Which place in the app a signed-in address is, Home included. */
 export function suiteSurfaceFromAppPath(pathname: string): SuiteSurfaceId {
-  if (ownsPath(pathname, HOME_APP_PATH)) return "home";
-  return productIdFromAppPath(pathname);
+  return splitWeddingPath(pathname).page === HOME_APP_PATH ? "home" : productIdFromAppPath(pathname);
 }
 
 export function taskUrl(path = ""): string {
@@ -177,7 +161,7 @@ export const SIGNAL_URL = PRODUCT_MARKETING_URLS.signal;
  * Drafts are kept in the browser and nothing runs yet, so there is no public
  * or marketing address. The sidebar and any link use these, never a literal.
  */
-export const AUTOMATIONS_APP_PATH = "/app/automations";
+export const AUTOMATIONS_APP_PATH = "/automations";
 export const AUTOMATIONS_LABEL = "Automations";
 
 /** One automation, open on the canvas. */
@@ -185,11 +169,11 @@ export function automationPath(automationId: string): string {
   return `${AUTOMATIONS_APP_PATH}/${encodeURIComponent(automationId)}`;
 }
 
-/**
- * Wedding tools (design pass, 14 Dec 2026): in-app tools under one wedding
- * Project, never a product of their own. Guests is built; Money and Seating
- * render in review and demo mode only until each gets its own go.
- */
-export const WEDDING_GUESTS_APP_PATH = "/app/wedding/guests";
-export const WEDDING_MONEY_APP_PATH = "/app/wedding/money";
-export const WEDDING_SEATING_APP_PATH = "/app/wedding/seating";
+/** The Wedding hub: Guests, Money and Seating. Never a product of their own. */
+export const WEDDING_GUESTS_APP_PATH = "/guests";
+export const WEDDING_MONEY_APP_PATH = "/money";
+export const WEDDING_SEATING_APP_PATH = "/seating";
+/** Every app and tool, in one list. */
+export const TOOLS_APP_PATH = "/tools";
+/** The list of the reader's weddings, each opening its guest list. */
+export const WEDDING_HUB_APP_PATH = `${TOOLS_APP_PATH}/wedding-planner`;
