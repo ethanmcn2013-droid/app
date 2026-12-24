@@ -56,10 +56,14 @@ import { ConnectionLine, TopbarLockup } from "@/components/system/connection-sta
 import { TOPBAR_SLOT_ATTRIBUTE, isTasksFloorPath } from "./topbar-slots";
 import styles from "./shell.module.css";
 
+/**
+ * What the shell shares with what is in it. Whether the drawer is open is not
+ * part of it: a page whose code is still on its way would hold the change up
+ * until it is there, and the drawer has to open before that.
+ */
 type ShellState = {
   collapsed: boolean;
   toggleCollapsed: () => void;
-  mobileOpen: boolean;
   setMobileOpen: (open: boolean) => void;
 };
 
@@ -68,7 +72,7 @@ const ShellContext = createContext<ShellState | null>(null);
 export function useShell(): ShellState {
   const value = useContext(ShellContext);
   if (!value) {
-    return { collapsed: false, toggleCollapsed: () => {}, mobileOpen: false, setMobileOpen: () => {} };
+    return { collapsed: false, toggleCollapsed: () => {}, setMobileOpen: () => {} };
   }
   return value;
 }
@@ -183,8 +187,8 @@ export function AppShell({
   }, []);
 
   const state = useMemo(
-    () => ({ collapsed, toggleCollapsed, mobileOpen, setMobileOpen }),
-    [collapsed, toggleCollapsed, mobileOpen],
+    () => ({ collapsed, toggleCollapsed, setMobileOpen }),
+    [collapsed, toggleCollapsed],
   );
 
   if (bare) return <>{children}</>;
