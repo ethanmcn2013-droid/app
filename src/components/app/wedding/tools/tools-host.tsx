@@ -30,12 +30,12 @@ import type { ToolsDoor, WeddingDoc } from "@/lib/wedding/tools/door";
 import { useWaitingRouter } from "@/lib/connection/navigation-wait";
 import { readThemeChoice, subscribeThemeChoice } from "@/lib/theme-mode";
 import { keptFor } from "./kept-here";
-import { showPage, tellToolKeys } from "./shown-page";
+import { showPage, tellToolKeys, tellToolsUp, useToolsFit } from "./shown-page";
 import { glideLight } from "./sidebar-light";
 import { addressOf, LABELS, sameWedding, thingIn, titleOf, toolIn, waysFrom, wordIn } from "./tools-address";
 import { ToolsBroken } from "./tools-broken";
-import { Before, useToolsFit } from "./tools-wait";
-import { OLD_SCREENS_COOKIE, sidebarWidth } from "./which";
+import { Before } from "./tools-wait";
+import { NEVER_OLD, OLD_SCREENS_COOKIE, sidebarWidth } from "./which";
 import styles from "./tools.module.css";
 
 /** Each is a chunk of its own. The one in the address comes with its page, the others when the page is quiet. */
@@ -98,6 +98,7 @@ export function ToolsHost({ children }: { children: ReactNode }) {
   useLayoutEffect(() => { folded.current = collapsed; side.current = sidebarWidth(collapsed); running.current?.sidebar(); }, [collapsed]);
 
   const up = Boolean(page) && fits === true && !broken;
+  useLayoutEffect(() => { tellToolsUp(up); return () => tellToolsUp(false); }, [up]);
   const opened = useRef(page);
   useLayoutEffect(() => { opened.current = page; }, [page]);
   const keep = page?.keep ?? null;
@@ -237,7 +238,7 @@ export function ToolsPage({ tool, keep, door, sample, venue, children }: OpenedT
   // to the server: the screen from before has to be the one in the address.
   const missing = fits === false && (!children || toolIn({ pathname }) !== tool.name);
   useEffect(() => {
-    if (fits === null) return;
+    if (fits === null || NEVER_OLD) return;
     document.cookie = `${OLD_SCREENS_COOKIE}=${fits ? "new" : "old"}; path=/; samesite=lax`;
     if (missing) router.refresh();
   }, [fits, missing, router]);

@@ -5,7 +5,7 @@ import ts from "typescript";
 import { all } from "../build.mjs";
 import { rules } from "../engine.mjs";
 import { forApp } from "../for-app.mjs";
-import { computerFrom, lookAt, withSide } from "../host/widths.mjs";
+import { DRAWER_BELOW, lookAt, OPEN_FROM, withSide } from "../host/widths.mjs";
 import { selector, turned } from "./css.mjs";
 import { CORE } from "./parts.mjs";
 
@@ -56,8 +56,9 @@ test("a rule by width is on in the app exactly when it is on in the demo's windo
       assert.equal(look - menu(look), w - side, `the room beside ${side} at ${w}`);
       for (const n of [900, 1095, 1279, 1400, 1771]) { assert.equal(w <= at[`u${n}`], look <= n); assert.equal(w >= at[`f${n + 1}`], look > n); }
     }
-    assert.equal(lookAt(computerFrom(side), side) > 900 && lookAt(computerFrom(side) - 1, side) <= 900, true);
+    for (let w = DRAWER_BELOW; w < 853 + side; w += 1) { assert.equal(lookAt(w, side), 901, `never the look for phones beside ${side}, at ${w}`); assert.equal(w <= at.u900 || w < at.f901 || w > at.u1095, false); }
   }
+  assert.equal(OPEN_FROM, 853 + 248, "from here on there is room beside an open sidebar, and the app folds it before");
   assert.equal(withSide("(max-width:§u900§px)", 0), "(max-width:900px)", "beside a drawer a width is the window's own");
 });
 
