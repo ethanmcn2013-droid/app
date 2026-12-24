@@ -37,8 +37,8 @@
 .sum.ask .fig { display: grid; grid-template-columns: auto auto; column-gap: 24px; } .sum.ask .fig > label { font-size: var(--big); line-height: var(--bigb); font-weight: 600; letter-spacing: -.025em; color: var(--fg); padding-top: var(--lb); } .sum.ask .box.big { width: 200px; margin: var(--lb) 0 0; } .sum.ask .box.big::placeholder { font-size: inherit; } .sum.ask .fig p { grid-column: 1; }
 
 /* the room for a scrollbar is always kept, so nothing moves when there is suddenly more. It shows while the pointer is there, and comes and goes softly, as in the other two */
-@property --thumb { syntax: "<color>"; inherits: true; initial-value: transparent; }
-.list, .pane { overflow: hidden scroll; overscroll-behavior: contain; } :is(.list, .pane)::-webkit-scrollbar { width: 8px; } :is(.list, .pane)::-webkit-scrollbar-thumb { background: var(--thumb); border-radius: 99px; } .anim :is(.list, .pane) { transition: --thumb calc(160ms * var(--slow)) linear; } :is(:root:not([data-hush]) :is(.list, .pane):hover, [data-my-bar]):not(.as-good-as-whole) { --thumb: var(--rule); } :is(.list, .pane) > * { --thumb: transparent; } /* not handed down, or every line would be worked out again in every frame */
+@property --wt-thumb { syntax: "<color>"; inherits: true; initial-value: transparent; }
+.list, .pane { overflow: hidden scroll; overscroll-behavior: contain; } :is(.list, .pane)::-webkit-scrollbar { width: 8px; } :is(.list, .pane)::-webkit-scrollbar-thumb { background: var(--wt-thumb); border-radius: 99px; } .anim :is(.list, .pane) { transition: --wt-thumb calc(160ms * var(--slow)) linear; } :is(:root:not([data-hush]) :is(.list, .pane):hover, [data-my-bar]):not(.as-good-as-whole) { --wt-thumb: var(--rule); } :is(.list, .pane) > * { --wt-thumb: transparent; } /* not handed down, or every line would be worked out again in every frame */
 @supports not selector(::-webkit-scrollbar) { .list, .pane { scrollbar-width: thin; scrollbar-color: var(--rule2) transparent; } }
 
 /* ---------- something that can be typed over ---------- */

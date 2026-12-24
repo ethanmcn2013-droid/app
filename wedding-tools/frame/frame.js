@@ -2,8 +2,9 @@
    One page, three tools, one of them up. Only the tool on the screen is in the page. The other two lie in a box outside it, with their style sheet, their listeners and their clock switched off.
    Each tool's script runs letter for letter as in its own page. It is handed its own addEventListener, setTimeout, document and so on, under the names it uses anyway (build.mjs writes the wrapper).
    HOW.md section 3 says what was decided and why. checks/whole.mjs asks for all of it.
-     only: for a test copy, the one tool it opens on.   doors: false shuts the way to the others, so a tool's own checks see what they see when it is alone */
-const makeWhole = (W, D, L, { only = null, doors = true } = {}) => {
+     only: for a test copy, the one tool it opens on.   doors: false shuts the way to the others, so a tool's own checks see what they see when it is alone
+     fetch: (name) => a promise that add() has been called for it. Without it all three are there from the start.   failed: what happens when a tool can't come up. Without it the page loads itself again */
+const makeWhole = (W, D, L, { only = null, doors = true, fetch = null, failed = null } = {}) => {
   const HTML = D.documentElement, tools = {}, now = () => W.performance.now(), WORD = { guests: "guests", money: "money", seat: "seating", room: "seating", print: "seating", seating: "seating" }, NAME = { Guests: "guests", Money: "money", Seating: "seating" }, LAST = "signal-wedding-part";
   const house = new Set(D.body.childNodes), its = () => [...D.body.childNodes].filter((n) => !house.has(n)); // house: what the page itself has in its body. It stays
   let up = null, last = 0, at = -1e4, dead = false, spot = null, again = "", struckKey = "", held = false, writing = false, wrote = "", struck = -1e4, down = false;
@@ -78,13 +79,16 @@ const makeWhole = (W, D, L, { only = null, doors = true } = {}) => {
   const arrive = (plain) => { if (!due) return; const { t, id, news, f } = due; W.clearTimeout(id); due = null; if (news) for (const type of ["pageshow", "visibilitychange"]) tellIt(t, type); f?.(); if (plain) t.joint.land?.(); };
   for (const k of ["pointerdown", "keydown", "wheel"]) W.addEventListener(k, (e) => { if (!e.repeat) arrive(true); }, { capture: true, passive: true });
 
+  /* a tool that isn't there yet is waited for. Whatever they press in the meantime counts instead */
+  let wish = 0; const here = (name, f) => { const n = ++wish; return tools[name] ? f() : fetch(name).then(() => { if (n === wish && tools[name]) f(); }, (e) => { if (n === wish) failed?.(e); }); };
+
   /* ---------- from one to another ----------
      The net under it: when anything goes wrong on the way, the page loads itself again at that address. Every tool saves after each change, so nothing is lost but the place they were at. Never at the first start, or it would go round for ever */
   /* What it looks like: what both parts have stays where it is, the light in the left bar glides to where they pressed, and what is new stands there at once and comes up from .6 to full in 120 ms. From nothing it was a dark page each time. The old one is gone at once, so two tables of text never lie over each other.
      The browser has a transition of its own for this (startViewTransition). It was tried and showed one white frame on the way out of Seating */
   const lit = () => D.querySelector('.sb [aria-current="page"]'), NEW = ".content > :not(.titlerow), .panel > .views";
   const go = (name, pressed, keys, f) => {
-    if (tools[name] === up) return f?.(); if (due?.f) arrive(true); const was = up, first = !tools[name].seen, whom = !f && up?.joint.who?.() /* whose card is open there: their chairs have the light when they come to Seating */, glides = up && moves(), from = glides && lit()?.getBoundingClientRect(), half = !f && up?.joint.half?.(); // half: what they leave there half typed, in words. It is kept, and the next part says so beside Undo, with the way back to it
+    if (!tools[name]) return here(name, () => go(name, pressed, keys, f)); if (tools[name] === up) return f?.(); if (due?.f) arrive(true); const was = up, first = !tools[name].seen, whom = !f && up?.joint.who?.() /* whose card is open there: their chairs have the light when they come to Seating */, glides = up && moves(), from = glides && lit()?.getBoundingClientRect(), half = !f && up?.joint.half?.(); // half: what they leave there half typed, in words. It is kept, and the next part says so beside Undo, with the way back to it
     swap(name, pressed, keys); if (tools[name] === up) f ? f() : half && !due && up.joint.say?.(half); if (was && !f && !due && tools[name] === up) { const t = up, none = () => 0; Promise.resolve().then(none).then(none).then(() => { if (up === t) t.joint.came?.(first, whom); }); } /* after it has landed (swap), and still before the first frame */ if (!glides || tools[name] !== up) return;
     for (const e of D.querySelectorAll(NEW)) e.animate([{ opacity: .6 }, { opacity: 1 }], { duration: 120, easing: "cubic-bezier(0, 0, .3, 1)" }); glide(from, lit());
   };
@@ -93,22 +97,22 @@ const makeWhole = (W, D, L, { only = null, doors = true } = {}) => {
   const swap = (name, pressed, keys) => {
     const t = tools[name], was = up, first = !t.begun; shutBox();
     if (pressed) { writing = true; L.hash = name === "seating" ? t.html.getAttribute("data-view") || "seat" : name; writing = false; wrote = L.href; } // a page gets popstate at once, while its address is written. That is this very change of part, and not another one
-    try { if (was) { was.joint.leave?.(); sleep(was); at = now(); held = true; } up = t; wake(t); t.seen = true; } catch (e) { if (!was) throw e; W.console?.error(e); try { W.sessionStorage.setItem("signal-wedding-net", 1 + +(W.sessionStorage.getItem("signal-wedding-net") || 0)); } catch { /* only the checks count it */ } return L.reload(); }
+    try { if (was) { was.joint.leave?.(); sleep(was); at = now(); held = true; } up = t; wake(t); t.seen = true; } catch (e) { if (!was) throw e; W.console?.error(e); try { W.sessionStorage.setItem("signal-wedding-net", 1 + +(W.sessionStorage.getItem("signal-wedding-net") || 0)); } catch { /* only the checks count it */ } return failed ? failed(e) : L.reload(); }
     if (was && first) { const land = () => { if (up === t) t.joint.land?.(); }; land(); Promise.resolve().then(() => 0).then(land); } // a ring draws itself when the page is opened. Whoever comes from another part finds it drawn, whether this one was made ahead or not
     if (!only && !isGuest()) kept.set(name); tags(); t.joint.keys?.(!!keys); /* one answer for all three to whether they get about with the keyboard: how they came here */ if (keys) keys === "in" ? into() : lit()?.focus({ preventScroll: true }); // with the keyboard they stay where they were in the left bar
   };
   /* never in the middle of a press: the field is left and saved first, and the press is over */
   const later = (f) => { const e = D.activeElement; if (e && e !== D.body) e.blur?.(); W.setTimeout(f); };
   /* Undo and Redo of what was done in another part: there first, to the screen it was done on, so that they see it going back. CORE.on({ away: WHOLE.away }) */
-  const away = (h, again) => { const keys = pressed(); later(() => {
+  const away = (h, again) => { const keys = pressed(); later(() => here(h.part, () => {
     const t = tools[h.part], f = () => { t.joint[again ? "redo" : "undo"]?.(); if (keys) (D.querySelector('[data-k="undo"], #undoB:not([hidden])') || D.querySelector(".undo1:not([hidden])"))?.focus({ preventScroll: true }); }; // whoever pressed Undo with the keyboard is on Undo there too
     go(h.part, true, keys, () => t.joint.at?.(h.at)); if (moves()) wait(t, false, f); else f();
-  }); };
+  })); };
   /* one thing in another part, and it is open in the first frame. d: what CORE.door gives. f: what the tool they leave puts away for it, such as the words in Find. It happens in the same breath, so nobody sees it */
-  const to = (d, f) => { if (!d || !doors) return; const keys = pressed() || W.event?.type === "keydown"; if (keys) again = struckKey; /* Enter in Find counts as well */ later(() => { const { joint } = tools[d.part]; f?.(); go(d.part, true, keys, () => { arrive(true); joint.open?.(d, keys); joint.land?.(); }); }); };
+  const to = (d, f) => { if (!d || !doors) return; const keys = pressed() || W.event?.type === "keydown"; if (keys) again = struckKey; /* Enter in Find counts as well */ later(() => here(d.part, () => { const { joint } = tools[d.part]; f?.(); go(d.part, true, keys, () => { arrive(true); joint.open?.(d, keys); joint.land?.(); }); })); };
   /* what led here, so that the same press isn't one there as well. True when it was a button pressed with the keyboard */
   const pressed = () => { const x = W.event, keys = x?.type === "click" && !x.detail; spot = !keys && x && "clientX" in x ? [x.clientX, x.clientY] : null; again = keys ? struckKey : ""; return keys; };
-  const open = (label) => { const name = NAME[label]; if (!doors || !name) return false; if (tools[name] !== up) { const keys = pressed(); later(() => go(name, true, keys)); } return true; };
+  const open = (label) => { const name = NAME[label]; if (!doors || !name) return false; wish++; if (!tools[name] || tools[name] !== up) { const keys = pressed(); later(() => go(name, true, keys)); } return true; };
 
   /* ---------- with the keyboard ----------
      Alt and 1, 2 or 3 lead to Guests, Money and Seating from wherever they are, out of a field too. The keyboard is then where it was in that part the last time, or at its beginning (the joint's begin). Enter on the line in the left bar that is lit already leads in there as well.
@@ -147,12 +151,12 @@ const makeWhole = (W, D, L, { only = null, doors = true } = {}) => {
      After a press the screen changes under a pointer that hasn't moved. What comes under it then must not light up: nobody pointed at it, and it reads as the next step, or as an answer. So it is cool until the pointer has moved 4 px. Every :hover in the style sheets leaves out what is cool (build.mjs),
      and the tools don't hear that the pointer is over it. What was pressed keeps its light, also when it has been drawn anew. Who turns the wheel does point */
   const COOL = "data-my-cool", cool = new Set(), called = (e) => e.id || e.dataset?.k || e.dataset?.do || ""; let rested = null, over = null, muted = false, px = -99, py = -99;
-  const chain = (e) => { const l = []; for (; e && e !== HTML; e = e.parentElement) l.push(e); return l; }, warm = () => { for (const e of cool) e.removeAttribute(COOL); cool.clear(); rested = null; };
+  const chain = (e) => { const l = []; if (HTML.contains(e)) for (; e && e !== HTML; e = e.parentElement) l.push(e); return l; }, warm = () => { for (const e of cool) e.removeAttribute(COOL); cool.clear(); rested = null; };
   const settle = (e) => { const l = chain(e); rested = { x: px, y: py, had: new Set(l), names: new Set(l.map(called).filter(Boolean)) }; };
   const chill = () => { if (px < 0) return; warm(); rested = { x: px, y: py, had: new Set(), names: new Set() }; muted = true; for (const n of chain(D.elementFromPoint(px, py))) { n.setAttribute(COOL, ""); cool.add(n); } }; // after Back and Forward nothing was pressed in the page, so whatever lies under the pointer has come there by itself
   W.addEventListener("pointerdown", (e) => { if (e.pointerType === "touch") return; warm(); muted = false; [px, py] = [e.clientX, e.clientY]; settle(e.target); }, true);
   W.addEventListener("keydown", () => { if (!rested) settle(over); }, true); W.addEventListener("wheel", warm, { capture: true, passive: true });
-  W.addEventListener("pointermove", (e) => { [px, py] = [e.clientX, e.clientY]; if (!rested || Math.hypot(px - rested.x, py - rested.y) < 4) return; warm(); if (muted) { muted = false; e.target.dispatchEvent(new PointerEvent("pointerover", { bubbles: true, composed: true, clientX: px, clientY: py, pointerType: e.pointerType, isPrimary: true })); } }, { capture: true, passive: true });
+  W.addEventListener("pointermove", (e) => { [px, py] = [e.clientX, e.clientY]; if (!rested || Math.hypot(px - rested.x, py - rested.y) < 4) return; warm(); if (muted) { muted = false; if (HTML.contains(e.target)) e.target.dispatchEvent(new PointerEvent("pointerover", { bubbles: true, composed: true, clientX: px, clientY: py, pointerType: e.pointerType, isPrimary: true })); } }, { capture: true, passive: true });
   W.addEventListener("pointerover", (e) => {
     over = e.target; if (!rested || e.pointerType === "touch") return; if (Math.hypot(e.clientX - rested.x, e.clientY - rested.y) >= 4) return warm();
     for (const n of chain(e.target)) if (!rested.had.has(n) && !rested.names.has(called(n) || " ")) { n.setAttribute(COOL, ""); cool.add(n); } muted = e.target.hasAttribute?.(COOL) || !!e.target.closest?.(`[${COOL}]`) && !rested.had.has(e.target); if (muted) e.stopImmediatePropagation();
@@ -199,12 +203,13 @@ const makeWhole = (W, D, L, { only = null, doors = true } = {}) => {
     try { wake(t); await null; await null; } catch (e) { bad = e; }
     if (up === t) { sleep(t); up = back; wake(back, true); D.title = title; [at, held] = was; } if (bad) W.console?.error(bad);
   };
-  const soon = (names) => { if (!names.length) return; const again = () => W.setTimeout(() => (W.requestIdleCallback || W.setTimeout)(() => { if (tools[names[0]].begun) return soon(names.slice(1)); if (!quiet()) return again(); ahead(names[0]).then(() => soon(names.slice(1))); }), 400); again(); };
+  const soon = (names) => { if (!names.length) return; const again = () => W.setTimeout(() => (W.requestIdleCallback || W.setTimeout)(() => { if (tools[names[0]]?.begun) return soon(names.slice(1)); if (!quiet()) return again(); if (!tools[names[0]]) return void fetch(names[0]).then(again, () => 0); /* what can't be had now is asked for again when they press it */ ahead(names[0]).then(() => soon(names.slice(1))); }), 400); again(); };
 
   /* what a tool's joint can ask for. stay: something that has to be finished although they go somewhere else, such as a PDF: its clock goes on until then */
   const api = (t) => ({ open, to, doors, /* how long ago they last pressed, typed or scrolled, in any of the three */ since: () => now() - struck, joint: (o) => Object.assign(t.joint, o), stay: (p) => { t.busy++; return Promise.resolve(p).finally(() => { if (!--t.busy && !t.up) halt(t); }); }, of: (name) => tools[name]?.joint });
   for (const k of ["__t", "__scenes", "__scene", "__plans"]) { const own = new Map(); Object.defineProperty(W, k, { configurable: true, get: () => own.get(up), set: (v) => { own.set(up, v); } }); } // the checks' door opens on the tool that is up
   const start = (CORE) => { if (!only && doors) core = CORE; for (const n of D.body.childNodes) house.add(n); /* by now the tools' scripts are in the page too, and they stay where they are */ const name = whose(); if (!only && !word()) try { W.history.replaceState(null, "", "#" + (name === "seating" ? "seat" : name)); } catch { /* an address that can't be written: Back is then as good as it gets */ } go(name); if (!only && !isGuest()) D.fonts?.load?.('20px "Geist Field"'); /* the letters of Money's large fields, or its first frame would come without them */ if (!only && !isGuest()) soon(["seating", "money", "guests"].filter((n) => n !== name)); };
-  return { add, start, go, ahead, open, to, away, get up() { return up?.name; }, get due() { return !!due; }, tools };
+  const enter = () => { if (!up) return; pressed(); at = now(); held = true; into(); }; // the lit row of a left bar that isn't in here (the app's), pressed with the keyboard
+  return { add, start, go, ahead, open, enter, to, away, get up() { return up?.name; }, get due() { return !!due; }, tools };
 };
 if (typeof module !== "undefined") module.exports = makeWhole;

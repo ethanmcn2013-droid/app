@@ -1,0 +1,61 @@
+// The wedding tools (Guests, Money, Seating), made ready for the app out of their parts.
+//   node wedding-tools/build.mjs                  makes wedding-tools/made: a module for each tool, one for the wedding under them and one for the frame. `pnpm dev` and `pnpm build` call it first
+//   node wedding-tools/build.mjs --page <folder>  makes <folder>/index.html: the same in one page without the app, with a bar on the left as wide as the app's. For the checks
+// Nothing in made/ is in Git but its types, so typecheck, lint and the tests need no build. A part that isn't where it should be stops the build.
+import fs from "node:fs"; import path from "node:path"; import vm from "node:vm"; import { fileURLToPath } from "node:url";
+import { turned } from "./build/css.mjs"; import { CORE, TOOLS } from "./build/parts.mjs";
+
+const here = path.dirname(fileURLToPath(import.meta.url)), at = (...p) => path.join(here, ...p);
+const read = (f) => fs.readFileSync(at(f), "utf8").replace(/\r\n/g, "\n");
+const put = (f, s) => { fs.mkdirSync(path.dirname(f), { recursive: true }); if (fs.existsSync(f) && fs.readFileSync(f, "utf8") === s) return; fs.writeFileSync(f + ".half", s); fs.renameSync(f + ".half", f); }; // in one go, and not at all when nothing is new: whoever watches the folder has nothing to do then
+
+/* ---------- their letters ---------- */
+/* Letters belong to the document, where the app has some called Geist too. So the tools' have names of their own. "Field" is Geist for the large fields: the cursor is as high as the letters say they are, and Geist says a third more than its digits */
+const named = (s) => s.replace(/\bGeist\b(?!-)/g, "Wedding Geist");
+const face = (name, file, more = "") => `@font-face{font-family:"${name}";src:url("${file}") format("woff2");font-weight:100 900;font-display:block;${more}}`;
+const LETTERS = [["Wedding Geist", "Geist-Variable.woff2"], ["Wedding Geist Mono", "GeistMono-Variable.woff2"], ["Wedding Geist Field", "Geist-Variable.woff2", "ascent-override:80.5%;descent-override:9.5%;line-gap-override:0%"]];
+
+/* ---------- their scripts ---------- */
+const sound = (name, js) => { try { new vm.Script(js, { filename: name }); } catch (e) { const l = js.split("\n"), n = +(new RegExp(`${name}:(\\d+)`).exec(e.stack) || [0, 1])[1]; let i = n - 1; while (i > 0 && !l[i].startsWith("/* --- ")) i--; throw new Error(`${name}, ${l[i].slice(7, -7)}, line ${n - i - 1}: ${e.message}`); } return js; };
+/* how wide and how high: asked of the window they were given, and not of the page's (host/window.mjs) */
+const own = (js) => named(js.replace(/(?<![\w$.])inner(Width|Height)(?![\w$])/g, "window.inner$1"));
+const join = (dir, l) => l.map((n) => `/* --- ${dir}/${n}.js --- */\n${read(`${dir}/${n}.js`)}`).join("\n");
+const once = (s, a, b) => { const n = s.split(a).length - 1; if (n !== 1) throw new Error(`the build looks for this once and finds it ${n} times: ${a.slice(0, 80)}`); return s.replace(a, () => b); };
+
+const apart = []; // what the sheets have that only works in a document
+/** One tool: { css, make }. `make` is the text of a function that takes the window, the wedding and two things of the browser, and gives the function that the frame runs once. */
+const tool = (name, { hooks }) => {
+  const t = TOOLS[name], css = turned(named(t.css.map((f) => read(`${name}/${f}.css`)).join("\n")), { apart, mouse: t.mouse }); let js = join(name, [...t.js, ...(hooks && t.scenes || [])]);
+  if (hooks && t.after) js = once(js, t.after, `${t.after}\n${t.hook}`); if (t.begin) js += `\n/* --- it begins --- */\n${t.begin}`; if (hooks && !t.after) js += `\n${t.hook}`;
+  const make = `(window, CORE, localStorage, getSelection) => function (addEventListener, removeEventListener, setTimeout, clearTimeout, requestAnimationFrame, cancelAnimationFrame, requestIdleCallback, cancelIdleCallback, document, location, WHOLE) {\n"use strict";\n${own(js)}\n/* --- frame/joint-${name}.js --- */\n${read(`frame/joint-${name}.js`)}\n}`;
+  sound(name, `(${make})`); return { name, title: t.title, css, make };
+};
+const rules = (dir) => `(() => {\n${join(dir, CORE[dir].js)}\nreturn { ${CORE[dir].gives} };\n})()`;
+/** The wedding under all three. DOOR: the way to the server (src/lib/wedding/tools/door.ts), or null when nothing is saved there. */
+const core = () => {
+  const make = `(window, document, localStorage, DOOR) => {\nconst { addEventListener, removeEventListener, setTimeout, clearTimeout } = window;\nconst CORE = (() => {\n"use strict";\nconst G = ${rules("guests")};\nconst M = ${rules("money")};\n${join("core", CORE.js)}\nreturn { ${CORE.gives} };\n})();\nreturn CORE;\n}`;
+  sound("core", `(${own(make)})`); return own(make);
+};
+const frame = () => { const js = read("frame/frame.js"), tail = js.indexOf('if (typeof module !== "undefined")'); if (tail < 0) throw new Error("the frame doesn't end as it did"); return named(js.slice(js.indexOf("const makeWhole = ") + "const makeWhole = ".length, tail).trim().replace(/;$/, "")); };
+const frameCss = () => turned(named(read("frame/frame.css")), { apart });
+
+/** All of it. `hooks`: the door for the checks (window.__t). */
+export const all = ({ hooks = false } = {}) => {
+  apart.length = 0; const parts = Object.keys(TOOLS).map((n) => tool(n, { hooks })), o = { tools: parts, core: core(), frame: frame(), frameCss: frameCss() };
+  const props = [...new Set(apart.filter((r) => r.startsWith("@property")))], faces = apart.filter((r) => r.startsWith("@font-face")), known = LETTERS.map(([n]) => n);
+  for (const f of faces) if (!known.includes(/font-family:\s*"([^"]+)"/.exec(f)?.[1])) throw new Error("letters this build doesn't know: " + f.slice(0, 120));
+  return { ...o, props, document: (url) => [...LETTERS.map(([n, file, more]) => face(n, url(file), more)), ...props].join("\n") };
+};
+
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  const flag = process.argv.indexOf("--page"), t0 = performance.now();
+  if (flag > 0) {
+    const { page } = await import("./build/page.mjs"), folder = process.argv[flag + 1]; if (!folder) throw new Error("which folder?   node wedding-tools/build.mjs --page <folder>");
+    const html = page(all({ hooks: true }), read, (f) => fs.readFileSync(at("fonts", f)).toString("base64")); put(path.join(path.resolve(folder), "index.html"), html); console.log(`${path.join(folder, "index.html")}, ${Math.round(html.length / 1024)} KB, ${Math.round(performance.now() - t0)} ms`);
+  } else {
+    const o = all(), head = "/* made by wedding-tools/build.mjs out of the parts beside it. Change those */\n", js = JSON.stringify;
+    for (const t of o.tools) put(at("made", `${t.name}.js`), `${head}export const tool = { name: ${js(t.name)}, title: ${js(t.title)}, css: ${js(t.css)}, make: ${t.make} };\n`);
+    put(at("made/core.js"), `${head}export const makeCore = ${o.core};\n`); put(at("made/frame.js"), `${head}export const frameCss = ${js(o.frameCss)};\nexport const makeWhole = ${o.frame};\n`);
+    put(at("made/document.css"), head + o.document((f) => `../fonts/${f}`) + "\n"); console.log(`wedding tools: ${o.tools.map((t) => `${t.name} ${Math.round((t.make.length + t.css.length) / 1024)}`).join(", ")}, core ${Math.round(o.core.length / 1024)}, frame ${Math.round(o.frame.length / 1024)} KB, ${Math.round(performance.now() - t0)} ms`);
+  }
+}

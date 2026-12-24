@@ -11,11 +11,9 @@
   if (WHOLE.doors) {
     NEXT = { line: () => CORE.line("seating"), newFor: () => CORE.newFor(), heard: (why) => CORE.heard("seating", why), to: (part, id, f, own) => { const d = CORE.door(part, id); WHOLE.to(d && own ? { ...d, own } : d, f); }, find: (words, had) => CORE.beyond("seating", words, had), add: (name) => WHOLE.to({ part: "guests", act: "add", id: name }, endFind), guests: () => WHOLE.to({ part: "guests", act: "add", id: "" }),
       ask: (id) => { const h = CORE.W.people.households.find((h) => h.people.some((p) => p.id === id)); return !h ? "" : h.sent ? "Ask again" : "Invite"; } };
-    const HERE = ["Home", "Analytics", "Files", "Projects", "Tasks", "Timeline"], foot = $(".sb-foot .nv");
+    const HERE = ["Home", "Analytics", "Files", "Projects", "Tasks", "Timeline"];
     ACT.shell = (b) => { const l = b.getAttribute("aria-label"); if (WHOLE.open(l)) return; was(b); if (HERE.includes(l)) { S.note = { text: `${l} is not part of this demo.` }; drawHead(); } };
     /* on a phone, where there is no left bar. Everywhere else the frame has one menu for all three */
     ACT.weddings = () => sheet("Demo weddings", `<p class="demo-says">This is a demo, and the people in it are invented. Another wedding is another one in Guests and Money too, and Undo brings this one back.</p>${CORE.weddings.map(([k, n]) => row("wedding", `data-w="${k}"`, esc(n), D.name === k ? "Open now" : "", { now: D.name === k })).join("")}`);
     ACT.wedding = (b) => { closeSheet(); if (S.open || S.look) { S.open = S.look = null; } D.load(b.dataset.w); };
-    for (const b of $$(".sb .nv")) if (/^(Guests|Money|Seating)$/.test(b.textContent.trim())) b.tabIndex = 0; // the way to the others, for the keyboard too
-    delete foot.dataset.act; foot.tabIndex = 0; foot.setAttribute("aria-expanded", "false"); foot.setAttribute("aria-label", "Demo weddings"); foot.innerHTML = '<svg class="ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5.5h9M9.5 3 12 5.5 9.5 8M13 10.5H4M6.5 8 4 10.5 6.5 13"/></svg><span>Demo weddings</span>';
   } }

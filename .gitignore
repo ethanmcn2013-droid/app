@@ -22,6 +22,10 @@
 # production
 /build
 
+# the wedding tools, made out of their parts by wedding-tools/build.mjs
+/wedding-tools/made/*
+!/wedding-tools/made/*.d.ts
+
 # misc
 .DS_Store
 *.pem

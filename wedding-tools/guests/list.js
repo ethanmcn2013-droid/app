@@ -79,7 +79,7 @@ const dayAt = (k) => { const l = $$(`[data-k="dl-${k}"]`).filter((e) => e.offset
 /* under the day, or over it when there is more room, or beside it */
 const hang = () => {
   const c = field("cal"), a = UI.date && dayAt(UI.date); if (!c || !a) return; const r = a.getBoundingClientRect(), w = c.offsetWidth, h = c.offsetHeight, under = r.bottom + 6 + h <= innerHeight - 8, over = r.top - 6 - h >= 8, x = under || over ? a.closest(".col") ? a.closest("section, .card").getBoundingClientRect().left : r.right - w + 12 : r.left - w - 16; // in the column on its edge, as in Money
-  c.style.left = Math.max(8, Math.min(innerWidth - w - 8, x)) + "px"; c.style.top = (under ? r.bottom + 6 : over ? r.top - 6 - h : Math.max(8, Math.min(innerHeight - h - 8, r.top - h / 2))) + "px";
+  c.style.left = Math.max(8, Math.min(window.realWidth - w - 8, x)) + "px"; c.style.top = (under ? r.bottom + 6 : over ? r.top - 6 - h : Math.max(8, Math.min(innerHeight - h - 8, r.top - h / 2))) + "px";
 };
 /* What lies on top of the page made nothing make room, so it goes as a whole. A month and the demo weddings show for 50 ms what was picked in them, and are gone in one frame. The page of a guest is gone in one frame too: its black words lay across the white ones of the list for a moment */
 let laid = null; const calGone = () => {

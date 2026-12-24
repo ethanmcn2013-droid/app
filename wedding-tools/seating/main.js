@@ -7,10 +7,7 @@ const TABS = [["seat", "Seat"], ["room", "Room"], ["print", "Print"]];
 Object.assign(GL, { undo: `<path d="M6 3.5 3 6.5l3 3"/><path d="M3 6.5h6.2a3.3 3.3 0 0 1 0 6.6H7"/>`, redo: `<path d="m10 3.5 3 3-3 3"/><path d="M13 6.5H6.8a3.3 3.3 0 0 0 0 6.6H9"/>` });
 const stepBtn = (k, l) => `<button class="undo1" data-act="${k}" id="${k}B" hidden>${ico(k)}<b>${l}</b></button>`;
 $("#root").innerHTML = `<div class="app">
-<aside class="sb"><div class="brand"><svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><circle cx="11" cy="11" r="9" fill="none" stroke="var(--accent)" stroke-width="2.2"/><circle cx="11" cy="11" r="3.6" fill="var(--accent)"/></svg><span class="wd">Signal Studio</span></div>
-${navHTML}<div class="sb-foot">${nav("settings", "Settings")}</div></aside>
-<main class="panel"><header class="tb"><div class="crumb"><span>Signal Studio</span><i aria-hidden="true">/</i><span>Wedding hub</span><i aria-hidden="true">/</i><span class="cur">Seating</span></div><div class="tb-r"><button class="find-all" tabindex="-1" data-act="shell" data-l="Search">${ico("search")}Search or jump to</button><button class="apps" tabindex="-1" data-act="shell" data-l="The apps menu" aria-label="Apps">${ico("grid")}</button><button class="newtask" tabindex="-1" data-act="shell" data-l="New task">${ico("plus")}New task</button><button class="me" tabindex="-1" data-act="shell" data-l="The account" id="me"><svg class="av" viewBox="0 0 30 30" aria-hidden="true"><circle cx="15" cy="15" r="15"/><text x="15" y="19.6" text-anchor="middle"></text></svg></button></div></header>
-<div class="head"><button class="menu" data-act="menu" aria-label="Menu">${ico("menu")}</button>
+<main class="panel"><div class="head"><button class="menu" data-act="menu" aria-label="Menu">${ico("menu")}</button>
 <div class="who"><h1>Seating</h1><span class="meta" id="meta"></span></div>
 <div class="tools"><p class="said" id="note" role="status"></p>${stepBtn("redo", "Redo")}${stepBtn("undo", "Undo")}<button class="find-b" data-act="find" aria-label="Find a guest">${ico("search")}</button></div>
 <div class="tr"><div class="find">${ico("search")}<input id="find" type="text" placeholder="Find a guest" aria-label="Find a guest, or a need such as allergy" role="combobox" aria-expanded="false" aria-controls="found" aria-autocomplete="list" autocomplete="off" spellcheck="false" maxlength="60"><button class="x" data-act="endfind" aria-label="Clear">${ico("close")}</button><div class="found" id="found" role="listbox" aria-label="Guests" hidden></div><span class="vh" id="findSay" role="status"></span></div><div class="fg" id="findGhost" aria-hidden="true">${ico("search")}Find a guest</div><button class="btn add1" data-act="addtable">${ico("plus")}Add a table</button></div>
@@ -52,7 +49,7 @@ const drawNote = () => {
 };
 /* where, how long it still is, and who they are: the wedding's, and not this tool's */
 const toGo = () => { const { today, day } = D.S.day, n = Math.round((Date.parse(day) - Date.parse(today)) / 864e5); return n < 0 ? "Married" : !n ? "Today" : n === 1 ? "Tomorrow" : `${n} days to go`; };
-const drawDay = () => { const t = toGo(), us = names(COUPLE), me = $("#me"); setHTML($("#meta"), PLACE ? `<span>${esc(PLACE)}, </span>${t[0].toLowerCase()}${t.slice(1)}` : t); me.setAttribute("aria-label", us.join(" and ")); $("text", me).textContent = us.map((n) => n[0]).join(""); };
+const drawDay = () => { const t = toGo(); setHTML($("#meta"), PLACE ? `<span>${esc(PLACE)}, </span>${t[0].toLowerCase()}${t.slice(1)}` : t); };
 const drawHead = () => {
   drawDay();
   document.documentElement.toggleAttribute("data-arr", S.arrange && S.view === "room");

@@ -103,7 +103,7 @@ const asks = () => S.want ? "Who sits here?" : S.not ? "Not beside…" : S.by ? 
    chair is on, or past the whole table where a side has no room for it */
 const findHome = () => { const f = $(".find"); if (!f.classList.contains("near")) return; f.classList.remove("near", "up"); f.removeAttribute("style"); };
 const findNear = (r, over) => {
-  const f = $(".find"), h = over ? Math.max(44, r.height) : 44, w = over ? Math.max(320, r.width) : 320, mid = r.top + r.height / 2, v = $(".views").getBoundingClientRect(), lo = over ? 16 : Math.max(16, v.left + 10), hi = over ? innerWidth - 16 : Math.min(innerWidth - 16, v.right - 10); let up = mid > innerHeight / 2, x = r.right - w, y = mid - h / 2;
+  const f = $(".find"), h = over ? Math.max(44, r.height) : 44, w = over ? Math.max(320, r.width) : 320, mid = r.top + r.height / 2, v = $(".views").getBoundingClientRect(), lo = over ? 16 : Math.max(16, v.left + 10), hi = over ? window.realWidth - 16 : Math.min(window.realWidth - 16, v.right - 10); let up = mid > innerHeight / 2, x = r.right - w, y = mid - h / 2;
   if (!over) {
     const c = r.by, side = r.left + r.width / 2 < (c.left + c.right) / 2 ? r.left - 14 - w : r.right + 14; x = side;
     if (side >= lo && side + w <= hi) up = mid < (c.top + c.bottom) / 2 ? mid - v.top > 290 : mid > innerHeight - 260;
@@ -252,7 +252,7 @@ const sat = () => { drawStage(); for (const e of $$("#lens .det-lab.wait")) { e.
 let mouseAt = null, liftAt = null, rests = null; // where the mouse is, where on the floor the name that is being picked up was, and where the mouse was when that name began to wait for it
 const midOf = (e) => { const r = e.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; };
 const chipAt = (x, y) => {
-  const c = chip(), w = c.offsetWidth, put = (on) => [clamp(x + (on ? -w / 2 : 14), 8, innerWidth - w - 8), y + (on ? -50 : y + 52 > innerHeight ? -44 : 12)], over = !!onTable, [X, Y] = put(over); c.style.transform = `translate(${f2(X)}px,${f2(Y)}px)`;
+  const c = chip(), w = c.offsetWidth, put = (on) => [clamp(x + (on ? -w / 2 : 14), 8, window.realWidth - w - 8), y + (on ? -50 : y + 52 > innerHeight ? -44 : 12)], over = !!onTable, [X, Y] = put(over); c.style.transform = `translate(${f2(X)}px,${f2(Y)}px)`;
   if (c._over !== over && c.classList.contains("on")) { const [a, b] = put(!over); anim(c, [{ translate: `${f2(a - X)}px ${f2(b - Y)}px` }, { translate: "0px 0px" }], { duration: MS.new }); } c._over = over;
 };
 let onTable = false;
@@ -409,7 +409,7 @@ document.addEventListener("pointermove", (e) => {
   }
   if (inOpen()) { hold0.zone ||= openZone(); if (!inZone(hold0.zone, e.clientX, e.clientY)) { S.open = aimed = null; drawAll(); } }
   if (e.pointerType === "mouse") mouseAt = e; if (hold0) hold0.at = e; if (hold0?.ph ? hold0.on : (S.carry || heldHH()) && e.pointerType !== "touch") aimAt(hold0?.ph ? document.elementFromPoint(e.clientX, e.clientY) : e.target);
-  const c = chip(); if (hold0?.ph && hold0.on) { c.classList.add("on"); c.style.transform = `translate(${clamp(e.clientX - c.offsetWidth / 2, 8, innerWidth - c.offsetWidth - 8)}px,${e.clientY - 60}px)`; }
+  const c = chip(); if (hold0?.ph && hold0.on) { c.classList.add("on"); c.style.transform = `translate(${clamp(e.clientX - c.offsetWidth / 2, 8, window.realWidth - c.offsetWidth - 8)}px,${e.clientY - 60}px)`; }
   // the name stays off the search box, which is where somebody to sit beside is typed
   else if ((S.carry || heldHH()) && e.pointerType !== "touch") {
     if (rests && !hold0?.on && Math.hypot(e.clientX - rests.x, e.clientY - rests.y) < 12) return; const was = rests; chipGo();

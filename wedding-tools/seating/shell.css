@@ -206,8 +206,8 @@ html:not(.anim) *, html:not(.anim) *::before, html:not(.anim) *::after { transit
 .bs-h h4 { font-size: 20px; line-height: 1.2; letter-spacing: -.015em; }
 .bs-h p { margin-top: 4px; font-size: 15px; color: var(--fg-2); }
 /* the thin scroll bar of Guests and Money: it comes up softly while the pointer is over the list. What is in the list isn't told about it, or all of it would be worked out again in every frame */
-@property --thumb { syntax: "<color>"; inherits: true; initial-value: transparent; }
-:is(.bs-list, .rd-l, .found)::-webkit-scrollbar { width: 8px; } :is(.bs-list, .rd-l, .found)::-webkit-scrollbar-thumb { background: var(--thumb); border-radius: 99px; } .anim :is(.bs-list, .rd-l, .found:not(.rt)) { transition: --thumb 160ms linear; } /* a table somebody is found at is .found too, and moves by its own clock */ :is(.bs-list, .rd-l, .found):hover { --thumb: var(--rule); } :is(.bs-list, .rd-l, .found) > * { --thumb: transparent; }
+@property --wt-thumb { syntax: "<color>"; inherits: true; initial-value: transparent; }
+:is(.bs-list, .rd-l, .found)::-webkit-scrollbar { width: 8px; } :is(.bs-list, .rd-l, .found)::-webkit-scrollbar-thumb { background: var(--wt-thumb); border-radius: 99px; } .anim :is(.bs-list, .rd-l, .found:not(.rt)) { transition: --wt-thumb 160ms linear; } /* a table somebody is found at is .found too, and moves by its own clock */ :is(.bs-list, .rd-l, .found):hover { --wt-thumb: var(--rule); } :is(.bs-list, .rd-l, .found) > * { --wt-thumb: transparent; }
 .bs-list { flex: 1; min-height: 0; overflow: hidden scroll; overscroll-behavior: contain; padding: 0 4px 16px 12px; }
 .bs-list.more { -webkit-mask: var(--fade) 0 0 / 100% 100% no-repeat; mask: var(--fade) 0 0 / 100% 100% no-repeat; }
 .bs-list h5 { display: flex; align-items: baseline; gap: 12px; padding: 20px 12px 4px; font-size: 17px; line-height: 24px; letter-spacing: -.01em; } .bs-list h5:first-child { padding-top: 4px; } .bs-list h5 span { font-size: 15px; font-weight: 400; letter-spacing: 0; color: var(--fg-2); }
