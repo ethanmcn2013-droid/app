@@ -404,7 +404,7 @@ function ProjectRowMenu({
                 margin: "2px 6px 4px",
               }}
             >
-              Deletes {name} with its tasks, files, timeline and photos. Any shared link stops working. This can’t be undone.
+              Deletes {name} and everything in it. Any shared link stops working. This can’t be undone.
             </p>
           ) : null}
         </motion.div>

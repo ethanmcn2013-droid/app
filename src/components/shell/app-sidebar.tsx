@@ -361,7 +361,7 @@ export function AppSidebar({
       );
     }
     return (
-      <ProjectContextMenu key={row.id} projectId={row.id} projectName={row.name} unnamed={row.project.unnamed} role={row.role} colorIndex={colors[row.id]}>
+      <ProjectContextMenu key={row.id} projectId={row.id} projectName={row.name} unnamed={row.project.unnamed} wedding={weddingIds.has(row.id)} role={row.role} colorIndex={colors[row.id]}>
         <SidebarIntentLink
           href={buildProjectUrl(landing, row.project)}
           className={list.row}

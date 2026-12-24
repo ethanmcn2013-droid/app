@@ -88,6 +88,8 @@ export default async function SettingsPage(props: WeddingPageProps) {
               slug: DEMO_WORKSPACE_SLUG,
               name: DEMO_WORKSPACE_NAME,
               activeDomain: "wedding",
+              contextType: "wedding",
+              templateId: null,
               primaryUseCase: "venue",
               secondaryContext: null,
               currency: DEFAULT_CURRENCY,
@@ -177,8 +179,8 @@ export default async function SettingsPage(props: WeddingPageProps) {
     // Null unless the caller is an operator (ADMIN_USER_IDS), decided on the
     // server. Null means the section does not exist for this person.
     callerIsAdmin(me) ? getSampleDataViewAction() : null,
-    // Danger zone offers the wedding demo only on a wedding Project, by the
-    // same rule the sidebar uses for its wedding tools.
+    // Settings speaks of Guests, Money and Seating only on a wedding Project,
+    // by the same rule the sidebar uses for them.
     readWeddingIdsWith(db, [ws]).catch(() => [] as string[]),
     // Owners see the workspace's invoices under Billing; nobody else does.
     getMyRoleInProject(ws, me).then((role) => role === "owner" ? listInvoicesForWorkspace(ws, todayInDublin()) : []).catch(() => []),
@@ -204,6 +206,8 @@ export default async function SettingsPage(props: WeddingPageProps) {
                 slug: workspaceRow.slug,
                 name: project.project.name,
                 activeDomain: workspaceRow.activeDomain ?? null,
+                contextType: workspaceRow.contextType ?? null,
+                templateId: workspaceRow.templateId ?? null,
                 primaryUseCase: workspaceRow.primaryUseCase ?? null,
                 secondaryContext: workspaceRow.secondaryContext ?? null,
                 currency,
