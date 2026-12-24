@@ -1,11 +1,10 @@
-import { copyFileSync, mkdtempSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { copyFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { createClient, type Client } from "@libsql/client";
 import { and, eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/libsql";
-import { freshFileDb } from "../../db/memory-test-db";
+import { freshFileDb, testFolder } from "../../db/memory-test-db";
 import * as schema from "../../db/schema";
 import { users, weddingSettings, workspaceMembers, workspaces } from "../../db/schema";
 import type { Wedding } from "@/lib/wedding/tools/wedding";
@@ -21,21 +20,13 @@ let first: Promise<string> | null = null;
 /** Making the tables takes seconds. So it is done once in a file of tests, and each test gets a copy. */
 export async function seeded(): Promise<Readonly<{ db: ToolsDatabase; client: Client; cleanup: () => void }>> {
   const from = await (first ??= made());
-  const folder = mkdtempSync(join(tmpdir(), "wedding-tools-"));
-  const file = join(folder, "test.db");
+  const file = join(testFolder(), "test.db");
   copyFileSync(from, file);
   const client = createClient({ url: pathToFileURL(file).href });
   await client.execute("PRAGMA foreign_keys = OFF");
   // Many hundred saves in one test: this way each is one write to the disk, and not four.
   await client.execute("PRAGMA journal_mode = WAL");
-  return { db: drizzle(client, { schema }), client, cleanup: () => { client.close(); gone(folder); } };
-}
-function gone(folder: string): void {
-  try {
-    rmSync(folder, { recursive: true, force: true });
-  } catch {
-    // Windows may hold on to the file for a moment longer.
-  }
+  return { db: drizzle(client, { schema }), client, cleanup: () => client.close() };
 }
 async function made(): Promise<string> {
   const { db, client, cleanup } = await freshFileDb();
@@ -51,11 +42,9 @@ async function made(): Promise<string> {
   ]);
   await client.execute("PRAGMA wal_checkpoint(TRUNCATE)");
   const [{ file }] = (await client.execute("select file from pragma_database_list where name = 'main'")).rows as unknown as [{ file: string }];
-  const folder = mkdtempSync(join(tmpdir(), "wedding-tools-"));
-  const copy = join(folder, "first.db");
+  const copy = join(testFolder(), "first.db");
   copyFileSync(file.startsWith("file:") ? fileURLToPath(file) : file, copy);
   cleanup();
-  process.once("exit", () => gone(folder));
   return copy;
 }
 
