@@ -159,12 +159,12 @@ export async function saveSeatingAction(projectId: string, plan: SavedPlan, expe
   return { ok: true, value: { revision: result.value.revision } };
 }
 
-/** A wedding's own days and its payments on the Calendar, read-only. The demo shows its sample's. What can't be read is nothing there, never an error. */
-export async function loadCalendarEntriesAction(projectId: string): Promise<readonly CalendarEntry[]> {
+/** A wedding's own days and its payments on the Calendar, read-only. The demo shows its sample's. Null when they can't be read now: that is no error, and it doesn't mean that there are none. */
+export async function loadCalendarEntriesAction(projectId: string): Promise<readonly CalendarEntry[] | null> {
   try {
     if (isDemoMode()) return calendarEntries(await sampleFigures());
     return await readCalendarEntriesWith(db, await getCurrentUser(), projectId);
   } catch {
-    return [];
+    return null;
   }
 }

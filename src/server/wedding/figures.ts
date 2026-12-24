@@ -1,7 +1,9 @@
 import "server-only";
 
 import { daysBetween } from "@/lib/projects/project-console";
+import { venueConsoleOn } from "@/lib/venue-console/flags";
 import type { Cost, Household, Pay, Person, Wedding } from "@/lib/wedding/tools/wedding";
+import { readLinkedPlan } from "@/server/venue-console/plans";
 import { toWedding } from "./tools/rows";
 import { G, M, moneyFor, PAIR, type MoneyPlan } from "./tools/rules";
 import { readStored } from "./tools/stored";
@@ -17,6 +19,13 @@ import { readStored } from "./tools/stored";
  * It takes a wedding and never its rows. Rows can be behind: a bill that goes
  * by the guest list is worked out when the wedding is opened (`toWedding`).
  */
+
+/**
+ * A venue that is linked to the wedding, and the number that was sent to it
+ * last: null while it has none. A couple without a linked venue note down
+ * themselves what they told theirs, and then there is no `LinkedVenue`.
+ */
+export type LinkedVenue = Readonly<{ sent: number | null }>;
 
 /** People as Guests counts them: who is invited to dinner, and who comes for the evening only. */
 export type Some = Readonly<{ dinner: number; evening: number; /** Who it is, when it is one person. */ only: string | null }>;
@@ -82,7 +91,7 @@ export type WeddingFigures = Readonly<{
 }>;
 
 /* What the rules give, as far as it is asked for here. */
-type GuestFacts = Readonly<Record<"guests" | "dinnerMost" | "dayGuests" | "dayWaiting" | "eveningWaiting" | "dayNotInvited" | "eveningNotInvited" | "joined" | "dropped" | "foodNew", number>>;
+type GuestFacts = Readonly<Record<"guests" | "dinnerMost" | "dinnerNow" | "dayGuests" | "dayWaiting" | "eveningWaiting" | "dayNotInvited" | "eveningNotInvited" | "joined" | "dropped" | "foodNew", number>>;
 type ToPay = Readonly<{ c: Cost; p: Pay; amount: number; due: string | null }>;
 type MoneyFacts = Readonly<{ budget: number | null; costs: number; allPaid: boolean }>;
 type MoneyRow = Readonly<{ pays: readonly Readonly<{ id: string; label: string; about: boolean }>[] }>;
@@ -94,14 +103,18 @@ const nameOf = ({ h, p }: Guest): string => (p.first ? [p.first, p.last].filter(
 
 /** For one project, or null when it is no wedding. `reader`: whose day is today. Whoever calls has proved that this person may see it. */
 export async function readFiguresWith(database: Parameters<typeof readStored>[0], projectId: string, reader: string, now?: number): Promise<WeddingFigures | null> {
-  const stored = await readStored(database, projectId, reader, now);
-  return stored?.isWedding ? figuresOf(toWedding(stored.rows, stored.context)) : null;
+  const [stored, plan] = await Promise.all([
+    readStored(database, projectId, reader, now),
+    // As with the tools: without the console nobody is linked, and a venue that can't be read keeps nobody from their wedding.
+    venueConsoleOn() ? readLinkedPlan(database, projectId).catch(() => null) : null,
+  ]);
+  return stored?.isWedding ? figuresOf(toWedding(stored.rows, stored.context), plan && { sent: plan.sentCount && plan.sentOn ? plan.sentCount : null }) : null;
 }
 
 /** For the wedding the tools open in demo and review mode (`toolsFor`), whichever project is open. */
 export const sampleFigures = async (): Promise<WeddingFigures> => figuresOf((await import("@wedding-tools/made/sample")).sample as unknown as Wedding);
 
-export function figuresOf(W: Wedding): WeddingFigures {
+export function figuresOf(W: Wedding, linked: LinkedVenue | null = null): WeddingFigures {
   const { day, people, room } = W;
   const everybody: Guest[] = people.households.flatMap((h) => h.people.map((p) => ({ h, p })));
   const some = (dinner: number, evening: number, which: (guest: Guest) => boolean): Some => {
@@ -115,7 +128,12 @@ export function figuresOf(W: Wedding): WeddingFigures {
   const dinnerOpen = f.dayWaiting + f.dayNotInvited;
   const allIn = f.guests > 0 && (f.dayGuests > 0 ? dinnerOpen : f.eveningWaiting + f.eveningNotInvited) === 0;
   const nearly = day.finalBy !== null && daysBetween(day.today, day.finalBy) <= 7;
-  const told = Boolean(people.told?.final), changed = f.joined + f.dropped + f.foodNew > 0;
+  // A linked venue has what was sent to it, whatever they noted down: `number` in wedding-tools/core/venue.js, and the test
+  // holds the two together. They may have told it of two more who aren't on the list, and that holds for as long as the count does.
+  const told = people.told?.final ? people.told : null, sent = linked && linked.sent;
+  const counted = sent !== null && told && told.adults + told.children === sent ? sent - (told.plus ?? 0) : sent;
+  const has = linked ? sent !== null : told !== null;
+  const changed = linked ? sent !== null && f.dinnerNow !== sent && f.dinnerNow !== counted : f.joined + f.dropped + f.foodNew > 0;
 
   const seated = new Set(room.tables.flatMap((t) => t.seats));
   const stands = ({ h, p }: Guest) => h.invited === "day" && p.reply === "yes" && !seated.has(p.id);
@@ -132,8 +150,8 @@ export function figuresOf(W: Wedding): WeddingFigures {
       replyBy: day.replyBy, allIn,
     },
     venue: {
-      needs: told ? (changed ? "changes" : null) : day.finalBy !== null && f.guests > 0 && (allIn || nearly) ? "number" : null,
-      by: day.finalBy, knows: told && !changed,
+      needs: has ? (changed ? "changes" : null) : day.finalBy !== null && f.guests > 0 && (allIn || nearly) ? "number" : null,
+      by: day.finalBy, knows: has && !changed,
     },
     seating: { begun: [...seated].some((id) => id !== null && !PAIR.includes(id as never)), standing: some(everybody.filter(stands).length, 0, stands) },
     money: {
