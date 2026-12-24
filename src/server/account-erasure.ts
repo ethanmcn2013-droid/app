@@ -1,5 +1,6 @@
 import { and, eq, inArray, isNull, like, lte, ne, or, sql } from "drizzle-orm";
 import { eraseEntitlementsInTransaction } from "./venue-issuance/erasure";
+import { eraseCoupleFromVenueWith, eraseVenueMemberWith } from "./venue-console/erasure";
 import type { LibSQLDatabase } from "drizzle-orm/libsql";
 import type { SQLiteColumn } from "drizzle-orm/sqlite-core";
 import {
@@ -175,7 +176,7 @@ export async function eraseAccountData(
   options: AccountErasureOptions = {},
 ): Promise<AccountErasureReceipt> {
   const [user] = await database
-    .select({ id: users.id })
+    .select({ id: users.id, email: users.email })
     .from(users)
     .where(eq(users.clerkId, clerkId));
 
@@ -951,7 +952,7 @@ export async function eraseAccountData(
       .where(byTaskOrWs(notifications.taskId, notifications.workspaceId));
 
     await database.delete(tasks).where(eq(tasks.workspaceId, wsId));
-    await database.transaction((tx) => eraseEntitlementsInTransaction(tx, eq(entitlements.workspaceId, wsId)));
+    await database.transaction(async (tx) => { await eraseCoupleFromVenueWith(tx, wsId); await eraseEntitlementsInTransaction(tx, eq(entitlements.workspaceId, wsId)); });
     await database
       .delete(pendingInvites)
       .where(eq(pendingInvites.workspaceId, wsId));
@@ -1002,6 +1003,7 @@ export async function eraseAccountData(
     .delete(userPreferences)
     .where(eq(userPreferences.userId, userId));
   await database.transaction((tx) => eraseEntitlementsInTransaction(tx, eq(entitlements.userId, userId)));
+  await database.transaction((tx) => eraseVenueMemberWith(tx, userId, [user.email]));
   await database
     .delete(pendingInvites)
     .where(eq(pendingInvites.invitedByUserId, userId));

@@ -7,14 +7,14 @@ import { giftFrom } from "@/server/db/venue-welcome";
 import { isDemoMode } from "@/lib/access-mode";
 import { giftCard } from "@/lib/link-card";
 import { authRouteRobots } from "@/lib/launch";
-import { inviteAuthUrl, inviteReturnPath } from "@/lib/auth/invite-intent";
+import { inviteAuthUrl, mustReturnPath } from "@/lib/auth/invite-intent";
 import {
   buildWelcomeUrl,
   getSegment,
   segmentFromParam,
 } from "@/lib/onboarding/segments";
 
-const REDEEM_PATH = /^\/redeem\/([A-Za-z0-9-]+)\/?$/;
+const REDEEM_PATH = /^\/redeem\/([A-Za-z0-9-]+)\/?(?:\?open=1)?$/;
 
 /** The gift code someone was on their way to when they were sent here. */
 const giftCode = (returnTo?: string) => REDEEM_PATH.exec(returnTo ?? "")?.[1]?.toUpperCase() ?? null;
@@ -34,7 +34,7 @@ export async function generateMetadata({ searchParams }: Props): Promise<Metadat
 export default async function SignUpPage({ searchParams }: Props) {
   const sp = await searchParams;
   const demoMode = isDemoMode();
-  const invitePath = inviteReturnPath(sp.redirect_url);
+  const returnPath = mustReturnPath(sp.redirect_url);
 
   const code = demoMode ? null : giftCode(sp.redirect_url);
   const venue = code ? await giftFrom(code) : null;
@@ -87,10 +87,10 @@ export default async function SignUpPage({ searchParams }: Props) {
         <SignUp
           appearance={signalAuthPageAppearance}
           fallbackRedirectUrl={welcomeUrl}
-          forceRedirectUrl={invitePath ?? welcomeUrl}
-          {...(invitePath ? {
-            signInForceRedirectUrl: invitePath,
-            signInUrl: inviteAuthUrl("sign-in", invitePath),
+          forceRedirectUrl={returnPath ?? welcomeUrl}
+          {...(returnPath ? {
+            signInForceRedirectUrl: returnPath,
+            signInUrl: inviteAuthUrl("sign-in", returnPath),
           } : {})}
         />
       </AuthStage>

@@ -10,7 +10,9 @@ import { weddingsIn } from "@/lib/projects/wedding-address";
  * Studio, and whose presence on the page is itself information about the
  * couple's wedding. A guest's `/reply` page is the same case.
  *
- * `/reply`, `/invite`, `/redeem` and `/i`, an invoice, are here for a second
+ * The whole venue console is the same case: its pages carry couples' names.
+ *
+ * `/reply`, `/invite`, `/redeem`, `/venue/join` and `/i`, an invoice, are here for a second
  * reason: the address is the key. Whoever has it can answer for a household,
  * open an invite, claim a gift or read a bill, and a tracker reports the
  * address of every page it runs on. No decision is recorded for `/invite`,
@@ -20,13 +22,14 @@ import { weddingsIn } from "@/lib/projects/wedding-address";
  * question (does this route get the stripped bearer-link runtime) and governs
  * the proxy. Folding the two together would silently change `/p`'s runtime.
  */
-export const SECRET_ADDRESS_ROOTS = ["/reply", "/invite", "/redeem", "/i"] as const;
+export const SECRET_ADDRESS_ROOTS = ["/reply", "/invite", "/redeem", "/i", "/venue/join"] as const;
 
 const ANALYTICS_EXCLUDED_ROOTS = [
   "/p",
   "/s",
   "/share",
   "/embed",
+  "/venue",
   ...SECRET_ADDRESS_ROOTS,
 ] as const;
 
@@ -51,7 +54,7 @@ export function keepsErrorReports(pathname: string): boolean {
 // A slash, plain or encoded. `%252F` is a slash two addresses deep.
 const SLASH = "(?:/|%(?:25)*2F)";
 const SECRET_ADDRESS = new RegExp(
-  `${SLASH}(?:${SECRET_ADDRESS_ROOTS.map((root) => root.slice(1)).join("|")})${SLASH}`,
+  `${SLASH}(?:${SECRET_ADDRESS_ROOTS.map((root) => root.slice(1).replaceAll("/", SLASH)).join("|")})${SLASH}`,
   "i",
 );
 

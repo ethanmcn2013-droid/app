@@ -6,7 +6,7 @@
  */
 import { isBarePage, readOldAddress } from "@/lib/projects/old-addresses";
 import { BARE_HOME, parseWeddingSegment, splitWeddingPath, weddingUrl } from "@/lib/projects/wedding-address";
-import { inviteAuthUrl, inviteReturnPath } from "./invite-intent";
+import { inviteAuthUrl, mustReturnPath } from "./invite-intent";
 
 const SAFE_ID = /^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$/;
 
@@ -73,7 +73,7 @@ export function signInRedirectProps(value: unknown): {
   signUpForceRedirectUrl?: string;
   signUpUrl?: string;
 } {
-  const invitePath = inviteReturnPath(value);
+  const invitePath = mustReturnPath(value);
   if (invitePath) return {
     forceRedirectUrl: invitePath,
     signUpForceRedirectUrl: invitePath,

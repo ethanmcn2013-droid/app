@@ -76,12 +76,12 @@ export function redactSensitiveUrl(value: string): string {
   );
   const withoutBearerPaths = withoutUserInfo
     .replace(
-      /\/(s|share|reply|invite|redeem|i|oauth)\/[^/?#]+/gi,
+      /\/(s|share|reply|invite|redeem|venue\/join|i|oauth)\/[^/?#]+/gi,
       "/$1/[redacted]",
     )
     // The same paths inside another address: sign-in's `redirect_url`.
     .replace(
-      /(%(?:25)*2F)(s|share|reply|invite|redeem|i|oauth)\1[^%&#\s"'<>]+/gi,
+      /(%(?:25)*2F)(s|share|reply|invite|redeem|venue%(?:25)*2Fjoin|i|oauth)\1[^%&#\s"'<>]+/gi,
       "$1$2$1[redacted]",
     );
   return hideWeddings(withoutBearerPaths).replace(
@@ -193,7 +193,7 @@ function scrubUnknown(
  * turns up. Eight characters is the shortest link still accepted.
  */
 const ADDRESS_SECRET =
-  /(?:\/|%(?:25)*2F)(?:s|share|reply|invite|redeem|i)(?:\/|%(?:25)*2F)([\w-]{8,})/gi;
+  /(?:\/|%(?:25)*2F)(?:s|share|reply|invite|redeem|venue(?:\/|%(?:25)*2F)join|i)(?:\/|%(?:25)*2F)([\w-]{8,})/gi;
 
 function cleanerFor(event: Event): (text: string) => string {
   const secrets = new Set<string>();

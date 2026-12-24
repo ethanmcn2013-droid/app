@@ -2281,3 +2281,146 @@ export const invoiceSequences = sqliteTable("invoice_sequences", {
   series: text("series").primaryKey(),
   lastValue: integer("last_value").notNull().default(0),
 });
+
+/**
+ * The venue console (0052). A venue is its own tenant: every read and write
+ * carries `organisationId`, proved from the signed-in person's membership
+ * (`src/server/venue-console/access.ts`). The strict CHECKs live in the
+ * migration. Nothing here holds a gift code.
+ */
+export const organisations = sqliteTable("organisations", {
+  id: text("id").primaryKey(),
+  sponsorId: text("sponsor_id").notNull(),
+  slug: text("slug").notNull(),
+  name: text("name").notNull(),
+  environment: text("environment").$type<"internal_test" | "production">().notNull(),
+  standing: text("standing").$type<"pilot" | "active" | "payment_due" | "cancelled">().notNull().default("active"),
+  allowance: integer("allowance").notNull(),
+  eligibilityKind: text("eligibility_kind").$type<"standard" | "founding" | "pilot">().notNull(),
+  eligibilityStartsAt: integer("eligibility_starts_at").notNull(),
+  eligibilityEndsAt: integer("eligibility_ends_at").notNull(),
+  joinedOn: text("joined_on").notNull(),
+  sealDraft: text("seal_draft"),
+  sealLive: text("seal_live"),
+  sealVersion: integer("seal_version").notNull().default(0),
+  createdAt: integer("created_at").notNull(),
+  updatedAt: integer("updated_at").notNull(),
+}, (t) => [uniqueIndex("organisations_sponsor_unique").on(t.sponsorId), uniqueIndex("organisations_slug_unique").on(t.slug)]);
+
+export const organisationMembers = sqliteTable("organisation_members", {
+  id: text("id").primaryKey(),
+  organisationId: text("organisation_id").notNull().references(() => organisations.id),
+  userId: text("user_id").notNull(),
+  role: text("role").$type<"owner" | "manager" | "coordinator" | "viewer">().notNull(),
+  pausedAt: integer("paused_at"),
+  lastSeenOn: text("last_seen_on"),
+  createdAt: integer("created_at").notNull(),
+}, (t) => [uniqueIndex("organisation_members_user_unique").on(t.userId), index("idx_organisation_members_organisation").on(t.organisationId, t.role)]);
+
+export const organisationInvitations = sqliteTable("organisation_invitations", {
+  id: text("id").primaryKey(),
+  organisationId: text("organisation_id").notNull().references(() => organisations.id),
+  email: text("email").notNull(),
+  role: text("role").$type<"owner" | "manager" | "coordinator" | "viewer">().notNull(),
+  /** SHA-256 of the token. The token itself is shown once, in the copied link. */
+  tokenHash: text("token_hash").notNull(),
+  invitedBy: text("invited_by"),
+  createdAt: integer("created_at").notNull(),
+  expiresAt: integer("expires_at").notNull(),
+}, (t) => [uniqueIndex("organisation_invitations_token_unique").on(t.tokenHash), uniqueIndex("organisation_invitations_address_unique").on(t.organisationId, t.email)]);
+
+export const organisationPlans = sqliteTable("organisation_plans", {
+  id: text("id").primaryKey(),
+  organisationId: text("organisation_id").notNull().references(() => organisations.id),
+  requestKey: text("request_key").notNull(),
+  issuanceId: text("issuance_id").notNull(),
+  licenceCodeId: text("licence_code_id").notNull(),
+  nameA: text("name_a").notNull(),
+  nameB: text("name_b").notNull(),
+  weddingDate: text("wedding_date"),
+  email: text("email"),
+  phone: text("phone"),
+  notes: text("notes"),
+  carerMemberId: text("carer_member_id"),
+  coming: integer("coming"),
+  comingAskedOn: text("coming_asked_on"),
+  sentCount: integer("sent_count"),
+  sentOn: text("sent_on"),
+  sentWas: integer("sent_was"),
+  layoutId: text("layout_id"),
+  layoutVersion: integer("layout_version"),
+  layoutOn: text("layout_on"),
+  offerLayoutId: text("offer_layout_id"),
+  offerVersion: integer("offer_version"),
+  offerOn: text("offer_on"),
+  createdAt: integer("created_at").notNull(),
+  withdrawnAt: integer("withdrawn_at"),
+  startedOn: text("started_on"),
+}, (t) => [
+  uniqueIndex("organisation_plans_request_unique").on(t.organisationId, t.requestKey),
+  uniqueIndex("organisation_plans_licence_code_unique").on(t.licenceCodeId),
+  uniqueIndex("organisation_plans_issuance_unique").on(t.issuanceId),
+  index("idx_organisation_plans_organisation").on(t.organisationId, t.createdAt),
+]);
+
+/** Which project started a plan. Read only to serve the couple and to erase them; never returned to a venue. */
+export const organisationPlanLinks = sqliteTable("organisation_plan_links", {
+  planId: text("plan_id").primaryKey().references(() => organisationPlans.id),
+  workspaceId: text("workspace_id").notNull(),
+  createdAt: integer("created_at").notNull(),
+}, (t) => [uniqueIndex("organisation_plan_links_workspace_unique").on(t.workspaceId)]);
+
+export const organisationRooms = sqliteTable("organisation_rooms", {
+  organisationId: text("organisation_id").notNull().references(() => organisations.id),
+  id: text("id").notNull(),
+  data: text("data").notNull(),
+  createdAt: integer("created_at").notNull(),
+  updatedAt: integer("updated_at").notNull(),
+}, (t) => [primaryKey({ columns: [t.organisationId, t.id] })]);
+
+export const organisationLayouts = sqliteTable("organisation_layouts", {
+  organisationId: text("organisation_id").notNull().references(() => organisations.id),
+  id: text("id").notNull(),
+  roomId: text("room_id").notNull(),
+  name: text("name").notNull(),
+  note: text("note").notNull().default(""),
+  canMove: integer("can_move", { mode: "boolean" }).notNull().default(true),
+  plan: text("plan").notNull(),
+  guests: integer("guests"),
+  hand: integer("hand", { mode: "boolean" }).notNull().default(false),
+  offered: integer("offered", { mode: "boolean" }).notNull().default(false),
+  onlyPlanId: text("only_plan_id"),
+  askedByMemberId: text("asked_by_member_id"),
+  askedOn: text("asked_on"),
+  publishedVersion: integer("published_version"),
+  revision: integer("revision").notNull().default(0),
+  createdAt: integer("created_at").notNull(),
+  updatedAt: integer("updated_at").notNull(),
+}, (t) => [primaryKey({ columns: [t.organisationId, t.id] })]);
+
+/** What couples were shown, exactly as it was. Never edited after it is written. */
+export const organisationLayoutVersions = sqliteTable("organisation_layout_versions", {
+  organisationId: text("organisation_id").notNull().references(() => organisations.id),
+  layoutId: text("layout_id").notNull(),
+  version: integer("version").notNull(),
+  publishedOn: text("published_on").notNull(),
+  snapshot: text("snapshot").notNull(),
+}, (t) => [primaryKey({ columns: [t.organisationId, t.layoutId, t.version] })]);
+
+export const organisationEvents = sqliteTable("organisation_events", {
+  id: text("id").primaryKey(),
+  organisationId: text("organisation_id").notNull().references(() => organisations.id),
+  kind: text("kind").notNull(),
+  actorMemberId: text("actor_member_id"),
+  planId: text("plan_id"),
+  detail: text("detail").notNull().default("{}"),
+  createdAt: integer("created_at").notNull(),
+}, (t) => [index("idx_organisation_events_organisation").on(t.organisationId, t.createdAt, t.id), index("idx_organisation_events_plan").on(t.planId)]);
+
+/** One row for each day a couple opened a tool. Read only as totals. */
+export const organisationUseDays = sqliteTable("organisation_use_days", {
+  organisationId: text("organisation_id").notNull().references(() => organisations.id),
+  planId: text("plan_id").notNull(),
+  day: text("day").notNull(),
+  tool: text("tool").$type<"guests" | "tasks" | "timeline" | "seating" | "money">().notNull(),
+}, (t) => [primaryKey({ columns: [t.organisationId, t.day, t.tool, t.planId] }), index("idx_organisation_use_days_plan").on(t.planId)]);

@@ -117,6 +117,8 @@ export const STRONG_SCOPE_TOKENS = [
    */
   "sponsorId",
   "sponsor_id",
+  "organisationId",
+  "organisation_id",
 ];
 
 /**
@@ -149,7 +151,7 @@ export const TENANT_SURFACES = [
       "src/app",
       "src/lib/entitlements-shared",
     ],
-    tenantColumns: ["workspace_id"],
+    tenantColumns: ["workspace_id", "organisation_id"],
     tables: [
       "tasks",
       "comments",
@@ -216,6 +218,18 @@ export const TENANT_SURFACES = [
       // Project Finale (19 Dec 2026): each completion record is Project
       // content keyed by workspace_id.
       "projectCompletions",
+      // Venue console (24 Dec 2026): a venue is a second tenant axis, keyed by
+      // organisation_id. The link row is the only one that names a project.
+      "organisations",
+      "organisationMembers",
+      "organisationInvitations",
+      "organisationPlans",
+      "organisationPlanLinks",
+      "organisationRooms",
+      "organisationLayouts",
+      "organisationLayoutVersions",
+      "organisationEvents",
+      "organisationUseDays",
     ],
     /**
      * Tables in schema.ts that are genuinely global and are excluded from

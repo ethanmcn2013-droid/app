@@ -36,7 +36,7 @@ const ACTIVE_WORKSPACE_COOKIE = "tasks_active_ws";
 const DEV_FALLBACK_USER: UserId = "david";
 
 /** True when Clerk env is missing, dev / preview before keys land. */
-function clerkConfigured(): boolean {
+export function isClerkConfigured(): boolean {
   return Boolean(
     process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY &&
       process.env.CLERK_SECRET_KEY,
@@ -63,7 +63,7 @@ export async function getCurrentUser(): Promise<UserId> {
   try {
     const isProd = process.env.NODE_ENV === "production";
 
-    if (!clerkConfigured()) {
+    if (!isClerkConfigured()) {
       if (isProd) {
         throw new Error(
           "Clerk is not configured. NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY and CLERK_SECRET_KEY must be set in production.",
