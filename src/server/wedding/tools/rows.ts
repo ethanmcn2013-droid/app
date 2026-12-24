@@ -553,24 +553,45 @@ function typedOf(r: CostRow, k: Cost, payments: readonly PaymentRow[]): Cost | n
 }
 
 const sourceSum = (r: SourceRow): string => sumOf(r.promisedCents, r.arrivedCents, r.arrives);
+/** What everybody gives, as the rows say it. */
+const givenSum = (rows: readonly SourceRow[]): string => sumOf(rows.map((r) => [r.id, r.promisedCents] as const).sort(([a], [b]) => (a < b ? -1 : 1)));
 const come = (x: unknown): Gift[] => list(x).filter(Array.isArray).map((g) => ({ id: String(g[0]), amount: number(g[1]) ?? 0, due: day(g[2]), on: null }));
-function giverOf(r: SourceRow, own: boolean): Giver {
+/** What is still to come of `gives`. On the day they said, and without one for as much as they never spoke of. */
+function toCome(r: SourceRow, gives: number): Gift[] {
+  const left = gives - r.arrivedCents;
+  const dated = day(r.arrives) ? Math.min(left, Math.max(0, r.promisedCents - r.arrivedCents)) : 0;
+  return [["still to come", dated, r.arrives] as const, ["and the rest", left - dated, null] as const].flatMap(([what, amount, due]) => (amount > 0 ? [{ id: namedId("gi-", r.id, what), amount, due, on: null }] : []));
+}
+/** Without what is here: the tools work that out anew each time. */
+const bare = (p: Giver): Giver => ({ ...p, gifts: p.gifts.filter((g) => !g.on) });
+/** Somebody who gives something. */
+function giverOf(r: SourceRow): Giver {
   const more = moreOf(r);
   const now = more?.at === sourceSum(r);
-  const left = r.promisedCents - r.arrivedCents;
-  const gifts = now ? come(more.come) : left > 0 ? [{ id: namedId("gi-", r.id, "still to come"), amount: left, due: day(r.arrives), on: null }] : [];
-  return { id: r.id, name: r.name, promised: own ? null : now && "said" in more ? number(more.said) : r.promisedCents || null, for: null, gifts };
+  return { id: r.id, name: r.name, promised: now && "said" in more ? number(more.said) : r.promisedCents || null, for: null, gifts: now ? come(more.come) : toCome(r, r.promisedCents) };
 }
-function sourceRow(p: Giver, own: boolean, gives: number, old: SourceRow | undefined, sortOrder: number, c: RowContext, w: Written): SourceRow {
-  const open = p.gifts.filter((g) => !g.on);
-  const bare: Giver = { ...p, gifts: open };
-  if (old && old.sortOrder === sortOrder && (own ? moreOf(old)?.own === true : old.promisedCents === gives) && moreOf(old) && alike(giverOf(old, own), bare)) return old;
+/**
+ * The couple's own money. In the tools it is whatever nobody else gives
+ * (`gives`), so on the page from before they may have typed more or less of
+ * it. What they said had arrived is here, and the rest is still to come.
+ */
+function oursOf(r: SourceRow, gives: number): Giver {
+  const more = moreOf(r);
+  return { id: r.id, name: r.name, promised: null, for: null, gifts: more?.at === sourceSum(r) ? come(more.come) : toCome(r, gives) };
+}
+/** `touched`: somebody changed the budget, or what anybody gives. Until then what the couple typed for themselves on the page from before stays as it is, and after that `said` keeps it. */
+function sourceRow(p: Giver, own: boolean, gives: number, touched: boolean, old: SourceRow | undefined, sortOrder: number, c: RowContext, w: Written): SourceRow {
+  const { gifts: open } = bare(p);
+  const was = moreOf(old ?? null);
+  const right = old && (own && !was ? !touched : old.promisedCents === gives && (!was || own === (was.own === true)));
+  if (right && old.sortOrder === sortOrder && alike(own ? oursOf(old, gives) : giverOf(old), bare(p))) return old;
   const dues = open.flatMap((g) => (g.due ? [g.due] : [])).sort();
   const row: SourceRow = {
     id: p.id, workspaceId: c.workspaceId, name: p.name, promisedCents: gives, arrivedCents: Math.max(0, gives - total(open, (g) => g.amount)), arrives: dues[0] ?? null,
     covers: old?.covers ?? null, coversCostId: old?.coversCostId ?? null, sortOrder, createdAt: old?.createdAt ?? w.at, updatedAt: w.at, more: null,
   };
-  row.more = written({ at: sourceSum(row), own: own || undefined, come: open.length ? open.map((g) => [g.id, g.amount, g.due]) : undefined, ...(!own && p.promised !== (gives || null) && { said: p.promised }) });
+  const said = own ? { said: was ? was.said : old?.promisedCents } : p.promised !== (gives || null) && { said: p.promised };
+  row.more = written({ at: sourceSum(row), own: own || undefined, come: open.length ? open.map((g) => [g.id, g.amount, g.due]) : undefined, ...said });
   return row;
 }
 
@@ -670,13 +691,15 @@ function build(rows: WeddingRows, c: RowContext): Raw {
   /* the money */
   const Q = part("money");
   const sources = [...rows.sources].sort(bySort);
-  const first = sources.find((r) => moreOf(r)?.own === true) ?? sources.find((r) => M.ownName({ couple: c.couple.names ?? ["", ""] } as never, r.name));
+  // A row the tools have written says itself whose money it is. One from before has only its name.
+  const first = sources.find((r) => moreOf(r)?.own === true) ?? sources.find((r) => !moreOf(r) && M.ownName({ couple: c.couple.names ?? ["", ""] }, r.name));
   const paid = rows.payments.some((p) => p.paid);
-  const budget = s?.budgetCents ?? (!Q && sources.length ? total(sources, (r) => r.promisedCents) || null : null);
+  // Where nobody ever typed a budget it is what everybody gives together, and its column stays empty (`settingsRow`).
+  const shown = list(Q?.shown);
+  const budget = s?.budgetCents ?? (Q && !shown.length ? null : shown[0] === givenSum(sources) ? number(shown[1]) : total(sources, (r) => r.promisedCents) || null);
   // Whatever is paid was somebody's money, and a budget is theirs before it is anybody else's.
   const virtual: Giver | null = !first && (sources.length || paid || budget !== null) ? { id: namedId("ws-", c.workspaceId, "our savings"), name: "Our savings", promised: null, for: null, gifts: [] } : null;
-  const givers = [...(first ? [giverOf(first, true)] : virtual ? [virtual] : []), ...sources.filter((r) => r !== first).map((r) => giverOf(r, false))];
-  const own = givers[0]?.id ?? "";
+  const own = first?.id ?? virtual?.id ?? "";
   const pays = new Map<string, PaymentRow[]>();
   for (const p of [...rows.payments].sort(bySort)) pays.set(p.costId, [...(pays.get(p.costId) ?? []), p]);
   const quotes = new Map<string, Quote[]>();
@@ -689,9 +712,11 @@ function build(rows: WeddingRows, c: RowContext): Raw {
     if (was) typed[r.id] = was;
     return cost;
   });
+  const others = sources.filter((r) => r !== first).map(giverOf);
+  const left = Math.max(0, (budget ?? 0) - total(others, (p) => M.givesOf({ costs } as never, p)));
   const about = number(Q?.about);
   const money: MoneyPart = {
-    budget, guests: about === null ? {} : { about }, later: ids(Q?.later), people: givers, costs, m: 2,
+    budget, guests: about === null ? {} : { about }, later: ids(Q?.later), people: [...(first ? [oursOf(first, left)] : virtual ? [virtual] : []), ...others], costs, m: 2,
     ...((Q ? Q.usual === true : !costs.length && !sources.length && budget === null) && { usual: true }), ...(number(Q?.aside) !== null && { aside: Q!.aside as number }),
     ...(Array.isArray(Q?.gone) && { gone: Q.gone as MoneyPart["gone"] }), ...(Object.keys(typed).length && { typed }),
   };
@@ -844,12 +869,14 @@ export function toRows(W: Wedding, was: WeddingRows, c: RowContext, w: Written):
   const others = total(W.money.people.slice(1), (p) => M.givesOf(S, p));
   const shownPays = new Set(old.money.costs.flatMap((k) => k.pays.map((p) => p.id)));
   const kept = new Set(W.money.costs.map((k) => k.id));
-  const givers = W.money.people.filter((p) => !(virtual.own && p.id === virtual.own.id && alike({ ...p, gifts: p.gifts.filter((g) => !g.on) }, virtual.own)));
-  const giverOrder = sorted(givers.map((p) => sourceWas(p.id)));
-  const sources = givers.map((p, i) => {
-    const mine = p === W.money.people[0];
-    return sourceRow(p, mine, mine ? Math.max(0, (W.money.budget ?? 0) - others) : M.givesOf(S, p), sourceWas(p.id), giverOrder[i]!, c, w);
-  });
+  const [us, ...them] = W.money.people;
+  const touched = W.money.budget !== old.money.budget || !alike(W.money.people.map(bare), old.money.people);
+  const unsaid = virtual.own && us?.id === virtual.own.id && alike(bare(us), virtual.own) && (them.length > 0 || W.money.budget !== null || payments.some((p) => p.paid));
+  const theirOrder = sorted(them.map((p) => sourceWas(p.id)));
+  const sources = [
+    ...(us && !unsaid ? [sourceRow(us, true, Math.max(0, (W.money.budget ?? 0) - others), touched, sourceWas(us.id), sourceWas(us.id)?.sortOrder ?? 0, c, w)] : []),
+    ...them.map((p, i) => sourceRow(p, false, M.givesOf(S, p), touched, sourceWas(p.id), theirOrder[i]!, c, w)),
+  ];
 
   /* the room */
   const sameRoom = virtual.room && alike(W.room, old.room);
@@ -880,7 +907,7 @@ export function toRows(W: Wedding, was: WeddingRows, c: RowContext, w: Written):
   });
 
   return {
-    settings: settingsRow(W, old, was.settings, { links }, sameRoom, c, places, w),
+    settings: settingsRow(W, old, was.settings, sources, { links }, sameRoom, c, places, w),
     households: [...households, ...was.households.filter((r) => !shownHouses.has(r.id) && !inHouse.has(r.id))],
     guests: [...guests, ...was.guests.filter((r) => !shownGuests.has(r.id) && !here.has(r.id))],
     // A payment of nothing, on nothing that is left to pay: the tools can't show it, so they don't take it away.
@@ -890,22 +917,24 @@ export function toRows(W: Wedding, was: WeddingRows, c: RowContext, w: Written):
 }
 
 /** `off`: what waits for things that were taken off. */
-function settingsRow(W: Wedding, old: Wedding, was: SettingsRow | null, off: More, sameRoom: boolean, c: RowContext, places: Places, w: Written): SettingsRow {
+function settingsRow(W: Wedding, old: Wedding, was: SettingsRow | null, sources: readonly SourceRow[], off: More, sameRoom: boolean, c: RowContext, places: Places, w: Written): SettingsRow {
   const text = (mine: string, before: string, column: "venue" | "place" | "ceremonyTime" | "eveningTime") => (was && mine === before ? was[column] : mine || null);
   const { households: _h, apart: _a, ids: _i, us, told, ...people } = W.people;
   const byPlace = <T>([a, b]: readonly [T, T]) => ({ [places.seats[0]]: a, [places.seats[1]]: b });
   const { budget, people: _p, costs: _c, typed: _t, m: _m, guests, ...money } = W.money;
   const { tables: _x, ...room } = W.room;
+  // What everybody gives together, and nobody typed: the tools go on showing it, and the column doesn't say it.
+  const untyped = budget !== null && budget === old.money.budget && (was?.budgetCents ?? null) === null;
   const more = {
     day: W.day.finalBy ? { finalBy: W.day.finalBy } : undefined,
     people: { ...people, off: people.off.length ? people.off : undefined, us: us.some((x) => x.diet || x.allergy) ? byPlace(us) : undefined, told: told ? { ...told, us: byPlace(told.us) } : undefined },
-    money: { ...money, later: money.later.length ? money.later : undefined, about: guests.about },
+    money: { ...money, later: money.later.length ? money.later : undefined, about: guests.about, shown: untyped ? [givenSum(sources), budget] : undefined },
     room: sameRoom ? undefined : room, ...off,
   };
   const row: SettingsRow = {
     workspaceId: c.workspaceId, currency: was?.currency ?? "EUR", mealsOn: W.day.meals, dinnerPlaces: W.day.seats, replyBy: W.day.replyBy,
     venue: text(W.day.place, old.day.place, "venue"), place: text(W.day.where, old.day.where, "place"), ceremonyTime: text(W.day.at, old.day.at, "ceremonyTime"), eveningTime: text(W.day.eveningAt, old.day.eveningAt, "eveningTime"),
-    budgetCents: budget, updatedAt: w.at, seatingRevision: was?.seatingRevision ?? 0, seatingBy: was?.seatingBy ?? null, more: written(more), revision: was?.revision ?? 0, recentSaves: was?.recentSaves ?? null,
+    budgetCents: untyped ? null : budget, updatedAt: w.at, seatingRevision: was?.seatingRevision ?? 0, seatingBy: was?.seatingBy ?? null, more: written(more), revision: was?.revision ?? 0, recentSaves: was?.recentSaves ?? null,
   };
   const same = was && moreOf(was) && alike({ ...was, updatedAt: 0, more: moreOf(was) }, { ...row, updatedAt: 0, more: moreOf(row) });
   return same ? was : row;

@@ -3,7 +3,8 @@ import { before, test } from "node:test";
 import type { Wedding } from "@/lib/wedding/tools/wedding";
 import { coupleOf } from "@/lib/wedding/couple";
 import { olderRows } from "./older.testkit";
-import { alike, asTyped, changed, diff, apply, mended, settle, wrong } from "./rules";
+import { moneyIn } from "./engine";
+import { alike, asTyped, changed, diff, apply, M, mended, moneyFor, settle, wrong } from "./rules";
 import { NO_ROWS, toRows, toWedding, type CostRow, type GuestRow, type HouseholdRow, type PaymentRow, type RowContext, type SeatRow, type SettingsRow, type SourceRow, type TableRow, type WeddingRows } from "./rows";
 
 /**
@@ -100,6 +101,20 @@ function opened(rows: Partial<WeddingRows>, c = context()): { W: Wedding; rows: 
   return { W, rows: all, next };
 }
 
+/** The rows after a change, as they come out of a database again. They say what was saved. */
+function saved(W: Wedding, was: WeddingRows, c: RowContext): WeddingRows {
+  const next = stored(toRows(W, was, c, wrote));
+  const back = toWedding(next, { ...c });
+  assert.ok(alike(back, W), differs(W, back));
+  return next;
+}
+/** A change in the new Money, by its own name. */
+function paying(W: Wedding, op: string, ...a: unknown[]): Wedding {
+  const S = JSON.parse(JSON.stringify(moneyFor(W))) as ReturnType<typeof moneyFor>;
+  assert.notEqual(M.CHANGE[op]!(S, ...a), null, `${op} did nothing`);
+  return settle({ ...W, money: moneyIn(S) });
+}
+
 test("a project with nothing in it, not even a date, a name or a venue", () => {
   const { W, next } = opened({}, context({ day: null, couple: coupleOf(null, "Mara Byrne"), accounts: [{ id: "mara", name: "Mara Byrne" }] }));
   assert.deepEqual(W.day, { couple: ["", ""], called: null, host: "Mara", day: null, place: "", where: "", at: "", eveningAt: "", replyBy: null, finalBy: null, seats: null, meals: false, today: TODAY, cur: "EUR" });
@@ -150,16 +165,15 @@ test("a child's meal, picked by a family or by the couple, says that somebody is
   }, c);
   const says = (X: Wedding) => Object.fromEntries(X.people.households.flatMap((h) => h.people).map((p) => [p.id.slice(3), [p.child, p.ate, p.plusOf]]));
   assert.deepEqual(says(W), { 1: [false, true, null], 2: [true, true, null], 3: [true, true, null], 4: [true, true, "wg-1"], 5: [false, true, null], 6: [false, false, "wg-5"] }, "but not somebody who brings a guest");
-  const saved = (X: Wedding, was: WeddingRows) => { const next = stored(toRows(X, was, c, wrote)); assert.ok(alike(toWedding(next, { ...c }), X), differs(X, toWedding(next, { ...c }))); return next; };
   const row = (r: WeddingRows, id: string) => r.guests.find((g) => g.id === id)!;
 
-  const noted = saved(changed(W, "editPerson", "wg-3", { needs: "High chair" })!, rows);
+  const noted = saved(changed(W, "editPerson", "wg-3", { needs: "High chair" })!, rows, c);
   assert.deepEqual([row(noted, "wg-3").isChild, row(noted, "wg-3").meal, row(noted, "wg-2").meal], [true, "child", "child"], "something else about them takes no answer away");
-  const grown = saved(changed(W, "editPerson", "wg-3", { child: false })!, noted);
+  const grown = saved(changed(W, "editPerson", "wg-3", { child: false })!, noted, c);
   assert.deepEqual(says(toWedding(grown, { ...c }))[3], [false, true, null], "a grown-up after all, and that stays");
   const again = { ...grown, guests: grown.guests.map((g) => (g.id === "wg-3" ? { ...g, meal: "child" } : g)) };
   assert.deepEqual(says(toWedding(again, { ...c }))[3], [true, true, null], "picked later, when the tools have written them already");
-  const alone = saved(changed(W, "removePerson", "wg-6")!, rows);
+  const alone = saved(changed(W, "removePerson", "wg-6")!, rows, c);
   assert.deepEqual(says(toWedding(alone, { ...c }))[5], [false, true, null], "and whoever brought somebody is no child when that guest goes");
 });
 
@@ -189,6 +203,52 @@ test("payments and prices that never agreed on the old money page", () => {
   assert.deepEqual(W.money.people.map((p) => [p.name, p.promised, p.gifts.filter((g) => !g.on).map((g) => [g.amount, g.due])]), [["Our savings", null, []], ["Mara’s parents", 500000, [[300000, "2027-03-01"]]]]);
   assert.equal(W.money.typed, undefined, "the bills are as they stand, and not something the count made of them");
   assert.equal(next.sources.length, 1, "their own savings are written when somebody changes them");
+});
+
+/** The budget, and what each of them gives, has given and is still to give, as the new Money says it. */
+const giving = (W: Wedding) => [W.money.budget, ...W.money.people.map((p) => [p.name, p.promised, ...[true, false].map((here) => p.gifts.filter((g) => !!g.on === here).reduce((n, g) => n + g.amount, 0))])];
+const oneGuest = { households: [house("wh-1")], guests: [guest("wg-1", "wh-1")] };
+
+test("what the couple typed for themselves on the old money page stays as it is until somebody changes the money", () => {
+  const c = context();
+  const { W, rows } = opened({
+    ...oneGuest, settings: settings({ budgetCents: 2500000 }),
+    sources: [source("ws-1", { name: "Our parents", promisedCents: 500000, arrivedCents: 0, arrives: null }), source("ws-us", { name: "Our savings", promisedCents: 1200000, arrivedCents: 300000, arrives: null, sortOrder: 1 })],
+  }, c);
+  assert.deepEqual(giving(W), [2500000, ["Our savings", null, 300000, 1700000], ["Our parents", 500000, 0, 500000]], "theirs is what nobody else gives, and only what had arrived is here");
+  const yes = saved(changed(W, "reply", "wg-1", "yes")!, rows, c);
+  assert.deepEqual([yes.sources.toSorted((a, b) => (a.id < b.id ? -1 : 1)), yes.settings!.budgetCents], [rows.sources, 2500000]);
+
+  const us = (r: WeddingRows) => { const x = r.sources.find((s) => s.id === "ws-us")!; return [x.promisedCents, x.arrivedCents, (JSON.parse(x.more!) as { said: number }).said]; };
+  const less = saved(paying(toWedding(yes, { ...c }), "setBudget", 2000000), yes, c);
+  assert.deepEqual(us(less), [1500000, 300000, 1200000], "from then on the row follows the budget, and what they had typed is kept");
+  const more = saved(paying(toWedding(less, { ...c }), "gives", "ws-1", 700000), less, c);
+  assert.deepEqual([us(more), more.sources.find((s) => s.id === "ws-1")!.promisedCents, more.settings!.budgetCents], [[1500000, 300000, 1200000], 700000, 2200000]);
+});
+
+test("where nobody ever typed a budget the tools show what everybody gives together, and write none down", () => {
+  const c = context();
+  const { W, rows } = opened({ ...oneGuest, sources: [source("ws-us", { name: "Savings", promisedCents: 900000, arrivedCents: 900000, arrives: null }), source("ws-1", { promisedCents: 400000, arrivedCents: 0, sortOrder: 1 })] }, c);
+  assert.deepEqual(giving(W), [1300000, ["Savings", null, 900000, 0], ["Mara’s parents", 400000, 0, 400000]]);
+  const yes = saved(changed(W, "reply", "wg-1", "yes")!, rows, c);
+  assert.equal(yes.settings!.budgetCents, null);
+  const dearer = { ...yes, sources: yes.sources.map((r) => (r.id === "ws-1" ? { ...r, promisedCents: 600000 } : r)) };
+  assert.equal(toWedding(dearer, { ...c }).money.budget, 1500000, "somebody promises more on the old page");
+  assert.equal(saved(paying(W, "gives", "ws-1", 500000), yes, c).settings!.budgetCents, 1400000, "changed in the new Money it is theirs");
+
+  // The only money there is, and they take the budget away: it doesn't come back by itself.
+  const alone = opened({ ...oneGuest, sources: [source("ws-us", { name: "Savings", promisedCents: 900000, arrivedCents: 900000, arrives: null })] }, c);
+  const none = saved(paying(alone.W, "setBudget", null), alone.rows, c);
+  assert.deepEqual([toWedding(none, { ...c }).money.budget, none.settings!.budgetCents], [null, null]);
+  // One bill that was paid, and then it wasn't: whose money it was stays in the list.
+  const paid = opened({ costs: [cost("wc-1")], payments: [bill("wp-1", "wc-1", { amountCents: 200000, paid: TODAY })] }, c);
+  saved(paying(paid.W, "notPaid", "wp-1"), paid.rows, c);
+});
+
+test("whose money it is, by its name", () => {
+  const own = (name: string) => M.ownName({ couple: ["Mara", "Finn"] }, name);
+  for (const name of ["Our savings", "Joint account", "AIB savings", "Credit union loan", "Loan from the bank", "Ourselves", "Us", "Mara & Finn", "Finn", "Mara’s savings", "Our own money"]) assert.ok(own(name), name);
+  for (const name of ["Our parents", "Our parents’ savings", "Dad's savings", "Mams account", "Loan from Tom", "Savings from Granny", "Mara’s mam", "Aunt Rose", "Our friends", ""]) assert.ok(!own(name), name);
 });
 
 test("a plan from the old seating page: all three ways to say who the couple are, and chairs that are taken twice", () => {
@@ -257,8 +317,25 @@ test("weddings from the screens before, by chance: they open whole, and a small 
     const { W, rows } = opened(olderRows(seed, WS, NOON), c);
     const p = W.people.households[seed % W.people.households.length]!.people[0]!;
     const next = toRows(changed(W, "editPerson", p.id, { needs: "High chair" })!, rows, c, wrote);
-    for (const k of ["households", "guests", "quotes", "seats", "rules"] as const) assert.deepEqual(columns(next[k]), columns(rows[k]), `wedding ${seed}: ${k}`);
+    for (const k of ["households", "guests", "quotes", "sources", "seats", "rules"] as const) assert.deepEqual(columns(next[k]), columns(rows[k]), `wedding ${seed}: ${k}`);
+    assert.equal(next.settings!.budgetCents, rows.settings?.budgetCents ?? null, `wedding ${seed}: the budget`);
   }
+});
+
+test("the same weddings, with presses by chance in all three tools", async () => {
+  let n = 0;
+  for (let seed = 1; seed <= 60; seed++) {
+    const c = context();
+    let rows = olderRows(seed, WS, NOON);
+    let at = NOON;
+    n += await kit.walkIn(toWedding(rows, c), `wedding ${seed}`, 40, seed, (W, where) => {
+      const next = toRows(W, rows, c, { at: (at += 7), by: "mara" });
+      const back = toWedding(stored(next), { ...c });
+      assert.ok(alike(kit.bare(back), kit.bare(W)), `${where}\n${differs(kit.bare(W), kit.bare(back))}`);
+      rows = next;
+    });
+  }
+  assert.ok(n > 1200, `${n} presses`);
 });
 
 test("a day ahead is today, and one much further ahead was a clock that was wrong", () => {
