@@ -1,0 +1,155 @@
+import "server-only";
+
+import { and, eq, isNotNull, or } from "drizzle-orm";
+import { weddingHouseholds, workspaces } from "@/server/db/schema";
+import { keyRingFromEnv, open, seal, SecretBoxError, type KeyRing } from "@/server/crypto/secret-box";
+import { opLog } from "@/server/operational-log";
+import { assertProjectNotDeleting } from "@/server/projects/project-deletion-fence";
+import { generateShareSecret, hashShareToken, isShareSecretShape, shareHashesEqual } from "@/server/share-token";
+import { APP_ORIGIN } from "@/lib/product-urls";
+import { isWeddingWorkspace } from "@/lib/wedding/is-wedding";
+import type { HouseholdRow } from "./rows";
+import type { Reader, ToolsDatabase } from "./stored";
+
+/**
+ * A household's reply link: made with the household, and there to be copied
+ * for as long as it works.
+ *
+ * The link is a 256-bit secret. A guest is only ever found by its sha256, as
+ * with share links (`src/server/share-token.ts`), so reading the database
+ * opens nothing. Beside it lies a sealed copy, as the Timeline keeps its links
+ * (`src/modules/timeline/server/share-link-box.ts`), so that the couple can
+ * send it again. A lost key only means that a link is shown when it is made
+ * and never after: it goes on working.
+ *
+ * A secret leaves this file only inside an address, or as a return value. It
+ * is never logged, and never stored unsealed.
+ */
+
+type LinkColumns = Pick<HouseholdRow, "replyTokenHash" | "replyLinkAt" | "replyTokenSealed" | "replyTokenHashBefore" | "replyLinkOffAt">;
+type LinkRow = Pick<HouseholdRow, "id" | "workspaceId"> & LinkColumns;
+
+/** Binds a copy to its own household, so it can't be opened as another's. */
+const contextOf = ({ workspaceId, id }: Pick<LinkRow, "workspaceId" | "id">): string => `wedding_reply_link:${workspaceId.length}:${workspaceId}:${id}`;
+const reasonOf = (error: unknown): string => (error instanceof SecretBoxError ? error.reason : "unknown");
+
+/** The keys, or null when this server has none that can be used. */
+function keys(): KeyRing | null {
+  try {
+    return keyRingFromEnv();
+  } catch (error) {
+    opLog("warn", "wedding-reply-link", "links can’t be kept to be shown again", { reason: reasonOf(error) });
+    return null;
+  }
+}
+
+/** The secret of the link that works now, when a copy of it opens. A copy left behind by an older link is no copy of this one. */
+function secretOf(row: LinkRow, ring: KeyRing): string | null {
+  if (!row.replyTokenHash || !row.replyTokenSealed) return null;
+  try {
+    const secret = open(row.replyTokenSealed, contextOf(row), ring);
+    return isShareSecretShape(secret) && shareHashesEqual(hashShareToken(secret), row.replyTokenHash) ? secret : null;
+  } catch (error) {
+    opLog("warn", "wedding-reply-link", "a kept link did not open", { reason: reasonOf(error) });
+    return null;
+  }
+}
+
+const addressOf = (secret: string): string => `${APP_ORIGIN}/reply/${secret}`;
+
+function made(row: LinkRow, ring: KeyRing | null, now: number): Readonly<{ secret: string; columns: LinkColumns }> {
+  const secret = generateShareSecret();
+  return {
+    secret,
+    columns: {
+      replyTokenHash: hashShareToken(secret), replyLinkAt: now, replyLinkOffAt: null,
+      replyTokenSealed: ring ? seal(secret, contextOf(row), ring) : null,
+      // Somebody may have it already. It goes on working beside the new one.
+      replyTokenHashBefore: row.replyTokenHash ?? row.replyTokenHashBefore,
+    },
+  };
+}
+
+/** Whether this household has no link that can be shown, and should have one. Without a key, one that was sent is left as it is. */
+const wants = (row: LinkRow, ring: KeyRing | null): boolean => row.replyLinkOffAt === null && (row.replyTokenHash === null || (ring !== null && secretOf(row, ring) === null));
+
+/** Whether any household still has to get its link. */
+export function linksWanted(rows: readonly LinkRow[]): boolean {
+  const ring = rows.length ? keys() : null;
+  return rows.some((row) => wants(row, ring));
+}
+
+/**
+ * A link for every household that has none, unless the couple turned it off.
+ * `links` has every address that can be shown: all of them with a key, and
+ * without one those that were made just now. The rest of the rows are the same objects.
+ */
+export function withLinks<Row extends LinkRow>(rows: readonly Row[], now: number): Readonly<{ rows: Row[]; links: Record<string, string>; fresh: string[] }> {
+  const ring = rows.length ? keys() : null;
+  const links: Record<string, string> = {};
+  const fresh: string[] = [];
+  const out = rows.map((row) => {
+    const kept = ring && secretOf(row, ring);
+    if (kept) links[row.id] = addressOf(kept);
+    if (kept || !wants(row, ring)) return row;
+    const { secret, columns } = made(row, ring, now);
+    links[row.id] = addressOf(secret);
+    fresh.push(row.id);
+    return { ...row, ...columns };
+  });
+  return { rows: out, links, fresh };
+}
+
+const nowSeconds = (): number => Math.floor(Date.now() / 1000);
+const own = (workspaceId: string, householdId: string) => and(eq(weddingHouseholds.id, householdId), eq(weddingHouseholds.workspaceId, workspaceId));
+
+/**
+ * The link of a household the caller has already authorized, for whoever asks
+ * for it: the one that works, when its copy opens, and otherwise a new one.
+ * `anew`: a new one whatever there is, and every older one stops working.
+ */
+export async function replyLinkWith(tx: Pick<ToolsDatabase, "select" | "update">, workspaceId: string, householdId: string, anew = false): Promise<Readonly<{ secret: string; replaced: boolean }> | null> {
+  const [row] = await tx.select().from(weddingHouseholds).where(own(workspaceId, householdId)).limit(1);
+  if (!row) return null;
+  const ring = keys();
+  const kept = anew || !ring ? null : secretOf(row, ring);
+  if (kept) return { secret: kept, replaced: false };
+  const { secret, columns } = made(row, ring, nowSeconds());
+  await tx.update(weddingHouseholds).set({ ...columns, replyTokenHashBefore: null, updatedAt: nowSeconds() }).where(own(workspaceId, householdId));
+  return { secret, replaced: row.replyTokenHash !== null || row.replyTokenHashBefore !== null };
+}
+
+/** Turns a household's links off, all of them. Anyone holding one then sees the same page as a forged link. No new one is made by itself. */
+export async function turnOffReplyLinkWith(tx: Pick<ToolsDatabase, "update">, workspaceId: string, householdId: string): Promise<void> {
+  await tx.update(weddingHouseholds)
+    .set({ replyTokenHash: null, replyLinkAt: null, replyTokenSealed: null, replyTokenHashBefore: null, replyLinkOffAt: nowSeconds(), updatedAt: nowSeconds() })
+    .where(own(workspaceId, householdId));
+}
+
+export type FoundLink = Readonly<{ householdId: string; workspaceId: string }>;
+
+/** Whose link this is, or null. A link that was turned off, a forged one, an archived wedding and one that is being deleted are all the same answer. */
+export async function findLinkWith(database: Reader, secret: string): Promise<FoundLink | null> {
+  if (!isShareSecretShape(secret)) return null;
+  const wanted = hashShareToken(secret);
+  const [row] = await database
+    .select({
+      householdId: weddingHouseholds.id, workspaceId: weddingHouseholds.workspaceId, hash: weddingHouseholds.replyTokenHash, before: weddingHouseholds.replyTokenHashBefore,
+      archivedAt: workspaces.archivedAt, contextType: workspaces.contextType, activeDomain: workspaces.activeDomain, templateId: workspaces.templateId,
+    })
+    .from(weddingHouseholds)
+    .innerJoin(workspaces, eq(workspaces.id, weddingHouseholds.workspaceId))
+    .where(or(
+      and(eq(weddingHouseholds.replyTokenHash, wanted), isNotNull(weddingHouseholds.replyTokenHash)),
+      and(eq(weddingHouseholds.replyTokenHashBefore, wanted), isNotNull(weddingHouseholds.replyTokenHashBefore)),
+    ))
+    .limit(1);
+  if (!row || ![row.hash, row.before].some((hash) => hash !== null && shareHashesEqual(hash, wanted))) return null;
+  if (row.archivedAt || !isWeddingWorkspace(row)) return null;
+  try {
+    await assertProjectNotDeleting(database as never, row.workspaceId);
+  } catch {
+    return null;
+  }
+  return { householdId: row.householdId, workspaceId: row.workspaceId };
+}
