@@ -214,3 +214,10 @@ test("the view calls no service and keeps nothing, and is still under reduced mo
   // What moves is moved, never laid out again.
   for (const frames of css.match(/@keyframes \w+ \{[^@]*?\} \}/g) ?? []) assert.doesNotMatch(frames, /width|height|left|top|margin/);
 });
+
+test("every size of the line is declared a length, so the browser works each sum out once", () => {
+  const css = read("./glide.module.css");
+  const used = new Set([...`${css}${wide(render(wedding(all), owner))}`.matchAll(/--g-(\w+)/g)].map(([, name]) => name));
+  assert.ok(used.size > 5);
+  for (const name of used) assert.match(css, new RegExp(`@property --g-${name} \\{ syntax: "<length>"; inherits: true;`), name);
+});

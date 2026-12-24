@@ -35,6 +35,20 @@
 .turned { animation: turned 0.36s ease-out; }
 @keyframes turned { from { opacity: 0; } }
 
+/* The sizes are long sums, and each is used many times. Said to be lengths, each is worked out
+ * once, on the line; otherwise the browser pastes the whole sum in everywhere, and one layout of
+ * the page takes ten times as long. */
+@property --g-H { syntax: "<length>"; inherits: true; initial-value: 0px; }
+@property --g-W { syntax: "<length>"; inherits: true; initial-value: 0px; }
+@property --g-n { syntax: "<length>"; inherits: true; initial-value: 0px; }
+@property --g-s { syntax: "<length>"; inherits: true; initial-value: 0px; }
+@property --g-t { syntax: "<length>"; inherits: true; initial-value: 0px; }
+@property --g-f { syntax: "<length>"; inherits: true; initial-value: 0px; }
+@property --g-e { syntax: "<length>"; inherits: true; initial-value: 0px; }
+@property --g-d { syntax: "<length>"; inherits: true; initial-value: 0px; }
+@property --g-S { syntax: "<length>"; inherits: true; initial-value: 0px; }
+@property --g-over { syntax: "<length>"; inherits: true; initial-value: 0px; }
+
 /* ── The line ─────────────────────────────────────────────────────────── */
 .line { position: relative; min-width: 0; }
 .box { position: relative; }
