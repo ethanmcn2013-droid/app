@@ -38,7 +38,7 @@ export default async function WeddingSeatingSuitePage(props: WeddingPageProps) {
   if (!wedding.isWedding) {
     return <>
       <ActiveProjectRouteSync project={open.project} />
-      <WeddingUnavailable projectName={open.name} />
+      <WeddingUnavailable tool="Seating" projectName={open.name} />
     </>;
   }
   const before = <SeatingBefore open={open} date={wedding.date} />;

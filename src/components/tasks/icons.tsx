@@ -85,6 +85,9 @@ export const TIcon = {
   payment: (p: IconProps) => (
     <Svg {...p}><rect x="1.75" y="4" width="12.5" height="8" rx="1.5" /><circle cx="8" cy="8" r="1.75" /></Svg>
   ),
+  rings: (p: IconProps) => (
+    <Svg {...p}><circle cx="5.75" cy="8" r="3.75" /><circle cx="10.25" cy="8" r="3.75" /></Svg>
+  ),
   diamond: (p: IconProps) => (
     <Svg {...p}><path d="M8 2.5 13.5 8 8 13.5 2.5 8Z" /></Svg>
   ),

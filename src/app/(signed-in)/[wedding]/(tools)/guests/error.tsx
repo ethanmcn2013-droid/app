@@ -6,7 +6,7 @@ import { PRODUCT_APP_PATHS } from "@/lib/product-urls";
 import styles from "@/components/app/wedding/wedding-error.module.css";
 
 /**
- * The guest list's error boundary. The read failed; nothing was changed
+ * Guests' own error boundary. The read failed; nothing was changed
  * and every guest is still on the list. Retry re-fetches the segment (Next 16
  * `retry`), falling back to `reset` where it is absent.
  */
@@ -25,10 +25,10 @@ export default function WeddingGuestsError({
   return (
     <div className={`${styles.page} thin-scroll`}>
       <div className={styles.inner}>
-        <p className={styles.eyebrow}>Wedding tools</p>
-        <h1 className={styles.title}>Guest list</h1>
+        <p className={styles.eyebrow}>Wedding hub</p>
+        <h1 className={styles.title}>Guests</h1>
         <section className={styles.empty} role="alert">
-          <h2 className={styles.emptyTitle}>The guest list didn&rsquo;t load</h2>
+          <h2 className={styles.emptyTitle}>Your guests didn&rsquo;t load</h2>
           <p className={styles.emptyBody}>Nothing was changed and every guest is still on the list. Try again in a moment.</p>
           {error.digest ? <p className={styles.hint}>Reference {error.digest}</p> : null}
           <div className={styles.actions}>

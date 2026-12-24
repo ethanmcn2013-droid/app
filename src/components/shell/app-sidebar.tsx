@@ -15,7 +15,7 @@ import { isDemoMode } from "@/lib/access-mode";
  * Settings, help and the theme.
  */
 
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { Suspense, use, useCallback, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { SidebarIntentLink } from "./sidebar-intent-link";
 import { useActiveProject } from "@/components/app/active-project-provider";
 import { useOpenWedding, useWeddingUrl } from "@/components/app/use-wedding-url";
@@ -26,9 +26,11 @@ import { toolIn } from "@/components/app/wedding/tools/tools-address";
 import { TOOLS_ON } from "@/components/app/wedding/tools/which";
 import { useToast } from "@/components/primitives/toast";
 import { loadSidebarProjectsAction, loadSidebarWeddingAction, type SidebarWedding } from "@/server/actions/sidebar-projects";
+import type { SidebarFirst } from "@/server/projects/sidebar-first";
 import { switchDestinationFor, type ChooserRow } from "@/lib/projects/project-chooser";
+import type { ProjectSummary } from "@/lib/projects/project-ref";
 import { buildProjectUrl } from "@/lib/projects/project-url";
-import { splitWeddingPath, weddingUrl } from "@/lib/projects/wedding-address";
+import { splitWeddingPath, weddingSegment, weddingUrl } from "@/lib/projects/wedding-address";
 import { PROJECT_APP_PATH, PROJECTS_ARCHIVED_ANCHOR } from "@/lib/product-urls";
 import { CREATE_PROJECT_PAGE, CREATE_PROJECT_READY_ATTRIBUTE, SHELL_CREATE_PROJECT_EVENT } from "@/lib/shell-create";
 import { SIDEBAR_MARK_LABEL, type SidebarProjectMark } from "@/lib/projects/sidebar-mark";
@@ -37,6 +39,7 @@ import { useFaviconBadge } from "./favicon-badge";
 import { LockupMark } from "@/components/system/connection-status";
 import { ThemeCycleButton, useShell } from "./app-shell";
 import { SidebarIcon, type SidebarIconName } from "./sidebar-icon";
+import { sayHub } from "./hub-pages";
 import { ProjectContextMenu } from "./project-context-menu";
 import { ProjectSwitcher } from "./project-switcher";
 import { RenameProjectDialog } from "./rename-project-dialog";
@@ -200,10 +203,26 @@ function useRouteWedding(segment: string | null, skip: boolean): SidebarWedding 
   return read && read.key === segment ? read.wedding : null;
 }
 
+/**
+ * What the server says of the wedding in the address (`sidebar-first.ts`). The
+ * page and the list say the same later, one after the other, and count for more
+ * once they do. Until this is there the children draw as they do without it.
+ */
+function Said({ by, segment, children }: { by: Promise<SidebarFirst | null> | null; segment: string | null; children: (said: SidebarFirst | null) => ReactNode }) {
+  return <Suspense fallback={children(null)}><Heard by={by} segment={segment}>{children}</Heard></Suspense>;
+}
+
+function Heard({ by, segment, children }: Parameters<typeof Said>[0]) {
+  const said = by && use(by);
+  return children(said && said.segment === segment ? said : null);
+}
+
 export function AppSidebar({
   waitingCount = 0,
+  first = null,
 }: {
   waitingCount?: number;
+  first?: Promise<SidebarFirst | null> | null;
 } = {}) {
   useFaviconBadge(waitingCount);
   const pathname = useShownPathname();
@@ -275,14 +294,18 @@ export function AppSidebar({
     window.dispatchEvent(new CustomEvent(SHELL_CREATE_PROJECT_EVENT));
   };
 
-  const colorOf = (id: string) => (colors[id] ? projectColorToken(colors[id]) : projectColor(id));
+  const colorOf = (id: string, said: SidebarFirst | null = null) => {
+    const own = colors[id] ?? (said?.project.id === id ? said.color : null);
+    return own ? projectColorToken(own) : projectColor(id);
+  };
   const opening = activeProject?.pending ?? null;
   const shownId = opening?.projectId ?? currentProjectId;
   // A page that opens no project never says one. Once the list has answered
   // there is nothing left to wait for, so the button names the list instead.
   // Where the address has a project the page is about to say its name.
   const toName = openProject?.unnamed && openProject.capabilities.manageProject ? openProject : null;
-  const switcherLabel = opening?.label ?? (toName ? NAME_YOUR_WEDDING : openProject?.name) ?? ((rows || failed) && !segment ? "Projects" : null);
+  const labelOf = (project: ProjectSummary) => (project.unnamed && project.capabilities.manageProject ? NAME_YOUR_WEDDING : project.name);
+  const switcherLabel = opening?.label ?? (openProject ? labelOf(openProject) : (rows || failed) && !segment ? "Projects" : null);
 
   const [naming, setNaming] = useState(false);
   const closeNaming = useCallback(() => setNaming(false), []);
@@ -370,7 +393,7 @@ export function AppSidebar({
       );
     }
     return (
-      <ProjectContextMenu key={row.id} projectId={row.id} projectName={row.name} unnamed={row.project.unnamed} role={row.role} colorIndex={colors[row.id]}>
+      <ProjectContextMenu key={row.id} projectId={row.id} projectName={row.name} unnamed={row.project.unnamed} wedding={weddingIds.has(row.id)} role={row.role} colorIndex={colors[row.id]}>
         <SidebarIntentLink
           href={buildProjectUrl(landing, row.project)}
           className={list.row}
@@ -399,6 +422,12 @@ export function AppSidebar({
   const addressed = toolIn({ pathname }) && (!openProject || !rows) ? segment : null;
   const hubWedding = addressed ?? listedWedding ?? routeWedding;
   useToolsAhead(Boolean(hubWedding && segment) && !toolIn({ pathname }));
+  const hubSegment = !hubWedding ? null : typeof hubWedding === "string" ? hubWedding : weddingSegment(hubWedding);
+  // The search lists what the hub does, once it is known which wedding that is.
+  const hubKnown = Boolean(hubSegment) || !activeProject || rows !== null || failed;
+  useEffect(() => {
+    sayHub(hubKnown ? { demo: isDemoMode(), wedding: hubSegment } : null);
+  }, [hubKnown, hubSegment]);
 
   return (
     <aside className={styles.sidebar} aria-label="Signal Studio">
@@ -424,10 +453,11 @@ export function AppSidebar({
         </button>
       </div>
 
-      {activeProject ? (
-        <ProjectSwitcher
-          label={switcherLabel}
-          color={shownId ? colorOf(shownId) : null}
+      {activeProject ? <Said by={first} segment={segment}>{(said) => {
+        const id = shownId ?? said?.project.id;
+        return <ProjectSwitcher
+          label={switcherLabel ?? (said && labelOf(said.project))}
+          color={id ? colorOf(id, said) : null}
           opening={opening?.label ?? null}
           open={listOpen}
           onOpenChange={setListOpen}
@@ -469,8 +499,8 @@ export function AppSidebar({
               <span className={list.name}>Archived projects</span>
             </SidebarIntentLink>
           </div>
-        </ProjectSwitcher>
-      ) : null}
+        </ProjectSwitcher>;
+      }}</Said> : null}
       {toName ? <RenameProjectDialog open={naming} project={toName} unnamed onClose={closeNaming} onSaved={named} /> : null}
 
       {/* Search lives once, in the top bar (live QA H1): one box, one Ctrl K. */}
@@ -479,10 +509,13 @@ export function AppSidebar({
           {PRIMARY_DESTINATIONS.map((destination) => link(destination))}
         </nav>
 
-        {group(groupById("wedding-hub"), weddingHubRows({
-          demo: isDemoMode(),
-          hasWedding: Boolean(hubWedding),
-        }).map((destination) => link(destination, hubWedding ? weddingUrl(hubWedding, destination.page) : undefined)))}
+        <Said by={first} segment={segment}>{(said) => {
+          const wedding = hubWedding ?? (said?.wedding ? said.project : null);
+          return group(groupById("wedding-hub"), weddingHubRows({
+            demo: isDemoMode(),
+            hasWedding: Boolean(wedding),
+          }).map((destination) => link(destination, wedding ? weddingUrl(wedding, destination.page) : undefined)));
+        }}</Said>
       </div>
 
       <div className={styles.footer}>

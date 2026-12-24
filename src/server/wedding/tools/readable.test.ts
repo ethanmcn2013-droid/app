@@ -29,19 +29,24 @@ test("the owner takes the whole wedding along as the tools show it, with what wa
   for (let i = 0; i < 30; i++) { await w.presses(i % 2 ? mara : finn); await w.run(900); }
   net.write(finn, families[1]!, "Finn's own words");
   await w.run(25_000);
+  // A family that is off the list keeps its link for the case that it comes back. That is put away with them.
+  const before = await db.select().from(weddingHouseholds).where(eq(weddingHouseholds.workspaceId, kit.ONE));
+  assert.ok(mara.G.Store.change("removeHousehold", families[2]!));
+  net.write(finn, families[1]!, "Finn's own words, once more");
+  await w.run(25_000);
   const { ownedWorkspaces } = await exportOf(db, "mara"), [it, ...more] = ownedWorkspaces.weddings;
   assert.deepEqual([more.length, it!.projectId, it!.name, it!.amounts], [0, kit.ONE, "Mara & Finn", "in cents"]);
   const { day, people, money, room } = JSON.parse(JSON.stringify(await kit.weddingIn(db, kit.ONE, "mara"))) as Record<string, unknown>;
   assert.deepEqual({ people: it!.guests, money: it!.money, room: it!.seating }, { people, money, room });
   assert.deepEqual(Object.keys(it!.day as object).sort(), Object.keys(day as object).sort());
-  const last = it!.lastChanges.at(-1)!;
-  assert.deepEqual([last.who, last.in, /^You wrote down the note about /.test(last.what), Number.isNaN(Date.parse(last.at))], ["Finn", "guests", true, false]);
+  assert.ok(it!.lastChanges.some((x) => x.who === "Finn" && x.in === "guests" && /^You wrote down the note about /.test(x.what)), JSON.stringify(it!.lastChanges.slice(-4)));
+  assert.ok(it!.lastChanges.every((x) => !Number.isNaN(Date.parse(x.at))));
   assert.deepEqual([...new Set(it!.lastChanges.map((x) => x.who))].sort(), ["Finn", "Mara"]);
 
   // Nobody gets into it with the export: no family's link, in no form.
   const text = JSON.stringify(ownedWorkspaces), rows = await db.select().from(weddingHouseholds).where(eq(weddingHouseholds.workspaceId, kit.ONE)), links = Object.values(mara.CORE.core.links ?? {}).filter(Boolean);
-  assert.ok(links.length > 5 && rows.some((r) => r.replyTokenSealed));
-  for (const secret of [...links.map((l) => l.split("/").at(-1)!), ...rows.flatMap((r) => [r.replyTokenHash, r.replyTokenSealed, r.replyTokenHashBefore].filter((x): x is string => Boolean(x)))]) assert.ok(!text.includes(secret));
+  assert.ok(links.length > 5 && rows.some((r) => r.replyTokenSealed) && before.length === rows.length + 1);
+  for (const secret of [...links.map((l) => l.split("/").at(-1)!), ...[...before, ...rows].flatMap((r) => [r.replyTokenHash, r.replyTokenSealed, r.replyTokenHashBefore].filter((x): x is string => Boolean(x)))]) assert.ok(!text.includes(secret));
 
   // It is the owner's. Somebody who plans with her has their own footprint in the export, and a stranger nothing at all.
   for (const who of ["finn", "aoife"]) assert.doesNotMatch(JSON.stringify((await exportOf(db, who)).ownedWorkspaces), /Finn's own words/);

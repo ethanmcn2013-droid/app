@@ -3,7 +3,7 @@ import "server-only";
 import { proveProjectCapability } from "@/server/actions/project-authz";
 import { opLog } from "@/server/operational-log";
 import { GuestListError } from "@/server/wedding/guests";
-import { provenWrite, type WeddingWriteFailure } from "@/server/wedding/write-guard";
+import { provenWrite } from "@/server/wedding/write-guard";
 import { parseProjectId } from "@/lib/projects/project-ref";
 import type { PullResult, SaveResult, ToolsDid, ToolsFirst, ToolsHas } from "@/lib/wedding/tools/door";
 import { docOf, type Wedding } from "@/lib/wedding/tools/wedding";
@@ -14,6 +14,7 @@ import { alike, asTyped, digest, mended, onto, paidUp, settle, stepped, wrong } 
 import { lastSaves, newestAnswers, pageSays, type PageSays } from "./says";
 import { doneBy, placeOf, toldTo } from "./told";
 import { isAway, projectSum, readLatest, readStored, readStoredWith, sameRows, writeHouseholdsWith, writeStoredWith, type Stored, type ToolsDatabase } from "./stored";
+import { LOOK, unsaved } from "./unsaved";
 
 /**
  * What the wedding tools ask of the server.
@@ -39,9 +40,6 @@ import { isAway, projectSum, readLatest, readStored, readStoredWith, sameRows, w
  */
 
 const REFUSED = "That couldn’t be saved, so it is as it was before.";
-const LOOK = "That wasn’t saved. This wedding can only be looked at.";
-const AWAY = "Not saved yet.";
-const WHY = { "not-found": "denied", invalid: "refused", limit: "refused", unavailable: "away" } as const satisfies Record<WeddingWriteFailure, string>;
 
 /** What both sides have to agree about: the wedding without what the project says and what the day makes of it. */
 const sumOf = ({ day: { couple: _c, called: _n, host: _h, day: _d, today: _t, cur: _m, ...day }, people, money, room }: Wedding): string => digest({ day, people, money, room });
@@ -125,7 +123,7 @@ async function keep(tx: Parameters<typeof writeStoredWith>[0], stored: Stored, a
   const other = (sum: string) => merged || turned || (sent.sum !== null && sum !== sent.sum);
   // What was done and taken back again is written down all the same: another window may still send only the first half of it.
   if (sent.mark === null && sameRows(stored.rows, next)) return { rev: stored.rev, ...(other(sumOf(W)) && everything(W, stored.rows)) };
-  const { rows: households, links } = firstLinks(next.households, now);
+  const { rows: households, links } = firstLinks(next.households, stored.rows.households, now);
   const rows = households === next.households ? next : { ...next, households };
   if (!fits(rows)) throw new GuestListError("limit", REFUSED);
 
@@ -158,7 +156,7 @@ export async function saveWith(database: Pick<ToolsDatabase, "transaction">, act
       throw new GuestListError("invalid", REFUSED);
     }
   });
-  if (!done.ok) return { ok: false, why: WHY[done.reason], message: done.reason === "not-found" ? LOOK : done.reason === "unavailable" ? AWAY : done.message };
+  if (!done.ok) return unsaved(done);
   if ("part" in done.value) return { ok: false, why: "part", nr: done.value.part };
   const { rev: is, W, has, did, day: today, links } = done.value;
   return { ok: true, rev: is, ...(W && { W: docOf(W), has, day: today, ...(did?.length && { did }) }), ...(links && { links }) };

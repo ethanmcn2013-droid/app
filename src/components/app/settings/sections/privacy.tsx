@@ -46,7 +46,7 @@ export function PrivacySection({ userEmail }: { userEmail: string }) {
       <SettingsGroup>
         <SettingsRow
           label="Export your data"
-          description="A complete JSON file of your profile, every project you own, all tasks and notes, and your footprint in shared projects. Attachment files are not included, only their details."
+          description="One JSON file with your profile and every project you own: tasks, comments, timeline, guests and their replies, money and seating, and anything you saved in Notes before it was retired. From projects you share it has what you added yourself. Uploaded files are only listed, and your guests’ reply links are left out."
         >
           <a
             href="/api/account/export"
@@ -64,7 +64,7 @@ export function PrivacySection({ userEmail }: { userEmail: string }) {
       {/* Delete account */}
       <SettingsGroup
         title="Delete account"
-        description="This permanently deletes your sign-in account and all personal data. Projects you own are deleted too. This cannot be undone."
+        description="This permanently deletes your sign-in account and all personal data. Projects you own are deleted too, for everyone in them. For a wedding that means its guests, money and seating, and your guests’ reply links stop working. This cannot be undone."
         tone="danger"
       >
         <div className="px-4 py-4 md:px-5">

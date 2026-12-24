@@ -95,6 +95,8 @@ export const HOME_APP_URL = `${APP_ORIGIN}${BARE_HOME}`;
 export const PROJECT_APP_PATH = "/projects";
 /** The wedding's own page: its day, its people and its facts. */
 export const PROJECT_PAGE_PATH = "/overview";
+/** The one place a wedding's date is set, whichever page leads there. A venue's wedding has a form for it, any other a picker. */
+export const WEDDING_DATE_PAGE = `${PROJECT_PAGE_PATH}?set=target#wedding-date`;
 /** What was finished in this wedding, kept for good. */
 export const PROJECT_SUMMARY_PATH = "/summary";
 /** The list's archived section. The sidebar and the archive toast link here. */

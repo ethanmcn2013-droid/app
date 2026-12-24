@@ -74,7 +74,9 @@ export const GROUND_MENU = "__toolsMenu";
 /**
  * On a phone the tools' ground has the button for the app's menu. The ground is
  * in the first answer of the server, and React doesn't take over what is only
- * waiting there. So the shell hears that button itself, from the document.
+ * waiting there. So the shell hears that button itself. It hears it on the way
+ * down, because React stops a press on what it hasn't taken over at the
+ * document.
  */
 export function useGroundMenu(open: () => void) {
   useEffect(() => {
@@ -82,8 +84,8 @@ export function useGroundMenu(open: () => void) {
     if (early[GROUND_MENU]) open();
     early[GROUND_MENU] = null;
     const press = (event: MouseEvent) => { if (event.target instanceof Element && event.target.closest("[data-tools-menu]")) open(); };
-    document.addEventListener("click", press);
-    return () => document.removeEventListener("click", press);
+    window.addEventListener("click", press, true);
+    return () => window.removeEventListener("click", press, true);
   }, [open]);
 }
 

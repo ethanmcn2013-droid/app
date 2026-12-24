@@ -21,8 +21,10 @@ import styles from "./project-context-menu.module.css";
 type Panel = "rename" | "color" | "delete" | null;
 
 /** Both menu entry points share canonical Project actions and the unsaved-work guard. */
-export function ProjectContextMenu({ projectId, projectName, unnamed = false, role, colorIndex, archived = false, children }: {
+export function ProjectContextMenu({ projectId, projectName, unnamed = false, wedding = false, role, colorIndex, archived = false, children }: {
   projectId: ProjectId; projectName: string; unnamed?: boolean; role?: ProjectRole; colorIndex?: ProjectColorIndex; archived?: boolean; children: ReactNode;
+  /** Known to be a wedding, so deleting it also says that its guests, money and seating go. */
+  wedding?: boolean;
 }) {
   const router = useWaitingRouter();
   const active = useActiveProject();
@@ -125,7 +127,7 @@ export function ProjectContextMenu({ projectId, projectName, unnamed = false, ro
           });
         }}>
           <h2>{panel === "delete" ? "Delete project?" : "Project dot colour"}</h2>
-          {panel === "color" ? <fieldset disabled={pending}><legend>Choose a colour</legend><div className={styles.palette}>{PROJECT_COLOR_INDICES.map(index => <label key={index} className={styles.swatch} style={{ background: projectColorToken(index) }}><input type="radio" name="project-color" value={index} checked={color === index} onChange={() => setColor(index)} aria-label={PROJECT_COLOR_NAMES[index]} /><span aria-hidden="true">{color === index ? <svg width="12" height="12" viewBox="0 0 16 16" fill="none"><path d="m3 8 3 3 7-7" stroke="currentColor" strokeWidth="2" /></svg> : null}</span></label>)}</div></fieldset> : <><p>This permanently deletes <strong>{projectName}</strong> with its tasks, files, history, timeline and photos. Any shared link stops working. This cannot be undone. Archive keeps them instead.</p><label>Type the project name to confirm<input value={confirmation} onChange={event => setConfirmation(event.target.value)} autoComplete="off" disabled={pending} /></label></>}
+          {panel === "color" ? <fieldset disabled={pending}><legend>Choose a colour</legend><div className={styles.palette}>{PROJECT_COLOR_INDICES.map(index => <label key={index} className={styles.swatch} style={{ background: projectColorToken(index) }}><input type="radio" name="project-color" value={index} checked={color === index} onChange={() => setColor(index)} aria-label={PROJECT_COLOR_NAMES[index]} /><span aria-hidden="true">{color === index ? <svg width="12" height="12" viewBox="0 0 16 16" fill="none"><path d="m3 8 3 3 7-7" stroke="currentColor" strokeWidth="2" /></svg> : null}</span></label>)}</div></fieldset> : <><p>This permanently deletes <strong>{projectName}</strong> and everything in it: {wedding ? "guests, money, seating, " : ""}tasks, files, history, timeline and photos. {wedding ? "Shared links and your guests’ reply links stop" : "Any shared link stops"} working. This cannot be undone. Archive it to keep everything.</p><label>Type the project name to confirm<input value={confirmation} onChange={event => setConfirmation(event.target.value)} autoComplete="off" disabled={pending} /></label></>}
           <button className={styles.save} data-danger={panel === "delete" || undefined} type="submit" disabled={pending || (panel === "delete" ? confirmation !== projectName : panel === "color" ? color === null : false)}>{pending ? "Saving…" : panel === "delete" ? "Delete forever" : "Save"}</button>
         </form>
         {error && panel ? <p className={styles.error} role="alert">{error}</p> : null}
