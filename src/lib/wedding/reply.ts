@@ -1,3 +1,4 @@
+import type { Couple } from "@/lib/wedding/couple";
 import { DIETARY_MAX, MEAL_VALUES, RSVP_VALUES, type Meal, type Rsvp } from "@/lib/wedding/guests";
 
 /**
@@ -5,7 +6,7 @@ import { DIETARY_MAX, MEAL_VALUES, RSVP_VALUES, type Meal, type Rsvp } from "@/l
  *
  * What a guest sees on their own link, and what they may send back. The page
  * is built from this shape only, so nothing outside it can reach a guest:
- * one household's own people, the couple's first names, the day's details.
+ * one household's own people, what the couple call their wedding, the day's details.
  * Never another household, never money, never contact details.
  */
 
@@ -22,8 +23,8 @@ export type ReplyGuest = Readonly<{
 }>;
 
 export type ReplyPageData = Readonly<{
-  /** The couple's first names, owner first. */
-  couple: readonly string[];
+  /** From the wedding's own name, never from who is helping to plan it. */
+  couple: Couple;
   date: string | null;
   venue: string | null;
   place: string | null;
@@ -137,7 +138,7 @@ export function replyDateLine(date: string | null): string | null {
 /** The same shape from a household on the couple's own list: the preview and the sample page use it. */
 export function replyDataFromHousehold(
   household: Readonly<{ name: string; invitedTo: "day" | "evening"; guests: readonly Readonly<{ id: string; firstName: string | null; lastName: string | null; plusOneOf: string | null; isChild: boolean; rsvp: Rsvp; meal: Meal; dietary: string | null }>[]; meta?: Readonly<{ replyNote: string | null; repliedAt: number | null }> }>,
-  day: Readonly<{ couple: readonly string[]; date: string | null; venue: string | null; place: string | null; ceremonyTime: string | null; eveningTime: string | null; replyBy: string | null; mealsOn: boolean }>,
+  day: Readonly<{ couple: Couple; date: string | null; venue: string | null; place: string | null; ceremonyTime: string | null; eveningTime: string | null; replyBy: string | null; mealsOn: boolean }>,
 ): ReplyPageData {
   const byId = new Map(household.guests.map((g) => [g.id, g]));
   return {

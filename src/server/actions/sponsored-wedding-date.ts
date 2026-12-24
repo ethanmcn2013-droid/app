@@ -7,6 +7,7 @@ import type { WeddingDateResult, WeddingDateUpdate } from "@/lib/sponsored-weddi
 import { getCurrentUser } from "@/server/auth";
 import { db } from "@/server/db";
 import { updateSponsoredWeddingDate } from "@/server/db/sponsored-wedding-date";
+import { moveTimelineWeddingDay } from "@/server/projects/project-timeline-day";
 
 export async function saveSponsoredWeddingDate(input: WeddingDateUpdate): Promise<WeddingDateResult> {
   if (isDemoMode()) return { ok: false, reason: "preview" };
@@ -19,6 +20,7 @@ export async function saveSponsoredWeddingDate(input: WeddingDateUpdate): Promis
   }
   // A cache failure after commit must not report the durable save as failed.
   if (result.ok) {
+    await moveTimelineWeddingDay(result.data.projectId, result.data.weddingDate);
     try { revalidatePath(WEDDING_PAGES, "layout"); } catch { /* next read uses durable state */ }
   }
   return result;

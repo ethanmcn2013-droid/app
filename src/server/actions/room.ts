@@ -16,6 +16,8 @@ import { WEDDING_PAGES } from "@/lib/projects/wedding-address";
 import { eq, sql } from "drizzle-orm";
 import { db } from "@/server/db";
 import { meta, planningPeriods, users, workspaces } from "@/server/db/schema";
+import { PROJECT_DATE_COLUMNS, PROJECT_TARGET_ROW } from "@/server/db/wedding-day";
+import { projectOwnDay } from "@/lib/wedding/wedding-day";
 import {
   authorizeProjectCandidate,
   type ProjectCapabilityKey,
@@ -120,10 +122,11 @@ export async function getRoomBriefData(
     .select({
       ownerUserId: workspaces.ownerUserId,
       planningPeriodId: workspaces.planningPeriodId,
-      primaryDate: workspaces.primaryDate,
-      primaryDateLabel: workspaces.primaryDateLabel,
+      ...PROJECT_DATE_COLUMNS,
+      target: meta.value,
     })
     .from(workspaces)
+    .leftJoin(meta, PROJECT_TARGET_ROW)
     .where(eq(workspaces.id, workspaceId));
 
   let periodName: string | null = null;
@@ -164,8 +167,9 @@ export async function getRoomBriefData(
     }
   }
 
-  if (!dateWindow && ws?.primaryDate) {
-    const formatted = formatCalendarDate(ws.primaryDate);
+  const ownDay = ws ? projectOwnDay(ws, ws.target) : null;
+  if (ws && !dateWindow && ownDay) {
+    const formatted = formatCalendarDate(ownDay);
     dateWindow = ws.primaryDateLabel
       ? `${ws.primaryDateLabel} · ${formatted}`
       : formatted;

@@ -184,12 +184,6 @@ export const placesFree = (n: number): string => (n === 1 ? "1 place free" : `${
 export const peopleCount = (n: number): string => (n === 1 ? "1 person" : `${n} people`);
 export const guestCount = (n: number): string => (n === 1 ? "1 guest" : `${n} guests`);
 
-/** "Mara & Finn Wedding" gives ["Mara", "Finn"]. */
-export function coupleNames(projectName: string): [string, string] | null {
-  const parts = projectName.replace(/\b(wedding|the)\b/gi, "").split(/\s*(?:&|\band\b|\+)\s*/i).map((part) => part.trim()).filter(Boolean);
-  return parts.length === 2 ? [parts[0]!, parts[1]!] : null;
-}
-
 /** "Kevin", "Kevin and Conor", "Kevin, Conor and Aoife". */
 export function listNames(names: readonly string[]): string {
   if (names.length <= 1) return names[0] ?? "";

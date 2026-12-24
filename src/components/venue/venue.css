@@ -2621,6 +2621,43 @@
 .venue-ui .gate .lead {
   margin: -8px 0 6px;
 }
+/* The account form is Clerk's, and the resets above reach it. These give it back its shape. */
+.venue-ui .gate .cl-rootBox {
+  margin-top: 28px;
+}
+.venue-ui .gate .cl-cardBox,
+.venue-ui .gate .cl-card {
+  /* Its focus rings and outlines are drawn outside its edges. */
+  overflow: visible;
+}
+.venue-ui .gate .cl-form {
+  grid-template-columns: minmax(0, 1fr);
+}
+.venue-ui .gate .cl-formFieldInput {
+  min-height: 48px;
+}
+.venue-ui .gate .cl-formButtonPrimary {
+  min-height: 48px;
+  background: var(--fg);
+  box-shadow: none;
+  color: var(--chrome);
+  font-weight: 600;
+  text-align: center;
+}
+.venue-ui .gate .cl-formButtonPrimary::before,
+.venue-ui .gate .cl-formButtonPrimary::after {
+  content: none;
+}
+.venue-ui .gate .cl-formButtonPrimary:hover {
+  background: color-mix(in srgb, var(--fg) 88%, var(--chrome));
+}
+.venue-ui .gate .cl-socialButtonsBlockButton {
+  background: var(--wash);
+  box-shadow: inset 0 0 0 1px var(--rule2);
+}
+.venue-ui .gate .cl-socialButtonsBlockButton:hover {
+  background: var(--wash2);
+}
 .venue-ui .gate-foot {
   color: var(--fg2);
   font-size: 13px;

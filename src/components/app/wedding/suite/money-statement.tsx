@@ -4,7 +4,8 @@ import { useMoneyView, type Money } from "./wedding-context";
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
 
 import { SET_ASIDE_LABEL, arrivedTotal, dayWords, inHand, isOwnMoney, owedList, paidLine, totals, type MoneyData, type Source } from "./money-model";
-import { PaperSprig, SuiteDialog, useCopy, useOutboundLink } from "./suite-ui";
+import { weddingWords } from "@/lib/wedding/couple";
+import { CoupleNames, PaperSprig, SuiteDialog, useCopy, useOutboundLink } from "./suite-ui";
 import ui from "./suite.module.css";
 import m from "./money.module.css";
 
@@ -54,7 +55,7 @@ function Figure({ amount, about = false, name }: { amount: number; about?: boole
 export function MoneyStatement({
   open, onClose, data, today, weddingDate,
 }: { open: boolean; onClose: () => void; data: MoneyData; today: string; weddingDate: string | null }) {
-  const { eur, PARTNERS } = useMoneyView();
+  const { eur, couple } = useMoneyView();
   const copy = useCopy();
   const outbound = useOutboundLink();
   const forId = useId();
@@ -99,9 +100,9 @@ export function MoneyStatement({
   const hand = inHand(eur, data, today, "We", reader === null);
   const others = reader ? data.sources.filter((s) => s.id !== reader.id) : [];
   const shown = reader ? [reader] : data.sources;
-  const [one, two] = Object.values(PARTNERS).map((p) => p.name);
+  const titled = `The money for ${weddingWords(couple)}, on one page`;
   /** Opens the reader's own mail with a subject and nothing else: the figures stay on the page. */
-  const emailHref = `mailto:?subject=${encodeURIComponent(`The money for ${one} and ${two}’s wedding, on one page`)}`;
+  const emailHref = `mailto:?subject=${encodeURIComponent(titled)}`;
 
   return (
     <SuiteDialog
@@ -145,12 +146,12 @@ export function MoneyStatement({
           </div>
         </div>
       ) : null}
-      <article className={m.statement} data-statement="page" data-reader={reader?.id ?? "us"} aria-label={`The money for ${one} and ${two}’s wedding, on one page`}>
+      <article className={m.statement} data-statement="page" data-reader={reader?.id ?? "us"} aria-label={titled}>
         <PaperSprig corner="top" />
         <PaperSprig corner="foot" />
         <header className={m.stHead}>
-          <p className={m.stEyebrow}>The money for the wedding of</p>
-          <p className={m.stTitle}>{one} <i>&amp;</i> {two}</p>
+          <p className={m.stEyebrow}>The money for{couple.names ? " the wedding of" : ""}</p>
+          <p className={m.stTitle}><CoupleNames /></p>
           <span className={m.stRule} aria-hidden="true" />
           {isDate(weddingDate) ? <p className={m.stWhen}>{format(weddingDate, FULL_DATE)}</p> : null}
           <p className={m.stAsOf}>As it stands on {dayWords(today, year)}</p>
@@ -249,7 +250,7 @@ export function MoneyStatement({
             <span className={m.stRule} aria-hidden="true" />
             <p className={m.stSentence} data-statement="hand">{hand.text}</p>
             {reader ? <p className={m.stThanks} data-statement="thanks">Thank you for helping us do this.</p> : null}
-            <p className={m.stSign}>{one} <i>&amp;</i> {two}</p>
+            <p className={m.stSign}><CoupleNames /></p>
           </footer>
         ) : null}
         {rough ? <p className={m.stFootnote}>Figures marked “about” are estimates until they are booked.</p> : null}

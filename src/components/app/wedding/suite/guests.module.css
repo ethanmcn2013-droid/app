@@ -1291,6 +1291,14 @@
   }
 }
 
+/* Over the guests' page: about the preview, so it stands clear of it. */
+.previewHint {
+  margin-bottom: 20px;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--v3-text-3);
+}
+
 /* Round six: the venue list is a document, on the same paper as the other copies. */
 
 .sheet {

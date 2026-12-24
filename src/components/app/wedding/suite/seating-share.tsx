@@ -3,16 +3,17 @@
 import { useCallback, useEffect, useId, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { ShellIcon } from "@/components/shell/shell-icons";
 import type { DinnerCount } from "@/lib/wedding/suite-demo";
-import { useCoupleNames, useWedding } from "./wedding-context";
+import { coupleStart, coupleTitle, coupleWords, weddingWords, type Couple } from "@/lib/wedding/couple";
+import { useWedding } from "./wedding-context";
 import {
   brokenLine, byNeed, guestCount, guestsOnly, hasKeepApart, isAllergy, isOneSide, listNames, mealCounts, mealLabel, nearlyEmpty, numberLabel, occupants,
   planFaults, seatMap, signDate, splitLine, tableInSentence, tableWhere,
   type BrokenPair, type Person, type Plan, type SplitPair,
 } from "./seating-model";
 import type { SeatRule } from "@/lib/wedding/seating";
-import { downloadCaterer, downloadSign, downloadVenue } from "./seating-downloads";
+import { coupleOnSign, downloadCaterer, downloadSign, downloadVenue } from "./seating-downloads";
 import { focusSoon } from "./seating-parts";
-import { PaperSprig, SuiteDialog, useCopy, useOutboundLink } from "./suite-ui";
+import { CoupleNames, NamesHint, PaperSprig, SuiteDialog, useCopy, useOutboundLink } from "./suite-ui";
 import ui from "./suite.module.css";
 import s from "./seating.module.css";
 
@@ -61,12 +62,10 @@ const EMAIL_WHAT: Readonly<Record<Copy, string>> = { caterer: "the caterer’s c
 
 /** An email ready to send from the couple's own mail: a subject, one line and the link. No address is filled in. */
 const emailHref = (which: Copy, couple: Couple): string =>
-  `mailto:?subject=${encodeURIComponent(`Seating plan for ${couple[0]} and ${couple[1]}: ${EMAIL_WHAT[which]}`)}&body=${encodeURIComponent(
-    `Here is our seating plan. This link always shows the latest version:\n\n${LINKS[which]}\n\n${couple[0]} and ${couple[1]}`,
+  `mailto:?subject=${encodeURIComponent(`Seating plan for ${weddingWords(couple)}: ${EMAIL_WHAT[which]}`)}&body=${encodeURIComponent(
+    `Here is our seating plan. This link always shows the latest version:\n\n${LINKS[which]}\n\n${coupleTitle(couple)}`,
   )}`;
 const LINK_COPIED = "Link copied. Anyone with it sees the latest plan.";
-
-type Couple = readonly [string, string];
 
 /** "a", "a and b", "a, b, and c": the last part of three is a different kind of thing, so it gets its comma. */
 const series = (parts: readonly string[]): string =>
@@ -78,7 +77,7 @@ const series = (parts: readonly string[]): string =>
  * who has not said yes yet (no reply, or no invitation) is one figure: those who may yet say yes.
  */
 const dinnerBasis = (dinner: DinnerCount, couple: Couple): string =>
-  `Up to ${dinner.places} for dinner: ${guestCount(dinner.coming)} confirmed, plus ${couple[0]} and ${couple[1]}${dinner.noReply ? `, and ${dinner.noReply} more who may yet say yes` : ""}.`;
+  `Up to ${dinner.places} for dinner: ${guestCount(dinner.coming)} confirmed, plus ${coupleWords(couple)}${dinner.noReply ? `, and ${dinner.noReply} more who may yet say yes` : ""}.`;
 
 /** What the check found, worked out once for the list and for the line the dialog ends on. */
 function shareState(plan: Plan, people: Map<string, Person>, broken: readonly BrokenPair[], split: readonly SplitPair[], leaveOff: boolean) {
@@ -124,7 +123,7 @@ function Check({ tone, title, children }: { tone: Tone; title: string; children?
 }
 
 export function ShareDialog({
-  open, onClose, copy, onCopy: setCopy, plan, people, broken, split = [], rules, dinner, projectName, weddingDate, onOpenTable,
+  open, onClose, copy, onCopy: setCopy, plan, people, broken, split = [], rules, dinner, weddingDate, onOpenTable,
 }: {
   split?: readonly SplitPair[];
   rules?: readonly SeatRule[];
@@ -137,7 +136,6 @@ export function ShareDialog({
   people: Map<string, Person>;
   broken: readonly BrokenPair[];
   dinner: DinnerCount;
-  projectName: string;
   weddingDate: string | null;
   /** Leaves the dialog and opens a table, for a check that points at one. */
   onOpenTable: (tableId: string) => void;
@@ -162,9 +160,7 @@ export function ShareDialog({
     copiedTimer.current = window.setTimeout(() => setCopied(null), 2400);
   };
   const state = shareState(plan, people, broken, split, leaveOff);
-  const { sample } = useWedding();
-  const couple: Couple = useCoupleNames(projectName);
-  const day = useWedding().DAY_SAMPLE;
+  const { sample, couple, DAY_SAMPLE: day } = useWedding();
   const when = [signDate(weddingDate), [day.venue, day.place].filter(Boolean).join(", ")].filter(Boolean).join(" · ");
 
   const download = (which: Copy) => {
@@ -219,7 +215,7 @@ export function ShareDialog({
       ) : null}
       {copy === "caterer" ? <CatererCopy plan={plan} people={people} dinner={dinner} couple={couple} when={when} /> : null}
       {copy === "venue" ? <VenueCopy plan={plan} people={people} dinner={dinner} couple={couple} when={when} /> : null}
-      {copy === "sign" ? <SignCopy plan={plan} people={people} projectName={projectName} weddingDate={weddingDate} leaveOff={leaveOff} /> : null}
+      {copy === "sign" ? <SignCopy plan={plan} people={people} couple={couple} weddingDate={weddingDate} leaveOff={leaveOff} /> : null}
     </SuiteDialog>
   );
 }
@@ -378,11 +374,11 @@ const meals = (n: number): string => (n === 1 ? "1 meal" : `${n} meals`);
 const ifYes = (n: number): string => `${n} more if they say yes`;
 
 /** The head of a printed copy: who it is for, the couple, the day and the place. */
-function PaperHead({ kind, couple, when }: { kind: string; couple: Couple; when: string }) {
+function PaperHead({ kind, when }: { kind: string; when: string }) {
   return (
     <header className={s.paperHead}>
       <p className={s.paperEyebrow}>{kind}</p>
-      <h3 className={s.paperNames}>{couple[0]} <i>&amp;</i> {couple[1]}</h3>
+      <h3 className={s.paperNames}><CoupleNames /></h3>
       <span className={s.paperRule} aria-hidden="true" />
       <p className={s.paperWhen}>{when}</p>
     </header>
@@ -420,7 +416,6 @@ function CatererCopy({ plan, people, dinner, couple, when }: { plan: Plan; peopl
   const pair = everyone.filter((p) => p.couple);
   const confirmed = guests.length + pair.length;
   const toCome = everyone.filter((p) => !p.waiting && !seats.has(p.id));
-  const us = `${couple[0]} and ${couple[1]}`;
   // Every dietary need on one list at the top, so the kitchen cannot miss one in a table's rows.
   // The same order as the list Guests sends the venue: allergies and coeliac first, then the rest, each by surname.
   const needs = everyone
@@ -432,10 +427,10 @@ function CatererCopy({ plan, people, dinner, couple, when }: { plan: Plan; peopl
     <article className={s.paper} data-dress="garden" aria-label="The caterer's copy">
       <PaperSprig corner="top" />
       <PaperSprig corner="foot" />
-      <PaperHead kind="Seating plan · for the caterer" couple={couple} when={when} />
+      <PaperHead kind="Seating plan · for the caterer" when={when} />
       <div className={s.sheet}>
         <p className={s.sheetSummary} data-caterer="summary">
-          {meals(confirmed)} confirmed: {guestCount(guests.length)}{pair.length ? ` and ${us}` : ""}.
+          {meals(confirmed)} confirmed: {guestCount(guests.length)}{pair.length ? ` and ${coupleWords(couple)}` : ""}.
           {dinner.places > confirmed ? ` Up to ${dinner.places} if everyone says yes.` : ""}
         </p>
         {needs.length ? (
@@ -460,7 +455,7 @@ function CatererCopy({ plan, people, dinner, couple, when }: { plan: Plan; peopl
           <table className={s.sheetFigures}>
             <tbody>
               {mealCounts(guests).map((m) => <tr key={m.meal}><th scope="row">{m.label}</th><td data-caterer="meal">{m.count}</td></tr>)}
-              {pair.length ? <tr><th scope="row">{us}<span>still to choose</span></th><td data-caterer="meal">{pair.length}</td></tr> : null}
+              {pair.length ? <tr><th scope="row">{coupleStart(couple)}<span>still to choose</span></th><td data-caterer="meal">{pair.length}</td></tr> : null}
             </tbody>
             <tfoot><tr><th scope="row">In all</th><td data-caterer="meals">{confirmed}</td></tr></tfoot>
           </table>
@@ -496,14 +491,14 @@ function VenueCopy({ plan, people, dinner, couple, when }: { plan: Plan; people:
   const needs = plan.tables.flatMap((table) => tablePeople(plan, people, table.id).filter((p) => p.need).map((person) => ({ person, table })));
   const highChairs = needs.filter((n) => n.person.need === "High chair");
   const access = needs.filter((n) => n.person.need !== "High chair");
-  const us = `${couple[0]} and ${couple[1]}`;
+  const us = coupleWords(couple);
   const coupleTable = plan.tables.find((table) => tablePeople(plan, people, table.id).some((p) => p.couple));
   const placesTaken = all.coming.length + all.waiting.length + all.couple.length;
   return (
     <article className={s.paper} data-dress="garden" aria-label="The venue's copy">
       <PaperSprig corner="top" />
       <PaperSprig corner="foot" />
-      <PaperHead kind="Seating plan · for the venue" couple={couple} when={when} />
+      <PaperHead kind="Seating plan · for the venue" when={when} />
       <div className={s.sheet}>
         <p className={s.sheetSummary}>{dinnerBasis(dinner, couple)}</p>
         <p className={s.sheetSummary} data-second>{placesSet(all, us)}</p>
@@ -516,7 +511,7 @@ function VenueCopy({ plan, people, dinner, couple, when }: { plan: Plan; people:
               </span>
             ))}
           </div>
-          {coupleTable ? <p className={s.sheetQuiet}>{us} are at {tableInSentence(coupleTable)}.</p> : null}
+          {coupleTable ? <p className={s.sheetQuiet}>{coupleStart(couple)} are at {tableInSentence(coupleTable)}.</p> : null}
         </section>
         <section className={s.sheetSection}>
           <h4 className={s.sheetLabel}>Tables</h4>
@@ -567,8 +562,8 @@ function VenueCopy({ plan, people, dinner, couple, when }: { plan: Plan; people:
 }
 
 function SignCopy({
-  plan, people, projectName, weddingDate, leaveOff,
-}: { plan: Plan; people: Map<string, Person>; projectName: string; weddingDate: string | null; leaveOff: boolean }) {
+  plan, people, couple, weddingDate, leaveOff,
+}: { plan: Plan; people: Map<string, Person>; couple: Couple; weddingDate: string | null; leaveOff: boolean }) {
   const [style, setStyle] = useState<SignStyle>("classic");
   const [size, setSize] = useState<SignSize>("A2");
   const seated = plan.tables.map((table) => ({ table, persons: tablePeople(plan, people, table.id) }));
@@ -581,7 +576,6 @@ function SignCopy({
       persons: entry.persons.filter((p) => !p.couple && !(leaveOff && p.waiting)),
     }))
     .filter((entry) => entry.persons.length > 0 || entry.us);
-  const couple = useCoupleNames(projectName);
   const date = signDate(weddingDate);
   const columns = tables.length <= 4 ? Math.max(tables.length, 1) : tables.length <= 8 ? 4 : 5;
   // The type is set to fill the sheet: as large as the longest table and the longest name allow, within sensible limits.
@@ -623,6 +617,7 @@ function SignCopy({
           Names are in the order around each table. Anyone still to seat is left off
           {leftOff ? `, and so ${leftOff === 1 ? "is 1 person who has" : `are ${leftOff} people who have`} not replied yet` : ""}.
         </p>
+        <NamesHint className={s.signHint} />
       </div>
       <div className={`${s.signStage} thin-scroll`}>
         <div className={s.signEasel}>
@@ -630,7 +625,7 @@ function SignCopy({
             <div className={s.signInner}>
               <header className={s.signTop}>
                 <p className={s.signKicker}>Please find your seat</p>
-                <h3 className={s.signNames}>{couple[0]} <span>&amp;</span> {couple[1]}</h3>
+                <h3 className={s.signNames}><CoupleNames joiner={<span>&amp;</span>} /></h3>
                 {date ? <p className={s.signDate}>{date}</p> : null}
               </header>
               {tables.length === 0 ? (
@@ -646,7 +641,7 @@ function SignCopy({
                         {numberLabel(table) ? <p className={s.signNo}>{numberLabel(table)}</p> : null}
                       </div>
                       <ul>
-                        {us ? <li>{couple[0]} &amp; {couple[1]}</li> : null}
+                        {us ? <li>{coupleOnSign(couple)}</li> : null}
                         {persons.map((person) => <li key={person.id}>{person.full}</li>)}
                       </ul>
                     </section>

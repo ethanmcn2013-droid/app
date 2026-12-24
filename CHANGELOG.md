@@ -1,10 +1,28 @@
 # Signal Tasks · the dispatch
 
+## 2026-12-24 · One wedding date
+
+A wedding's date is now one date. Say it on the Timeline, on the project page or on the venue gift's form, and Home, Guests, Seating, Money, the Timeline and the page guests see all agree. Before, Home could say "Set the date" while the Timeline was counting down to it. Weddings that already had two answers now have one, with nothing to do. Clearing the date clears it everywhere, and the wedding day keeps its name, photos and notes for when there's a new one.
+
 ## 2026-12-24 · A wedding's timeline opens on its photos
 
 A wedding's timeline is now one line of photos, for the couple and for their guests. Go onto a date and it opens; go across it to see its other photos; press it to see one large, and go on from there through all of them. Play all does that by itself. Dates with no photo are words beside them, and the wedding day has a card of its own. On a phone the line goes down the page. Everything the page could do before is still there, and every other kind of plan looks as it did.
 
 Where a date can hold three photos, its card shows them in order: add one, replace one, move one or remove one. A new date or photo grows into its place on the line. A shared timeline can now be read with scripts turned off.
+
+## 2026-12-24 · Two places for the two of you
+
+The table plan always keeps two places for the couple. Before, it kept one for each account, so when only one of them had signed up the caterer was told one meal too few, and the venue one place too few. A partner who joined later couldn't be given a place at all, and a place could go when someone left the wedding.
+
+Plans already saved keep every place, their order and their rules. Where only one of the couple was in the plan, the other now sits beside them, and a table that was full grows by one place.
+
+## 2026-12-24 · Guests read the couple's names
+
+The page a guest replies on, the card its link arrives with, the table plan sign, the lists for the venue and the caterer, and Money's one page all take the couple's names from what they called their wedding. Before, they used the first two people in it, so a friend who was only helping could be named as one of the couple.
+
+A wedding called "The Murphy wedding" is shown as exactly that, and one nobody has named yet goes by its owner's first name. In both cases "What guests see" and the sign's preview say so, with a link to change the name. Table plans already saved keep every place.
+
+Closing Settings after changing the wedding's name or its budget no longer warns about a draft. Both save as soon as you leave the box.
 
 ## 2026-12-24 · A button guests can read
 
