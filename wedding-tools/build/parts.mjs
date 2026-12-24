@@ -10,10 +10,10 @@ export const TOOLS = {
   seating: { title: "Seating", js: ["model-one", "store-one", "leaves", "stage", "people", "seat", "room", "print", "pdf", "main"], css: ["shell", "stage", "seat", "room", "print"], mouse: true, begin: "",
     after: "document.fonts?.ready.then(() => drawView());", hook: "window.__t = { S: Object.defineProperties(S, { hhDone: { get: () => S.hhTotal - new Set(S.queue.map((h) => HH[h].whole || h)).size }, hhTotal: { get: () => 1 + D.S.people.households.filter((h) => h.people.some((p) => P[p.id])).length } }), T, P, HH, LAYOUTS, hist: history, snap, counts, placed, offerTable, offerSeats, onSign, hits, reach, clash, taken, free, get vw() { return vw; }, get busy() { return busy; }, undo, get RW() { return RW; }, get RH() { return RH; }, get pose() { return pose; }, save, drawHead, select, clashAt };" },
 };
-/** The wedding under all three, with Guests' and Money's rules in it. `lends`: the parts of them that the two tools take from there, instead of bringing them once more. Nothing in those may ask for the page (build/build.test.mjs). */
+/** The wedding under all three, with Guests' and Money's rules in it. `lends`: the parts of them that the two tools take from there, instead of bringing them once more. Nothing in those may ask for the page (build/build.test.mjs). `stays`: a line in one of them that does, so it stays with the tool */
 export const CORE = {
-  guests: { js: ["model", "names", "changes", "weddings"], lends: ["model", "names", "changes", "weddings"], gives: "VERSION, WEDDINGS, CHANGE, faults, facts, houseBy, personBy, cameIn, called, typed, list, shortName, nameOf, find, fold, brief, isWedding" },
-  money: { js: ["model", "plain", "weddings"], lends: ["model", "weddings"], gives: "WEDDINGS, CHANGE, faults, facts, priceOf, fmt, duePays, renew" },
+  guests: { js: ["model", "names", "changes", "weddings"], lends: ["model", "names", "changes", "weddings"], gives: "VERSION, WEDDINGS, CHANGE, faults, facts, houseBy, personBy, cameIn, called, typed, list, shortName, nameOf, find, fold, brief" },
+  money: { js: ["model", "plain", "weddings"], lends: ["model", "plain", "weddings"], stays: { plain: /^const \$ = .*$/m }, gives: "WEDDINGS, CHANGE, faults, facts, priceOf, fmt, duePays, renew" },
   js: ["wedding", "weddings", "store", "live", "followed", "doors", "line"],
   gives: "guests, money, seating, last, newFor, since, line, heard, waiting, beyond, sits, elsewhere: seek, door: way, on, live, get W() { return Core.W; }, get name() { return Core.name; }, get saved() { return Core.saved; }, heads: () => heads(Core.W), weddings: MENU, core: Core",
 };

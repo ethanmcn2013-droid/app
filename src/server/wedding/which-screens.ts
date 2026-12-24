@@ -14,7 +14,8 @@ import { openWeddingTools } from "./tools/open";
  * opens its own sample wedding and saves nothing.
  */
 export async function toolsFor({ actorUserId, workspaceId }: OpenWedding): Promise<OpenedTools | null> {
-  return isDemoMode() ? { keep: null, door: null } : openWeddingTools(actorUserId, workspaceId);
+  if (isDemoMode()) return { keep: null, door: null, sample: (await import("@wedding-tools/made/sample")).sample };
+  return openWeddingTools(actorUserId, workspaceId);
 }
 
 /** Whether this browser will most likely need the screens from before (which.ts). A phone does the first time. */

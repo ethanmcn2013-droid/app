@@ -3,6 +3,7 @@ import fs from "node:fs";
 import test from "node:test";
 import ts from "typescript";
 import { all } from "../build.mjs";
+import { rules } from "../engine.mjs";
 import { forApp } from "../for-app.mjs";
 import { computerFrom, lookAt, withSide } from "../host/widths.mjs";
 import { selector, turned } from "./css.mjs";
@@ -10,9 +11,11 @@ import { CORE } from "./parts.mjs";
 
 const read = (f) => forApp(f, fs.readFileSync(new URL(`../${f}`, import.meta.url), "utf8"));
 
+// It reads every script once, and stops at the first that can't be read.
+const APP = all(), CHECKS = all({ hooks: true });
+
 test("the parts fit together, for the app and for the page of the checks", () => {
-  for (const hooks of [false, true]) {
-    const made = all({ hooks }); // it reads every script once, and stops at the first that can't be read
+  for (const [made, hooks] of [[APP, false], [CHECKS, true]]) {
     assert.deepEqual(made.tools.map((t) => t.name), ["guests", "money", "seating"]);
     for (const t of made.tools) assert.equal(/window\.__t\b/.test(t.make), hooks, `${t.name}: the door for the checks`);
     assert.equal(made.tools.some((t) => /UklGR[\w+/]{200}/.test(t.make)), false, "a picture is a file, and not text in a script");
@@ -21,8 +24,8 @@ test("the parts fit together, for the app and for the page of the checks", () =>
 
 test("what Guests and Money take from the wedding under them asks for nothing of a page", () => {
   const page = new Set(["document", "window", "location", "localStorage", "navigator", "WHOLE", "CORE", "innerWidth", "innerHeight", "setTimeout", "clearTimeout", "addEventListener", "removeEventListener", "getSelection", "requestAnimationFrame", "matchMedia", "getComputedStyle"]);
-  for (const [tool, { lends }] of Object.entries(CORE).filter(([, part]) => part.lends)) for (const part of lends) {
-    const file = ts.createSourceFile(`${part}.js`, read(`${tool}/${part}.js`), ts.ScriptTarget.Latest, true, ts.ScriptKind.JS), asks = [];
+  for (const [tool, { lends, stays }] of Object.entries(CORE).filter(([, part]) => part.lends)) for (const part of lends) {
+    const file = ts.createSourceFile(`${part}.js`, read(`${tool}/${part}.js`).replace(stays?.[part] ?? "", ""), ts.ScriptTarget.Latest, true, ts.ScriptKind.JS), asks = [];
     const look = (n) => {
       const { parent } = n, named = ts.isPropertyAccessExpression(parent ?? n) && parent.name === n || ts.isPropertyAssignment(parent ?? n) && parent.name === n;
       if (ts.isIdentifier(n) && page.has(n.text) && !named) asks.push(`${n.text}, line ${file.getLineAndCharacterOfPosition(n.pos).line + 1}`);
@@ -31,6 +34,17 @@ test("what Guests and Money take from the wedding under them asks for nothing of
     look(file);
     assert.deepEqual(asks, [], `${tool}/${part}.js`);
   }
+});
+
+test("the demo's weddings are in the page of the checks, and none is in the app's scripts", () => {
+  const bare = (js) => js.replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|\s)\/\/ .*$/gm, ""); // a comment may name one of them, and never reaches the app
+  const [app, page] = [APP, CHECKS].map((made) => bare([made.core, ...made.tools.map((t) => t.make)].join("\n")));
+  assert.ok(APP.sample.people.households.length > 30, "the sample wedding, for the app's demo");
+  // Whole sentences somebody in a sample has written. A name alone is also an example in a field.
+  const said = new Set(); JSON.stringify(Object.values(rules({ samples: true }).WEDDINGS).map((make) => make()), (_, v) => { if (typeof v === "string" && / .* .* /.test(v)) said.add(v); return v; });
+  const found = (js) => [...said].filter((words) => js.includes(words));
+  assert.ok(found(page).length > 10, `only ${found(page).length} of ${said.size}`);
+  assert.deepEqual(found(app), []);
 });
 
 test("a rule by width is on in the app exactly when it is on in the demo's window with as much room", () => {

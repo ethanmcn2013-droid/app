@@ -1,7 +1,8 @@
 "use client";
 
+import { useEffect } from "react";
 import { useShownPathname } from "./shown-page";
-import { LABELS, toolIn } from "./tools-address";
+import { LABELS, titleOf, toolIn } from "./tools-address";
 import styles from "@/components/app/wedding/wedding-error.module.css";
 
 /**
@@ -11,6 +12,8 @@ import styles from "@/components/app/wedding/wedding-error.module.css";
 export function ToolsBroken() {
   const tool = toolIn({ pathname: useShownPathname() });
   const name = tool ? LABELS[tool] : "This page";
+  // It never came up, so it hasn't said so itself.
+  useEffect(() => { if (tool) document.title = titleOf(LABELS[tool]); }, [tool]);
   return (
     <div className={`${styles.page} thin-scroll`}>
       <div className={styles.inner}>

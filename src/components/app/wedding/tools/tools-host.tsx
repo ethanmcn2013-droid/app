@@ -26,13 +26,13 @@ import { frameCss, makeWhole } from "@wedding-tools/made/frame";
 import "@wedding-tools/made/document.css";
 import { useToast } from "@/components/primitives/toast";
 import { useShell } from "@/components/shell/app-shell";
-import type { ToolsDoor } from "@/lib/wedding/tools/door";
+import type { ToolsDoor, WeddingDoc } from "@/lib/wedding/tools/door";
 import { useWaitingRouter } from "@/lib/connection/navigation-wait";
 import { readThemeChoice, subscribeThemeChoice } from "@/lib/theme-mode";
 import { keptFor } from "./kept-here";
 import { showPage, tellToolKeys } from "./shown-page";
 import { glideLight } from "./sidebar-light";
-import { addressOf, LABELS, sameWedding, thingIn, toolIn, waysFrom, wordIn } from "./tools-address";
+import { addressOf, LABELS, sameWedding, thingIn, titleOf, toolIn, waysFrom, wordIn } from "./tools-address";
 import { ToolsBroken } from "./tools-broken";
 import { Before, useToolsFit } from "./tools-wait";
 import { OLD_SCREENS_COOKIE, sidebarWidth } from "./which";
@@ -52,13 +52,15 @@ export type OpenedTools = Readonly<{
   keep: string | null;
   /** The way to the server. Null in the demo. */
   door: ToolsDoor | null;
+  /** The demo's wedding, and only there. */
+  sample?: WeddingDoc;
   /** What the couple's venue has told them, for Seating. */
   venue?: ToolsVenue | null;
 }>;
 type Page = OpenedTools & Readonly<{ tool: WeddingTool }>;
 
 /** The demo's wedding is as they left it until the page is closed. */
-const sample = inMemory();
+const untilClosed = inMemory();
 
 /** A tool that couldn't be fetched, as from a device that has gone offline. */
 class Absent extends Error {
@@ -119,9 +121,10 @@ export function ToolsHost({ children }: { children: ReactNode }) {
         made: { makeWhole, makeCore, frameCss },
         parts: [first.tool],
         fetch: (name) => TOOLS[name]().then((made) => made.tool, (cause) => { throw new Absent(name, cause); }),
-        address: byPath({ read: () => wordIn(window.location), url: addressOf, titled: (title) => { document.title = `${title} · Signal Studio`; } }),
-        store: first.keep === null ? sample : keptFor(first.keep),
+        address: byPath({ read: () => wordIn(window.location), url: addressOf, titled: (title) => { document.title = titleOf(title); } }),
+        store: first.keep === null ? untilClosed : keptFor(first.keep),
         door: first.door,
+        sample: first.sample,
         side: () => side.current,
         theme: readThemeChoice(),
         ways: { ...waysFrom(), menu: () => setMobileOpen(true) },
@@ -226,10 +229,10 @@ export function ToolsHost({ children }: { children: ReactNode }) {
  * window or a theme the tools have no look for yet. The server guesses whether
  * they are needed (which.ts), and is asked again when it was wrong.
  */
-export function ToolsPage({ tool, keep, door, venue, children }: OpenedTools & { tool: WeddingTool; children?: ReactNode }) {
+export function ToolsPage({ tool, keep, door, sample, venue, children }: OpenedTools & { tool: WeddingTool; children?: ReactNode }) {
   const { give, fits } = useContext(HostContext)!;
   const router = useRouter(), pathname = usePathname();
-  useLayoutEffect(() => give({ tool, keep, door, venue }), [give, tool, keep, door, venue]);
+  useLayoutEffect(() => give({ tool, keep, door, sample, venue }), [give, tool, keep, door, sample, venue]);
   // They may have gone on to another of the three since, and that was no trip
   // to the server: the screen from before has to be the one in the address.
   const missing = fits === false && (!children || toolIn({ pathname }) !== tool.name);
