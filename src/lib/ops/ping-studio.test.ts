@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { afterEach, beforeEach, test } from "node:test";
+import { fileCleanupCounts } from "@/app/api/cron/project-drive-grant-repair/route-handler";
 import { withStudioHeartbeat } from "./ping-studio";
 
 type Sent = { url: string; body: Record<string, unknown>; auth: string | null };
@@ -55,6 +56,32 @@ test("a run with failures is recorded as not ok", async () => {
   assert.equal(sent[0]!.body.ok, false);
   assert.equal("failed" in sent[0]!.body, false);
   assert.equal(sent[0]!.body.notes, "http 200");
+});
+
+test("a route's own counts reach the ledger, and a failed count stays not ok", async () => {
+  process.env.SIGNAL_PROJECT_DRIVE_NATIVE_BYTE_REPAIR_ENABLED = "true";
+  try {
+    const nativeBytes = { scanned: 3, cleaned: 2, failed: 1, storedPath: "must-not-leak" };
+    const route = withStudioHeartbeat(
+      "app_drive_grant_repair",
+      json({ ok: false, nativeBytes }),
+      fileCleanupCounts,
+    );
+    await route(req());
+    const { ranAt, ...body } = sent[0]!.body;
+    assert.equal(typeof ranAt, "number");
+    assert.deepEqual(body, {
+      source: "app_drive_grant_repair",
+      ok: false,
+      considered: 3,
+      sent: 2,
+      skipped: 0,
+      failed: 1,
+      notes: "files: 3 found, 2 deleted, 1 failed",
+    });
+  } finally {
+    delete process.env.SIGNAL_PROJECT_DRIVE_NATIVE_BYTE_REPAIR_ENABLED;
+  }
 });
 
 test("the pre-auth missing-secret refusal is not recorded", async () => {

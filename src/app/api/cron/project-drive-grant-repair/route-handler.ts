@@ -7,6 +7,7 @@ import type {
 } from "@/server/connections/project-drive-folder-repair";
 import type { ProjectDriveGrantCreateRepairResult } from "@/server/connections/project-drive-grant-create-repair";
 import type { ProjectDriveGrantRepairResult } from "@/server/connections/project-drive-grant-repair";
+import type { StudioRunCounts } from "@/lib/ops/ping-studio";
 import type { NativeByteCleanupResult } from "@/server/attachments/native-byte-cleanup";
 
 type RepairSelection = Readonly<{
@@ -148,6 +149,26 @@ async function defaultRepairRunner(
     folderOperations,
     nativeBytes,
   });
+}
+
+/**
+ * The night's file clean-up in numbers, for the permanent run record in HQ.
+ * HQ shows `sent` beside `failed`, so `sent` carries the files deleted.
+ */
+export function fileCleanupCounts(
+  body: Record<string, unknown>,
+): StudioRunCounts | null {
+  if (process.env.SIGNAL_PROJECT_DRIVE_NATIVE_BYTE_REPAIR_ENABLED !== "true") {
+    return null;
+  }
+  const files = body.nativeBytes as NativeByteCleanupResult | undefined;
+  if (!files) return null;
+  return {
+    considered: files.scanned,
+    sent: files.cleaned,
+    failed: files.failed,
+    notes: `files: ${files.scanned} found, ${files.cleaned} deleted, ${files.failed} failed`,
+  };
 }
 
 export function createProjectDriveGrantRepairRoute(
