@@ -6,18 +6,20 @@ export const U = 40;
 export const PAD = 0.7;
 export const viewBox = (room: Room) => `${-PAD * U} ${-PAD * U} ${(room.w + PAD * 2) * U} ${(room.h + PAD * 2) * U}`;
 
-function Fixtures({ room }: { room: Room }) {
+export function Fixtures({ room, on, onDown }: { room: Room; on?: number; onDown?: (e: PointerEvent, i: number) => void }) {
   return (
-    <g className="fx">
+    <g className={onDown ? "fx fixtures" : "fx"}>
       {room.fixtures.map((f, i) => {
         const w = f.w * U, x = f.x * U, y = f.y * U;
         const rot = f.wall === "n" ? 0 : f.wall === "s" ? 180 : f.wall === "e" ? 90 : -90;
-        if (f.kind === "pillar") return <circle key={i} cx={x} cy={y} r={w / 2} className="fx-solid" />;
+        const grab = { className: "fixture", "data-on": on === i || undefined, onPointerDown: onDown ? (e: PointerEvent) => onDown(e, i) : undefined };
+        if (f.kind === "pillar") return <g key={i} {...grab}><circle cx={x} cy={y} r={w / 2} className="fx-solid" />{onDown ? <circle cx={x} cy={y} r={w / 2 + 16} className="hit" /> : null}</g>;
         return (
-          <g key={i} transform={`translate(${x} ${y}) rotate(${rot})`}>
+          <g key={i} {...grab} transform={`translate(${x} ${y}) rotate(${rot})`}>
             {f.kind === "window" ? <><rect x={-w / 2} y={-5} width={w} height={10} className="fx-gap" /><path d={`M${-w / 2} -4H${w / 2}M${-w / 2} 4H${w / 2}M0 -4V4`} className="fx-line" /></> : null}
             {f.kind === "door" ? <><rect x={-w / 2} y={-5} width={w} height={10} className="fx-gap" /><path d={`M${-w / 2} 0V${w / 2}A${w / 2} ${w / 2} 0 0 0 0 0M${w / 2} 0V${w / 2}A${w / 2} ${w / 2} 0 0 1 0 0`} className="fx-line" /></> : null}
             {f.kind === "fire" ? <path d={`M${-w / 2} 0V16H${-w / 4}V8H${w / 4}V16H${w / 2}V0`} className="fx-solid" /> : null}
+            {onDown ? <rect x={-w / 2 - 6} y={-22} width={w + 12} height={50} className="hit" /> : null}
           </g>
         );
       })}
@@ -48,8 +50,8 @@ const TableShape = memo(function TableShape({ table, n, selected, warn, thumb, o
       {thumb ? null : (
         <g transform={table.shape === "round" || upright === 90 ? undefined : `rotate(${table.rot + turn})`} className="table-label">
           {table.shape === "top"
-            ? <text textAnchor="middle" dominantBaseline="central" fontSize="16">{table.name ?? "Top table"}</text>
-            : <><text textAnchor="middle" y={table.name ? 3 : 7} fontSize={table.name ? 11 : 21}>{table.name ? table.name.slice(0, 11) : n}</text>{table.name ? null : null}</>}
+            ? <text className="top" textAnchor="middle" dominantBaseline="central" fontSize="16">{table.name ?? "Top table"}</text>
+            : <><text className={table.name ? "named" : undefined} textAnchor="middle" dominantBaseline="central" fontSize={table.name ? 13 : 21}>{table.name ? (table.name.length > 10 ? `${table.name.slice(0, 9)}…` : table.name) : n}</text></>}
         </g>
       )}
     </g>

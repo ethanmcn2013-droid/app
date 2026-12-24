@@ -20,14 +20,14 @@ export const short = (d: string) => show(d, { day: "numeric", month: "short" });
 export const weekday = (d: string) => show(d, { weekday: "long" });
 
 export type Role = "owner" | "manager" | "coordinator" | "viewer";
-export type Person = { id: string; name: string; email: string; role: Role; joined: string; seen: string; twoStep: boolean; paused?: boolean };
+export type Person = { id: string; name: string; email: string; role: Role; joined: string; seen: string; twoStep: boolean; outOn?: string; paused?: boolean };
 export type Invite = { id: string; email: string; role: Role; by: string; sent: string };
-export type Couple = { id: string; a: string; b: string; date: string | null; state: "started" | "waiting" | "bounced"; given: string; started?: string; by: "link" | "email"; carer: string; layout?: { id: string; version: number; on: string } };
+export type Couple = { id: string; a: string; b: string; date: string | null; email: string; state: "started" | "waiting" | "bounced"; given: string; started?: string; by: "link" | "email"; carer: string; layout?: { id: string; version: number; on: string } };
 export type Snapshot = { version: number; on: string; plan: Plan; name: string; note: string; canMove: boolean };
-export type Layout = { id: string; roomId: string; name: string; note: string; canMove: boolean; plan: Plan; published: Snapshot | null };
+export type Layout = { id: string; roomId: string; name: string; note: string; canMove: boolean; plan: Plan; published: Snapshot | null; versions: Snapshot[]; offered: boolean; hand?: boolean; asked?: { who: string; on: string } };
 export type LogEntry = { id: string; who: string; what: string; on: string };
 export type State = {
-  v: 3; signedIn: boolean; me: string; light: boolean;
+  v: 4; signedIn: boolean; me: string; light: boolean;
   people: Person[]; invites: Invite[]; couples: Couple[]; rooms: Room[]; layouts: Layout[]; log: LogEntry[];
   seal: SealSpec; sealLive: SealSpec; sealVersion: number; domainJoin: boolean; twoStepAll: boolean;
 };
@@ -59,13 +59,13 @@ const items = (): Item[] => [
 ];
 const layoutsSeed = (): Layout[] => {
   const ball = ROOMS[0]!, orang = ROOMS[1]!;
-  const make = (id: string, roomId: string, name: string, note: string, plan: Plan, version: number, on: string, canMove = true): Layout => ({ id, roomId, name, note, canMove, plan, published: version ? { version, on, plan: structuredClone(plan), name, note, canMove } : null });
+  const make = (id: string, roomId: string, name: string, note: string, plan: Plan, version: number, on: string, canMove = true, before: Plan[] = []): Layout => { const at = (p: Plan, v: number, d: string): Snapshot => ({ version: v, on: d, plan: structuredClone(p), name, note, canMove }); const published = version ? at(plan, version, on) : null; return { id, roomId, name, note, canMove, plan, published, offered: !!version, versions: [...before.map((p, i) => at(p, i + 1, ["2027-03-10", "2027-05-18"][i]!)), ...(published ? [published] : [])] }; };
   const o: Item[] = [{ id: "bar", kind: "bar", x: 16.4, y: 8.9, w: 2.4, h: 0.9 }];
   return [
-    make("rounds", "ballroom", "Rounds of ten", "The classic. Everyone can see the top table, and the floor opens after dinner.", { tables: arrange(ball, items(), "rounds", 160), items: items() }, 3, "2027-08-02"),
-    make("longs", "ballroom", "Long tables", "Banquet style, running down from the dance floor. Best for a loud, late dinner.", { tables: arrange(ball, items(), "longs", 150), items: items() }, 1, "2027-06-14"),
+    make("rounds", "ballroom", "Rounds of ten", "The classic. Everyone can see the top table, and the floor opens after dinner.", { tables: arrange(ball, items(), "rounds", 160), items: items() }, 3, "2027-08-02", true, [130, 140].map((n) => ({ tables: arrange(ball, items(), "rounds", n), items: items() }))),
+    make("longs", "ballroom", "Long tables", "Banquet style, running down from the dance floor. Best for a loud, late dinner.", { tables: arrange(ball, items(), "longs", 138), items: items() }, 1, "2027-06-14"),
     make("mixed", "ballroom", "Longs and rounds", "Family on the long tables in the middle, friends on rounds at the sides.", { tables: arrange(ball, items(), "mixed", 150), items: items() }, 0, ""),
-    make("small", "orangery", "By the windows", "For smaller weddings, with daylight on both sides.", { tables: arrange(orang, o, "rounds", 58), items: o }, 2, "2027-07-20", false),
+    make("small", "orangery", "By the windows", "For smaller weddings, with daylight on both sides.", { tables: arrange(orang, o, "rounds", 58), items: o }, 2, "2027-07-20", false, [{ tables: arrange(orang, o, "rounds", 48), items: o }]),
   ];
 };
 
@@ -80,7 +80,7 @@ function couplesSeed(): Couple[] {
     const k = (i * 17 + 3) % 61; const given = plus(YEAR_START, Math.min(220, 2 + Math.round((i / 61) * 200 + r() * 18)));
     const past = i <= next + 14; const chose = past ? r() < 0.8 : r() < 0.4; const lid = ["rounds", "longs", "rounds", "small"][Math.floor(r() * 4)]!;
     const version = lid === "rounds" ? (i % 5 === 0 ? 2 : 3) : lid === "small" ? 2 : 1;
-    out.push({ id: `c${i}`, a: A[k]!, b: B[(k * 5 + 7) % 61]!, date, state: "started", given, started: plus(given, 1 + Math.floor(r() * 6)), by: r() < 0.6 ? "link" : "email", carer: carers[i % 4]!, layout: chose ? { id: lid, version, on: plus(date < TODAY ? date : TODAY, -Math.floor(r() * 60) - 6) } : undefined });
+    out.push({ id: `c${i}`, a: A[k]!, b: B[(k * 5 + 7) % 61]!, email: `couple${i + 1}@mail.example`, date, state: "started", given, started: plus(given, 1 + Math.floor(r() * 6)), by: r() < 0.6 ? "link" : "email", carer: carers[i % 4]!, layout: chose ? { id: lid, version, on: plus(date < TODAY ? date : TODAY, -Math.floor(r() * 60) - 6) } : undefined });
   });
   Object.assign(out[next]!, { a: "Orla", b: "Conor", carer: "dara", state: "started", layout: { id: "rounds", version: 3, on: "2027-08-20" } });
   const dupe = out.findIndex((c, i) => i !== next && c.a === "Orla"); if (dupe >= 0) out[dupe]!.a = "Aisling";
@@ -94,7 +94,7 @@ function couplesSeed(): Couple[] {
 export function seed(): State {
   const seal: SealSpec = { mark: { ...MARKS[0]! }, weight: "regular", edge: "milled", line: "Established 1824", name: VENUE };
   return {
-    v: 3, signedIn: false, me: "roisin", light: false, people: structuredClone(people), rooms: structuredClone(ROOMS), layouts: layoutsSeed(), couples: couplesSeed(),
+    v: 4, signedIn: false, me: "roisin", light: false, people: structuredClone(people), rooms: structuredClone(ROOMS), layouts: layoutsSeed(), couples: couplesSeed(),
     invites: [{ id: "i1", email: "weddings@glenmara.example", role: "coordinator", by: "roisin", sent: "2027-10-12" }],
     seal, sealLive: structuredClone(seal), sealVersion: 1, domainJoin: false, twoStepAll: false,
     log: [
@@ -106,19 +106,23 @@ export function seed(): State {
 
 // ── Activity: totals across every couple, never one couple ──
 export const TOOLS = [
-  { id: "guests", label: "Guests", share: 0.62, couples: 46 }, { id: "tasks", label: "Tasks", share: 0.55, couples: 44 }, { id: "timeline", label: "Timeline", share: 0.44, couples: 39 },
-  { id: "seating", label: "Seating", share: 0.33, couples: 31 }, { id: "money", label: "Money", share: 0.29, couples: 27 },
+  { id: "guests", label: "Guests", share: 0.62, month: 0.88 }, { id: "tasks", label: "Tasks", share: 0.55, month: 0.84 }, { id: "timeline", label: "Timeline", share: 0.44, month: 0.74 },
+  { id: "seating", label: "Seating", share: 0.33, month: 0.6 }, { id: "money", label: "Money", share: 0.29, month: 0.52 },
 ] as const;
 export type ToolId = (typeof TOOLS)[number]["id"] | "all";
-export const WEEK_COUPLES = 41;
+/** Couples with an open plan and a wedding still to come. Nobody who has married is counted as planning. */
+export const planning = (couples: readonly Couple[], on = TODAY) => couples.filter((c) => c.started && c.started <= on && c.date && c.date >= on).length;
+const sample = couplesSeed();
+export const monthCount = (tool: ToolId) => Math.round(planning(sample) * (tool === "all" ? 0.96 : TOOLS.find((t) => t.id === tool)!.month));
+export const weekCount = () => { const d = heat("all").filter((x) => x.past).slice(-7); return Math.min(monthCount("all"), Math.max(...d.map((x) => x.count)) + 2); };
 export type HeatDay = { date: string; past: boolean; count: number };
 const heatCache = new Map<ToolId, HeatDay[]>();
 export function heat(tool: ToolId): HeatDay[] {
   const kept = heatCache.get(tool); if (kept) return kept;
   const r = rng(29), n = between(YEAR_START, YEAR_END) + 1, now = between(YEAR_START, TODAY); const t = TOOLS.findIndex((x) => x.id === tool), r2 = rng(100 + t * 13);
   const out = Array.from({ length: n }, (_, i): HeatDay => {
-    const date = plus(YEAR_START, i), w = new Date(ms(date)).getUTCDay(); const started = Math.min(52, 1 + 51 * (1 - Math.exp(-i / 95)) * 1.09);
-    const lull = i > 150 && i < 170 ? 0.62 : 1; const all = Math.round(started * [0.62, 0.6, 0.5, 0.44, 0.36, 0.2, 0.16][w]! * (0.72 + r() * 0.56) * lull * (i === now ? 0.7 : 1));
+    const date = plus(YEAR_START, i), w = new Date(ms(date)).getUTCDay(); const open = planning(sample, date);
+    const lull = i > 150 && i < 170 ? 0.62 : 1; const all = Math.round(open * [0.62, 0.6, 0.5, 0.44, 0.36, 0.2, 0.16][w]! * (0.72 + r() * 0.56) * lull * (i === now ? 0.7 : 1));
     const k = r2(); const count = tool === "all" ? all : Math.round(all * TOOLS[t]!.share * (0.7 + k * 0.6) * (tool === "seating" ? 0.4 + i / now : 1));
     return { date, past: i <= now, count: i <= now ? count : 0 };
   });

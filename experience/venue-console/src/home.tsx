@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
-import { ALLOWANCE, between, FEWEST, heat, plus, RENEWS, short, show, TODAY, TOOLS, VENUE, WEEK_COUPLES, weekday, YEAR_START, type Couple, type HeatDay, type State, type ToolId } from "./data";
+import { ALLOWANCE, between, FEWEST, heat, monthCount, planning, plus, RENEWS, short, show, TODAY, TOOLS, VENUE, weekCount, weekday, YEAR_START, type Couple, type HeatDay, type State, type ToolId } from "./data";
 import { go, may, me, useStore } from "./store";
 import { PlanDrawing } from "./plan";
 import { Icon } from "./ui";
 
 export const pair = (c: Pick<Couple, "a" | "b">) => `${c.a} & ${c.b}`;
-export const started = (s: State) => s.couples.filter((c) => c.state === "started");
+/** The version this couple chose, which is not always the newest one. */
+export const theirs = (s: State, c: Couple) => { const l = s.layouts.find((x) => x.id === c.layout?.id), room = l && s.rooms.find((r) => r.id === l.roomId), snap = l?.versions.find((v) => v.version === c.layout!.version); return l && room && snap ? { l, room, snap } : null; };
 export const away = (d: string) => { const n = between(TODAY, d); return n === 0 ? "Today" : n === 1 ? "Tomorrow" : n < 0 ? "Married" : n < 14 ? `${n} days` : n < 70 ? `${Math.round(n / 7)} weeks` : `${Math.round(n / 30.4)} months`; };
 
 const level = (n: number, top: number) => (n < FEWEST ? 0 : Math.min(5, 1 + Math.floor((n / top) * 4.99)));
@@ -54,12 +55,13 @@ function Spark({ tool }: { tool: ToolId }) {
 
 export function Home() {
   const s = useStore(); const who = me(s); const [tool, setTool] = useState<ToolId>("all"); const named = may("couples");
-  const on = started(s); const weddings = useMemo(() => { const m = new Map<string, Couple[]>(); for (const c of s.couples) if (c.date) m.set(c.date, [...(m.get(c.date) ?? []), c]); return m; }, [s.couples]);
+  const on = planning(s.couples); const weddings = useMemo(() => { const m = new Map<string, Couple[]>(); for (const c of s.couples) if (c.date) m.set(c.date, [...(m.get(c.date) ?? []), c]); return m; }, [s.couples]);
   const next = s.couples.filter((c) => c.date && c.date >= TODAY).sort((a, b) => a.date!.localeCompare(b.date!)).slice(0, 4);
   const monthEnd = plus(TODAY, 30); const soon = s.couples.filter((c) => c.date && c.date >= TODAY && c.date <= monthEnd).length;
   const bounced = s.couples.filter((c) => c.state === "bounced"); const slow = s.couples.filter((c) => c.state === "waiting" && between(c.given, TODAY) >= 14);
-  const chose = s.couples.filter((c) => c.layout && between(c.layout.on, TODAY) <= 3); const drafts = s.layouts.filter((l) => !l.published);
+  const chose = s.couples.filter((c) => c.layout && between(c.layout.on, TODAY) <= 3); const drafts = s.layouts.filter((l) => !l.published && !l.asked); const asked = s.layouts.filter((l) => l.asked);
   const needs = [
+    ...asked.map((l) => ({ id: `${l.id}a`, icon: "rooms", text: `${s.people.find((p) => p.id === l.asked!.who)?.name.split(" ")[0] ?? "Someone"} asked you to publish ${l.name}.`, act: "Look", to: `room-${l.id}`, hot: false, ok: may("publish") })),
     ...bounced.map((c) => ({ id: c.id, icon: "alert", text: `The email to ${pair(c)} came back.`, act: "Fix it", to: `couples-${c.id}`, hot: true, ok: may("couples") })),
     ...chose.map((c) => ({ id: `${c.id}l`, icon: "rooms", text: `${pair(c)} chose ${s.layouts.find((l) => l.id === c.layout!.id)?.name ?? "a layout"}.`, act: "See it", to: `couples-${c.id}`, hot: false, ok: may("couples") })),
     ...(slow.length ? [{ id: "slow", icon: "couples", text: `${slow.length} couples were given a plan over 2 weeks ago and have not opened it.`, act: "See who", to: "couples-waiting", hot: false, ok: may("couples") }] : []),
@@ -68,25 +70,25 @@ export function Home() {
   return (
     <div className="page">
       <header className="page-head">
-        <div><p className="hello">Good morning, {who.name.split(" ")[0]}</p><h1>{WEEK_COUPLES} of your {on.length} couples planned this week</h1></div>
+        <div><p className="hello">Good morning, {who.name.split(" ")[0]}</p><h1>{Math.min(weekCount(), on)} of your {on} couples were planning this week</h1></div>
         <div className="head-side"><strong>{ALLOWANCE - s.couples.length}</strong><span>plans left of {ALLOWANCE}<br />until {show(RENEWS, { day: "numeric", month: "long" })}</span></div>
       </header>
       <section className="card heat-card" aria-labelledby="year">
         <div className="card-head"><h2 id="year">Your year at {VENUE}</h2><div className="key" aria-hidden="true"><span>Fewer couples</span>{[1, 2, 3, 4, 5].map((l) => <i key={l} data-level={l} />)}<span>more</span><b className="key-now" /><span>today</span><b className="key-wed" /><span>a wedding here</span></div></div>
         <HeatMap tool={tool} weddings={weddings} named={named} />
         <div className="tools" role="group" aria-label="Show one tool on the map">
-          <button aria-pressed={tool === "all"} onClick={() => setTool("all")}><span className="tool-name">Everything</span><span className="tool-n">{on.length - 3}</span><Spark tool="all" /></button>
-          {TOOLS.map((t) => <button key={t.id} aria-pressed={tool === t.id} onClick={() => setTool(tool === t.id ? "all" : t.id)}><span className="tool-name">{t.label}</span><span className="tool-n">{t.couples}</span><Spark tool={t.id} /></button>)}
+          <button aria-pressed={tool === "all"} onClick={() => setTool("all")}><span className="tool-name">Everything</span><span className="tool-n">{monthCount("all")}</span><Spark tool="all" /></button>
+          {TOOLS.map((t) => <button key={t.id} aria-pressed={tool === t.id} onClick={() => setTool(tool === t.id ? "all" : t.id)}><span className="tool-name">{t.label}</span><span className="tool-n">{monthCount(t.id)}</span><Spark tool={t.id} /></button>)}
         </div>
-        <p className="fine">Couples who used each tool in the last 30 days. Totals only: you never see what one couple is doing, and any day with fewer than {FEWEST} couples is not given a number.</p>
+        <p className="fine">Couples with a wedding still to come who used each tool in the last 30 days. Totals only: you never see what one couple is doing, and any day with fewer than {FEWEST} couples is not given a number.</p>
       </section>
       <div className="two">
         <section aria-labelledby="next">
           <div className="sec-head"><h2 id="next">Next weddings</h2><span>{soon} in the next 30 days</span></div>
           <div className="weds">
-            {next.map((c) => { const l = s.layouts.find((x) => x.id === c.layout?.id); const room = l && s.rooms.find((r) => r.id === l.roomId); return (
+            {next.map((c) => { const t = theirs(s, c); return (
               <button key={c.id} className="wed" disabled={!named} onClick={() => go(`couples-${c.id}`)}>
-                <span className="wed-plan">{l?.published && room ? <PlanDrawing room={room} plan={l.published.plan} thumb /> : <span className="wed-none">No layout chosen yet</span>}</span>
+                <span className="wed-plan">{t ? <PlanDrawing room={t.room} plan={t.snap.plan} thumb /> : <span className="wed-none">No layout chosen yet</span>}</span>
                 <span className="wed-text"><strong>{named ? pair(c) : "A wedding"}</strong><span>{weekday(c.date!)} {short(c.date!)}</span><em>{away(c.date!)}</em></span>
               </button>); })}
           </div>

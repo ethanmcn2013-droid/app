@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { ALLOWANCE, between, plus, RENEWS, short, show, TODAY, VENUE, weekday, type Couple } from "./data";
-import { act, go, may, me, say, useRoute, useStore } from "./store";
-import { away, pair } from "./home";
+import { act, go, may, me, plain, say, useRoute, useStore } from "./store";
+import { away, pair, theirs } from "./home";
 import { PlanDrawing } from "./plan";
 import { uid } from "./room";
 import { Envelope } from "./seal";
@@ -13,16 +13,17 @@ const STATE = { started: "Planning", waiting: "Not opened yet", bounced: "Email 
 const stateOf = (c: Couple) => (c.state === "started" && c.date && c.date < TODAY ? "Married" : STATE[c.state]);
 const linkFor = (c: Couple) => `app.signalstudio.ie/redeem/SAMPLE-${c.id.toUpperCase().padStart(5, "0").slice(0, 5)}`;
 
+const MAIL = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 export function Couples() {
   const s = useStore(); const route = useRoute(); const arg = route.split("-")[1];
   const [q, setQ] = useState(""); const [f, setF] = useState<Filter>("ahead"); const [carer, setCarer] = useState("anyone");
   useEffect(() => { if (arg === "waiting") setF("waiting"); }, [arg]);
   const open = s.couples.find((c) => c.id === arg);
   const test: Record<Filter, (c: Couple) => boolean> = { all: () => true, ahead: (c) => !c.date || c.date >= TODAY, waiting: (c) => c.state !== "started", married: (c) => !!c.date && c.date < TODAY };
-  const rows = useMemo(() => s.couples.filter(test[f]).filter((c) => (carer === "anyone" || c.carer === carer) && pair(c).toLowerCase().includes(q.trim().toLowerCase()))
+  const rows = useMemo(() => s.couples.filter(test[f]).filter((c) => (carer === "anyone" || c.carer === carer) && plain(pair(c)).includes(plain(q)))
     .sort((a, b) => Number(b.state === "bounced") - Number(a.state === "bounced") || (a.date ?? "9").localeCompare(b.date ?? "9") * (f === "married" ? -1 : 1)), [s.couples, f, q, carer]);
   const count = (k: Filter) => s.couples.filter(test[k]).length;
-  const again = (c: Couple) => act((x) => ({ couples: x.couples.map((y) => (y.id === c.id ? { ...y, state: "waiting", given: TODAY } : y)) }), "sent a plan again", `Sent to ${pair(c)} again.`);
+  const again = (c: Couple) => act((x) => ({ couples: x.couples.map((y) => (y.id === c.id ? { ...y, state: "waiting", given: TODAY } : y)) }), "sent a plan again", `Sent to ${c.email || pair(c)} again.`, true);
   const take = (c: Couple) => { act((x) => ({ couples: x.couples.filter((y) => y.id !== c.id) }), "withdrew a plan", `Plan for ${pair(c)} withdrawn. It is back in your ${ALLOWANCE}.`); go("couples"); };
   const link = async (c: Couple) => say((await copy(linkFor(c))) ? `Link for ${pair(c)} copied.` : "Your browser blocked copying. Select the link and copy it by hand.");
   return (
@@ -52,22 +53,26 @@ export function Couples() {
 }
 
 function CoupleDrawer({ c, again, take, link }: { c: Couple; again: (c: Couple) => void; take: (c: Couple) => void; link: (c: Couple) => void }) {
-  const s = useStore(); const l = s.layouts.find((x) => x.id === c.layout?.id), room = l && s.rooms.find((r) => r.id === l.roomId);
-  const behind = l?.published && c.layout && c.layout.version < l.published.version;
+  const s = useStore(); const t = theirs(s, c); const newer = t && t.l.offered && t.l.published && t.snap.version < t.l.published.version ? t.l.published.version : 0;
+  const [editing, setEditing] = useState(false); const [form, setForm] = useState({ a: c.a, b: c.b, date: c.date ?? "", email: c.email }); const mailOk = !form.email || MAIL.test(form.email); const fine = form.a.trim() && form.b.trim() && mailOk;
+  const save = (send: boolean) => { if (!fine || (send && !form.email)) return; act((x) => ({ couples: x.couples.map((y) => (y.id === c.id ? { ...y, a: form.a.trim(), b: form.b.trim(), date: form.date || null, email: form.email.trim(), ...(send ? { state: "waiting" as const, given: TODAY, by: "email" as const } : {}) } : y)) }), send ? "sent a plan again" : "changed a couple’s details", send ? `Sent to ${form.email.trim()}.` : "Details saved.", send); setEditing(false); };
   return (
     <Dialog side title={pair(c)} onClose={() => go("couples")}>
       <div className="drawer-body">
+        {editing ? <form className="edit" noValidate onSubmit={(e) => { e.preventDefault(); save(false); }}><div className="pairs"><label>First name<input id="ea" value={form.a} maxLength={40} onChange={(e) => setForm({ ...form, a: e.target.value })} /></label><span aria-hidden="true">&</span><label>First name<input id="eb" value={form.b} maxLength={40} onChange={(e) => setForm({ ...form, b: e.target.value })} /></label></div><label>Wedding date<input id="ed" type="date" value={form.date} onChange={(e) => setForm({ ...form, date: e.target.value })} /></label><label>Email<input id="ee" type="email" value={form.email} aria-invalid={!mailOk} onChange={(e) => setForm({ ...form, email: e.target.value })} /></label>{fine ? null : <p className="err">{mailOk ? "Both first names are needed." : "That is not an email address."}</p>}<div className="row"><button className="btn primary" disabled={!fine}>Save</button><button type="button" className="btn" onClick={() => setEditing(false)}>Cancel</button></div></form> : <>
         {c.date ? <p className="big-date"><strong>{weekday(c.date)} {show(c.date)}</strong><span>{away(c.date)}</span></p> : null}
         <dl className="facts">
           <div><dt>Their plan</dt><dd><span className="state" data-state={c.state}><i />{stateOf(c)}</span></dd></div>
           <div><dt>Given</dt><dd>{show(c.given)}, by {c.by === "link" ? "link" : "email"}</dd></div>
           {c.started ? <><div><dt>Opened</dt><dd>{show(c.started)}</dd></div><div><dt>Runs until at least</dt><dd>{show(plus(c.started, 548))}</dd></div></> : null}
           <div><dt>Looked after by</dt><dd><select id="care" aria-label="Looked after by" value={c.carer} disabled={!may("give")} onChange={(e) => { const v = e.target.value; act((x) => ({ couples: x.couples.map((y) => (y.id === c.id ? { ...y, carer: v } : y)) }), "changed who looks after a couple", `${s.people.find((p) => p.id === v)?.name} now looks after ${pair(c)}.`); }}>{s.people.filter((p) => p.role !== "viewer").map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select></dd></div>
+          {c.email ? <div><dt>Email</dt><dd>{c.email}</dd></div> : null}
         </dl>
-        {c.state !== "started" ? <div className="callout" data-hot={c.state === "bounced"}><strong>{c.state === "bounced" ? "The email did not reach them." : "They have not opened it yet."}</strong><p>{c.state === "bounced" ? "Check the address with them, or give them the link yourself." : "The link works until they use it. Their 18 months start when they open it."}</p><div className="row"><button className="btn primary" onClick={() => link(c)}><Icon name="link" />Copy their link</button><button className="btn" onClick={() => again(c)}>Send it again</button></div></div> : null}
+        {may("give") ? <button className="link" onClick={() => setEditing(true)}>Edit names, date or email</button> : null}</>}
+        {c.state !== "started" && !editing ? <div className="callout" data-hot={c.state === "bounced"}><strong>{c.state === "bounced" ? "The email did not reach them." : "They have not opened it yet."}</strong><p>{c.state === "bounced" ? "Check the address with them and correct it here, or give them the link yourself." : "The link works until they use it. Their 18 months start when they open it."}</p>{c.state === "bounced" ? <><label>Their email<input id="fx" type="email" value={form.email} aria-invalid={!mailOk} onChange={(e) => setForm({ ...form, email: e.target.value })} /></label>{mailOk ? null : <p className="err">That is not an email address.</p>}<div className="row"><button className="btn primary" disabled={!mailOk || !form.email || form.email === c.email} onClick={() => save(true)}>Send to this address</button><button className="btn" onClick={() => link(c)}><Icon name="link" />Copy their link</button></div></> : <div className="row"><button className="btn primary" onClick={() => link(c)}><Icon name="link" />Copy their link</button><button className="btn" onClick={() => again(c)}>Send it again</button></div>}</div> : null}
         <h3>Room layout</h3>
-        {l?.published && room ? <><button className="shot" onClick={() => go(`room-${l.id}`)} aria-label={`Open ${l.name}`}><PlanDrawing room={room} plan={l.published.plan} /></button><p><strong>{l.name}</strong>, {room.name}. Chosen {show(c.layout!.on, { day: "numeric", month: "long" })}.</p>{behind ? <p className="note"><Icon name="alert" />They are on version {c.layout!.version}. Version {l.published.version} is out, and they can move to it when they like.</p> : null}</> : <p className="muted">They have not chosen one yet. They will see your {s.layouts.filter((x) => x.published).length} published layouts in Seating.</p>}
-        <p className="fine">You see the layout they chose because they were told you would. Their guests, money and plans stay with them.</p>
+        {t ? <><div className="shot"><PlanDrawing room={t.room} plan={t.snap.plan} /></div><p><strong>{t.snap.name}</strong>, {t.room.name}. They chose version {t.snap.version} on {show(c.layout!.on, { day: "numeric", month: "long" })}.</p>{newer ? <p className="note"><Icon name="alert" />This is their version. Version {newer} is out, and they can move to it when they like.</p> : null}{t.l.offered ? null : <p className="note"><Icon name="alert" />You no longer offer this layout. Theirs has not changed.</p>}</> : <p className="muted">They have not chosen one yet. They will see your {s.layouts.filter((x) => x.offered).length} published layouts in Seating.</p>}
+        <p className="fine">You see which layout they chose. Their guests, money and plans stay with them.</p>
         {may("give") && c.state !== "started" ? <button className="link danger" onClick={() => take(c)}>Withdraw this plan</button> : null}
       </div>
     </Dialog>
@@ -77,10 +82,10 @@ function CoupleDrawer({ c, again, take, link }: { c: Couple; again: (c: Couple) 
 export function Give() {
   const s = useStore(); const [a, setA] = useState(""); const [b, setB] = useState(""); const [date, setDate] = useState(""); const [by, setBy] = useState<"link" | "email">("link"); const [email, setEmail] = useState("");
   const [carer, setCarer] = useState(me(s).id); const [done, setDone] = useState<Couple | null>(null); const [tried, setTried] = useState(false);
-  const left = ALLOWANCE - s.couples.length; const ok = a.trim() && b.trim() && (by === "link" || /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email));
+  const left = ALLOWANCE - s.couples.length; const ok = a.trim() && b.trim() && (by === "link" || MAIL.test(email.trim())) && !(date && date < TODAY);
   const clash = date ? s.couples.filter((c) => c.date === date) : [];
   const names = a || b ? `${a.trim() || "…"} & ${b.trim() || "…"}` : "Their names";
-  const give = () => { setTried(true); if (!ok || left < 1) return; const c: Couple = { id: `n${uid().slice(0, 4)}`, a: a.trim(), b: b.trim(), date: date || null, state: "waiting", given: TODAY, by, carer }; act((x) => ({ couples: [...x.couples, c] }), "gave a plan"); setDone(c); };
+  const give = () => { setTried(true); if (!ok || left < 1) return; const c: Couple = { id: `n${uid().slice(0, 4)}`, a: a.trim(), b: b.trim(), date: date || null, state: "waiting", given: TODAY, by, carer, email: by === "email" ? email.trim() : "" }; act((x) => ({ couples: [...x.couples, c] }), "gave a plan"); setDone(c); };
   return (
     <div className="page give">
       <div className="give-form">
@@ -96,14 +101,16 @@ export function Give() {
           <form onSubmit={(e) => { e.preventDefault(); give(); }} noValidate>
             <h1>Give a plan</h1>
             <p className="lead">A private wedding plan with your seal on it, and your room layouts inside.</p>
-            <div className="pairs"><label>First name<input id="ga" autoComplete="off" value={a} onChange={(e) => setA(e.target.value)} autoFocus aria-invalid={tried && !a.trim()} /></label><span aria-hidden="true">&</span><label>First name<input id="gb" autoComplete="off" value={b} onChange={(e) => setB(e.target.value)} aria-invalid={tried && !b.trim()} /></label></div>
+            <div className="pairs"><label>First name<input id="ga" maxLength={40} autoComplete="off" value={a} onChange={(e) => setA(e.target.value)} autoFocus aria-invalid={tried && !a.trim()} /></label><span aria-hidden="true">&</span><label>First name<input id="gb" maxLength={40} autoComplete="off" value={b} onChange={(e) => setB(e.target.value)} aria-invalid={tried && !b.trim()} /></label></div>
             {tried && !(a.trim() && b.trim()) ? <p className="err">Add both first names. They go on the envelope.</p> : null}
             <label><span>Wedding date <em>if you know it</em></span><input id="gd" type="date" value={date} min={TODAY} onChange={(e) => setDate(e.target.value)} /></label>
+            {date && date < TODAY ? <p className="err">That date has passed.</p> : null}
             {clash.length ? <p className="note"><Icon name="alert" />{clash.map(pair).join(" and ")} {clash.length > 1 ? "have" : "has"} that date too.</p> : null}
             <fieldset><legend>How it reaches them</legend><Seg label="How it reaches them" value={by} onChange={setBy} options={[{ id: "link", label: "I will give them a link" }, { id: "email", label: "Email it" }]} /></fieldset>
-            {by === "email" ? <label>Their email<input id="ge" type="email" value={email} onChange={(e) => setEmail(e.target.value)} aria-invalid={tried && !ok} /></label> : null}
+            {by === "email" ? <label>Their email<input id="ge" type="email" value={email} onChange={(e) => setEmail(e.target.value)} aria-invalid={tried && !MAIL.test(email.trim())} /></label> : null}
+            {by === "email" && tried && !MAIL.test(email.trim()) ? <p className="err">{email.trim() ? "That is not an email address." : "Add their email address."}</p> : null}
             <label>Looked after by<select id="gc" value={carer} onChange={(e) => setCarer(e.target.value)}>{s.people.filter((p) => p.role !== "viewer").map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select></label>
-            <div className="row"><button className="btn primary big" type="submit" disabled={left < 1}>Seal it</button><span className="muted">{left < 1 ? "All 80 are given for this year." : `${left - 1} left after this one`}</span></div>
+            <div className="row"><button className="btn primary big" type="submit" disabled={left < 1}>Seal it</button><span className="muted">{left < 1 ? `All ${ALLOWANCE} are given for this year.` : `${left - 1} left after this one`}</span></div>
           </form>
         )}
       </div>

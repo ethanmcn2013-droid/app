@@ -5,7 +5,7 @@
  * fixed items are what Seating would have to learn.
  */
 export type Shape = "round" | "long" | "top";
-export type Table = { id: string; shape: Shape; seats: number; x: number; y: number; rot: number; name?: string };
+export type Table = { id: string; shape: Shape; seats: number; x: number; y: number; rot: number; no: number; name?: string };
 export type ItemKind = "dance" | "band" | "bar" | "cake";
 export type Item = { id: string; kind: ItemKind; x: number; y: number; w: number; h: number };
 export type Fixture = { kind: "door" | "window" | "pillar" | "fire"; x: number; y: number; w: number; wall?: "n" | "s" | "e" | "w" };
@@ -61,10 +61,24 @@ export function gap(a: Box, b: Box): number {
 /** The floor a door needs kept clear, so nobody is seated in the way in. */
 export const doorways = (room: Room): Box[] => room.fixtures.filter((f) => f.kind === "door").map((f) => { const d = 1.5, side = f.wall === "e" || f.wall === "w"; return { x: f.wall === "e" ? f.x - d / 2 : f.wall === "w" ? f.x + d / 2 : f.x, y: f.wall === "s" ? f.y - d / 2 : f.wall === "n" ? f.y + d / 2 : f.y, w: side ? d : f.w, h: side ? f.w : d, rot: 0 }; });
 
-export type Tight = { a: string; b: string; metres: number; from: [number, number]; to: [number, number]; door?: boolean };
+/** How far a table reaches each way once it is turned, chairs and all. */
+export function reach(t: Table): { l: number; r: number; u: number; d: number } {
+  const a = (t.rot * Math.PI) / 180, s = size(t); const pts = chairs(t).map((c) => ({ ...c, r: 0.2 }));
+  if (t.shape === "round") pts.push({ x: 0, y: 0, r: s.w / 2 }); else for (const x of [-1, 1]) for (const y of [-1, 1]) pts.push({ x: (x * s.w) / 2, y: (y * s.h) / 2, r: 0 });
+  const p = pts.map((c) => ({ x: c.x * Math.cos(a) - c.y * Math.sin(a), y: c.x * Math.sin(a) + c.y * Math.cos(a), r: c.r }));
+  return { l: Math.max(...p.map((c) => c.r - c.x)), r: Math.max(...p.map((c) => c.r + c.x)), u: Math.max(...p.map((c) => c.r - c.y)), d: Math.max(...p.map((c) => c.r + c.y)) };
+}
+export const reachOf = (o: Table | Item) => ("shape" in o ? reach(o) : { l: o.w / 2, r: o.w / 2, u: o.h / 2, d: o.h / 2 });
+/** The nearest place inside the walls. */
+export const inside = <T extends Table | Item>(o: T, room: Room): T => { const e = reachOf(o); const c = (v: number, lo: number, hi: number) => (lo > hi ? (lo + hi) / 2 : Math.max(lo, Math.min(hi, v))); return { ...o, x: c(o.x, e.l, room.w - e.r), y: c(o.y, e.u, room.h - e.d) }; };
+
+export type Tight = { a: string; b: string; metres: number; from: [number, number]; to: [number, number]; says?: string };
 export function tightSpots(plan: Plan, room: Room): Tight[] {
   const out: Tight[] = [];
-  for (const t of plan.tables) for (const d of doorways(room)) { const g = gap(boxOf(t), d); if (g < 0.5) out.push({ a: t.id, b: "door", metres: Math.max(0, g), from: [t.x, t.y], to: [d.x, d.y], door: true }); }
+  for (const t of plan.tables) for (const d of doorways(room)) { const g = gap(boxOf(t), d); if (g < 0.5) out.push({ a: t.id, b: "door", metres: Math.max(0, g), from: [t.x, t.y], to: [d.x, d.y], says: "Blocks the door" }); }
+  for (const i of plan.items) for (const d of doorways(room)) if (gap({ x: i.x, y: i.y, w: i.w, h: i.h, rot: 0 }, d) < 0) out.push({ a: i.id, b: "door", metres: 0, from: [i.x, i.y], to: [d.x, d.y], says: "Blocks the door" });
+  for (const o of [...plan.tables, ...plan.items]) { const e = reachOf(o), k = 0.02; if (o.x - e.l < -k || o.x + e.r > room.w + k || o.y - e.u < -k || o.y + e.d > room.h + k) out.push({ a: o.id, b: "wall", metres: 0, from: [o.x, o.y], to: [o.x, o.y], says: "Through the wall" }); }
+  for (const f of room.fixtures) if (f.kind === "pillar" || f.kind === "fire") { const b: Box = f.kind === "pillar" ? { x: f.x, y: f.y, w: f.w, h: f.w, rot: 0, r: f.w / 2 } : { x: f.x, y: f.y, w: f.wall === "e" || f.wall === "w" ? 0.8 : f.w, h: f.wall === "e" || f.wall === "w" ? f.w : 0.8, rot: 0 }; for (const t of plan.tables) if (gap(boxOf(t), b) < 0.5) out.push({ a: t.id, b: `f${f.x}`, metres: 0, from: [t.x, t.y], to: [f.x, f.y], says: f.kind === "pillar" ? "Too near a pillar" : "Too near the fire" }); }
   const all = [...plan.tables.map((t) => ({ id: t.id, box: boxOf(t) })), ...plan.items.map((i) => ({ id: i.id, box: { x: i.x, y: i.y, w: i.w, h: i.h, rot: 0 } as Box }))];
   for (let i = 0; i < all.length; i++) for (let j = i + 1; j < all.length; j++) {
     const item = i >= plan.tables.length || j >= plan.tables.length;
@@ -77,8 +91,12 @@ export function tightSpots(plan: Plan, room: Room): Tight[] {
 
 export const seatsIn = (plan: Plan) => plan.tables.reduce((n, t) => n + t.seats, 0);
 
-/** Numbers run from the top table, then along each row. Names replace numbers. */
-export function numbered(tables: readonly Table[]): Map<string, number> {
+/** A number stays with its table until someone asks to renumber: it ends up on cards and kitchen sheets. */
+export const numbered = (tables: readonly Table[]) => new Map(tables.map((t) => [t.id, t.no]));
+export const nextNumber = (tables: readonly Table[]) => tables.reduce((n, t) => Math.max(n, t.no), 0) + 1;
+export const renumber = (tables: readonly Table[]) => { const ns = inOrder(tables); return tables.map((t) => ({ ...t, no: ns.get(t.id)! })); };
+/** From the top table, then along each row. */
+export function inOrder(tables: readonly Table[]): Map<string, number> {
   const order = [...tables].sort((a, b) => Number(b.shape === "top") - Number(a.shape === "top") || Math.round(a.y / 1.6) - Math.round(b.y / 1.6) || a.x - b.x);
   return new Map(order.map((t, i) => [t.id, i + 1]));
 }
@@ -87,11 +105,11 @@ export function numbered(tables: readonly Table[]): Map<string, number> {
 export function arrange(room: Room, items: Item[], style: Style, guests: number): Table[] {
   const cx = room.w / 2;
   const topSeats = room.w > 20 ? 10 : 8;
-  const top: Table = { id: "top", shape: "top", seats: topSeats, x: cx, y: 1.75, rot: 0, name: "Top table" };
+  const top: Table = { id: "top", shape: "top", seats: topSeats, x: cx, y: 1.75, rot: 0, no: 1, name: "Top table" };
   const blocked = [boxOf(top), ...items.map((i) => ({ x: i.x, y: i.y, w: i.w, h: i.h, rot: 0 }) as Box), ...room.fixtures.filter((f) => f.kind === "pillar").map((f) => ({ x: f.x, y: f.y, w: f.w, h: f.w, rot: 0 }) as Box)];
   const doors = doorways(room);
-  const place = (proto: Omit<Table, "id" | "x" | "y">, xs: number[], ys: number[]) =>
-    ys.flatMap((y) => xs.map((x): Table => ({ ...proto, id: uid(), x, y }))).filter((t) => blocked.every((b, i) => gap(boxOf(t), b) >= (i === 0 ? GAP + 0.01 : 0.65)) && doors.every((d) => gap(boxOf(t), d) >= 0.5));
+  const place = (proto: Omit<Table, "id" | "x" | "y" | "no">, xs: number[], ys: number[]) =>
+    ys.flatMap((y) => xs.map((x): Table => ({ ...proto, id: uid(), no: 0, x, y }))).filter((t) => blocked.every((b, i) => gap(boxOf(t), b) >= (i === 0 ? GAP + 0.01 : 0.65)) && doors.every((d) => gap(boxOf(t), d) >= 0.5));
   const spread = (step: number, half: number) => { const n = Math.floor((room.w / 2 - half - 0.75) / step); return Array.from({ length: n * 2 + 1 }, (_, i) => cx + (i - n) * step); };
   const rounds = () => {
     const d = 1.8, step = d + 1.5, ys: number[] = [];
@@ -120,8 +138,8 @@ export function arrange(room: Room, items: Item[], style: Style, guests: number)
     if (m && (!l || score(m) <= score(l) || guests - seats <= m.seats)) add(mid.shift()!);
     else if (l) { left.shift(); add(l); const twin = twinOf(l); if (twin) add(twin); }
   }
-  const all = [top, ...chosen]; const ns = numbered(all);
+  const all = [top, ...chosen]; const ns = inOrder(all);
   // Stable ids by number, so one arrangement can travel into the next.
-  return all.map((t) => (t.id === "top" ? t : { ...t, id: `t${ns.get(t.id)}` }));
+  return all.map((t) => (t.id === "top" ? t : { ...t, id: `t${ns.get(t.id)}`, no: ns.get(t.id)! }));
 }
 export const mostGuests = (room: Room, items: Item[], style: Style) => seatsIn({ tables: arrange(room, items, style, 9999), items: [] });

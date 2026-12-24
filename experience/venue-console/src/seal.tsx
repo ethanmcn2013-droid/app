@@ -56,7 +56,7 @@ export function Envelope({ names, from, spec, stamp, width = 520 }: { names: str
         <path d="M2 14L244 184Q260 196 276 184L518 14" fill="none" stroke="#111" strokeOpacity=".2" />
       </svg>
       <div className="env-seal" key={stamp}><Seal spec={spec} size={132} /></div>
-      <div className="env-foot"><strong>{names}</strong><span>{from}</span></div>
+      <div className="env-foot"><strong style={names.length > 20 ? { fontSize: `${Math.max(2.4, 92 / names.length)}cqw` } : undefined}>{names}</strong><span>{from}</span></div>
     </div>
   );
 }
