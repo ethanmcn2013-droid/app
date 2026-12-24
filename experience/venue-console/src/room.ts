@@ -5,7 +5,7 @@
  * fixed items are what Seating would have to learn.
  */
 export type Shape = "round" | "long" | "top";
-export type Table = { id: string; shape: Shape; seats: number; x: number; y: number; rot: number; no: number; name?: string };
+export type Table = { id: string; shape: Shape; seats: number; x: number; y: number; rot: number; no: number; name?: string; across?: number };
 export type ItemKind = "dance" | "band" | "bar" | "cake";
 export type Item = { id: string; kind: ItemKind; x: number; y: number; w: number; h: number };
 export type Fixture = { kind: "door" | "window" | "pillar" | "fire"; x: number; y: number; w: number; wall?: "n" | "s" | "e" | "w" };
@@ -19,10 +19,11 @@ const SEAT = 0.62;
 
 export const uid = () => Math.random().toString(36).slice(2, 9);
 
-export function size(t: Pick<Table, "shape" | "seats">): { w: number; h: number } {
-  if (t.shape === "round") { const d = t.seats <= 6 ? 1.35 : t.seats <= 8 ? 1.5 : t.seats <= 10 ? 1.8 : 2; return { w: d, h: d }; }
+/** `across` is the table itself: taking a chair away does not make a smaller table. */
+export function size(t: Pick<Table, "shape" | "seats" | "across">): { w: number; h: number } {
+  if (t.shape === "round") { const d = t.seats <= 6 ? 1.35 : t.seats <= 8 ? 1.5 : t.seats <= 10 ? 1.8 : 2; const w = Math.max(d, t.across ?? 0); return { w, h: w }; }
   if (t.shape === "top") return { w: Math.max(1.8, t.seats * 0.66), h: 0.8 };
-  return { w: Math.max(1.4, Math.ceil(t.seats / 2) * SEAT), h: 0.9 };
+  return { w: Math.max(1.4, Math.ceil(t.seats / 2) * SEAT, t.across ?? 0), h: 0.9 };
 }
 
 /** Chairs from the table's centre, before it is turned. */
@@ -90,6 +91,19 @@ export function tightSpots(plan: Plan, room: Room): Tight[] {
   return out;
 }
 
+/** Move anything that stands on a pillar, a fireplace or a doorway to the nearest clear floor. */
+export function clearOf(items: Item[], room: Room): Item[] {
+  const as = (i: Item): Box => ({ x: i.x, y: i.y, w: i.w, h: i.h, rot: 0 }); const doors = doorways(room);
+  const hard: Box[] = room.fixtures.flatMap((f): Box[] => (f.kind === "pillar" ? [{ x: f.x, y: f.y, w: f.w, h: f.w, rot: 0, r: f.w / 2 }] : f.kind === "fire" ? [{ x: f.x, y: f.y, w: f.wall === "e" || f.wall === "w" ? 0.8 : f.w, h: f.wall === "e" || f.wall === "w" ? f.w : 0.8, rot: 0 }] : []));
+  const bad = (i: Item) => hard.some((b) => gap(as(i), b) < 0.1) || doors.some((d) => gap(as(i), d) < 0); const top: Box = { x: room.w / 2, y: 1.75, w: room.w > 20 ? 6.6 : 5.3, h: 0.8, rot: 0 }; const out: Item[] = [];
+  items.forEach((i, n) => {
+    if (!bad(i)) { out.push(i); return; } const rest = [...out, ...items.slice(n + 1)]; let best: Item | null = null, far = 1e9;
+    for (let x = i.w / 2 + 0.3; x <= room.w - i.w / 2 - 0.3; x += 0.25) for (let y = i.h / 2 + 0.3; y <= room.h - i.h / 2 - 0.3; y += 0.25) { const at = { ...i, x, y }, d = Math.hypot(x - i.x, y - i.y); if (d < far && !bad(at) && gap(as(at), top) >= 0.6 && rest.every((o) => gap(as(at), as(o)) >= 0.3)) { best = at; far = d; } }
+    out.push(best ?? i);
+  });
+  return out;
+}
+
 export const seatsIn = (plan: Plan) => plan.tables.reduce((n, t) => n + t.seats, 0);
 
 /** A number stays with its table until someone asks to renumber: it ends up on cards and kitchen sheets. */
@@ -144,7 +158,7 @@ export function arrange(room: Room, items: Item[], style: Style, guests: number)
   const best = tries.reduce((a, b) => (cost(b) < cost(a) ? b : a));
   const chosen = best.chosen;
   // Take the spare chairs away a whole row at a time, then in mirrored pairs, so tables that face each other always match.
-  const rows = [...new Set(chosen.map((t) => t.y))].sort((p, q) => q - p); const trim = (set: Table[]) => { const step = set[0]!.shape === "long" ? 2 : 1, min = step === 2 ? 8 : 7; const cost = set.reduce((n, t) => n + (t.shape === "long" ? 2 : 1), 0); if (cost > over || set.some((t) => t.seats - (t.shape === "long" ? 2 : 1) < min)) return false; for (const t of set) { const i = chosen.indexOf(t); const cutTo = { ...t, seats: t.seats - (t.shape === "long" ? 2 : 1) }; chosen[i] = cutTo; } over -= cost; return true; };
+  const rows = [...new Set(chosen.map((t) => t.y))].sort((p, q) => q - p); const trim = (set: Table[]) => { const step = set[0]!.shape === "long" ? 2 : 1, min = step === 2 ? 8 : 7; const cost = set.reduce((n, t) => n + (t.shape === "long" ? 2 : 1), 0); if (cost > over || set.some((t) => t.seats - (t.shape === "long" ? 2 : 1) < min)) return false; for (const t of set) { const i = chosen.indexOf(t); const cutTo = { ...t, across: size(t).w, seats: t.seats - (t.shape === "long" ? 2 : 1) }; chosen[i] = cutTo; } over -= cost; return true; };
   let over = best.seats - guests; for (let again = true; again && over > 0; ) { again = false; for (const y of rows) for (const kind of ["long", "round"]) { const set = chosen.filter((t) => t.y === y && t.shape === kind); if (set.length && trim(set)) again = true; } }
   for (let again = true; again && over > 0; ) { again = false; for (const y of rows) { const row = chosen.filter((t) => t.y === y).sort((p, q) => Math.abs(q.x - cx) - Math.abs(p.x - cx)); const far = row[0]; if (!far) continue; const set = row.filter((t) => t.shape === far.shape && Math.abs(Math.abs(t.x - cx) - Math.abs(far.x - cx)) < 0.01); if (trim(set)) again = true; } }
   const all = [top, ...chosen]; const ns = inOrder(all);

@@ -88,6 +88,6 @@ export function Envelope({ names, date, from, spec, open, stamp, width = 520 }: 
 /** The same seal in one flat ink, for paper. */
 export function Printed({ spec, size }: { spec: SealSpec; size: number }) {
   const ref = useRef<HTMLCanvasElement>(null); const [, wake] = useState(0); useEffect(() => { if (!ready) void font.then(() => wake(1)); }, []);
-  useEffect(() => { const c = ref.current!; const n = size * 3; c.width = c.height = n; const x = c.getContext("2d")!; const a = artOf(spec, 300); x.translate(n * 0.03, n * 0.03); paint(x, { ...a, ring: a.ring ?? (a.frame || a.words ? undefined : 46.5), ringWidth: 0.9 }, n * 0.94, "#1a1a1a"); }, [JSON.stringify(spec), size, ready]);
+  useEffect(() => { const c = ref.current!; const n = size * 3; c.width = c.height = n; const x = c.getContext("2d")!; const a = artOf(spec, Math.max(60, size)); x.translate(n * 0.03, n * 0.03); paint(x, { ...a, ring: a.ring ?? (a.frame || a.words ? undefined : 46.5), ringWidth: 0.9 }, n * 0.94, "#1a1a1a"); }, [JSON.stringify(spec), size, ready]);
   return <canvas ref={ref} style={{ width: size, height: size }} role="img" aria-label={`${spec.name} seal, printed`} />;
 }

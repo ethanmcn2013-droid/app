@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState, type CSSProperties, type Keyboard
 import { ALLOWANCE, between, FEWEST, heat, monthCount, planning, plus, short, show, TODAY, TOOLS, VENUE, weekCount, weekday, YEAR_START, type Couple, type HeatDay, type State, type ToolId } from "./data";
 import { go, may, me, useStore } from "./store";
 import { PlanDrawing } from "./plan";
+import { seatsIn } from "./room";
 import { whenIdle } from "./seal";
 import { Icon, Seg } from "./ui";
 
@@ -14,6 +15,10 @@ export const away = (d: string) => { const n = between(TODAY, d); return n === 0
 
 export const slow = (c: Couple) => c.state === "waiting" && between(c.emailed ?? c.given, TODAY) >= 14;
 const level = (n: number, top: number) => (n < FEWEST ? 0 : Math.min(5, 1 + Math.floor((n / top) * 4.99)));
+
+/** Weddings in the next two weeks whose couple has not said how many are coming. */
+export const uncounted = (c: Couple) => !!c.date && c.date >= TODAY && between(TODAY, c.date) <= 14 && c.state === "started" && !c.coming;
+const chairs = (s: State, c: Couple) => { const t = theirs(s, c); return t ? seatsIn(t.snap.plan) : 0; };
 
 /** The day a plan was just given for: its ring arrives on the map once. */
 let fresh: string | null = null; export const justGave = (d: string | null) => { fresh = d; };
@@ -64,15 +69,19 @@ export function Home() {
   const monthEnd = plus(TODAY, 30); const soon = ours.filter((c) => c.date && c.date >= TODAY && c.date <= monthEnd).length;
   const bounced = ours.filter((c) => c.state === "bounced"); const late = ours.filter(slow); const open = coming.filter((c) => roomTalk(s, c) === "asked"), unsent = coming.filter((c) => roomTalk(s, c) === "unsent");
   const chose = ours.filter((c) => c.layout && !s.layouts.find((l) => l.id === c.layout!.id)?.only && between(c.layout.on, TODAY) <= 3); const drafts = s.layouts.filter((l) => !l.published && !l.asked && !l.only); const asked = s.layouts.filter((l) => l.asked);
+  const short2 = coming.filter((c) => c.coming && c.layout && c.coming > chairs(s, c) && !roomTalk(s, c)); const uncount = coming.filter(uncounted); const other = mine ? s.couples.filter((c) => c.date && c.date >= TODAY && between(TODAY, c.date) <= 7 && c.carer !== who.id) : [];
   const needs = [
     ...asked.map((l) => ({ id: `${l.id}a`, icon: "rooms", text: `${s.people.find((p) => p.id === l.asked!.who)?.name.split(" ")[0] ?? "Someone"} asked you to publish ${l.name}.`, act: "Look", to: `room-${l.id}`, hot: false, ok: may("publish") })),
     ...bounced.map((c) => ({ id: c.id, icon: "alert", text: `The email to ${pair(c)} came back.`, act: "Fix it", to: `couples-${c.id}`, hot: true, ok: may("couples") })),
+    ...short2.map((c) => ({ id: `${c.id}s`, icon: "alert", dot: true, text: `${pair(c)} have ${c.coming} coming and ${chairs(s, c)} chairs.`, act: "Open", to: `couples-${c.id}`, hot: false, ok: may("couples") })),
     ...(open.length ? [{ id: "asked", icon: "rooms", text: open.length === 1 ? `Waiting for ${pair(open[0]!)} to say yes to a changed room.` : `Waiting for ${open.length} couples to say yes to a changed room. ${pair(open[0]!)} marry first.`, act: open.length === 1 ? "Open" : "See who", to: open.length === 1 ? `couples-${open[0]!.id}` : "couples-asked", hot: false, dot: true, ok: may("couples") }] : []),
     ...unsent.map((c) => ({ id: `${c.id}u`, icon: "rooms", dot: true, text: `You changed the room for ${pair(c)} and have not sent it.`, act: "Open", to: `couples-${c.id}`, hot: false, ok: may("draft") })),
+    ...other.map((c) => ({ id: `${c.id}o`, icon: "couples", text: `${pair(c)} marry ${between(TODAY, c.date!) === 0 ? "today" : `on ${weekday(c.date!)}`}. ${s.people.find((p) => p.id === c.carer)?.name.split(" ")[0] ?? "Someone else"} looks after them.`, act: "Open", to: `couples-${c.id}`, hot: false, ok: may("couples") })),
+    ...(uncount.length ? [{ id: "number", icon: "couples", text: uncount.length === 1 ? `${pair(uncount[0]!)} marry in ${away(uncount[0]!.date!).toLowerCase()} with no final number.` : `${uncount.length} couples marry within two weeks with no final number.`, act: uncount.length === 1 ? "Add it" : "See who", to: uncount.length === 1 ? `couples-${uncount[0]!.id}` : "couples-number", hot: false, ok: may("give") }] : []),
     ...chose.map((c) => ({ id: `${c.id}l`, icon: "rooms", text: `${pair(c)} chose ${theirs(s, c)?.snap.name ?? "a layout"}.`, act: "See it", to: `couples-${c.id}`, hot: false, ok: may("couples") })),
     ...(late.length ? [{ id: "slow", icon: "couples", text: late.length === 1 ? `${pair(late[0]!)} were given a plan over 2 weeks ago and have not opened it.` : `${late.length} couples were given a plan over 2 weeks ago and have not opened it.`, act: "See who", to: late.length === 1 ? `couples-${late[0]!.id}` : "couples-slow", hot: false, ok: may("couples") }] : []),
     ...drafts.map((l) => ({ id: l.id, icon: "rooms", text: `${l.name} is a draft. Couples cannot see it yet.`, act: "Open", to: `room-${l.id}`, hot: false, ok: may("draft") })),
-  ].filter((n) => n.ok).slice(0, 4);
+  ].filter((n) => n.ok).slice(0, 5);
   const t = next ? theirs(s, next) : null; const pic = next && <span className="next-plan">{t ? <PlanDrawing room={t.room} plan={t.snap.plan} carry={`c:${next.id}`} /> : <span className="wed-none">They have not chosen a layout yet</span>}</span>;
   return (
     <div className="page home">
@@ -87,9 +96,9 @@ export function Home() {
       </section>
       <div className="three">
         <section className="next" aria-label="Next wedding">
-          {next ? <button disabled={!named} onClick={() => go(`couples-${next.id}`, `c:${next.id}`)} onPointerEnter={() => setHot(next.date!)} onPointerLeave={() => setHot(undefined)}>{pic}<span className="next-text"><strong>{named ? pair(next) : "The next wedding"}</strong><span>{weekday(next.date!)} {short(next.date!)}{t ? `, ${t.snap.name} in ${t.room.name}` : ""}</span>{named && roomTalk(s, next) ? <span className="state" data-state="changed"><i />{roomTalk(s, next) === "asked" ? "Waiting for their yes to a changed room" : "A changed room is not sent yet"}</span> : null}<b>{away(next.date!)}</b></span></button> : <p className="empty">No weddings ahead.</p>}
+          {next ? <button disabled={!named} onClick={() => go(`couples-${next.id}`, `c:${next.id}`)} onPointerEnter={() => setHot(next.date!)} onPointerLeave={() => setHot(undefined)}>{pic}<span className="next-text"><strong>{named ? pair(next) : "The next wedding"}</strong><span>{weekday(next.date!)} {short(next.date!)}{t ? `, ${t.snap.name} in ${t.room.name}` : ""}</span>{named && roomTalk(s, next) ? <span className="state" data-state="changed"><i />{roomTalk(s, next) === "asked" ? "Waiting for their yes to a changed room" : "A changed room is not sent yet"}</span> : named && t && next.coming ? <span className="state" data-state={next.coming > chairs(s, next) ? "changed" : "started"}><i />{next.coming > chairs(s, next) ? `${next.coming} coming, ${next.coming - chairs(s, next)} chairs short` : `${next.coming} coming, and everyone sits`}</span> : named && uncounted(next) ? <span className="state" data-state="changed"><i />No final number yet</span> : null}<b>{away(next.date!)}</b></span></button> : <p className="empty">No weddings ahead.</p>}
         </section>
-        <section aria-labelledby="after"><div className="sec-head"><h2 id="after">After that</h2><span>{soon} in 30 days</span></div>
+        <section aria-labelledby="after"><div className="sec-head"><h2 id="after">After that</h2><span>{Math.max(0, soon - (next && next.date! <= monthEnd ? 1 : 0))} more in 30 days</span></div>
           <ul className="after">{after.map((c) => <li key={c.id}><button disabled={!named} onClick={() => go(`couples-${c.id}`)} onPointerEnter={() => setHot(c.date!)} onPointerLeave={() => setHot(undefined)} onFocus={() => setHot(c.date!)} onBlur={() => setHot(undefined)}><span className="day"><b>{+c.date!.slice(8)}</b>{show(c.date!, { month: "short" })}</span><span><strong>{named ? pair(c) : "A wedding"}</strong><small>{theirs(s, c)?.snap.name ?? "No layout chosen"}</small></span><small>{away(c.date!)}</small></button></li>)}</ul>
         </section>
         <section className="for-you" aria-labelledby="needs"><div className="sec-head"><h2 id="needs">For you</h2></div>

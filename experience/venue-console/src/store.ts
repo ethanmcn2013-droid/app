@@ -4,7 +4,7 @@ import { can, seed, TODAY, type Action, type Person, type State } from "./data";
 import { uid } from "./room";
 
 const KEY = "venue-console-v2";
-const load = (): State => { try { const s = JSON.parse(localStorage.getItem(KEY) ?? "null") as State | null; if (s?.v === 6) return s; } catch { /* private window */ } return seed(); };
+const load = (): State => { try { const s = JSON.parse(localStorage.getItem(KEY) ?? "null") as State | null; if (s?.v === 7) return s; } catch { /* private window */ } return seed(); };
 let state = load();
 const subs = new Set<() => void>();
 const emit = () => { subs.forEach((f) => f()); try { localStorage.setItem(KEY, JSON.stringify(state)); } catch { /* private window */ } };
@@ -70,7 +70,7 @@ async function fly(route: string, carry: string) {
  * shown next, so a room is never closed in one place and opened in another.
  */
 export const go = (route: string, carry?: string, first?: () => void) => {
-  const was = location.hash.slice(1); if (was === route) { first?.(); return; }
+  const was = location.hash.slice(1); if (was === route) { first?.(); if (route === "give") dispatchEvent(new Event("give-again")); return; }
   const start = (document as Document & { startViewTransition?: (f: () => Promise<void>) => Trip }).startViewTransition;
   if (carry && carry !== "seal" && document.documentElement.classList.contains("anim") && !document.hidden && !(was.startsWith("couples") && route.startsWith("couples"))) { first?.(); fly(route, carry); return; }
   const same = was.split("-")[0] === route.split("-")[0] && /^(couples|team)/.test(route);

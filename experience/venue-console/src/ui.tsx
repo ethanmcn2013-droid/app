@@ -21,9 +21,12 @@ export function useTrap(onClose: () => void) {
     (box.querySelector<HTMLElement>("[data-autofocus]") ?? all()[0])?.focus();
     const key = (e: KeyboardEvent) => {
       if (e.key === "Escape") { e.stopPropagation(); close.current(); }
-      if (e.key === "Tab") { const f = all(); const a = f[0], z = f.at(-1); if (e.shiftKey && document.activeElement === a) { e.preventDefault(); z?.focus(); } else if (!e.shiftKey && document.activeElement === z) { e.preventDefault(); a?.focus(); } }
+      if (e.key === "Tab") { e.stopPropagation(); const f = [...all(), ...undo()]; const a = f[0], z = f.at(-1), last = all().at(-1); if (e.shiftKey && document.activeElement === a) { e.preventDefault(); z?.focus(); } else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); (undo()[0] ?? a)?.focus(); } }
     };
-    box.addEventListener("keydown", key); return () => { box.removeEventListener("keydown", key); back?.focus?.(); };
+    // A message with Undo in it sits outside the panel, and Tab still reaches it.
+    const undo = () => [...document.querySelectorAll<HTMLElement>(".toast button")];
+    const out = (e: KeyboardEvent) => { const t = undo(), i = t.indexOf(e.target as HTMLElement); if (i < 0) return; if (e.key === "Escape") close.current(); if (e.key !== "Tab") return; if (!e.shiftKey && i === t.length - 1) { e.preventDefault(); all()[0]?.focus(); } else if (e.shiftKey && i === 0) { e.preventDefault(); all().at(-1)?.focus(); } };
+    box.addEventListener("keydown", key); document.addEventListener("keydown", out); return () => { box.removeEventListener("keydown", key); document.removeEventListener("keydown", out); (back?.isConnected && back !== document.body ? back : document.getElementById("main"))?.focus?.({ preventScroll: true }); };
   }, []);
   // When the button that was pressed goes away, stay in the panel, so Escape and Tab still work.
   useEffect(() => { if (document.activeElement === document.body) ref.current?.querySelector<HTMLElement>("button,input")?.focus({ preventScroll: true }); });
@@ -58,7 +61,7 @@ export function Menu({ items, label, children, className = "ib" }: { items: Menu
   );
 }
 export function Seg<T extends string>({ value, options, onChange, label }: { value: T; options: { id: T; label: ReactNode }[]; onChange: (v: T) => void; label: string }) {
-  return <div className="seg" role="group" aria-label={label}>{options.map((o) => <button key={o.id} aria-pressed={o.id === value} onClick={() => onChange(o.id)}>{o.label}</button>)}</div>;
+  return <div className="seg" role="group" aria-label={label}>{options.map((o) => <button type="button" key={o.id} aria-pressed={o.id === value} onClick={() => onChange(o.id)}>{o.label}</button>)}</div>;
 }
-export const Switch = ({ on, onChange, label, note }: { on: boolean; onChange: (v: boolean) => void; label: string; note?: string }) => <button className="switch" role="switch" aria-checked={on} onClick={() => onChange(!on)}><span><strong>{label}</strong>{note ? <small>{note}</small> : null}</span><i /></button>;
+export const Switch = ({ on, onChange, label, note }: { on: boolean; onChange: (v: boolean) => void; label: string; note?: string }) => <button type="button" className="switch" role="switch" aria-checked={on} onClick={() => onChange(!on)}><span><strong>{label}</strong>{note ? <small>{note}</small> : null}</span><i /></button>;
 export const copy = async (text: string) => { try { await navigator.clipboard.writeText(text); return true; } catch { return false; } };

@@ -26,7 +26,7 @@ function App() {
   useEffect(() => { const k = (e: KeyboardEvent) => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k" && get().signedIn) { e.preventDefault(); setFinding(true); } }; addEventListener("keydown", k); return () => removeEventListener("keydown", k); }, []);
   const [page, arg] = [route.split("-")[0]!, route.includes("-") ? route.slice(route.indexOf("-") + 1) : ""]; const toastEl = toast ? <div className="toast" role="status" key={toast.id}><span>{toast.text}</span>{toast.undo ? <button onClick={() => { toast.undo!(); hush(); }}>Undo</button> : null}<button className="ib" aria-label="Dismiss" onClick={hush}><Icon name="close" /></button></div> : null;
   if (!s.signedIn || page === "join") return <><SignIn />{toastEl}</>;
-  if (page === "preview") return <><Preview draft={arg} />{toastEl}</>;
+  if (page === "preview") return <Preview draft={arg} />;
   const no = (page === "couples" && !may("couples")) || (page === "give" && !may("give")); const on = page === "room" ? "rooms" : page === "give" ? "" : page;
   return (
     <div className="shell" data-page={page}>

@@ -28,7 +28,7 @@ export type Snapshot = { version: number; on: string; plan: Plan; room: Room; na
 export type Layout = { id: string; roomId: string; name: string; note: string; canMove: boolean; plan: Plan; published: Snapshot | null; versions: Snapshot[]; offered: boolean; hand?: boolean; asked?: { who: string; on: string }; guests?: number; only?: string };
 export type LogEntry = { id: string; who: string; what: string; on: string };
 export type State = {
-  v: 6; signedIn: boolean; me: string; light: boolean;
+  v: 7; signedIn: boolean; me: string; light: boolean;
   people: Person[]; invites: Invite[]; couples: Couple[]; rooms: Room[]; layouts: Layout[]; log: LogEntry[];
   seal: SealSpec; sealLive: SealSpec; sealVersion: number; domainJoin: boolean; twoStepAll: boolean;
 };
@@ -83,7 +83,7 @@ function couplesSeed(): Couple[] {
     const version = lid === "rounds" ? (i % 5 === 0 ? 2 : 3) : lid === "small" ? 2 : 1;
     out.push({ id: `c${i}`, a: A[k]!, b: B[(k * 5 + 7) % 61]!, email: `couple${i + 1}@mail.example`, date, state: "started", given, started: plus(given, 1 + Math.floor(r() * 6)), by: r() < 0.6 ? "link" : "email", carer: carers[i % 4]!, layout: chose ? { id: lid, version, on: plus(date < TODAY ? date : TODAY, -Math.floor(r() * 60) - 6) } : undefined });
   });
-  Object.assign(out[next]!, { a: "Orla", b: "Conor", phone: "01 555 0142", carer: "dara", state: "started", layout: { id: "rounds", version: 3, on: "2027-08-20" } });
+  Object.assign(out[next]!, { a: "Orla", b: "Conor", phone: "01 555 0142", carer: "dara", coming: 152, state: "started", layout: { id: "rounds", version: 3, on: "2027-08-20" } });
   const dupe = out.findIndex((c, i) => i !== next && c.a === "Orla"); if (dupe >= 0) out[dupe]!.a = "Aisling";
   Object.assign(out[next + 1]!, { a: "Aoife", b: "Mark", layout: { id: "longs", version: 1, on: "2027-10-13" } });
   const d2 = out.findIndex((c, i) => i !== next + 1 && c.a === "Aoife"); if (d2 >= 0) out[d2]!.a = "Gráinne";
@@ -95,7 +95,7 @@ function couplesSeed(): Couple[] {
 export function seed(): State {
   const seal: SealSpec = { mark: { ...MARKS[0]! }, border: "line", line: "Est. 1824", name: VENUE };
   return {
-    v: 6, signedIn: false, me: "roisin", light: false, people: structuredClone(people), rooms: structuredClone(ROOMS), layouts: layoutsSeed(), couples: couplesSeed(),
+    v: 7, signedIn: false, me: "roisin", light: false, people: structuredClone(people), rooms: structuredClone(ROOMS), layouts: layoutsSeed(), couples: couplesSeed(),
     invites: [{ id: "i1", email: "weddings@glenmara.example", role: "coordinator", by: "roisin", sent: "2027-10-12" }],
     seal, sealLive: structuredClone(seal), sealVersion: 1, domainJoin: false, twoStepAll: false,
     log: [
