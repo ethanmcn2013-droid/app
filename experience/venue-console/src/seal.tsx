@@ -88,6 +88,6 @@ export function Envelope({ names, date, from, spec, open, stamp, width = 520 }: 
 /** The same seal in one flat ink, for paper. */
 export function Printed({ spec, size }: { spec: SealSpec; size: number }) {
   const ref = useRef<HTMLCanvasElement>(null); const [, wake] = useState(0); useEffect(() => { if (!ready) void font.then(() => wake(1)); }, []);
-  useEffect(() => { const c = ref.current!; const n = size * 3; c.width = c.height = n; const x = c.getContext("2d")!; const a = artOf(spec, Math.max(60, size)); x.translate(n * 0.03, n * 0.03); paint(x, { ...a, ring: a.ring ?? (a.frame || a.words ? undefined : 46.5), ringWidth: 0.9 }, n * 0.94, "#1a1a1a"); }, [JSON.stringify(spec), size, ready]);
+  useEffect(() => { const c = ref.current!; const n = size * dots() * FINE; const big = document.createElement("canvas"); big.width = big.height = n; const x = big.getContext("2d", { willReadFrequently: true })!; const a = artOf(spec, Math.max(60, size)); x.translate(n * 0.03, n * 0.03); paint(x, { ...a, ring: a.ring ?? (a.frame || a.words ? undefined : 46.5), ringWidth: 1.2 }, n * 0.94, "#1a1a1a"); const d = shrink(x.getImageData(0, 0, n, n), FINE); c.width = c.height = d.width; c.getContext("2d")!.putImageData(d, 0, 0); }, [JSON.stringify(spec), size, ready]);
   return <canvas ref={ref} style={{ width: size, height: size }} role="img" aria-label={`${spec.name} seal, printed`} />;
 }

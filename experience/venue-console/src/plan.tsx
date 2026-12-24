@@ -1,4 +1,4 @@
-import { memo, useEffect, useRef, useState, type CSSProperties, type PointerEvent, type ReactNode } from "react";
+import { memo, useEffect, useRef, useState, type CSSProperties, type PointerEvent, type ReactNode, useLayoutEffect } from "react";
 import { chairs, ITEM_LABEL, numbered, size, type Item, type Plan, type Room, type Table } from "./room";
 
 /** Metres to drawing units. */
@@ -42,12 +42,16 @@ function ItemShape({ item, selected, px, ...rest }: { item: Item; px: number; se
   );
 }
 
+const moves = () => typeof document !== "undefined" && document.documentElement.classList.contains("anim");
 const TableShape = memo(function TableShape({ table, n, selected, warn, thumb, sat, i, px, onPointerDown }: { table: Table; n: number; px: number; sat?: number; i?: number; selected?: boolean; warn?: boolean; thumb?: boolean; onPointerDown?: (e: PointerEvent, id: string) => void }) {
   const s = size(table), w = s.w * U, h = s.h * U; const upright = ((table.rot % 180) + 180) % 180; const turn = upright > 90 ? 180 : 0; const label = table.shape === "top" ? table.name ?? "Top table" : table.name ? (table.name.length > 10 ? `${table.name.slice(0, 9)}…` : table.name) : String(n); const across = table.shape === "long" && !table.name ? h : w; const type = thumb ? 0 : fit(table.shape === "top" ? 16 : table.name ? 13 : 21, across - 6, label.length, px);
+  // A table that changes shape draws its chairs in first, and sets them out again when it is there.
+  const seats = useRef<SVGGElement>(null); const was = useRef(table.shape);
+  useLayoutEffect(() => { if (was.current === table.shape) return; was.current = table.shape; if (moves() && !thumb) seats.current?.animate([{ opacity: 1 }, { opacity: 0, offset: 0.2 }, { opacity: 0, offset: 0.66 }, { opacity: 1 }], { duration: 410 }); }, [table.shape]);
   return (
     <g className="table" data-selected={selected} data-warn={warn} style={{ transform: `translate(${table.x * U}px, ${table.y * U}px)`, "--i": Math.min(20, i ?? 0) } as CSSProperties} onPointerDown={onPointerDown ? (e) => onPointerDown(e, table.id) : undefined}>
       <g className="set"><g className="spin" style={{ transform: `rotate(${table.rot}deg)` }}>
-        {chairs(table).map((c, i) => <circle key={i} data-empty={(sat !== undefined && i >= sat) || undefined} r={thumb ? 8 : 7.4} className="chair" style={{ cx: `${c.x * U}px`, cy: `${c.y * U}px` } as CSSProperties} />)}
+        <g ref={seats}>{chairs(table).map((c, i) => <circle key={i} data-empty={(sat !== undefined && i >= sat) || undefined} r={thumb ? 8 : 7.4} className="chair" style={{ cx: `${c.x * U}px`, cy: `${c.y * U}px` } as CSSProperties} />)}</g>
         <rect className="cloth" style={{ x: `${-w / 2}px`, y: `${-h / 2}px`, width: `${w}px`, height: `${h}px`, rx: `${table.shape === "round" ? w / 2 : 6}px` } as CSSProperties} />
       </g></g>
       {type ? (
@@ -63,6 +67,9 @@ export function PlanDrawing({ room, plan, selected, warn, thumb, onTable, onItem
 }) {
   const ns = numbered(plan.tables); let left = guests ?? 0; const sat = new Map<string, number>();
   if (guests !== undefined) for (const t of [...plan.tables].sort((a, b) => Number(b.shape === "top") - Number(a.shape === "top") || a.no - b.no)) { const n = Math.min(left, t.seats); sat.set(t.id, n); left -= n; }
+  // Tables that are taken away fade where they stood, while the others set off.
+  const before = useRef(plan.tables); const [gone, setGone] = useState<Table[]>([]);
+  useLayoutEffect(() => { const now = new Set(plan.tables.map((t) => t.id)); const left = before.current.filter((t) => !now.has(t.id)); before.current = plan.tables; if (!left.length || thumb || !moves()) return; setGone(left); const t = setTimeout(() => setGone([]), 170); return () => clearTimeout(t); }, [plan.tables, thumb]);
   const el = useRef<SVGSVGElement>(null); const [px, setPx] = useState(1);
   useEffect(() => { if (thumb || !el.current) return; const s = el.current, see = () => { const m = s.getScreenCTM(); if (m && m.a) setPx((was) => (Math.abs(was - m.a) / was > 0.02 ? m.a : was)); }; see(); const o = new ResizeObserver(see); o.observe(s); return () => o.disconnect(); }, [thumb, room.w, room.h]);
   return (
@@ -70,6 +77,7 @@ export function PlanDrawing({ room, plan, selected, warn, thumb, onTable, onItem
       <rect width={room.w * U} height={room.h * U} className="floor" rx="3" />
       <Fixtures room={room} />
       {plan.items.map((i) => <ItemShape key={i.id} px={thumb ? 0 : px} item={i} selected={selected?.has(i.id)} onPointerDown={onItem ? (e) => onItem(e, i.id) : undefined} />)}
+      {gone.length ? <g className="leaving" aria-hidden="true">{gone.map((t) => <TableShape key={`${t.id}-gone`} px={px} table={t} n={t.no} />)}</g> : null}
       {plan.tables.map((t, i) => <TableShape key={t.id} px={px} i={i} sat={sat.get(t.id)} table={t} n={ns.get(t.id)!} selected={selected?.has(t.id)} warn={warn?.has(t.id)} thumb={thumb} onPointerDown={onTable} />)}
       {children}
     </svg>

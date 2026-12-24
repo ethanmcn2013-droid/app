@@ -43,7 +43,7 @@ export function SealStudio() {
     <div className="seal-page">
       <div className="seal-stage">
         <div className="seal-hero"><Seal spec={spec} size={480} lamp pass={stamp} /></div>
-        <div className="seal-uses"><Envelope names={may("couples") ? "Orla & Conor" : "Their names"} from={`From ${VENUE}`} spec={spec} width={340} /><div className="paper"><Printed spec={spec} size={74} /><strong>{VENUE}</strong><i /><i /><i /><i /></div><div className="use-row"><Seal spec={spec} size={60} /><Seal spec={spec} size={36} /></div></div>
+        <div className="seal-uses"><Envelope names={may("couples") ? "Orla & Conor" : "Their names"} from={`From ${VENUE}`} spec={spec} width={340} /><div className="paper"><Printed spec={spec} size={spec.border === "name" ? 124 : 96} />{spec.border === "name" ? null : <strong>{VENUE}</strong>}<i /><i /><i /><i /></div><div className="use-row"><Seal spec={spec} size={60} /><Seal spec={spec} size={36} />{spec.border === "name" ? <small>Small sizes leave the lettering out.</small> : null}</div></div>
       </div>
       <aside className="seal-side">
         <header><h1>Your seal</h1><p className="lead">It closes every envelope you give. The wax is the same for every venue. What is pressed into it is yours.</p></header>
