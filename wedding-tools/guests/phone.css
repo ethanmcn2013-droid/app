@@ -37,7 +37,7 @@
   /* one family */
   .ph-page .col { flex: 1; margin: 0; padding: 4px 16px calc(32px + var(--foot)); background: none; }
   .card { padding: 0; } .ph-page .card header :is(.x, .bk), .ph-page .back1 { display: none; } .ph-page .card h2 { font-size: 28px; line-height: 34px; letter-spacing: -.02em; text-wrap: balance; } .card header .sub { margin-top: 6px; }
-  .card h2 .w0 { display: inline; } /* a name stays in one line, and the comma after it stays with it */ .ps { margin-top: 16px; } .pr { min-height: 60px; padding: 8px 0; } .pn { font-size: 17px; line-height: 24px; } .pr > .q { grid-template-columns: 104px 104px; width: 216px; }
+  .card h2 .w0 { display: inline; } /* a name stays in one line, and the comma after it stays with it */ .ps { margin-top: 16px; } .pr { min-height: 60px; padding: 8px 0; } .pn { font-size: 17px; line-height: 24px; } .pr > .q { grid-template-columns: 102px 120px; width: 230px; } .pr > .q .ico { margin-right: 2px; }
   .chip4, .chip2 { gap: 8px; border-radius: 0; box-shadow: none; overflow: visible; } .chip4 button.chip4 button, .chip4 button:is(:nth-child(n)), .chip2 button:is(:nth-child(n)) { min-height: 44px; border-radius: 8px; box-shadow: var(--ring); }
   .food { padding: 14px 0 16px; } .fq { margin-bottom: 10px; } .fq > p { font-size: 17px; line-height: 24px; }
   .msg, .ps + .msg { padding: 20px 0; } .mh h3 { font-size: 17px; } .msg .go { margin-top: 4px; } .msg .go .btn { flex: 1 1 100%; } .msg .go .btn.pri { min-height: 52px; font-size: 16px; }
@@ -66,7 +66,7 @@
 /* a narrow phone: the ring gives way, so that its words stand in one line, and so do the ones beside the answers */
 @media (max-width: 389px) {
   :root { --rg: 96px; } .stand, .stand:has(.rof.long) { column-gap: 12px; } .rof { padding-left: 18px; } .rof.long { letter-spacing: -.02em; } .hb { column-gap: 8px; } .hn { letter-spacing: -.01em; }
-  .pr > .q { grid-template-columns: 96px 96px; width: 200px; } .ln { grid-template-columns: 72px minmax(0, 1fr) auto; column-gap: 8px; }
+  .pr > .q { grid-template-columns: 94px 118px; gap: 6px; width: 218px; } .ln { grid-template-columns: 72px minmax(0, 1fr) auto; column-gap: 8px; }
 }
 /* a phone on its side: the number and the ring keep the left, and the list moves beside them. A page is no wider than its lines can be read */
 @media (min-width: 700px) and (max-width: 900px) and (max-height: 600px) {
@@ -86,3 +86,5 @@
   .back1 { margin: 12px 0 4px; } .back1 > .btn { flex: none; }
   .card h2, .rt .rest h3 { font-size: 20px; line-height: 26px; letter-spacing: -.015em; } .card header .x { width: 44px; height: 44px; margin: -9px -12px -9px 0; } .card header .x::before { display: none; } .card header .x .ico { width: 20px; height: 20px; }
 }
+/* without a day the way to it stands beside the title in a narrow window as well, by itself */
+@media (min-width: 901px) and (max-width: 1150px) { .tl:not(:has(.said.long)) > .who > .way { display: inline; } }
