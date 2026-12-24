@@ -31,8 +31,10 @@ const stood = (h) => (UI.sort1?.id === h.id && UI.open === h.id ? UI.sort1 : nul
 /* ---------- a line, in words: nameLine() and isEats() are in model.js, because a message and the line beside Undo say it the same way ---------- */
 const sortName = (x) => stood(x.h)?.at[x.k] || called(x.h, withName(x.ps)[0] || x.ps[0]), invOf = (x) => stood(x.h)?.inv || x.h.invited, byName = (x, y) => (invOf(x) === invOf(y) ? az.compare(sortName(x), sortName(y)) || az.compare(nameLine(x.h, x.ps), nameLine(y.h, y.ps)) : invOf(x) === "day" ? -1 : 1); // dinner first, and who only comes in the evening after them
 const WAYS = (n) => [n > 2 ? "All coming" : n > 1 ? "Both coming" : "Coming", "Can't come"]; // the second word is the same on every line, so it is read once
-/* what the couple call a family, when it would stand nowhere: nobody in it has a surname, and the name doesn't say who they are. "The Tighes", for Dermot and Brigid */
-const familyOf = (h, ps = h.people) => (h.name && h.name !== householdName(h.people) && !h.people.some((p) => p.last) && ![h.people, ps].some((l) => nameLine(h, l).includes(h.name)) ? h.name : "");
+/* what the couple call a family, when it would stand nowhere: nobody in it has a surname, and the name doesn't say who they are. "The Tighes", for Dermot and Brigid.
+   A name that only lists them says nothing new ("Dermot & Brigid", or with another language's word between them): without their first names there is no capital letter left in it */
+const onlyLists = (h) => { let t = h.name; return h.people.every((p) => { const f = p.first || "", i = t.toLowerCase().indexOf(f.toLowerCase()); t = t.slice(0, i) + t.slice(i + f.length); return i >= 0; }) && !/\p{Lu}/u.test(t); };
+const familyOf = (h, ps = h.people) => (h.name && h.name !== householdName(h.people) && !h.people.some((p) => p.last) && !onlyLists(h) && ![h.people, ps].some((l) => nameLine(h, l).includes(h.name)) ? h.name : "");
 /* what is different about them, in grey after the names. Mostly there is nothing. What somebody can't eat is a shade lighter: that one matters. It gives html */
 const aside = (S, k, h, ps, same) => {
   const out = [], by = new Map(), kids = k === "typed" ? withName(ps).filter((p) => p.child) : []; if (kids.length) out.push(esc(`${list(kids.map((p) => called(h, p)))} ${kids.length > 1 ? "are children" : "is a child"}`)); if (same && h.group) out.push(esc(Couple.group(S, h.group))); if (h.invited === "evening") out.push("evening only"); // "Mara's school friends": that is a name

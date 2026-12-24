@@ -38,7 +38,7 @@ html { -webkit-tap-highlight-color: transparent; } /* a line that can be pressed
   .lnk:not(.btn) { position: relative; } .lnk:not(.btn)::after { content: ""; position: absolute; inset: 50% -6px auto; height: 44px; margin-top: -22px; }
 
   /* a calendar, or a list to choose from: up from the foot, with its name over it */
-  .ph-cover { position: fixed; z-index: 38; inset: 0; background: var(--scrim); }
+  .ph-cover { position: fixed; z-index: 38; inset: 0; background: var(--scrim); cursor: pointer; } /* the hand is for Safari on a phone: without it a press here is no click, and the sheet stays */
   :is(#root, #ghosts) :is(.cal, .pop) { position: fixed; z-index: 40; left: 0 !important; right: 0 !important; top: auto !important; bottom: var(--keys, 0px) !important; width: auto !important; min-width: 0; max-width: none; padding: 0 16px calc(16px + var(--foot)); border-radius: 16px 16px 0 0; } :is(.cal, .pop)::-webkit-scrollbar { display: none; }
   .ph-sh { position: relative; display: flex; align-items: center; justify-content: space-between; margin: 0 -12px 4px 0; padding-top: 20px; touch-action: none; } .ph-sh::before { content: ""; position: absolute; top: 8px; left: calc(50% + 6px); width: 36px; height: 4px; margin-left: -18px; border-radius: 2px; background: var(--rule2); }
   .ph-sh h2 { font-size: 20px; line-height: 24px; font-weight: 600; letter-spacing: -.015em; text-wrap: balance; } .ph-sh .x { flex: none; display: grid; place-items: center; width: 44px; height: 44px; margin: 0; color: var(--fg2); } .ph-sh .x .ico { width: 20px; height: 20px; }

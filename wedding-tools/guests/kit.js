@@ -116,7 +116,7 @@ let last = { at: -1e4, any: -1e4, does: "", next: false, x: -99, y: -99 }, walke
      data-again   each press counts, however quick, as long as it is the same thing: the arrows of the calendar
      data-next    the same question about the next of them comes up in the same place, and is answered as quickly. Only a double-click is one press. It has to be the same question: the first time it comes up nobody has read it yet */
 const box = (x) => (x.closest?.("label")?.control || x).type === "checkbox", slip = (e, b, does = b?.dataset.do) => {
-  const t = e.timeStamp; if (e.detail ? far(e, last, finger ? 44 : 14) : !b || walked) return false; if (b && "again" in b.dataset && does === last.does) return false; if (finger && e.detail) return does !== "phMenu" && t - last.at < 300;
+  const t = e.timeStamp; if (e.detail ? far(e, last, finger ? 44 : 14) : !b || walked) return false; if (b && "again" in b.dataset && does === last.does) return false; if (e.detail && does === "phMenu") return false; if (finger && e.detail) return t - last.at < 300;
   return last.next && b && "next" in b.dataset ? t - last.at < 350 : t - last.any < 350 || t - last.at < 700 && (b ? does !== last.does : box(e.target));
 };
 addEventListener("mousedown", (e) => { if (slip(e, e.target.closest?.("[data-do]"))) e.preventDefault(); }, true);
