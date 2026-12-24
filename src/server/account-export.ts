@@ -285,8 +285,8 @@ export async function exportAccountData(database: ExportDb, clerkId: string) {
         database.select().from(weddingGuests).where(inArray(weddingGuests.workspaceId, slugs)),
       ])
     : [[], []];
-  // A reply code is a bearer link for one household; the export never carries it.
-  const ownedWeddingHouseholds = ownedWeddingHouseholdRows.map(({ replyTokenHash: _hash, ...row }) => row);
+  // A reply code is a bearer link for one household; the export never carries it, its sealed copy, or the one before it.
+  const ownedWeddingHouseholds = ownedWeddingHouseholdRows.map(({ replyTokenHash: _hash, replyTokenSealed: _sealed, replyTokenHashBefore: _before, ...row }) => row);
   // Settings, money and seating of the same Projects (Wedding tools, 0049).
   const ownedWeddingTools = slugs.length
     ? Object.fromEntries(await Promise.all(([
