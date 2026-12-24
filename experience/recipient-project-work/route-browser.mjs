@@ -7,7 +7,7 @@ import { execFileSync } from 'node:child_process';
 import assert from 'node:assert/strict';
 
 const require=createRequire(import.meta.url),root=path.resolve(import.meta.dirname,'../..');
-const {routeFixture}=require('./route-fixture.cjs');
+const {routeFixture,weddings}=require('./route-fixture.cjs');
 const esbuild=createRequire(require.resolve('tsx/package.json'))('esbuild');
 const ts=require('typescript'),{chromium}=require('@playwright/test');
 const postcss=createRequire(require.resolve('@tailwindcss/postcss'))('postcss'),tailwind=require('@tailwindcss/postcss');
@@ -16,10 +16,10 @@ const capture=process.argv.includes('--capture'),prepare=process.argv.includes('
 await fs.mkdir(out,{recursive:true});
 const f=await routeFixture(),actionModules=new Map(),sourceInputs={};
 const surfaces=[
-  {id:'tasks.page.app-tasks',href:'/app/tasks?workspaceId=project-b',text:'Confirm the guest access list'},
-  {id:'tasks.page.app-my-tasks',href:'/app/my-tasks?workspaceId=project-b',text:'No date'},
-  {id:'tasks.page.app-task-by-id',href:'/app/task/archive-b',text:'Archived B arrival note'},
-  {id:'tasks.page.app-archived',href:'/app/archived?workspaceId=project-b',text:'Archived B arrival note'},
+  {id:'tasks.page.app-tasks',href:`/${weddings.b}/tasks`,text:'Confirm the guest access list'},
+  {id:'tasks.page.app-my-tasks',href:`/${weddings.b}/my-tasks`,text:'No date'},
+  {id:'tasks.page.app-task-by-id',href:`/${weddings.b}/tasks/archive-b`,text:'Archived B arrival note'},
+  {id:'tasks.page.app-archived',href:`/${weddings.b}/archived`,text:'Archived B arrival note'},
 ];
 const receipt={head:execFileSync('git',['rev-parse','HEAD'],{cwd:root,encoding:'utf8'}).trim(),status:'running',mode:prepare?'prepare':capture?'capture':serve?'serve':mobileEntry?'mobile-entry':'smoke',checks:[],sourceInputs,limits:[
   'Actual page/layout/server functions, membership/room/task queries, App shell and client components with disposable SQLite prerequisites.',
@@ -48,10 +48,10 @@ const external={
 };
 let server,browser;
 try {
-  // Discover references through real route executions, including refusal forms
+  // Discover references through real route executions, including the refusal
   // and both mounts. The resulting tree is never replaced with a fixture shell.
   for(const v3 of [true,false])for(const surface of surfaces){f.state.v3=v3;f.cookies();await f.render(surface.href);}
-  f.state.v3=true;f.cookies();await f.render('/app/project?workspaceId=project-b');
+  f.state.v3=true;f.cookies();await f.render(`/${weddings.b}/projects`);await f.render('/nobody-and-no-one-zzzzzz/tasks');
   f.state.v3=true;f.cookies();
   const plugin={name:'bounded-request-adapters',setup(build){
     build.onResolve({filter:/^fixture:client-modules$/},()=>({path:'modules',namespace:'fixture-modules'}));
@@ -103,11 +103,11 @@ try {
   const html=`<!doctype html><html lang="en" data-theme="light"><head><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/app.css"><link rel="stylesheet" href="/bundle.css"><style>${fontCss}\n:root{--font-geist-sans:Geist,Arial,sans-serif;--font-geist-mono:'Geist Mono',monospace}body{margin:0}#root{min-height:100vh}</style></head><body><div id="root"></div><script src="/bundle.js"></script></body></html>`;
   if(prepare){receipt.prepared={surfaces,projects:declaredProjects,widths:declaredProjects.map(project=>project.viewport.width),clientModules:[...f.clientModules]};console.log('Prepared actual route trees, browser bundle and CSS. No browser capture.');}
   else {
-    // Only actions exercised by this matrix: selection POST and detail reads.
+    // Only actions exercised by this matrix: detail reads.
     // Imported write/provider actions remain visible UI but fail if invoked.
     // The sidebar's Projects read wraps the catalog read and adds one read-only
     // meta select; it runs for real against the same disposable database.
-    const allowedActions=new Set(['openTasksProjectAction','getSubtasksAction','loadTaskConversationAction','listTaskResourcesAction','loadProjectCatalogAction','loadSidebarProjectsAction','loadSidebarWeddingAction','listProjectCompletionsAction']);
+    const allowedActions=new Set(['getSubtasksAction','loadTaskConversationAction','listTaskResourcesAction','loadProjectCatalogAction','loadSidebarProjectsAction','loadSidebarWeddingAction','listProjectCompletionsAction']);
     const requestErrors=[];
     const taskReadRequests=[];
     receipt.taskReadRequests=taskReadRequests;
@@ -150,7 +150,7 @@ try {
         const asset={'/app.css':css.css,'/bundle.css':bundleCss,'/bundle.js':await fs.readFile(path.join(out,'bundle.js'))}[url.pathname];
         if(asset!==undefined){res.setHeader('Content-Type',url.pathname.endsWith('.js')?'text/javascript':'text/css');res.end(asset);return;}
         if(/^\/_next\/static\/media\/[\w.-]+\.woff2$/.test(url.pathname)){res.setHeader('Content-Type','font/woff2');res.end(await fs.readFile(path.join(root,'.next/static/media',path.basename(url.pathname))));return;}
-        if(url.pathname.startsWith('/app/')){res.setHeader('Content-Type','text/html');res.end(html);return;}
+        if(/^\/(?:app|[a-z0-9-]+-[a-z0-9]{6})(?:\/|$)/.test(url.pathname)){res.setHeader('Content-Type','text/html');res.end(html);return;}
         res.statusCode=404;res.end();
       }catch(error){requestErrors.push(error.message);console.error(error);json(res,{error:error.message},500);}
     });
@@ -239,24 +239,19 @@ try {
             assert.equal(await page.getByText('Prepare the shared checklist',{exact:true}).count(),0);
           }
           await evidence(surface.id,'stale-a');
-          f.state.v3=false;f.cookies();await page.reload();
-          const open=page.getByRole('button',{name:'Open Arrival project B',exact:true});await open.waitFor();
-          assert.equal(f.state.cookieWrites.length,0);
-          assert.equal(await page.getByText(surface.text,{exact:true}).count(),0);
-          await evidence(surface.id,'selection-required');
-          await open.click();await assertB(surface);
-          assert.equal(f.state.cookieWrites.length,2);assert.equal(f.state.cookies.get('tasks_active_ws'),'project-b');
-          await page.reload();await assertB(surface);assert.equal(f.state.cookieWrites.length,2);
-          await evidence(surface.id,'selected-and-reloaded');
+          // With Active Project off, the address still decides: B opens with A
+          // the last one chosen, and opening it chooses nothing.
+          f.state.v3=false;f.cookies();await page.reload();await assertB(surface);
+          assert.equal(f.state.cookieWrites.length,0);assert.equal(f.state.cookies.get('tasks_active_ws'),'project-a');
+          await evidence(surface.id,'flag-off-reloaded');
         }
         if(width===390){
           f.state.v3=true;f.cookies();
-          // v3: the shell owns navigation, and /app/project is the Projects
-          // index; the open Project is a row in it (its overview no longer
+          // v3: the shell owns navigation, and Projects is the index of them
+          // all; the open Project is a row in it (its overview no longer
           // sits below the list, 12 Oct 2026). Creating a Project starts from
           // the page's own "New project" button, not a Tasks drawer.
-          await page.goto(origin+'/app/project?workspaceId=project-b');
-          assert.equal(new URL(page.url()).pathname,'/app/project');
+          await page.goto(origin+`/${weddings.b}/projects`);
           await page.getByRole('heading',{name:'Projects',level:1,exact:true}).waitFor();
           await page.getByText('Arrival project B',{exact:true}).first().waitFor();
           assert.equal(await page.getByRole('heading',{name:'B arrival board',exact:true}).count(),0);
@@ -287,29 +282,28 @@ try {
           await f.client.execute({sql:"UPDATE meta SET value='B arrival board' WHERE key='board:project-b:name'"});
         }
         f.state.v3=true;f.cookies();
-        // Object ownership wins a conflicting URL hint; its chrome snapshot
-        // still matches that actual URL. Follow the actual archived Link, Back,
-        // and direct reload without replacing the page or its shell.
+        // An old link to a task goes to the task's own project, whatever else it
+        // says. Follow the actual archived Link, Back, and direct reload without
+        // replacing the page or its shell.
         await page.goto(origin+'/app/task/archive-b?workspaceId=project-a');await assertB(surfaces[2]);
+        assert.equal(new URL(page.url()).pathname,surfaces[2].href);
         await page.getByRole('link',{name:'Open archive',exact:true}).click();await assertB(surfaces[3]);
-        assert.equal(new URL(page.url()).searchParams.get('workspaceId'),'project-b');
+        assert.equal(new URL(page.url()).pathname,surfaces[3].href);
         await page.goBack();await assertB(surfaces[2]);await page.reload();await assertB(surfaces[2]);
-        assert.equal(f.state.cookieWrites.length,0);await evidence(surfaces[2].id,'conflicting-query-back-reload');
+        assert.equal(f.state.cookieWrites.length,0);await evidence(surfaces[2].id,'old-link-back-reload');
         // Active object route executes its real redirect, then the real client
         // detail and actual action reads. No detail or successful read is seeded.
-        await page.goto(origin+'/app/task/undated-b');
+        await page.goto(origin+`/${weddings.b}/tasks/undated-b`);
         await page.getByRole('textbox',{name:'Task title',exact:true}).waitFor();
         assert.equal(await page.getByRole('textbox',{name:'Task title',exact:true}).inputValue(),'Confirm the guest access list');
-        assert.equal(new URL(page.url()).searchParams.get('workspaceId'),'project-b');
+        assert.equal(page.url(),origin+`/${weddings.b}/tasks?task=undated-b`);
         await page.waitForFunction(()=>['conversation','subtasks','resources'].every(section=>window.routeFixture.requests.some(r=>r.transport==='task-detail-read-http'&&r.section===section&&r.taskId==='undated-b')));
         await page.locator('[data-existing-task-history][data-read-only]').waitFor();
         const viewNav=page.getByRole('navigation',{name:'Task views'});
-        for(const [label,pathname] of [['Board','/app/tasks'],['List','/app/tasks/list'],['Calendar','/app/tasks/calendar']]){
+        for(const [label,pathname] of [['Board','/tasks'],['List','/tasks/list'],['Calendar','/tasks/calendar']]){
           const href=await viewNav.getByRole('link',{name:label,exact:true}).getAttribute('href');
           const url=new URL(href,origin);
-          assert.equal(url.pathname,pathname);
-          assert.equal(url.searchParams.get('workspaceId'),'project-b');
-          assert.equal(url.searchParams.get('task'),'undated-b');
+          assert.equal(url.pathname+url.search,`/${weddings.b}${pathname}?task=undated-b`);
         }
         // The fixture owns the Board route only. The production detail panel
         // is modal, so these rendered hrefs are the browser-observable proof;
@@ -318,7 +312,7 @@ try {
         await evidence(surfaces[2].id,'active-object-canonical-panel');
         f.state.actor='user_creator';await page.goto(origin+surfaces[1].href);
         await page.getByRole('heading',{name:'No tasks assigned to you yet',exact:true}).waitFor();
-        assert.equal(await page.getByRole('link',{name:'View project tasks'}).getAttribute('href'),'/app/tasks?workspaceId=project-b');
+        assert.equal(await page.getByRole('link',{name:'View project tasks'}).getAttribute('href'),`/${weddings.b}/tasks`);
         await evidence(surfaces[1].id,'unassigned-personal-view');
         f.state.actor='user_recipient';f.cookies();
         await f.client.execute("DELETE FROM workspace_members WHERE workspace_id='project-b' AND user_id='user_recipient'");
@@ -326,7 +320,7 @@ try {
         assert.equal(await page.getByText('Archived B arrival note',{exact:true}).count(),0);
         await evidence(surfaces[3].id,'removed-membership');
         await f.client.execute("INSERT INTO workspace_members(workspace_id,user_id,role) VALUES ('project-b','user_recipient','member')");
-        await page.goto(origin+'/app/task/private-c');await page.getByText('Task not found',{exact:true}).waitFor();
+        await page.goto(origin+`/${weddings.b}/tasks/private-c`);await page.getByText('Task not found',{exact:true}).waitFor();
         assert.equal(await page.getByText('PRIVATE C TASK',{exact:true}).count(),0);
         assert.equal(f.state.cookieWrites.length,0);await evidence(surfaces[2].id,'neutral-foreign-object');
         assert.deepEqual(errors,[]);await context.close();
