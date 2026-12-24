@@ -253,7 +253,7 @@ export async function resolveProjectForRouteWithActor(
   return resolveForRender(key.kind, key.id);
 }
 
-/** Also used by a Server Action: its identity and cookies must remain fresh. */
+/** Never shared, even within one render, so its identity and cookies are always fresh. */
 export async function resolveProjectForRoute(
   requestedWorkspaceId?: string | readonly string[] | null,
 ): Promise<RouteProjectDecision> {

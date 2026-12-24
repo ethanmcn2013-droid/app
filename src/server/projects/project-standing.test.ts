@@ -250,7 +250,7 @@ test("review: Home's chip and the Analytics answer are the same verdict, end to 
       import("./project-analytics"),
       import("../demo/tasks-demo"),
     ]);
-    const home = await loadHomeBento();
+    const home = await loadHomeBento(Promise.resolve(null));
     const launch = home!.launches.find((item) => item.id === DEMO_WORKSPACE_ID)!;
     assert.ok(launch, "the review Project is on Home");
     const id = DEMO_WORKSPACE_ID as Parameters<typeof loadProjectStanding>[0];

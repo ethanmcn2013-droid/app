@@ -19,7 +19,7 @@ async function recipientFixture(options = {}) {
   const client = createClient({ url: pathToFileURL(path.join(directory, 'app.db')).href });
   for (const file of fs.readdirSync(path.join(root, 'drizzle')).filter(f => /^\d{4}_.+\.sql$/.test(f) && f >= '0014_').sort())
     await client.executeMultiple(sourceText('drizzle/' + file));
-  const state = { actor: 'recipient', cookies: new Map(), cookieWrites: [], tasks: [], members: [], project: 'project-b', v3: true, demo: false, authCalls: 0, reads: [], opened: [], toggled: [] };
+  const state = { actor: 'recipient', cookies: new Map(), cookieWrites: [], tasks: [], members: [], project: 'project-b', v3: true, demo: false, authCalls: 0, reads: [], opened: [], toggled: [], path: '/project-b-ojectb', headers: { accept: 'text/html' } };
   const passthrough = props => React.createElement(React.Fragment, null, props.children);
   const overrides = new Map(), cache = new Map();
   const ui = {
@@ -56,8 +56,14 @@ async function recipientFixture(options = {}) {
   const boundary = {
     'server-only': {}, 'client-only': {},
     'next/cache': { revalidatePath: () => {} },
-    'next/headers': { cookies: async () => ({ get: name => ({ value: state.cookies.get(name) }), set: (name, value, options) => { state.cookieWrites.push({ name, value, options }); state.cookies.set(name, value); } }) },
-    'next/navigation': { redirect: (href, type) => { throw Object.assign(new Error('fixture redirect'), { href, redirectType: type }); }, RedirectType: { push: 'push' } },
+    'next/headers': { cookies: async () => ({ get: name => ({ value: state.cookies.get(name) }), set: (name, value, options) => { state.cookieWrites.push({ name, value, options }); state.cookies.set(name, value); } }), headers: async () => new Headers(state.headers) },
+    'next/navigation': {
+      redirect: (href, type) => { throw Object.assign(new Error('fixture redirect'), { href, redirectType: type, permanent: false }); },
+      permanentRedirect: href => { throw Object.assign(new Error('fixture redirect'), { href, permanent: true }); },
+      notFound: () => { throw new Error('fixture not found'); },
+      usePathname: () => state.path,
+      RedirectType: { push: 'push' },
+    },
     'next/link': { __esModule: true, default: props => React.createElement('a', props, props.children) },
   };
   function load(name, actualAuth = options.actualAuth) {
@@ -103,6 +109,11 @@ async function recipientFixture(options = {}) {
   function cookies(id = 'project-a') { state.cookies.set('signal_active_project', id); state.cookies.set('tasks_active_ws', id); state.cookieWrites.length = 0; }
   cookies();
   async function reload(project = state.project) { state.project = project; state.tasks = await load('src/server/db/queries').getTasks(project); state.members = await load('src/server/db/members').getWorkspaceMemberMeta(project); return state.tasks; }
-  return { root, directory, db, client, schema, state, load, overrides, boundary, ui, cookies, reload, React, passthrough, sourceInputs, sourceText, close: () => client.close() };
+  // One of a wedding's pages, at its address: open('tasks/[taskId]', 'project-b-ojectb', { taskId }).
+  async function open(page, wedding, more = {}, query = {}) {
+    state.path = `/${wedding}`;
+    return load(`src/app/(signed-in)/[wedding]/${page}/page`).default({ params: Promise.resolve({ wedding, ...more }), searchParams: Promise.resolve(query) });
+  }
+  return { root, directory, db, client, schema, state, load, open, overrides, boundary, ui, cookies, reload, React, passthrough, sourceInputs, sourceText, close: () => client.close() };
 }
 module.exports = { recipientFixture };

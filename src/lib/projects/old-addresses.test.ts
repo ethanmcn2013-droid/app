@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { isBarePage, readOldAddress } from "./old-addresses.ts";
+import { isBarePage, readOldAddress } from "./old-addresses";
 
 const ID = "ws-11111111-1111-4111-8111-1111113f2b8c";
 

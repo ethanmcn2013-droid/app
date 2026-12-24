@@ -30,12 +30,12 @@ const crossWorkspaceSearchActions = readFileSync(
   "utf8",
 );
 const boardPage = readFileSync(
-  join(serverDir, "..", "app", "app", "tasks", "page.tsx"),
+  join(serverDir, "..", "app", "(signed-in)", "[wedding]", "tasks", "page.tsx"),
   "utf8",
 );
 const routeAuthz = readFileSync(join(serverDir, "projects", "route-authz.ts"), "utf8");
 const importPage = readFileSync(
-  join(serverDir, "..", "app", "app", "import", "page.tsx"),
+  join(serverDir, "..", "app", "(signed-in)", "[wedding]", "import", "page.tsx"),
   "utf8",
 );
 const commentActions = readFileSync(
@@ -103,7 +103,7 @@ const checkoutRoute = readFileSync(
   "utf8",
 );
 const settingsPage = readFileSync(
-  join(serverDir, "..", "app", "app", "settings", "page.tsx"),
+  join(serverDir, "..", "app", "(signed-in)", "[wedding]", "settings", "page.tsx"),
   "utf8",
 );
 const calendarRoute = readFileSync(
@@ -380,7 +380,7 @@ test("demo and review actions exit before tenant, database, or disk access", () 
   // original token, which continues to match `getActiveWorkspaceOrNull`.
   assertDemoGuardBefore(actions, "getSubtasksAction", "scopeForTask");
   for (const boundary of [
-    "getActiveWorkspace",
+    "provedProject",
     "laneStartPositions",
     "db.transaction",
     "recordActivity",
@@ -429,38 +429,24 @@ test("demo and review actions exit before tenant, database, or disk access", () 
       boundary,
     );
   }
-  // WP3 renegotiation (ADR 0001 §9). create/list here still resolve a Project
-  // ambiently — they have no object to derive one from — and keep the original
-  // token, which matches getActiveWorkspaceOrNull. Revoke now delegates to
+  // Create and list take the Project of the page they were opened on (24
+  // December 2026) and prove it: `provedProject`. Revoke delegates to
   // the reviewed transactional recovery writer; email continues to use
   // authorizeStoredProject. Both prove the link's stored Project. That is the point of
   // the change. A revocation scoped to the cookie silently failed to revoke
   // when the caller's active Project had moved on, which is the worst failure
   // mode a revocation can have.
   for (const [name, boundaries] of [
-    ["createShareLinkAction", ["getActiveWorkspace", "db.insert"]],
-    ["listShareLinksAction", ["getActiveWorkspace", "await db"]],
+    ["createShareLinkAction", ["provedProject", "db.insert"]],
+    ["listShareLinksAction", ["provedProject", "await db"]],
     ["revokeShareLinkAction", ["getCurrentUser", "revokeTaskShareByIdWith", "revalidatePath"]],
     ["bumpShareLinkVisitAction", ["db.run", "recordShareLinkVisit", "revalidatePath"]],
-    ["listShareLinkAnalyticsAction", ["getActiveWorkspace", "await db", "getShareLinkVisitAnalytics"]],
+    ["listShareLinkAnalyticsAction", ["provedProject", "await db", "getShareLinkVisitAnalytics"]],
     ["emailShareLinkAction", ["await db", "getCurrentUser", "authorizeStoredProject", "sendEmail"]],
   ]) {
     for (const boundary of boundaries) {
       assertDemoGuardBefore(shareActions, name, boundary);
     }
-  }
-  // WP3 renegotiation (ADR 0001 §9). The old token pinned the exact call
-  // `await getActiveWorkspace()`, which no longer exists anywhere in this lane
-  // — the ambient value is now read through the fail-closed accessor and put
-  // through a membership proof before it is used. `provedProject` is the call
-  // that resolves the tenant here, so it is what the ordering is asserted
-  // against. The invariant is unchanged.
-  for (const boundary of ["provedProject", "await db"]) {
-    assertDemoGuardBefore(
-      importActions,
-      "getActiveWorkspaceNameAction",
-      boundary,
-    );
   }
   for (const boundary of [
     "getCurrentUser",
@@ -651,16 +637,17 @@ test("demo and review actions exit before tenant, database, or disk access", () 
     }
   }
 
-  const welcomeStart = boardPage.indexOf('if (sp.welcome === "venue")');
+  const welcomeStart = boardPage.indexOf('if (query.welcome === "venue")');
   const welcomeBody = boardPage.slice(welcomeStart);
   assert.ok(welcomeStart >= 0, "board must retain the venue welcome branch");
   const resolverBody = routeAuthz.slice(routeAuthz.indexOf("async function resolveProjectForRouteWithActorFresh"));
   assert.ok(
-    resolverBody.indexOf("if (isDemoMode())") < resolverBody.indexOf("withRouteResolverIdentityTiming(getCurrentUser)"),
+    resolverBody.indexOf("if (isDemoMode())") < resolverBody.indexOf("await readActor()"),
     "the route must resolve the demo actor before Clerk or provisioning",
   );
-  assert.ok(boardPage.indexOf("resolveTasksArrival(sp.workspaceId)") < welcomeStart,
-    "the Tasks page must settle the guarded arrival before venue reads");
+  const boardOpens = boardPage.indexOf("await openWedding(");
+  assert.ok(boardOpens > 0 && boardOpens < welcomeStart,
+    "the Tasks page must prove its wedding before venue reads");
   assert.doesNotMatch(welcomeBody, /getCurrentUser\s*\(/,
     "the venue read must reuse the guarded server actor, not repeat identity");
   assert.ok(
@@ -677,23 +664,14 @@ test("demo and review actions exit before tenant, database, or disk access", () 
   const importBody = importPage.slice(
     importPage.indexOf("export default async function ImportPage"),
   );
-  const importGuard = importBody.indexOf("isDemoMode()");
-  assert.ok(importGuard >= 0, "import page must explicitly guard demo/review mode");
-  for (const boundary of [
-    // WP3: /app/import resolves its Project through requireRouteProjectId(),
-    // which fails closed. Its Project is a WRITE destination, so an unproved
-    // one here is a destination nobody authorized.
-    "requireRouteProjectId()",
-    "isFirstRun(",
-    "getActiveWorkspaceNameAction()",
-  ]) {
-    const boundaryIndex = importBody.indexOf(boundary);
-    assert.ok(boundaryIndex >= 0, `import page must retain production boundary ${boundary}`);
-    assert.ok(
-      importGuard < boundaryIndex,
-      `import page must resolve the demo fixture before ${boundary}`,
-    );
-  }
+  // A wedding here is a WRITE destination, so an unproved one is a destination
+  // nobody authorized. `openWedding` answers demo/review before it reads an
+  // identity (above), and `isFirstRun` before it reads the database.
+  const importOpens = importBody.indexOf("await openWedding(");
+  assert.ok(importOpens >= 0, "the import page must prove the wedding it writes into");
+  assert.ok(importOpens < importBody.indexOf("isFirstRun("), "and before it asks anything about it");
+  assert.match(importBody, /<ImportApp projectId=\{wedding\.workspaceId\}/, "and import into that one");
+  assert.match(queries, /export async function isFirstRun\([^)]*\)[^{]*\{[\s\S]{0,200}if \(isDemoMode\(\)\) return false;/);
 
   assert.match(
     settingsPage,
@@ -990,6 +968,6 @@ test("operator sample data: every action exits review mode first, then proves th
   // already resolved; the action keeps its own gate.
   assert.match(settingsPage, /callerIsAdmin\(me\) \? getSampleDataViewAction\(\) : null/);
   assert.match(settingsApp, /tab === "sample" && sampleData !== null && !readOnly \?/);
-  const demoBranch = settingsPage.slice(settingsPage.indexOf("if (isDemoMode())"), settingsPage.indexOf("resolveProjectForRoute(isActiveProjectV3Enabled()"));
+  const demoBranch = settingsPage.slice(settingsPage.indexOf("if (isDemoMode())"), settingsPage.indexOf("const [workspaceRow] = await db"));
   assert.doesNotMatch(demoBranch, /sampleData|getSampleData/);
 });

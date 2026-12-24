@@ -59,7 +59,7 @@ function deps(harness: Harness, actorUserId: string): TaskProjectDeps<ProjectSum
         // value a predicate would have to guess. Nothing from the row reaches
         // a caller before `authorize` proves membership of it.
         .where(eq(tasks.id, id));
-      return row ? { workspaceId: row.workspaceId, archived: row.archivedAt !== null } : null;
+      return row?.workspaceId ? { workspaceId: row.workspaceId, archived: row.archivedAt !== null } : null;
     },
     authorize: async (storedWorkspaceId) => {
       const { state } = await resolveActiveProjectForRouteWith(

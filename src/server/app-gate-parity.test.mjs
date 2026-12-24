@@ -1,8 +1,8 @@
 /**
- * No gate inside /app may be narrower than the gate on the /app layout.
+ * No gate inside the app may be narrower than the gate on its layout.
  *
- * The layout at src/app/app/layout.tsx is the outermost access boundary for
- * every signed-in surface. Anything nested under it that re-checks access is
+ * The layout at src/app/(signed-in)/layout.tsx is the outermost access boundary
+ * for every signed-in surface. Anything nested under it that re-checks access is
  * redundancy, and redundancy is only safe while the inner check admits at
  * least everyone the outer one did. An inner check that admits FEWER people is
  * not defence in depth, it is a second and contradictory access policy — and
@@ -10,10 +10,9 @@
  *
  * That is precisely what shipped. The layout ran the membership-aware
  * requireAppAccessTasks(); Home, the Full Briefing, Notes, Timeline and the
- * legacy /app/signal redirects each re-ran the allowlist-only
- * requireAppAccess(). An invited collaborator or a redeemed couple could use
- * /app/tasks and was bounced to /waitlist everywhere else, with their invite
- * token already spent.
+ * legacy Signal redirects each re-ran the allowlist-only requireAppAccess().
+ * An invited collaborator or a redeemed couple could use Tasks and was bounced
+ * to /waitlist everywhere else, with their invite token already spent.
  *
  * Two gates exist and only one may appear here:
  *
@@ -24,7 +23,7 @@
  *
  * The second is a strict superset of the first, proved by running both in
  * app-gate-runtime.test.mjs. This file asserts the wiring: that the superset
- * is the only gate the /app tree calls. scripts/check-module-boundaries.mjs
+ * is the only gate that tree calls. scripts/check-module-boundaries.mjs
  * rule 3 enforces the same invariant for module route pages specifically; this
  * test covers the whole tree, including the shells and layouts that rule 3
  * never looks at.
@@ -37,7 +36,12 @@ import { fileURLToPath } from "node:url";
 import test from "node:test";
 
 const srcDir = path.resolve(fileURLToPath(new URL("..", import.meta.url)));
+const layoutFile = path.join(srcDir, "app", "(signed-in)", "layout.tsx");
 const appTreeDirs = [
+  path.join(srcDir, "app", "(signed-in)"),
+  // Print and setup are a wedding's pages without the app around them, and
+  // `app` is the forwarder for old addresses.
+  path.join(srcDir, "app", "[wedding]"),
   path.join(srcDir, "app", "app"),
   // The product shells and chrome live here and are rendered by that layout,
   // so a gate added in one of them is inside the same boundary.
@@ -82,21 +86,21 @@ const sources = new Map(
   files.map((f) => [f, stripComments(readFileSync(f, "utf8"))]),
 );
 
-test("the scan reaches the /app tree at all", () => {
+test("the scan reaches the signed-in tree at all", () => {
   // A parity test that silently scans nothing is worse than no test: it
   // reports green forever. These floors fail loudly if the tree is moved or
   // the walk breaks, instead of quietly passing on an empty set.
   assert.ok(
     files.length >= 20,
-    `expected the /app tree to hold at least 20 source files, walked ${files.length}. If the routes moved, update appTreeDirs — do not delete this assertion.`,
+    `expected the signed-in tree to hold at least 20 source files, walked ${files.length}. If the routes moved, update appTreeDirs — do not delete this assertion.`,
   );
   assert.ok(
-    files.some((f) => f.endsWith(path.join("app", "app", "layout.tsx"))),
-    "src/app/app/layout.tsx was not reached by the walk, so nothing below proves anything.",
+    files.includes(layoutFile),
+    "src/app/(signed-in)/layout.tsx was not reached by the walk, so nothing below proves anything.",
   );
 });
 
-test("no file under /app calls the allowlist-only gate", () => {
+test("no signed-in file calls the allowlist-only gate", () => {
   const offenders = [...sources]
     .filter(([, source]) => NARROW_CALL.test(source))
     .map(([file]) => relative(file));
@@ -108,7 +112,7 @@ test("no file under /app calls the allowlist-only gate", () => {
   );
 });
 
-test("no file under /app imports the allowlist-only gate", () => {
+test("no signed-in file imports the allowlist-only gate", () => {
   // Belt and braces on the call check: an alias import
   // (`import { requireAppAccess as gate }`) would slip past a call-shape regex,
   // and there is no legitimate reason for this module to be reachable here.
@@ -119,31 +123,30 @@ test("no file under /app imports the allowlist-only gate", () => {
   assert.deepEqual(
     offenders,
     [],
-    `"${NARROW_MODULE}" is the allowlist-only gate and must not be imported anywhere inside /app, under any local name:\n  ${offenders.join("\n  ")}`,
+    `"${NARROW_MODULE}" is the allowlist-only gate and must not be imported anywhere signed in, under any local name:\n  ${offenders.join("\n  ")}`,
   );
 });
 
 test("the layout gate is the membership-aware one", () => {
-  const layout = sources.get(path.join(srcDir, "app", "app", "layout.tsx"));
-  assert.ok(layout, "src/app/app/layout.tsx is missing.");
+  const layout = sources.get(layoutFile);
+  assert.ok(layout, "src/app/(signed-in)/layout.tsx is missing.");
   assert.match(
     layout,
     WIDE_CALL,
-    "src/app/app/layout.tsx must call requireAppAccessTasks(). Every assertion in this file is stated relative to the layout's gate, so if the layout narrows, the parity rule is measuring against the wrong baseline.",
+    "src/app/(signed-in)/layout.tsx must call requireAppAccessTasks(). Every assertion in this file is stated relative to the layout's gate, so if the layout narrows, the parity rule is measuring against the wrong baseline.",
   );
 });
 
 test("the pages that carried the defect still gate, and gate widely", () => {
-  // Named rather than counted. A count drifts as routes come and go; these four
+  // Named rather than counted. A count drifts as routes come and go; these
   // are the surfaces the incident actually took down, and losing the gate
   // entirely would otherwise satisfy every assertion above by vacuous truth.
-  // The Full Briefing was retired on 20 October 2026; its address is now a
-  // catch-all redirect to Home, which still gates before it forwards. Notes was
-  // removed on 9 December 2026, so its page left this list.
+  // The Full Briefing and Notes are retired. Their addresses go through the
+  // forwarder with every other old one, which still gates before it forwards.
   const mustGate = [
-    ["app", "app", "(home)", "home", "page.tsx"],
-    ["app", "app", "(home)", "home", "briefing", "[[...rest]]", "page.tsx"],
-    ["app", "app", "timeline", "page.tsx"],
+    ["app", "(signed-in)", "[wedding]", "(home)", "(overview)", "page.tsx"],
+    ["app", "(signed-in)", "[wedding]", "timeline", "page.tsx"],
+    ["app", "app", "[[...path]]", "page.tsx"],
   ];
   for (const segments of mustGate) {
     const file = path.join(srcDir, ...segments);

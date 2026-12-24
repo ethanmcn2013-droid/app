@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import {
   addressPattern, chooseWedding, isWeddingPath, parseWeddingSegment, splitWeddingPath,
   weddingName, weddingSegment, weddingUrl,
-} from "./wedding-address.ts";
+} from "./wedding-address";
 
 const AOIFE = { id: "ws-11111111-1111-4111-8111-1111113f2b8c", name: "Aoife & Conor" };
 
@@ -40,7 +40,7 @@ test("one builder puts the wedding in front, or gives the bare address", () => {
   // Bare `/settings` is the person's own account, a different page.
   assert.equal(weddingUrl(null, "/settings#project-currency"), "/app/settings#project-currency");
   for (const page of ["tasks", "//evil.example", "/\\evil.example", "https://evil.example"]) {
-    assert.throws(() => weddingUrl(AOIFE, page), undefined, page);
+    assert.throws(() => weddingUrl(AOIFE, page), Error, page);
   }
 });
 

@@ -21,7 +21,8 @@ export const metadata = { title: "Home · Signal Studio" };
  */
 export default async function HomePage(props: WeddingPageProps) {
   await requireAppAccessTasks();
-  const [open, model] = await Promise.all([openWedding({ page: "/", ...props }), loadHomeBento()]);
+  const opening = openWedding({ page: "/", ...props });
+  const [open, model] = await Promise.all([opening, loadHomeBento(opening)]);
   if (!open) return <ProjectUnavailable />;
 
   const active = open.kind === "ready";

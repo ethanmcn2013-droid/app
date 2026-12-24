@@ -10,7 +10,7 @@ const actionPath = fileURLToPath(new URL('../actions/projects-tree.ts', import.m
 const authPath = fileURLToPath(new URL('../auth.ts', import.meta.url));
 const shellPath = fileURLToPath(new URL('../../components/app/tasks-runtime-shell.tsx', import.meta.url));
 const routePath = fileURLToPath(new URL('./route-authz.ts', import.meta.url));
-const pagePath = fileURLToPath(new URL('../../app/app/tasks/page.tsx', import.meta.url));
+const pagePath = fileURLToPath(new URL('../../app/(signed-in)/[wedding]/tasks/page.tsx', import.meta.url));
 
 function loadSource(path, dependencies) {
   const compiled = ts.transpileModule(readFileSync(path, 'utf8'), {

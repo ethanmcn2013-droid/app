@@ -55,7 +55,6 @@ const switcher = readRequired("SuiteSwitcher", [
   "src/components/app/suite-switcher-pills.tsx",
   "src/components/suite-switcher-pills.tsx",
 ]);
-const suiteContext = readRequired("Suite context", ["src/lib/suite-context.ts"]);
 
 if (switcher.file) {
   mustContain(
@@ -117,15 +116,16 @@ if (switcher.file) {
     "dot.style.transform",
     "suite-jump dot must not scale or bloom; the destination owns arrival (loading-review specimen 03)",
   );
-}
-
-if (suiteContext.file) {
-  mustContain(
-    suiteContext.file,
-    suiteContext.source,
-    "sourceProduct",
-    "suite links must identify Tasks so Signal can normalize authorized context",
-  );
+  // The wedding is in the path (24 December 2026), so a suite link names no
+  // project and says nothing about where it was pressed.
+  for (const hint of ["workspaceId", "sourceProduct", "contextVersion"]) {
+    mustNotContain(
+      switcher.file,
+      switcher.source,
+      hint,
+      "suite links carry no IDs; the destination opens the last wedding chosen",
+    );
+  }
 }
 
 if (!isStudio) {
@@ -219,7 +219,7 @@ if (!isStudio) {
 }
 
 const appRoots = [
-  path.join(root, "src", "app", "app"),
+  path.join(root, "src", "app", "(signed-in)"),
   path.join(root, "src", "components", "app"),
 ].filter(existsSync);
 

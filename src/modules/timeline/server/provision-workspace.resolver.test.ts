@@ -243,7 +243,7 @@ test("a promoted co-owner cannot adopt their own Timeline onto the owner's Proje
   // THE repro. A is `role: 'owner'` on B's Project and owns no Project of their
   // own, so their "sole owned" Project resolves to B's — and they own one
   // unclaimed personal Timeline. Before the gate, opening
-  // /app/timeline?workspaceId=ws_a bound A's personal Timeline to B's Project,
+  // a Timeline address for ws_a bound A's personal Timeline to B's Project,
   // consumed the unique suite-id index, and locked B out permanently.
   const h = await harness(t);
   await seedUnclaimedTimeline(h.timeline, "co-owners-own-timeline", COOWNER_CLERK);

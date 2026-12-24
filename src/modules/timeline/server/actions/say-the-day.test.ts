@@ -437,7 +437,7 @@ test("the action wires the real checks in, and nothing else", () => {
   }
   // Owner routes only: saying the day never touches a shared page's cache.
   const paths = [...source.matchAll(/revalidatePath\(([^)]*)\)/g)].map((match) => match[1]);
-  assert.deepEqual(paths, ['"/app/timeline"', "`/app/timeline/${planSlug}`"]);
+  assert.deepEqual(paths, ['WEDDING_PAGES, "layout"']);
   // A "use server" file may only export async functions.
   const exported = [...source.matchAll(/^export\s+(.*)$/gm)].map((match) => match[1]);
   assert.equal(exported.length, 1);

@@ -53,19 +53,15 @@ test("an archived Project shows the day it was archived", () => {
 });
 
 test("a switch keeps the kind of page you are on, and lands on Home where it cannot", () => {
-  const next = assertProjectId("ws-next");
-  const landing = (pathname: string) => new URL(buildProjectUrl(switchDestinationFor(pathname), next), "https://app.invalid").pathname;
-  assert.equal(landing("/app/tasks"), "/app/tasks");
-  assert.equal(landing("/app/tasks/list"), "/app/tasks/list");
-  assert.equal(landing("/app/tasks/calendar"), "/app/tasks/calendar");
-  assert.equal(landing("/app/timeline"), "/app/timeline");
-  assert.equal(landing("/app/project"), "/app/project");
-  assert.equal(landing("/app/project/overview"), "/app/project/overview");
-  assert.equal(landing("/app/settings"), "/app/settings");
+  const next = { id: assertProjectId("ws-22222222-2222-4222-8222-222222b7d4e1"), name: "Seán & Róisín" };
+  const landing = (page: string) => buildProjectUrl(switchDestinationFor(`/aoife-and-conor-3f2b8c${page}`), next).replace("/sean-and-roisin-b7d4e1", "") || "/";
+  for (const page of ["/tasks", "/tasks/list", "/tasks/calendar", "/timeline", "/projects", "/overview", "/settings"]) {
+    assert.equal(landing(page), page);
+  }
   // One task and one plan belong to the project being left.
-  assert.equal(landing("/app/task/task-1"), "/app/tasks");
-  assert.equal(landing("/app/timeline/old-plan"), "/app/timeline");
-  for (const pathname of ["/app/home", "/app/files", "/app/analytics", "/app/wedding/guests", "/app/wedding/money", "/app/wedding/seating", "/app/automations"]) {
-    assert.equal(landing(pathname), "/app/home", pathname);
+  assert.equal(landing("/tasks/t-91c2ab00"), "/tasks");
+  assert.equal(landing("/timeline/old-plan"), "/timeline");
+  for (const page of ["", "/files", "/analytics", "/guests", "/money", "/seating", "/automations"]) {
+    assert.equal(landing(page), "/", page);
   }
 });

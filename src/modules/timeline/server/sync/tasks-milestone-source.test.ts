@@ -282,114 +282,40 @@ test("audience state override wins without mutating the Tasks status", () => {
 
 // ── 5. D6 two-gate: real action-level tests (BV-4) ────────────────────────────
 //
-// These tests replaced the prior hardcoded-simulation approach (BV-4 defect).
-// Two complementary strategies ensure regressions are caught:
-//
-//   a) Import the exported path-contract functions from workspaces.ts and
-//      assert the exact set of paths each action revalidates. If a future
-//      engineer changes syncRevalidationPaths to include /{workspaceSlug},
-//      test (a) fails directly.
-//
-//   b) Static source scan of syncMilestonesAction: read the actual source
-//      file and assert that NO revalidatePath call in the sync function body
-//      matches a public slug pattern (i.e. a path like "/" + variable that
-//      doesn't start with /app). This catches inline additions that bypass
-//      the path-contract helper.
-//
-// Together, (a) + (b) fail on any future regression, not just a test of
-// hardcoded constants.
+// A sync or a publish refreshes the owner's signed-in pages and nothing else.
+// A shared page is a separate app with its own refresh window, so a public
+// path in here would be wrong for sync (D6) and do nothing for publish.
+// The paths come from one contract, and the source is read so an inline call
+// can't go round it.
 
+import { WEDDING_PAGES } from "@/lib/projects/wedding-address";
 import {
   syncRevalidationPaths,
   publishRevalidationPaths,
 } from "../actions/timeline-revalidation-contracts.js";
 
-test("D6 two-gate, syncRevalidationPaths contains only /app-prefixed paths", () => {
-  const paths = syncRevalidationPaths("venue-plan");
-  // Every path must start with /app, none may be a public URL
-  for (const p of paths) {
-    assert.ok(
-      p.startsWith("/app"),
-      `syncRevalidationPaths must only contain /app paths; got: ${p}`,
-    );
-  }
-  // Must include the dashboard and the curation view
-  // Unified app: dashboard is /app/timeline, curation is /app/timeline/{slug}.
-  assert.ok(paths.includes("/app/timeline"), "sync must revalidate /app/timeline (dashboard)");
-  assert.ok(
-    paths.some((p) => p.startsWith("/app/timeline/")),
-    "sync must revalidate /app/timeline/... (curation view)",
-  );
+test("D6 two-gate, sync and publish refresh signed-in pages only", () => {
+  assert.ok(WEDDING_PAGES.startsWith("/(signed-in)/"));
+  assert.deepEqual(syncRevalidationPaths(), [WEDDING_PAGES]);
+  assert.deepEqual(publishRevalidationPaths(), [WEDDING_PAGES]);
 });
 
-test("D6 two-gate, publishRevalidationPaths unified-app ISR contract", () => {
-  // Unified-app adaptation: publish/unpublish writes publishedAt to the shared
-  // Timeline Turso DB. The public deployment at timeline.signalstudio.ie is a
-  // SEPARATE Next.js app — revalidatePath cannot cross app boundaries. The
-  // public page picks up the change within its ISR window (~5 min).
-  //
-  // Therefore publishRevalidationPaths must NOT include the public /{workspaceSlug}
-  // path — only the authenticated /app/timeline path is revalidated here.
-  // This is intentional and documented in timeline-revalidation-contracts.ts.
-  const paths = publishRevalidationPaths("glenmara-weddings");
-  // Must revalidate the authed dashboard so the published state is reflected
-  assert.ok(
-    paths.includes("/app/timeline"),
-    "publish must revalidate /app/timeline (authenticated dashboard)",
-  );
-  // Must NOT attempt to revalidate the public URL (different Next.js app, would be a no-op or error)
-  assert.ok(
-    !paths.includes("/glenmara-weddings"),
-    "publish must NOT attempt to revalidate /{workspaceSlug} — cross-app revalidation is a no-op; public page uses ISR",
-  );
-});
-
-test("D6 two-gate, sync paths and publish paths are disjoint on public URLs", () => {
-  const syncPaths = syncRevalidationPaths("venue-plan");
-  const publishPaths = publishRevalidationPaths("glenmara-weddings");
-  const publicPublishPaths = publishPaths.filter((p) => !p.startsWith("/app"));
-  for (const pub of publicPublishPaths) {
-    assert.ok(
-      !syncPaths.includes(pub),
-      `sync must never revalidate public path ${pub}, only publish may do so`,
-    );
-  }
-});
-
-test("D6 two-gate, static source scan: syncMilestonesAction body has no public revalidatePath", async () => {
-  // Read the real action source and extract the syncMilestonesAction function body.
-  // Assert that every revalidatePath call inside it begins with /app, never /{slug}.
-  // This test catches inline additions that bypass the path-contract helper above.
+test("D6 two-gate, static source scan: syncMilestonesAction refreshes nothing public", async () => {
   const { readFileSync } = await import("node:fs");
   const src = readFileSync(
     new URL("../actions/workspaces.ts", import.meta.url),
     "utf8",
   );
 
-  // Extract from the function declaration to the next export async function
+  // From the function declaration to the next top-level export after it.
   const syncStart = src.indexOf("export async function syncMilestonesAction(");
   assert.ok(syncStart >= 0, "syncMilestonesAction must exist in workspaces.ts");
-
-  // Find the end of the function by locating the next top-level export after it
   const afterSync = src.indexOf("\nexport ", syncStart + 1);
   const syncBody = afterSync > syncStart ? src.slice(syncStart, afterSync) : src.slice(syncStart);
 
-  // Find all revalidatePath(...) calls in the function body
-  const revalidateRe = /revalidatePath\(\s*[`"']([^`"']+)[`"']/g;
-  let match;
-  const foundPublicPaths: string[] = [];
-  while ((match = revalidateRe.exec(syncBody)) !== null) {
-    const path = match[1];
-    // A public path is one that does NOT start with /app
-    if (!path.startsWith("/app")) {
-      foundPublicPaths.push(path);
-    }
-  }
-  assert.deepEqual(
-    foundPublicPaths,
-    [],
-    `syncMilestonesAction must NOT call revalidatePath with any public path. Found: ${foundPublicPaths.join(", ")}`,
-  );
+  const calls = [...syncBody.matchAll(/revalidatePath\(([^)]*)\)/g)].map((match) => match[1]);
+  assert.ok(calls.length > 0, "expected a revalidatePath call in syncMilestonesAction");
+  assert.deepEqual(calls.filter((call) => call !== 'WEDDING_PAGES, "layout"'), []);
 });
 
 // ── 6. G1, only is_milestone=1 rows (filter guard) ─────────────────────────

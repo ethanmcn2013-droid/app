@@ -9,8 +9,8 @@ import "server-only";
  * Membership is not decided here. The Projects are exactly the active rows of
  * `loadProjectPortfolio` (itself `loadProjectCatalogAction` for the
  * re-authenticated caller: flag gate, Review boundary and membership query
- * included), and every select below is filtered to those ids. It takes no
- * ids from a request and is not a Server Function.
+ * included), and every select below is filtered to those ids. With no list,
+ * it is the one wedding the page has proved. It is not a Server Function.
  *
  * ── Cost and failure ───────────────────────────────────────────────────────
  *
@@ -48,7 +48,7 @@ import { getCurrentUser } from "@/server/auth";
 import { getUserPreferences } from "@/server/db/preferences";
 import { loadProjectPortfolio } from "@/server/projects/project-portfolio";
 import { reviewPortfolioRows } from "@/server/projects/project-portfolio-review";
-import { resolveProjectForRoute } from "@/server/projects/route-authz";
+import type { OpenWedding } from "@/server/projects/wedding-route";
 import { getProjectOverviewData } from "@/server/actions/project-overview";
 import { validTimeZone } from "@/server/projects/project-console-facts";
 
@@ -199,20 +199,22 @@ type HomeRow = Pick<
   "id" | "name" | "start" | "target" | "total" | "complete" | "overdue" | "status" | "statsKnown" | "milestones" | "lateDates" | "href" | "sample" | "archived"
 >;
 
+/** The wedding in Home's address, which the page is proving while Home reads. */
+type Opening = Promise<Pick<OpenWedding, "kind" | "workspaceId"> | null>;
+
 /**
  * With the Project list switched off there is no list to read, so Home falls
- * back to the one Project the route's own resolver proves for this caller,
- * read through its overview (open milestones only). Null when neither can be
- * read; empty when the reader has no Project yet.
+ * back to the one wedding its address names, read through its overview (open
+ * milestones only). Null when it can't be read.
  */
-async function routeProjectRows(
+async function addressedProjectRows(
+  opening: Opening,
   dayOf: (ms: number) => number,
   onPartialDates: () => void,
 ): Promise<HomeRow[] | null> {
-  const decision = await resolveProjectForRoute();
-  if (decision.kind === "empty") return [];
-  if (decision.kind !== "ready") return null;
-  const overview = await getProjectOverviewData(decision.project.id);
+  const open = await opening;
+  if (open?.kind !== "ready") return null;
+  const overview = await getProjectOverviewData(open.workspaceId);
   if (overview.datesComplete === false) onPartialDates();
   const iso = (value: string | null) => (value && !Number.isNaN(Date.parse(value)) ? ordinalToIsoDate(dayOf(Date.parse(value))) : null);
   return [
@@ -383,7 +385,7 @@ async function demoHomeBento(): Promise<HomeBento | null> {
  * Null when the Project list could not be read at all; the page then says so
  * and still offers the way into Tasks. Never throws for a partial failure.
  */
-export async function loadHomeBento(): Promise<HomeBento | null> {
+export async function loadHomeBento(opening: Opening): Promise<HomeBento | null> {
   if (isDemoMode()) {
     try {
       return await demoHomeBento();
@@ -398,7 +400,7 @@ export async function loadHomeBento(): Promise<HomeBento | null> {
   if (portfolio?.kind === "unavailable") return null;
   // A partial read of the dates is never counted.
   let datesPartial = portfolio?.kind === "ready" && portfolio.milestonesUnavailable;
-  const listed = portfolio ? portfolio.rows : await routeProjectRows(dayOf, () => { datesPartial = true; }).catch((error: unknown) => {
+  const listed = portfolio ? portfolio.rows : await addressedProjectRows(opening, dayOf, () => { datesPartial = true; }).catch((error: unknown) => {
     unstable_rethrow(error);
     return null;
   });

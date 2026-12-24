@@ -204,7 +204,7 @@ test("a promoted co-owner who owns nothing gets no provisioning target", async (
   // to `workspace_members.role = 'owner'`, so the role filter alone lets a
   // co-owner of somebody else's Project through. They own no Project of their
   // own, so their "primary" resolved to the SHARED one — and a bare visit to
-  // /app/timeline would mint that Project's Timeline under THEIR subject,
+  // its Timeline page would mint that Project's Timeline under THEIR subject,
   // consuming uq_workspaces_suite_workspace_id and locking the real owner out.
   //
   // `AND w.owner_user_id = u.id` is what makes this null. Nothing else in the

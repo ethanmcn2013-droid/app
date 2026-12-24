@@ -5,6 +5,7 @@ import { assertProjectId } from "@/lib/projects/project-ref";
 import {
   decideSnapshotCommit,
   projectChrome,
+  projectRouteKey,
   routeKey,
   type RouteSnapshot,
   initialActiveProjectState,
@@ -50,8 +51,8 @@ function project(id: string, revision = 1): ProjectSummary {
   };
 }
 
-const keyA = routeKey("/app/tasks", "ws-a");
-const keyB = routeKey("/app/tasks", "ws-b");
+const keyA = routeKey("/ws-a/tasks");
+const keyB = routeKey("/ws-b/tasks");
 
 function snapshot(key: string, epoch: number, id: string, revision = 1): RouteSnapshot {
   return { routeKey: key, epoch, project: project(id, revision) };
@@ -171,9 +172,12 @@ test("only a route-key-and-epoch matched snapshot is painted as verified", () =>
   );
 });
 
-test("the route key ignores local view state but not the Project", () => {
-  assert.equal(routeKey("/app/notes", "ws-a"), routeKey("/app/notes", "ws-a"));
-  assert.notEqual(routeKey("/app/notes", "ws-a"), routeKey("/app/notes", "ws-b"));
-  assert.notEqual(routeKey("/app/notes", "ws-a"), routeKey("/app/tasks", "ws-a"));
-  assert.notEqual(routeKey("/app/tasks", null), routeKey("/app/tasks", "ws-a"));
+test("the route key is the page and the Project, whatever name the address uses", () => {
+  assert.notEqual(routeKey("/ws-a/files"), routeKey("/ws-b/files"));
+  assert.notEqual(routeKey("/ws-a/files"), routeKey("/ws-a/tasks"));
+  assert.notEqual(routeKey("/tasks"), routeKey("/ws-a/tasks"));
+  const id = assertProjectId("ws-11111111-1111-4111-8111-1111113f2b8c");
+  for (const address of ["/aoife-and-conor-3f2b8c/tasks", "/an-older-name-3f2b8c/tasks", `/${id}/tasks`]) {
+    assert.equal(routeKey(address), projectRouteKey("/anything-3f2b8c/tasks", id), address);
+  }
 });

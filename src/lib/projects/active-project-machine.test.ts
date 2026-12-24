@@ -5,6 +5,7 @@ import { assertProjectId } from "@/lib/projects/project-ref";
 import {
   chromeFor,
   initialActiveProjectState,
+  projectRouteKey,
   reduceActiveProject,
   routeKey,
   selectionVerified,
@@ -53,15 +54,20 @@ function project(id: string, revision = 1): ProjectSummary {
   };
 }
 
+/** The live route's key, read from the address as the browser has it. */
+function address(page: string, projectId: string): string {
+  return routeKey(`/${projectId}${page}`);
+}
+
 /** A minimal driver for the provider + bridge + route-sync trio. */
 class Harness {
   state: ActiveProjectState = initialActiveProjectState();
 
-  /** The URL bridge's effect: publish the live route. */
-  navigate(pathname: string, workspaceId: string | null) {
+  /** The URL bridge's effect: publish the live route, a page on one Project. */
+  navigate(page: string, projectId: string) {
     this.state = reduceActiveProject(this.state, {
       type: "route",
-      routeKey: routeKey(pathname, workspaceId),
+      routeKey: address(page, projectId),
     });
   }
 
@@ -69,8 +75,8 @@ class Harness {
    * One render + effect pass of `ActiveProjectRouteSync`: derive the stamp
    * from the state visible during render, then publish it.
    */
-  publish(pathname: string, summary: ProjectSummary, suppliedEpoch?: number) {
-    const key = routeKey(pathname, summary.id);
+  publish(page: string, summary: ProjectSummary, suppliedEpoch?: number) {
+    const key = projectRouteKey(page, summary.id);
     const epoch = stampSnapshotEpoch({
       suppliedEpoch,
       payloadRouteKey: key,
@@ -88,10 +94,9 @@ class Harness {
 }
 
 /**
- * The killer case. Tasks A → Tasks B is a search-param-only navigation, so
- * Next does not remount the route segment. A stamp captured once at mount
- * stayed at A's epoch while the bridge drove the live epoch to 2, and B's
- * correct snapshot was refused as `stale-epoch` for ever.
+ * The killer case: the same page, for another Project. A stamp captured once
+ * at mount stayed at A's epoch while the bridge drove the live epoch to 2, and
+ * B's correct snapshot was refused as `stale-epoch` for ever.
  */
 test("a same-path A -> B switch commits B and paints B", () => {
   const harness = new Harness();
@@ -99,20 +104,20 @@ test("a same-path A -> B switch commits B and paints B", () => {
   const b = project("ws-b");
 
   // Cold entry on A.
-  harness.publish("/app/tasks", a);
-  harness.navigate("/app/tasks", "ws-a");
-  harness.publish("/app/tasks", a);
+  harness.publish("/tasks", a);
+  harness.navigate("/tasks", "ws-a");
+  harness.publish("/tasks", a);
   assert.equal(harness.chrome().kind, "verified");
 
-  // The switch: same pathname, different search param. No remount.
-  harness.navigate("/app/tasks", "ws-b");
+  // The switch: the same page, under another Project.
+  harness.navigate("/tasks", "ws-b");
   assert.equal(
     harness.chrome().kind,
     "pending",
     "A stays on screen, inert, until B verifies",
   );
 
-  harness.publish("/app/tasks", b);
+  harness.publish("/tasks", b);
   const chrome = harness.chrome();
   assert.equal(chrome.kind, "verified");
   assert(chrome.kind === "verified");
@@ -130,13 +135,13 @@ test("cold entry commits once the bridge has published the live route", () => {
   const a = project("ws-a");
 
   // Render before the bridge effect: the provider still holds the empty route.
-  harness.publish("/app/tasks", a);
+  harness.publish("/tasks", a);
   assert.equal(harness.state.committed, null, "nothing to match against yet");
   assert.equal(harness.chrome("ws-a").kind, "skeleton");
 
   // Bridge effect, then the sync's effect re-runs because the stamp changed.
-  harness.navigate("/app/tasks", "ws-a");
-  harness.publish("/app/tasks", a);
+  harness.navigate("/tasks", "ws-a");
+  harness.publish("/tasks", a);
 
   const chrome = harness.chrome("ws-a");
   assert.equal(chrome.kind, "verified");
@@ -149,11 +154,11 @@ test("a cold direct URL for B never paints cookie-fallback A on the way", () => 
   const b = project("ws-b");
 
   assert.equal(harness.chrome("ws-a").kind, "skeleton");
-  harness.publish("/app/tasks", b);
+  harness.publish("/tasks", b);
   assert.equal(harness.chrome("ws-a").kind, "skeleton");
-  harness.navigate("/app/tasks", "ws-b");
+  harness.navigate("/tasks", "ws-b");
   assert.equal(harness.chrome("ws-a").kind, "skeleton", "still unverified");
-  harness.publish("/app/tasks", b);
+  harness.publish("/tasks", b);
 
   const chrome = harness.chrome("ws-a");
   assert(chrome.kind === "verified");
@@ -165,12 +170,12 @@ test("a payload for B landing while A is live is refused", () => {
   const a = project("ws-a");
   const b = project("ws-b");
 
-  harness.navigate("/app/tasks", "ws-a");
-  harness.publish("/app/tasks", a);
+  harness.navigate("/tasks", "ws-a");
+  harness.publish("/tasks", a);
   const committed = harness.state.committed;
 
   // B's server payload arrives late, after the user went back to A.
-  harness.publish("/app/tasks", b);
+  harness.publish("/tasks", b);
   assert.equal(harness.state.committed, committed, "B's snapshot must not land");
 });
 
@@ -178,18 +183,18 @@ test("a cross-product navigation re-verifies rather than carrying the old snapsh
   const harness = new Harness();
   const a = project("ws-a");
 
-  harness.navigate("/app/tasks", "ws-a");
-  harness.publish("/app/tasks", a);
+  harness.navigate("/tasks", "ws-a");
+  harness.publish("/tasks", a);
   assert.equal(harness.chrome().kind, "verified");
 
-  harness.navigate("/app/notes", "ws-a");
+  harness.navigate("/files", "ws-a");
   assert.equal(
     harness.chrome().kind,
     "pending",
     "same Project, different route: the snapshot is for the route, not the Project",
   );
 
-  harness.publish("/app/notes", a);
+  harness.publish("/files", a);
   assert.equal(harness.chrome().kind, "verified");
 });
 
@@ -206,17 +211,17 @@ test("A1 -> B -> A2: the revision floor, not the epoch, is what refuses a late A
   const staleA1 = project("ws-a", 4);
   const b = project("ws-b");
 
-  harness.navigate("/app/tasks", "ws-a");
-  harness.publish("/app/tasks", project("ws-a", 3));
-  harness.navigate("/app/tasks", "ws-b");
-  harness.publish("/app/tasks", b);
-  harness.navigate("/app/tasks", "ws-a");
-  harness.publish("/app/tasks", a2);
+  harness.navigate("/tasks", "ws-a");
+  harness.publish("/tasks", project("ws-a", 3));
+  harness.navigate("/tasks", "ws-b");
+  harness.publish("/tasks", b);
+  harness.navigate("/tasks", "ws-a");
+  harness.publish("/tasks", a2);
 
   assert.equal(harness.state.committed?.project.revision, 9);
 
   // The late A1 payload. Its route key matches, and its derived epoch matches.
-  harness.publish("/app/tasks", staleA1);
+  harness.publish("/tasks", staleA1);
   assert.equal(
     harness.state.committed?.project.revision,
     9,
@@ -226,12 +231,12 @@ test("A1 -> B -> A2: the revision floor, not the epoch, is what refuses a late A
   // And a supplied epoch — the case a caller that knows its transition can use
   // — is refused on the epoch alone, before the floor is consulted.
   const harness2 = new Harness();
-  harness2.navigate("/app/tasks", "ws-a");
-  harness2.publish("/app/tasks", project("ws-a", 3));
-  harness2.navigate("/app/tasks", "ws-b");
-  harness2.navigate("/app/tasks", "ws-a");
-  harness2.publish("/app/tasks", a2);
-  harness2.publish("/app/tasks", project("ws-a", 12), 1);
+  harness2.navigate("/tasks", "ws-a");
+  harness2.publish("/tasks", project("ws-a", 3));
+  harness2.navigate("/tasks", "ws-b");
+  harness2.navigate("/tasks", "ws-a");
+  harness2.publish("/tasks", a2);
+  harness2.publish("/tasks", project("ws-a", 12), 1);
   assert.equal(
     harness2.state.committed?.project.revision,
     9,
@@ -240,10 +245,10 @@ test("A1 -> B -> A2: the revision floor, not the epoch, is what refuses a late A
 });
 
 test("an unstamped payload for a route that is not live carries a refusing epoch", () => {
-  const live = { routeKey: routeKey("/app/tasks", "ws-a"), epoch: 3 };
+  const live = { routeKey: address("/tasks", "ws-a"), epoch: 3 };
   assert.equal(
     stampSnapshotEpoch({
-      payloadRouteKey: routeKey("/app/notes", "ws-b"),
+      payloadRouteKey: address("/files", "ws-b"),
       live,
     }),
     -1,
@@ -263,8 +268,8 @@ test("an unstamped payload for a route that is not live carries a refusing epoch
 test("selection state clears when the destination Project verifies", () => {
   const harness = new Harness();
   const b = project("ws-b");
-  harness.navigate("/app/tasks", "ws-a");
-  harness.publish("/app/tasks", project("ws-a"));
+  harness.navigate("/tasks", "ws-a");
+  harness.publish("/tasks", project("ws-a"));
 
   harness.state = reduceActiveProject(harness.state, {
     type: "select-started",
@@ -273,49 +278,49 @@ test("selection state clears when the destination Project verifies", () => {
   assert.equal(harness.state.pending?.projectId, "ws-b");
   assert.equal(harness.state.lastError, null);
 
-  harness.navigate("/app/tasks", "ws-b");
-  harness.publish("/app/tasks", b);
+  harness.navigate("/tasks", "ws-b");
+  harness.publish("/tasks", b);
   assert.equal(harness.state.pending, null, "arrival clears the pending label");
 });
 
 test("a switch settles only at its requested verified route, including same-Project navigation", () => {
   const harness = new Harness();
   const b = project("ws-b");
-  harness.navigate("/app/home", "ws-b");
-  harness.publish("/app/home", b);
-  const destination = routeKey("/app/tasks", "ws-b");
+  harness.navigate("/", "ws-b");
+  harness.publish("/", b);
+  const destination = address("/tasks", "ws-b");
   harness.state = reduceActiveProject(harness.state, {
     type: "select-started",
     pending: { projectId: b.id, label: "Opening WS-B…", destinationRouteKey: destination },
   });
   assert.equal(selectionVerified(harness.state, { projectId: b.id, routeKey: destination }), false);
-  harness.publish("/app/home", b);
+  harness.publish("/", b);
   assert.equal(harness.state.pending?.projectId, b.id, "old Home snapshot cannot settle Tasks navigation");
-  harness.navigate("/app/tasks", "ws-b");
+  harness.navigate("/tasks", "ws-b");
   assert.equal(selectionVerified(harness.state, { projectId: b.id, routeKey: destination }), false, "URL alone is not proof");
-  harness.publish("/app/tasks", b);
+  harness.publish("/tasks", b);
   assert.equal(selectionVerified(harness.state, { projectId: b.id, routeKey: destination }), true);
   assert.equal(harness.state.pending, null);
 });
 
-/** Timeline's index answers a switch by opening that Project's own plan, one step under it. */
-test("a switch to Timeline settles on the plan it opens, never on another Project's plan", () => {
+/** Someone can move on inside the new Project before the switch is seen to arrive. */
+test("a switch to Timeline settles on a plan under it, never on another Project's plan", () => {
   const harness = new Harness();
   const b = project("ws-b");
-  const destination = { projectId: b.id, routeKey: routeKey("/app/timeline", "ws-b") };
-  harness.navigate("/app/timeline/plan-a", "ws-a");
-  harness.publish("/app/timeline/plan-a", project("ws-a"));
+  const destination = { projectId: b.id, routeKey: address("/timeline", "ws-b") };
+  harness.navigate("/timeline/plan-a", "ws-a");
+  harness.publish("/timeline/plan-a", project("ws-a"));
   harness.state = reduceActiveProject(harness.state, {
     type: "select-started",
     pending: { projectId: b.id, label: "Opening WS-B…", destinationRouteKey: destination.routeKey },
   });
 
-  harness.publish("/app/timeline/plan-a", project("ws-a"));
+  harness.publish("/timeline/plan-a", project("ws-a"));
   assert.equal(harness.state.pending?.projectId, b.id, "the plan being left cannot settle the switch");
   assert.equal(selectionVerified(harness.state, destination), false);
 
-  harness.navigate("/app/timeline/plan-b", "ws-b");
-  harness.publish("/app/timeline/plan-b", b);
+  harness.navigate("/timeline/plan-b", "ws-b");
+  harness.publish("/timeline/plan-b", b);
   assert.equal(harness.state.pending, null);
   assert.equal(selectionVerified(harness.state, destination), true);
 });
@@ -396,4 +401,14 @@ test("a refusal never erases an in-flight switch's own label", () => {
   });
   assert.equal(harness.state.pending?.projectId, "ws-b");
   assert.equal(harness.state.refusal?.kind, "switch-pending");
+});
+
+test("a Project renamed since the link was made is still the one it names", () => {
+  const harness = new Harness();
+  const wedding = { ...project("ws-11111111-1111-4111-8111-1111113f2b8c"), name: "Aoife & Conor" };
+  harness.state = reduceActiveProject(harness.state, { type: "route", routeKey: routeKey("/the-old-name-3f2b8c/tasks") });
+  harness.publish("/the-old-name-3f2b8c/tasks", wedding);
+  assert.equal(harness.chrome().kind, "verified");
+  // A different Project's six characters are a different route, whatever its name.
+  assert.notEqual(routeKey("/aoife-and-conor-3f2b8c/tasks"), routeKey("/aoife-and-conor-b7d4e1/tasks"));
 });

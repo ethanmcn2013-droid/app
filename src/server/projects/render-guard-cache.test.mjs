@@ -134,7 +134,8 @@ if (process.env.SIGNAL_RENDER_CACHE_CHILD !== "1") {
     route.resolveProjectForRouteWithActor("project-a"), route.resolveProjectForRouteWithActor("project-b"),
   ]));
   assert.deepEqual(distinct.map((value) => value.decision.workspaceId), ["project-a", "project-b"]);
-  assert.deepEqual([counts.identity - mark.identity, counts.cookies - mark.cookies], [2, 2]);
+  // One reader per render, whichever Projects it proves. Each proof is its own.
+  assert.deepEqual([counts.identity - mark.identity, counts.cookies - mark.cookies, counts.resolver - mark.resolver], [1, 2, 2]);
 
   // Two overlapping Flight requests have independent cache maps, even when
   // they use the same key and module instance.
@@ -161,21 +162,21 @@ if (process.env.SIGNAL_RENDER_CACHE_CHILD !== "1") {
   assert.deepEqual(shapes.map((value) => value.decision.kind),
     ["ready", "ready", "ready", "unavailable", "unavailable", "unavailable", "unavailable"]);
   assert(shapes.slice(0, 3).every((value) => value.decision.workspaceId === "project-a"));
-  assert.deepEqual([counts.identity - mark.identity, counts.resolver - mark.resolver], [2, 2]);
+  assert.deepEqual([counts.identity - mark.identity, counts.resolver - mark.resolver], [1, 2]);
 
-  // The flag-off selection compares explicit B to ambient A; those keys must
-  // never collapse into one authorized Project.
+  // An address naming B and a bare one that opens A are different questions;
+  // those keys must never collapse into one authorized Project.
   mark = before();
   const selection = await render(async () => [
     await route.resolveProjectForRouteWithActor("project-b"),
     await route.resolveProjectForRouteWithActor(undefined),
   ]);
   assert.deepEqual(selection.map((value) => value.decision.workspaceId), ["project-b", "project-a"]);
-  assert.equal(counts.identity - mark.identity, 2);
+  assert.equal(counts.resolver - mark.resolver, 2);
 
-  // The decision-only API serves the active-Project Server Action. It must
-  // reauthenticate even if this exact Project was proved earlier in the same
-  // Flight request (the no-render case below is a separate boundary).
+  // The decision-only API must reauthenticate even if this exact Project was
+  // proved earlier in the same Flight request (the no-render case below is a
+  // separate boundary).
   mark = before();
   const freshWithinRender = await render(async () => {
     const first = await route.resolveProjectForRouteWithActor("project-b");
@@ -212,11 +213,8 @@ if (process.env.SIGNAL_RENDER_CACHE_CHILD !== "1") {
   assert.deepEqual([counts.profile - mark.profile, counts.membership - mark.membership, counts.gateFinish - mark.gateFinish], [1, 2, 2]);
   state.member = true;
 
-  // The generic decision API is also called by openTasksProjectAction. It is
-  // explicitly uncached even when an RSC proof ran earlier, and fresh cookie
-  // values are visible in the next render.
-  const actionSource = readFileSync(fileURLToPath(new URL("../actions/tasks-project-arrival.ts", import.meta.url)), "utf8");
-  assert.match(actionSource, /await resolveProjectForRoute\(id\)/);
+  // The decision-only API is explicitly uncached even when an RSC proof ran
+  // earlier, and fresh cookie values are visible in the next render.
   mark = before();
   await route.resolveProjectForRoute("project-a");
   state.actor = "mapped-b";

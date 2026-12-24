@@ -12,12 +12,13 @@
  *      exists; no other cross-module path is allowed.
  *
  *   2. Module consumers are scoped. src/modules/<m> may only be imported by
- *      its own route segment (src/app/app/<segment>/**) or by other files
- *      inside the same module. Concretely:
+ *      its own route segment or by other files inside the same module.
+ *      Concretely:
  *        - src/modules/notes   → data custody only (no route); account.ts may
  *                                 import notes-gdpr for erasure and export
- *        - src/modules/timeline → only src/app/app/timeline/** or src/modules/timeline/**
- *        - src/modules/signal  → only src/app/app/signal/** or src/modules/signal/**
+ *        - src/modules/timeline → only src/app/(signed-in)/[wedding]/timeline/**
+ *                                 or src/modules/timeline/**
+ *        - src/modules/signal  → data custody only (no route), as Notes
  *
  *   3. Route gate presence and parity. Every module page must contain a
  *      literal call to requireAppAccessTasks() for defence-in-depth (AD-005),
@@ -89,23 +90,21 @@ function extractImportPaths(source) {
 
 const MODULES = ["notes", "timeline", "signal"];
 
-// Map: module name → the app route segment that is allowed to import it.
-// The signal module is what remains of the Full Briefing, retired on
-// 20 October 2026: its databases and GDPR export/erasure only. No route
-// imports it; /app/home/briefing and /app/signal hold pure redirects.
-// The notes module is the same since 9 December 2026: the Notes database
-// and GDPR export/erasure only, and /app/notes is a redirect to /app.
-// Home sits with its other three tabs in a route group, a folder whose
-// bracketed name never reaches the address.
-const HOME_SEGMENT = "(home)/home";
-const MODULE_ROUTE_SEGMENT = {
-  notes: "notes",
-  timeline: "timeline",
-  signal: HOME_SEGMENT,
-};
-
 const srcDir = path.join(root, "src");
 const modulesDir = path.join(srcDir, "modules");
+/** Every page of a wedding sits here, whatever its name: /{wedding}/{page}. */
+const weddingDir = path.join(srcDir, "app", "(signed-in)", "[wedding]");
+
+// Map: module name → the route folder that is allowed to import it.
+// The signal module is what remains of the Full Briefing, retired on
+// 20 October 2026: its databases and GDPR export/erasure only. The notes
+// module is the same since 9 December 2026. No route imports either; their old
+// addresses are lines in src/lib/projects/old-addresses.ts.
+const MODULE_ROUTE_DIR = {
+  notes: null,
+  timeline: path.join(weddingDir, "timeline"),
+  signal: null,
+};
 
 /* ── Rule 1: no cross-module imports ─────────────────────────────────── */
 
@@ -212,20 +211,23 @@ const TIMELINE_PHOTO_HOSTS = new Set([
 ]);
 const TIMELINE_PHOTO_IMPORT = "@/modules/timeline/server/photo-http";
 
+// The forwarder for old addresses asks Timeline one question: which wedding a
+// timeline's short name belongs to. It may reach the module's front door only.
+const OLD_ADDRESS_HOST = path.join(srcDir, "app", "app", "[[...path]]", "page.tsx");
+const OLD_ADDRESS_IMPORT = "@/modules/timeline";
+
 // Collect all source files outside each module to check their imports.
 const allSrcFiles = walk(srcDir);
 
 for (const mod of MODULES) {
-  const segment = MODULE_ROUTE_SEGMENT[mod];
-  // Allowed importing dirs (posix-style relative to root, for startsWith):
+  const routeDir = MODULE_ROUTE_DIR[mod];
+  // Allowed importing dirs (absolute, for startsWith):
   const allowedDirs = [
     path.join(srcDir, "modules", mod) + path.sep,
-    path.join(srcDir, "app", "app", segment) + path.sep,
-    // Allow the segment itself (the page.tsx directly in the segment dir):
-    path.join(srcDir, "app", "app", segment) + ".",
+    ...(routeDir ? [routeDir + path.sep] : []),
   ];
-  // Timeline's bearer-link artifact deliberately sits outside /app so it can
-  // render without authenticated operating chrome. This is the only public
+  // Timeline's bearer-link artifact deliberately sits outside a wedding so it
+  // can render without authenticated operating chrome. This is the only public
   // route allowed to consume the Timeline module directly.
   if (mod === "timeline") {
     allowedDirs.push(path.join(srcDir, "app", "s") + path.sep);
@@ -280,11 +282,13 @@ for (const mod of MODULES) {
 
       const isTimelinePhotoHost = mod === "timeline" &&
         TIMELINE_PHOTO_HOSTS.has(file) && imp === TIMELINE_PHOTO_IMPORT;
+      const isOldAddressHost = mod === "timeline" &&
+        file === OLD_ADDRESS_HOST && imp === OLD_ADDRESS_IMPORT;
 
-      if (!inAllowedDir && !isGdprOrchestratorForThisModule && !isProjectRecoveryBridge && !isProjectDatesBridge && !isProjectTimelineErasureBridge && !isTimelineGuestHost && !isTimelinePhotoHost) {
+      if (!inAllowedDir && !isGdprOrchestratorForThisModule && !isProjectRecoveryBridge && !isProjectDatesBridge && !isProjectTimelineErasureBridge && !isTimelineGuestHost && !isTimelinePhotoHost && !isOldAddressHost) {
         failures.push(
           `[rule-2] ${rel(file)}: imports from src/modules/${mod} but is not ` +
-            `inside src/app/app/${segment}/ or src/modules/${mod}/. ` +
+            `inside ${routeDir ? `${rel(routeDir)}/ or ` : ""}src/modules/${mod}/. ` +
             `Module imports are scoped to the module's own route segment.`,
         );
       }
@@ -296,38 +300,37 @@ for (const mod of MODULES) {
 
 // EVERY page.tsx under a module's route segment must gate access — not just
 // the top-level page (Phase 5 Opus review MINOR-1: sub-routes like
-// /app/timeline/[projectSlug] and /app/timeline/audience are module entries too).
-// "home" joined at the consolidation (D2); "signal" stays listed while its
-// retired-briefing redirect pages exist — a redirect page still gates
-// before it forwards (AD-005 applies to every /app entry, redirects included).
+// timeline/[projectSlug] and timeline/audience are module entries too).
+// Home joined at the consolidation (D2). The forwarder for old addresses is
+// here too: a redirect page still gates before it forwards (AD-005).
 //
 // The gate demanded here is requireAppAccessTasks() from "@/server/app-access",
 // NOT the allowlist-only requireAppAccess(). Until 2026-08-12 this rule demanded
 // the narrow one, which is how the defect was manufactured and then held in
-// place: the /app layout was widened to admit invited and redeemed users, but
+// place: the app layout was widened to admit invited and redeemed users, but
 // this gate compelled every page beneath it to re-run the allowlist-only check
 // and bounce those same users to /waitlist. Defence in depth requires the inner
 // gate to be no STRICTER than the outer one; a narrower inner gate is not
 // redundancy, it is a second, contradictory policy.
-// Notes lost its route on 9 December 2026; its module is data custody only.
-const MODULE_SEGMENTS = ["timeline", "signal", HOME_SEGMENT];
+const GATED_DIRS = [
+  path.join(weddingDir, "timeline"),
+  path.join(weddingDir, "(home)", "(overview)"),
+  path.join(srcDir, "app", "app"),
+];
 
-const modulePages = [];
-for (const segment of MODULE_SEGMENTS) {
-  const segmentDir = path.join(srcDir, "app", "app", segment);
-  const pages = walk(segmentDir).filter((f) => path.basename(f) === "page.tsx");
+const gatedPages = [];
+for (const dir of GATED_DIRS) {
+  const pages = walk(dir).filter((f) => path.basename(f) === "page.tsx");
   if (pages.length === 0) {
     failures.push(
-      `[rule-3] src/app/app/${segment}/ has no page.tsx — ` +
-        `the module route page must exist and call requireAppAccess() (AD-005).`,
+      `[rule-3] ${rel(dir)}/ has no page.tsx — ` +
+        `the page must exist and call requireAppAccessTasks() (AD-005).`,
     );
   }
-  for (const pagePath of pages) {
-    modulePages.push([segment, pagePath]);
-  }
+  gatedPages.push(...pages);
 }
 
-for (const [, pagePath] of modulePages) {
+for (const pagePath of gatedPages) {
   const source = stripComments(readFileSync(pagePath, "utf8"));
   const hasImport = /from\s+["']@\/server\/app-access["']/.test(source);
   const hasCall = /(?:^|[^.\w])(?:await\s+)?requireAppAccessTasks\s*\(/.test(
@@ -350,7 +353,7 @@ for (const [, pagePath] of modulePages) {
   if (hasNarrowGate) {
     failures.push(
       `[rule-3] ${rel(pagePath)} calls the allowlist-only requireAppAccess(). ` +
-        `A page gate must never be stricter than the /app layout gate — this is ` +
+        `A page gate must never be stricter than the app layout's gate — this is ` +
         `the exact wiring that bounced invited and redeemed users to /waitlist ` +
         `off Home, the Full Briefing, Notes and Timeline. Use ` +
         `requireAppAccessTasks() from "@/server/app-access".`,

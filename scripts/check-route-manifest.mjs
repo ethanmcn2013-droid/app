@@ -5,7 +5,7 @@
  * directory under src/app against silent deletion.
  *
  * The manifest is the full set of canonical route directories after the
- * one-app product URL migration (2026-07-25), less the marketing routes cut
+ * wedding moved into the path (24 December 2026), less the marketing routes cut
  * in the 2026-08-12 estate consolidation. If any listed
  * directory stops existing the gate fails, surfacing the accidental drop
  * before it reaches CI or a phase merge.
@@ -34,31 +34,43 @@ const appDir = path.join(root, "src", "app");
  * alphabetical. The gate does not care about order.
  */
 const MANIFEST = [
-  // ── Product /app routes ──────────────────────────────────────────────────
-  "app",
-  "app/archived",
-  "app/automations",
-  "app/automations/[id]",
-  "app/import",
-  "app/my-tasks",
-  // One Project's page, and the plural address that redirects to the list.
-  "app/project/overview",
-  "app/projects",
-  "app/settings",
-  // The retired briefing's addresses survive only as redirects to Home.
-  "app/(home)/home/briefing/[[...rest]]",
-  "app/signal",
-  "app/signal/[[...rest]]",
-  "app/tasks",
-  "app/tasks/calendar",
-  "app/tasks/list",
-  "app/tasks/timeline",
-  "app/timeline",
-  "app/timeline/[projectSlug]",
-  "app/timeline/[projectSlug]/preview",
-  "app/timeline/audience",
-  "app/timeline/audience/[publicationId]",
-  "app/your-work",
+  // ── A wedding's pages: /{wedding}/{page} ─────────────────────────────────
+  // `(signed-in)` and `(home)` are route groups: folders whose bracketed name
+  // never reaches the address.
+  "(signed-in)/[wedding]",
+  "(signed-in)/[wedding]/(home)/(overview)",
+  "(signed-in)/[wedding]/(home)/analytics",
+  "(signed-in)/[wedding]/(home)/files",
+  "(signed-in)/[wedding]/(home)/projects",
+  "(signed-in)/[wedding]/archived",
+  "(signed-in)/[wedding]/automations",
+  "(signed-in)/[wedding]/automations/[id]",
+  "(signed-in)/[wedding]/guests",
+  "(signed-in)/[wedding]/import",
+  "(signed-in)/[wedding]/money",
+  "(signed-in)/[wedding]/my-tasks",
+  "(signed-in)/[wedding]/overview",
+  "(signed-in)/[wedding]/seating",
+  "(signed-in)/[wedding]/settings",
+  "(signed-in)/[wedding]/summary",
+  "(signed-in)/[wedding]/tasks",
+  "(signed-in)/[wedding]/tasks/[taskId]",
+  "(signed-in)/[wedding]/tasks/calendar",
+  "(signed-in)/[wedding]/tasks/list",
+  "(signed-in)/[wedding]/timeline",
+  "(signed-in)/[wedding]/timeline/[projectSlug]",
+  "(signed-in)/[wedding]/timeline/[projectSlug]/current-preview",
+  "(signed-in)/[wedding]/timeline/audience/[publicationId]",
+  "(signed-in)/[wedding]/tools",
+  "(signed-in)/[wedding]/tools/[slug]",
+  "[wedding]/print/board",
+  "[wedding]/print/calendar",
+  "[wedding]/print/list",
+  "[wedding]/print/summary",
+  "[wedding]/welcome",
+  // Every address from before the wedding was in the path forwards from here.
+  // Each one is a line in src/lib/projects/old-addresses.ts, with a test.
+  "app/[[...path]]",
 
   // ── Sharing / collaboration surface routes ───────────────────────────────
   "embed",
@@ -67,13 +79,12 @@ const MANIFEST = [
   "invite/[token]",
   "p",
   "p/[slug]",
-  "print",
-  "print/board",
-  "print/calendar",
-  "print/list",
-  "print/timeline",
+  "i",
+  "i/[token]",
   "redeem",
   "redeem/[code]",
+  "reply",
+  "reply/[token]",
   "share",
   "share/[token]",
   "s",
