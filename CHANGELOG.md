@@ -1,5 +1,9 @@
 # Signal Tasks · the dispatch
 
+## 2026-12-24 · A Timeline to try
+
+A demo of the wedding timeline has a page of its own at `/demo/timeline`. It runs from the empty start to after the wedding day, for the couple and for a guest. Glide across a date to see its three photos. Mara and Finn are invented, nothing anyone types or adds leaves their browser, and search engines are asked to leave it out. Couples' own timelines are unchanged.
+
 ## 2026-12-22 · Guest replies, kept whole
 
 The guest list says who recorded each reply for everyone planning, not only the couple, and says "someone who has left" for a person no longer on the project. When two people in a household reply, each saves only what they changed. If both changed the same answer, the second person sees the newer one beside their own words and sends again.
