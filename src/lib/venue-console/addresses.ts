@@ -1,6 +1,7 @@
 /** The console's own addresses. A venue has no wedding in front of its pages. */
 export const VENUE_HOME = "/venue";
 export const VENUE_SIGN_IN = "/venue/sign-in";
+export const VENUE_SET_UP = "/venue/set-up";
 export const VENUE_JOIN = "/venue/join";
 
 /** Only an exact, local join address may be carried through sign-in. */

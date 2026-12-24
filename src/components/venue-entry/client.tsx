@@ -4,9 +4,10 @@ import { useState, useTransition } from "react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { SignIn, useClerk } from "@clerk/nextjs";
-import { VENUE_HOME, VENUE_SIGN_IN, venueSignInUrl } from "@/lib/venue-console/addresses";
+import { VENUE_HOME, VENUE_SET_UP, VENUE_SIGN_IN, venueSignInUrl } from "@/lib/venue-console/addresses";
 import { roleOf, type VenueState } from "@/lib/venue-console/types";
 import type { InvitePreview } from "@/server/venue-console/join";
+import { setUpVenueAction, type SetUp } from "@/server/actions/venue-setup";
 import { joinVenueAction } from "@/server/actions/venue-join";
 import { venueClerkAppearance } from "./appearance";
 
@@ -34,12 +35,12 @@ function SignOut({ to, children }: { to: string; children: React.ReactNode }) {
 }
 
 /** Signed in, but on no venue's team. It never says which venues there are. */
-export function NoVenue({ clerk }: Local) {
+export function NoVenue({ clerk, setUp }: Local & { setUp: boolean }) {
   return (
     <Gate>
       <h1>No venue here yet</h1>
       <p className="lead">This account isn’t on a venue’s team. If you were invited, open the link you were sent, or sign in with the address it was made for.</p>
-      <div className="gate-act">{clerk ? <SignOut to={VENUE_SIGN_IN}>Use another account</SignOut> : null}</div>
+      <div className="gate-act">{setUp ? <Link className="btn primary big" href={VENUE_SET_UP}>Set up a venue</Link> : null}{clerk ? <SignOut to={VENUE_SIGN_IN}>Use another account</SignOut> : null}</div>
     </Gate>
   );
 }
@@ -85,6 +86,38 @@ export function JoinVenue({ token, path, invite, signedInAs, right, clerk }: Loc
           : <Link className="btn primary big" href={venueSignInUrl(path)}>Sign in to join</Link>}
         <p className="fine" role="alert">{wrong}</p>
       </div>
+    </Gate>
+  );
+}
+
+export function SetUpVenue() {
+  const [form, setForm] = useState<SetUp>({ name: "", owner: "", allowance: 10, kind: "test" });
+  const [said, setSaid] = useState<{ link?: string; again?: boolean; wrong?: string }>({});
+  const [copied, setCopied] = useState(false);
+  const [busy, start] = useTransition();
+  const put = <K extends keyof SetUp>(key: K, value: SetUp[K]) => { setSaid({}); setCopied(false); setForm((f) => ({ ...f, [key]: value })); };
+  const submit = (event: React.FormEvent) => {
+    event.preventDefault();
+    start(async () => {
+      const made = await setUpVenueAction(form).catch(() => ({ ok: false as const, message: "That did not save. Try again." }));
+      setSaid(made.ok ? { link: made.link, again: made.again } : { wrong: made.message });
+    });
+  };
+  return (
+    <Gate>
+      <form onSubmit={submit}>
+        <h1>Set up a venue</h1>
+        <p className="lead">This makes the link its first owner joins with. It works once, for seven days, and only for their address.</p>
+        <label>Venue<input value={form.name} onChange={(e) => put("name", e.target.value)} required maxLength={160} autoComplete="off" /></label>
+        <label>Owner’s email<input type="email" value={form.owner} onChange={(e) => put("owner", e.target.value)} required autoComplete="off" /></label>
+        <label>Plans a year<input type="number" min={1} max={10000} value={form.allowance} onChange={(e) => put("allowance", Number(e.target.value))} required /></label>
+        <label>Kind<select value={form.kind} onChange={(e) => put("kind", e.target.value as SetUp["kind"])}><option value="test">Test, an invented venue</option><option value="pilot">Pilot</option><option value="standard">Customer</option></select></label>
+        <button className="btn primary big" disabled={busy}>{busy ? "Setting up" : "Make the owner’s link"}</button>
+        <div role="status">
+          {said.wrong ? <p className="err">{said.wrong}</p> : null}
+          {said.link ? <>{said.again ? <p className="fine">{form.name} was already set up. This is a new owner’s link for it.</p> : null}<p className="fine" style={{ overflowWrap: "anywhere" }}>{said.link}</p><button type="button" className="btn" onClick={() => void navigator.clipboard.writeText(new URL(said.link!, window.location.href).href).then(() => setCopied(true))}>{copied ? "Copied" : "Copy the link"}</button></> : null}
+        </div>
+      </form>
     </Gate>
   );
 }

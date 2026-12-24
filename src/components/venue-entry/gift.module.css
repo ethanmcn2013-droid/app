@@ -1,0 +1,6 @@
+.table { min-height: 100dvh; display: grid; grid-template-rows: auto auto auto; align-content: center; justify-items: center; gap: clamp(28px, 5vh, 56px); padding: 48px 24px; text-align: center; }
+.title { max-width: 18ch; }
+.envelope { width: min(620px, 100%); cursor: pointer; transition: transform 0.4s cubic-bezier(0.23, 1, 0.32, 1); }
+.envelope:disabled { cursor: default; }
+.next { min-height: 108px; display: grid; align-content: start; justify-items: center; gap: 18px; font-size: 17px; line-height: 26px; }
+@media (hover: hover) and (prefers-reduced-motion: no-preference) { .envelope:not(:disabled):hover { transform: translateY(-4px); } }

@@ -4,6 +4,10 @@ import { LockupLink } from "@/components/brand/lockup";
 import { redeemCompCodeAction } from "@/server/actions/comp";
 import { RedeemResultCard } from "@/components/redeem/redeem-result-card";
 import { getCurrentUserOrNull } from "@/server/auth";
+import { db } from "@/server/db";
+import { readEnvelope } from "@/server/venue-console/couple";
+import { consoleOpen } from "@/server/venue-console/session";
+import { GiftArrival } from "@/components/venue-entry/gift";
 import { giftCard } from "@/lib/link-card";
 import { giftFrom } from "@/server/db/venue-welcome";
 
@@ -27,7 +31,11 @@ export default async function RedeemPage({ params }: Props) {
   const me = await getCurrentUserOrNull();
   if (!me) {
     const back = `/redeem/${encodeURIComponent(code)}`;
-    redirect(`/sign-up?redirect_url=${encodeURIComponent(back)}`);
+    const signUp = `/sign-up?redirect_url=${encodeURIComponent(back)}`;
+    // A gift from a venue's console arrives as the envelope the venue sealed.
+    const gift = consoleOpen() ? await readEnvelope(db, code.toUpperCase()).catch(() => null) : null;
+    if (gift) return <GiftArrival gift={gift} next={signUp} />;
+    redirect(signUp);
   }
 
   const result = await redeemCompCodeAction(code);

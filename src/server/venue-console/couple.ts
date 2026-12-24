@@ -1,6 +1,6 @@
 import "server-only";
-import { and, eq, isNotNull } from "drizzle-orm";
-import { organisationLayouts, organisationLayoutVersions, organisationPlans, organisations, organisationUseDays } from "@/server/db/schema";
+import { and, eq, isNotNull, isNull } from "drizzle-orm";
+import { compCodes, organisationLayouts, organisationLayoutVersions, organisationPlans, organisations, organisationUseDays } from "@/server/db/schema";
 import { whole } from "@/lib/venue-console/clean";
 import { irishDay } from "@/lib/venue-console/days";
 import { venueUseCountsOn } from "@/lib/venue-console/flags";
@@ -72,4 +72,21 @@ export async function noteUse(db: VenueDb, workspaceId: string, tool: Tool, now 
   await db.transaction(async (tx) => {
     if (await readLinkedPlan(tx, workspaceId)) await tx.insert(organisationUseDays).values({ organisationId: plan.organisationId, planId: plan.id, day: irishDay(now), tool }).onConflictDoNothing();
   }, { behavior: "immediate" });
+}
+
+/** The issuance a gift's notes name, or a value that matches nothing. */
+const issuanceOf = (notes: string): string => {
+  try { const id = (JSON.parse(notes) as { venue_issuance?: { issuanceId?: unknown } }).venue_issuance?.issuanceId; return typeof id === "string" ? id : ""; } catch { return ""; }
+};
+export type GiftEnvelope = { a: string; b: string; date: string | null; venue: string; seal: SealSpec | null };
+/** What is on the outside of a gift nobody has opened. Whoever holds the link holds the gift, so it shows them what their venue wrote on it and nothing else. */
+export async function readEnvelope(db: Pick<VenueDb, "select">, code: string): Promise<GiftEnvelope | null> {
+  if (!/^VENUE-[A-Z0-9]{5}-[A-Z0-9]{5}$/.test(code)) return null;
+  const [gift] = await db.select({ notes: compCodes.notes, redeemed: compCodes.redeemed, expiresAt: compCodes.expiresAt }).from(compCodes).where(eq(compCodes.code, code)).limit(1);
+  if (!gift?.notes || gift.redeemed || (gift.expiresAt && gift.expiresAt.getTime() <= Date.now())) return null;
+  // isolation-ok: found by the one-use code itself, through the licence only that gift carries.
+  const rows = await db.select({ issuanceId: organisationPlans.issuanceId, a: organisationPlans.nameA, b: organisationPlans.nameB, date: organisationPlans.weddingDate, venue: organisations.name, seal: organisations.sealLive })
+    .from(organisationPlans).innerJoin(organisations, eq(organisations.id, organisationPlans.organisationId)).where(and(isNull(organisationPlans.withdrawnAt), eq(organisationPlans.issuanceId, issuanceOf(gift.notes)))).limit(1);
+  const plan = rows[0];
+  return plan ? { a: plan.a, b: plan.b, date: plan.date, venue: plan.venue, seal: plan.seal ? (JSON.parse(plan.seal) as SealSpec) : null } : null;
 }

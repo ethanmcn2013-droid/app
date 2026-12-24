@@ -2,7 +2,7 @@
  * Sets up a venue in the console and prints the link its owner joins with.
  *
  *   node --import tsx --import ./src/test/register-server-only.mjs scripts/venue-provision.ts \
- *     --slug sample-house --name "Sample House" --owner owner@example.com --allowance 80 \
+ *     --slug sample-house --name "Sample House" --owner owner@example.com --allowance 40 \
  *     --kind pilot --ends 2027-12-31 [--test] [--confirm]
  *
  * Uses TASKS_DATABASE_URL and TASKS_AUTH_TOKEN, or the local tasks.db without

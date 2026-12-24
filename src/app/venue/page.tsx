@@ -3,6 +3,7 @@ import { NoVenue, OpenConsole } from "@/components/venue-entry/client";
 import { VENUE_SIGN_IN } from "@/lib/venue-console/addresses";
 import { db } from "@/server/db";
 import { isClerkConfigured } from "@/server/auth";
+import { maySetUpVenues } from "@/server/venue-console/operator";
 import { openVenue } from "@/server/venue-console/open";
 import { venueSeat } from "@/server/venue-console/session";
 
@@ -10,6 +11,6 @@ import { venueSeat } from "@/server/venue-console/session";
 export default async function VenuePage() {
   const { userId, seat } = await venueSeat();
   if (!userId) redirect(VENUE_SIGN_IN);
-  if (!seat) return <NoVenue clerk={isClerkConfigured()} />;
+  if (!seat) return <NoVenue clerk={isClerkConfigured()} setUp={await maySetUpVenues(userId)} />;
   return <OpenConsole initial={await openVenue(db, seat)} clerk={isClerkConfigured()} />;
 }
