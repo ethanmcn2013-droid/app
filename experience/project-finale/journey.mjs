@@ -31,7 +31,7 @@ p.on("pageerror", (e) => errs.push(String(e).slice(0, 200)));
 const shot = (name) => (capture ? p.screenshot({ path: path.join(out, name) }) : null);
 
 async function board() {
-  await p.goto(base + "/app/tasks", { waitUntil: "networkidle", timeout: 120000 });
+  await p.goto(base + "/the-orchard-events-demows/tasks", { waitUntil: "networkidle", timeout: 120000 });
   await p.waitForSelector("[data-act='tick'], [data-completed-bar]", { timeout: 60000 });
   await p.waitForTimeout(500);
 }
@@ -57,7 +57,7 @@ if (await p.locator("[data-completed-bar]").count()) {
   await p.getByRole("button", { name: "Reopen project" }).click();
   await p.waitForSelector("[data-act='tick']", { timeout: 20000 });
 }
-await p.goto(base + "/app/projects/demo-ws/summary", { waitUntil: "networkidle" });
+await p.goto(base + "/the-orchard-events-demows/summary", { waitUntil: "networkidle" });
 const before = (await p.locator("[data-summary-history]").count()) ? await historyCount() : 0;
 await board();
 
@@ -77,7 +77,7 @@ const pdf = await p.locator("[data-act='summary-pdf']").getAttribute("href");
 ok("summary: Download PDF goes through the print route", Boolean(pdf && pdf.startsWith("/print/summary")), pdf ?? "");
 
 // Two: reopen from the Completed group in Projects.
-await p.goto(base + "/app/project", { waitUntil: "networkidle" });
+await p.goto(base + "/the-orchard-events-demows/projects", { waitUntil: "networkidle" });
 await p.waitForSelector("[data-completed-group] [data-completed-project]", { timeout: 20000 }).catch(() => {});
 ok("projects: a Completed group holds the project", (await p.locator("[data-completed-group] [data-completed-project]").count()) === 1);
 await shot("projects-completed-desktop.png");
@@ -92,7 +92,7 @@ ok("board: reopened, the project is open again", (await p.locator("[data-complet
 await finishAndComplete("second");
 await p.keyboard.press("Escape");
 await p.waitForTimeout(600);
-await p.goto(base + "/app/projects/demo-ws/summary", { waitUntil: "networkidle" });
+await p.goto(base + "/the-orchard-events-demows/summary", { waitUntil: "networkidle" });
 await p.waitForSelector("[data-summary-history]");
 const after = await historyCount();
 ok("summary: two more records than before", after === before + 2, `${before} then ${after}`);

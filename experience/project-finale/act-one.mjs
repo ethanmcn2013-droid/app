@@ -20,7 +20,7 @@ for (const [w, h, tag] of [[1920, 1080, "desktop"], [390, 844, "phone"]]) {
   const p = await ctx.newPage();
   // ?slow=4 runs the finale four times slower, so each frame lands on its
   // nominal time even though a 1920 screenshot takes a while.
-  await p.goto(base + "/app/tasks?slow=" + SLOW, { waitUntil: "networkidle", timeout: 120000 });
+  await p.goto(base + "/the-orchard-events-demows/tasks?slow=" + SLOW, { waitUntil: "networkidle", timeout: 120000 });
   await p.waitForSelector("[data-act='tick'], [data-completed-bar]", { timeout: 60000 }); // a completed board is read-only, with no ticks
   await p.waitForTimeout(600);
   const reopen = p.getByRole("button", { name: "Reopen project" });

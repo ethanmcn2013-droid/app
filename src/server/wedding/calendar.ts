@@ -33,5 +33,5 @@ export async function readCalendarPaymentsWith(database: Database, actorUserId: 
       .innerJoin(weddingCosts, and(eq(weddingCosts.id, weddingPayments.costId), eq(weddingCosts.workspaceId, ws)))
       .where(and(eq(weddingPayments.workspaceId, ws), isNull(weddingPayments.paid), isNotNull(weddingPayments.due))),
   ]);
-  return calendarPayments(ws, settings.currency, rows.map((row) => ({ ...row, amount: row.amountCents / 100 })));
+  return calendarPayments(settings.currency, rows.map((row) => ({ ...row, amount: row.amountCents / 100 })));
 }

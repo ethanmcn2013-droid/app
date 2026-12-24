@@ -81,8 +81,9 @@ test("GoogleTag refuses the excluded routes before anything else", () => {
 function pageLoad(address, { browser = true, referrer = "" } = {}) {
   let url = new URL(address, "https://app.example.test");
   let state;
+  const page = { get location() { return url; } };
   const stubs = {
-    react: { useState: (first) => [(state ??= { value: first() }).value] },
+    react: { useState: (first) => [(state ??= { value: first() }).value], useLayoutEffect: (run) => browser && run() },
     "react/jsx-runtime": { jsx: () => "tag", jsxs: () => "tag", Fragment: "" },
     "next/script": { default: "script" },
     "next/navigation": { usePathname: () => url.pathname, useSearchParams: () => url.searchParams },
@@ -94,15 +95,17 @@ function pageLoad(address, { browser = true, referrer = "" } = {}) {
     const exports = {};
     const require = (name) => stubs[name] ?? load(`src/${name.slice(2)}.ts`);
     new Function("require", "exports", "window", "document", outputText)(
-      require, exports, browser ? { get location() { return url; } } : undefined, browser ? { referrer } : undefined,
+      require, exports, browser ? page : undefined, browser ? { referrer } : undefined,
     );
     return exports;
   };
-  const { GoogleTag } = load("src/components/analytics/google-tag.tsx");
+  const { GoogleTag, GA_MEASUREMENT_ID } = load("src/components/analytics/google-tag.tsx");
+  // A tag that is already running keeps reporting after the component is gone, unless Google's own switch is off.
   const hasTag = () => GoogleTag({ enabled: true }) !== null;
   hasTag(); // The first render, which settles the state.
   return {
     hasTag,
+    switchedOff: () => page[`ga-disable-${GA_MEASUREMENT_ID}`] === true,
     /** A move inside the app: the address changes, the page load does not. */
     move(next) { url = new URL(next, url); return this; },
   };
@@ -131,8 +134,25 @@ test("the tag stays off every page whose address is, or carries, a secret", () =
 
 test("a page load that has shown a secret stays without the tag as it moves on", () => {
   assert.equal(pageLoad("/invite/secret").move("/").hasTag(), false);
-  assert.equal(pageLoad("/i/secret").move("/app/home").hasTag(), false);
-  assert.equal(pageLoad(`/sign-in?redirect_url=${INVITE}`).move("/app/tasks").hasTag(), false);
+  assert.equal(pageLoad("/i/secret").move("/settings/plan").hasTag(), false);
+  assert.equal(pageLoad(`/sign-in?redirect_url=${INVITE}`).move("/welcome").hasTag(), false);
+});
+
+/** The couple's names are in the address of every page on a wedding. */
+test("the tag never gets a wedding's address, however someone arrives", () => {
+  const WEDDING = "/aoife-and-conor-3f2b8c";
+  for (const address of [WEDDING, `${WEDDING}/tasks`, `/sign-in?redirect_url=${encodeURIComponent(`${WEDDING}/tasks`)}`]) {
+    assert.equal(pageLoad(address, { browser: false }).hasTag(), false, `server: ${address}`);
+    assert.equal(pageLoad(address).hasTag(), false, `browser: ${address}`);
+    assert.equal(pageLoad(address).move("/settings/plan").hasTag(), false, `moving on from ${address}`);
+  }
+  assert.equal(pageLoad("/settings/plan", { referrer: `https://app.example.test${WEDDING}` }).hasTag(), false);
+  // An ordinary sign-in runs it. The move to the wedding has no page load, so it must be switched off.
+  const signIn = pageLoad("/sign-in");
+  assert.equal(signIn.hasTag(), true);
+  assert.equal(signIn.switchedOff(), false);
+  assert.equal(signIn.move(WEDDING).hasTag(), false);
+  assert.equal(signIn.switchedOff(), true);
 });
 
 test("the home page, Pricing and ordinary sign-ins keep the tag", () => {

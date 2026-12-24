@@ -16,14 +16,14 @@ export type CalendarPayment = Readonly<{
   title: string;
   /** "€4,000" */
   amount: string;
-  /** The cost line in Money. */
-  href: string;
+  /** The cost line in Money: a page on the wedding, for `WeddingLink`. */
+  page: string;
 }>;
 
 export type CalendarPaymentInput = Readonly<{ id: string; costId: string; cost: string; label: string; amount: number; due: string | null; paid: string | null }>;
 
 /** Unpaid, dated payments, soonest first, as Calendar entries. */
-export function calendarPayments(workspaceId: string, currency: ProjectCurrency, payments: readonly CalendarPaymentInput[]): CalendarPayment[] {
+export function calendarPayments(currency: ProjectCurrency, payments: readonly CalendarPaymentInput[]): CalendarPayment[] {
   const money = formatMoney(currency);
   return payments
     .filter((p) => !p.paid && typeof p.due === "string" && /^\d{4}-\d{2}-\d{2}$/.test(p.due))
@@ -32,7 +32,7 @@ export function calendarPayments(workspaceId: string, currency: ProjectCurrency,
       date: p.due!,
       title: `${p.cost}, ${paymentLabel(p.label).toLowerCase()}`,
       amount: money(p.amount),
-      href: `${WEDDING_MONEY_APP_PATH}?${new URLSearchParams({ workspaceId, cost: p.costId }).toString()}`,
+      page: `${WEDDING_MONEY_APP_PATH}?cost=${encodeURIComponent(p.costId)}`,
     }))
     .sort((a, b) => a.date.localeCompare(b.date) || a.title.localeCompare(b.title));
 }

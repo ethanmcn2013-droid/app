@@ -59,10 +59,10 @@ const stubs = new Map([
        event.preventDefault();
        const target=new URL(href,window.location.href);
        window.fixtureProbe.followed.push(href);
-       if(!target.pathname.startsWith("/app/files"))return;
+       if(!target.pathname.endsWith("/files"))return;
        const now=new URLSearchParams(window.location.search);
        for(const key of KEEP){const value=now.get(key);if(value)target.searchParams.set(key,value);}
-       window.history.pushState({}, "", "/?"+target.searchParams.toString());
+       window.history.pushState({}, "", target.pathname+"?"+target.searchParams.toString());
        window.fixtureRender();
      }
      export default function Link({href,prefetch,scroll,replace,onClick,...rest}){return createElement("a",{href,onClick:e=>{onClick&&onClick(e);go(e,href)},...rest})}`,
@@ -136,7 +136,7 @@ async function open(browser, { viewport, theme, query = "", reducedMotion = "red
     if (font) return route.fulfill({ contentType: "font/woff2", body: readFileSync(path.join(root, font)) });
     return route.fulfill({ contentType: "text/html", body: HTML });
   });
-  await page.goto(`${ORIGIN}/?theme=${theme}${query ? `&${query}` : ""}`);
+  await page.goto(`${ORIGIN}/p-mara/files?theme=${theme}${query ? `&${query}` : ""}`);
   await page.evaluate(() => document.fonts.ready);
   return { page, context, errors, label: `${viewport}-${theme}${query ? `-${query}` : ""}` };
 }
@@ -178,11 +178,13 @@ let browser;
 try {
   browser = await chromium.launch({ headless: true });
 
+  // Each size and theme opens its own pages, so four at a time share one browser.
+  const jobs = [];
   for (const viewport of Object.keys(VIEWPORTS)) {
     const docks = VIEWPORTS[viewport].width >= 1280;
     const evidence = viewport === "desk" || viewport === "phone";
     const width = VIEWPORTS[viewport].width;
-    for (const theme of ["light", "dark"]) {
+    for (const theme of ["light", "dark"]) jobs.push(async () => {
       // ── Home ───────────────────────────────────────────────────────────
       {
         const { page, context, errors, label } = await open(browser, { viewport, theme });
@@ -367,8 +369,11 @@ try {
         assert.deepEqual(errors, [], `${label}: console errors`);
         await context.close();
       }
-    }
+    });
   }
+  await Promise.all(Array.from({ length: 4 }, async () => {
+    for (let job = jobs.shift(); job; job = jobs.shift()) await job();
+  }));
 
   // ── Forced colours keep the previewed file visible ─────────────────────
   {

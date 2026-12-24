@@ -83,7 +83,7 @@ import { setProjectArchivedInTransaction, ProjectArchiveRefusal } from "./archiv
 import { randomUUID } from "node:crypto";
 import { and, asc, eq, sql } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
-import { WEDDING_PAGES } from "@/lib/projects/wedding-address";
+import { WEDDING_PAGES, weddingName } from "@/lib/projects/wedding-address";
 import { db } from "@/server/db";
 import { nextTaskSeq } from "@/server/db/task-seq";
 import {
@@ -157,15 +157,9 @@ export type ProjectDuplicationChoices = Readonly<{
   copyTemplate: boolean;
 }>;
 
+/** A new project's stored short name. It follows the address's rule, so "Seán & Róisín" reads right in both. */
 export function slugifyProjectName(value: string): string {
-  return (
-    value
-      .normalize("NFKD")
-      .toLowerCase()
-      .replace(/[^a-z0-9]+/g, "-")
-      .replace(/^-+|-+$/g, "")
-      .slice(0, 50) || "workspace"
-  );
+  return weddingName(value);
 }
 
 function safePosition(value: number | undefined): number {

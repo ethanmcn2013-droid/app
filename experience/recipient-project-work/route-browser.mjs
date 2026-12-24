@@ -215,12 +215,13 @@ try {
           }
           // Settle the current links/sidebar read before switching fixture flags or actor.
           if(f.state.v3){
-            // The sidebar marks the open Project with data-current-project. Since
-            // the 6 October sidebar the Projects group is a named group that
-            // starts open, and each row is a link. On a phone the sidebar is a
-            // closed drawer, so the mark is read from the drawer's content.
+            // The open Project's name is the button at the top of the sidebar,
+            // and the list it opens marks that Project. On a phone the sidebar
+            // is a closed drawer, so both are read from the drawer's content.
+            const name=page.locator('aside button[aria-label="Arrival project B, switch project"]');
+            await name.waitFor({state:page.viewportSize().width>=768?'visible':'attached',timeout:5000});
             const current=page.locator('aside a[data-current-project]').filter({hasText:'Arrival project B'});
-            await current.waitFor({state:page.viewportSize().width>=768?'visible':'attached',timeout:5000});
+            await current.waitFor({state:'attached',timeout:5000});
             assert.equal(await current.count(),1);
           }
           assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));

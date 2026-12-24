@@ -14,7 +14,6 @@ import { usePalette } from "@/components/app/palette/command-palette";
 import { useWeddingUrl } from "@/components/app/use-wedding-url";
 import { RailIcon } from "@/components/studio-bar/rail-icons";
 import { ProjectsSidebar } from "@/components/studio-bar/projects-sidebar";
-import { isFloorPath } from "@/lib/bare-artifact-path";
 import { useCurrentUser } from "@/lib/auth-context";
 import { activeCoreDestination, CORE_DESTINATIONS } from "@/lib/core-navigation";
 import {
@@ -22,6 +21,7 @@ import {
   SETTINGS_APP_PATH,
   STUDIO_URL,
   TASKS_VIEW_PATHS,
+  isFloorPath,
 } from "@/lib/product-urls";
 import { splitWeddingPath } from "@/lib/projects/wedding-address";
 import { useTasksState } from "@/lib/tasks/tasks-context";

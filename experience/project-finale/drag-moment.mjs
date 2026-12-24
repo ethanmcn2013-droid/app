@@ -42,7 +42,7 @@ const p = await ctx.newPage();
 p.on("console", (m) => { if (m.type() === "error") errs.push(m.text().slice(0, 200)); });
 p.on("pageerror", (e) => errs.push(String(e).slice(0, 200)));
 
-await p.goto(base + "/app/tasks", { waitUntil: "networkidle", timeout: 120000 });
+await p.goto(base + "/the-orchard-events-demows/tasks", { waitUntil: "networkidle", timeout: 120000 });
 await p.waitForSelector("[data-act='tick'], [data-completed-bar]", { timeout: 60000 });
 await p.waitForTimeout(600);
 const reopen = p.getByRole("button", { name: "Reopen project" });

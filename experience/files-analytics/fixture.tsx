@@ -8,21 +8,23 @@
  * styles and v3 tokens and stubs only `next/link` (so a link changes the
  * address in place, as the router would). It is not a route and ships nowhere.
  *
- * `?surface=files|analytics`, `?state=busy|sparse|empty|loading|unavailable`
+ * The address is a real one, `/{wedding}/files` or `/{wedding}/analytics`, for
+ * a wedding in the fixture. `?state=busy|sparse|empty|loading`
  * (Files also `truncated`; Analytics also `partial` for a wall whose extra
  * reads failed, `wall-down` for one that could not be listed, `twelve` for a
  * twelve-project wall and `no-record` for date changes that were not read),
- * plus the page's own parameters (`scope`, `workspaceId`, `ask`, `view`,
- * `sort`, `range`, `archived`). Analytics covers four projects made of the
- * busy fixture's own tasks unless `workspaceId` names one.
+ * plus the page's own parameters (`scope`, `ask`, `view`, `sort`, `range`,
+ * `archived`). `?scope=all` covers four projects made of the busy fixture's
+ * own tasks.
  * `?theme=dark` sets the dark tokens.
  */
 
 import { createRoot } from "react-dom/client";
-import { FilesUnavailable, FilesView } from "../../src/components/app/files/files-view";
+import { FilesView } from "../../src/components/app/files/files-view";
 import { FilesSkeleton } from "../../src/components/app/files/files-skeleton";
-import { AnalyticsUnavailable, AnalyticsView, parseAnalyticsPart } from "../../src/components/app/analytics/analytics-view";
-import AnalyticsLoading from "../../src/app/app/(home)/analytics/loading";
+import { AnalyticsView, parseAnalyticsPart } from "../../src/components/app/analytics/analytics-view";
+import AnalyticsLoading from "../../src/app/(signed-in)/[wedding]/(home)/analytics/loading";
+import { weddingSegment } from "../../src/lib/projects/wedding-address";
 import { computeProjectAnalytics, parseAnalyticsRange } from "../../src/lib/projects/project-analytics";
 import { NO_STANDING, parseQuestion } from "../../src/lib/projects/project-analytics-questions";
 import { parseWallSort } from "../../src/lib/projects/project-analytics-wall";
@@ -46,11 +48,10 @@ const root = createRoot(document.getElementById("root")!);
 function Page() {
   const params = new URLSearchParams(window.location.search);
   const state = params.get("state") ?? "busy";
-  const surface = params.get("surface") ?? "files";
+  const [, segment, surface] = window.location.pathname.split("/");
 
   if (surface === "files") {
     if (state === "loading") return <FilesSkeleton />;
-    if (state === "unavailable") return <FilesUnavailable />;
     const all = filesFixture();
     const files =
       state === "empty"
@@ -62,16 +63,14 @@ function Page() {
             : all;
     return (
       <FilesView
-        projectName="Mara & Finn’s wedding"
+        project={{ id: "p-mara", name: "Mara & Finn’s wedding" }}
         read={filesReadFixture({ files, truncated: state === "truncated", includesArchived: params.get("archived") === "1" })}
         sample={state === "sample"}
-        requestedProjectId={null}
       />
     );
   }
 
   if (state === "loading") return <AnalyticsLoading />;
-  if (state === "unavailable") return <AnalyticsUnavailable />;
   const range = parseAnalyticsRange(params.get("range"));
   const part = parseAnalyticsPart(params.get("view"));
   const ask = parseQuestion(params.get("ask"));
@@ -81,6 +80,7 @@ function Page() {
     id: project.id,
     name: project.name,
   }));
+  const chosen = many.find((project) => weddingSegment(project) === segment) ?? many[0]!;
 
   // The founder's own account: one project, nine tasks, nobody assigned.
   if (state === "sparse" || state === "empty") {
@@ -108,6 +108,7 @@ function Page() {
     };
     return (
       <AnalyticsView
+        wedding={only[0]!}
         scope={{ kind: "one", projectId: "p-first", name: "My first project", standing: NO_STANDING }}
         analytics={analytics}
         projects={only}
@@ -116,7 +117,6 @@ function Page() {
         sort={sort}
         everyProject
         wall={part === "projects" ? wall : null}
-        linkProjectId={null}
       />
     );
   }
@@ -131,12 +131,11 @@ function Page() {
           statsUnavailable: false,
           projects: state === "partial" ? portfolio.projects.map((project) => ({ ...project, facts: null })) : state === "twelve" ? consoleFixture().projects : portfolio.projects,
         };
-  const projectId = params.get("workspaceId");
-  if (projectId) {
-    // One project out of several: the busy fixture, named as the one chosen.
-    const chosen = many.find((project) => project.id === projectId) ?? many[0]!;
+  if (params.get("scope") !== "all") {
+    // One project out of several: the busy fixture, named as the one in the address.
     return (
       <AnalyticsView
+        wedding={chosen}
         scope={{ kind: "one", projectId: chosen.id, name: chosen.name, standing: ANALYTICS_FIXTURE_STANDING }}
         analytics={computeProjectAnalytics(analyticsInputFixture({ range, dueChanges: state === "no-record" ? null : undefined }))}
         projects={many}
@@ -145,12 +144,12 @@ function Page() {
         sort={sort}
         everyProject
         wall={part === "projects" ? wall : null}
-        linkProjectId={chosen.id}
       />
     );
   }
   return (
     <AnalyticsView
+      wedding={chosen}
       scope={{ kind: "all" }}
       analytics={computeProjectAnalytics({ ...portfolio.input, range, dueChanges: state === "no-record" ? null : portfolio.input.dueChanges })}
       projects={many}
@@ -159,7 +158,6 @@ function Page() {
       sort={sort}
       everyProject
       wall={wall}
-      linkProjectId={null}
     />
   );
 }

@@ -15,7 +15,6 @@
 import { createRoot } from "react-dom/client";
 import { SHELL_CREATE_PROJECT_EVENT } from "@/lib/shell-create";
 import { ProjectsIndex } from "../../src/components/app/project/projects-hub";
-import { ProjectsFirstRun } from "../../src/components/app/project/projects-first-run";
 import { ProjectConsoleSkeleton } from "../../src/components/app/project/project-console-skeleton";
 import { consoleFixture } from "../../src/lib/projects/project-console.fixture";
 import { monogramOf, type ChooserRow } from "../../src/lib/projects/project-chooser";
@@ -113,13 +112,6 @@ const activeProject = {
 } as unknown as Parameters<typeof ProjectsIndex>[0]["activeProject"];
 
 function Frame() {
-  if (state === "first-run") {
-    return (
-      <div className="fixture-shell" data-first-run="">
-        <ProjectsFirstRun />
-      </div>
-    );
-  }
   return (
     <div className="fixture-shell">
       {/* Stands in for the top bar's one create button (6 Oct 2026): the page

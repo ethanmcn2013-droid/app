@@ -1,6 +1,3 @@
-import { PRODUCT_APP_PATHS } from "@/lib/product-urls";
-import { splitWeddingPath } from "@/lib/projects/wedding-address";
-
 /**
  * Two different questions, kept apart on purpose.
  *
@@ -26,14 +23,6 @@ export const BARE_CHROME_HEADER = "x-signal-bare-artifact";
 
 export function isBareArtifactPath(pathname: string): boolean {
   return pathname === "/s" || pathname.startsWith("/s/");
-}
-
-/** Every Tasks view. Studio Floor carries its own spine, its own header and
- *  its own dock — the design's central claim is one spine, so the Studio Bar
- *  and the product rail stand down here rather than stacking a second one. */
-export function isFloorPath(pathname: string): boolean {
-  const { page } = splitWeddingPath(pathname);
-  return page === PRODUCT_APP_PATHS.tasks || page.startsWith(`${PRODUCT_APP_PATHS.tasks}/`);
 }
 
 export function isBareChromePath(pathname: string): boolean {

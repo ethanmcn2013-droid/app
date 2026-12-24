@@ -65,7 +65,7 @@ async function fixture() {
       "@/server/attachments/native-upload-cleanup": { repairExactNativeByteCleanupReceipts: async () => {} },
     }),
     setupPath: loadModule<typeof import("./projects/first-run-setup")>("./projects/first-run-setup.ts", { ...boundaries, "server-only": {} }).firstRunSetupPath,
-    page: loadModule<typeof import("../app/welcome/page")>("../app/welcome/page.tsx", boundaries).default,
+    welcome: loadModule<typeof import("../app/welcome/setup")>("../app/welcome/setup.tsx", { ...boundaries, "server-only": {} }).WelcomeSetup,
     count: async (workspaceId = "project-a") => (await f.db.select().from(tasks).where(eq(tasks.workspaceId, workspaceId))).length,
   };
 }
@@ -112,20 +112,20 @@ test("actual action does not publish completion effects when the seed fails; pre
   } finally { f.cleanup(); }
 });
 
-test("welcome authorizes its explicit URL and passes that same Project to the form without ambient resolution", async () => {
+test("setup opens the Project its address names, and passes that same one to the form without ambient resolution", async () => {
   const f = await fixture();
   try {
-    const view = await f.page({ searchParams: Promise.resolve({ workspaceId: "project-a" }) }) as ReactElement<{ workspaceId: string; actorUserId: string }>;
+    const view = await f.welcome({ named: "project-a" }) as ReactElement<{ workspaceId: string; actorUserId: string }>;
     assert.equal(view.props.workspaceId, "project-a");
     assert.equal(view.props.actorUserId, "owner");
     assert.equal(f.state.ambientReads, 0);
     assert.equal(await f.count(), 0);
-    for (const workspaceId of ["missing", "", ["project-a", "project-b"]]) {
-      const unavailable = await f.page({ searchParams: Promise.resolve({ workspaceId }) });
-      assert.match(renderToStaticMarkup(unavailable), /That project isn’t available/);
+    // `null` is what an address the reader can't open comes to.
+    for (const named of ["missing", "", null]) {
+      assert.match(renderToStaticMarkup(await f.welcome({ named })), /That project isn’t available/);
     }
     await f.db.delete(workspaceMembers).where(eq(workspaceMembers.workspaceId, "project-a"));
-    assert.match(renderToStaticMarkup(await f.page({ searchParams: Promise.resolve({ workspaceId: "project-a" }) })), /That project isn’t available/);
+    assert.match(renderToStaticMarkup(await f.welcome({ named: "project-a" })), /That project isn’t available/);
     assert.equal(f.state.ambientReads, 0);
   } finally { f.cleanup(); }
 });
@@ -135,12 +135,12 @@ test("venue welcome rolls back failed metadata, offers retry, then seeds once an
   try {
     f.state.venue = true;
     await f.client.execute("CREATE TRIGGER fail_metadata BEFORE UPDATE OF onboarding_completed_at ON workspaces BEGIN SELECT RAISE(ABORT, 'fixture metadata failure'); END");
-    const failed = await f.page({ searchParams: Promise.resolve({ workspaceId: "project-a" }) });
+    const failed = await f.welcome({ named: "project-a" });
     assert.match(renderToStaticMarkup(failed), /Try again/);
     assert.equal(await f.count(), 0);
     await f.client.execute("DROP TRIGGER fail_metadata");
-    await assert.rejects(f.page({ searchParams: Promise.resolve({ workspaceId: "project-a" }) }), /redirect:\/app\/tasks\?welcome=venue&v=synthetic-venue&workspaceId=project-a/);
-    await assert.rejects(f.page({ searchParams: Promise.resolve({ workspaceId: "project-a" }) }), /redirect:\/app\/home\?workspaceId=project-a/);
+    await assert.rejects(f.welcome({ named: "project-a" }), /redirect:\/project-a-ojecta\/tasks\?welcome=venue&v=synthetic-venue$/);
+    await assert.rejects(f.welcome({ named: "project-a" }), /redirect:\/project-a-ojecta$/);
     assert.equal(await f.count(), 18);
     assert.equal(await f.count("project-b"), 0);
   } finally { f.cleanup(); }
@@ -150,7 +150,7 @@ test("an explicit setup link keeps its Project when the new-project contextual e
   const f = await fixture();
   try {
     f.state.contextual = true;
-    const view = await f.page({ searchParams: Promise.resolve({ workspaceId: "project-a", use: "wedding" }) }) as ReactElement<{ workspaceId: string }>;
+    const view = await f.welcome({ named: "project-a", use: "wedding" }) as ReactElement<{ workspaceId: string }>;
     assert.equal(view.props.workspaceId, "project-a");
     assert.equal(f.state.ambientReads, 0);
     assert.equal(await f.count(), 0);
@@ -164,7 +164,7 @@ test("a grant on B never supplies sponsor setup for explicit A in either context
     f.state.venueProject = "project-b";
     for (const contextual of [false, true]) {
       f.state.contextual = contextual;
-      const view = await f.page({ searchParams: Promise.resolve({ workspaceId: "project-a" }) }) as ReactElement<{ workspaceId: string }>;
+      const view = await f.welcome({ named: "project-a" }) as ReactElement<{ workspaceId: string }>;
       assert.equal(view.props.workspaceId, "project-a");
       assert.equal(await f.count(), 0);
       assert.equal(await f.count("project-b"), 0);
@@ -194,13 +194,13 @@ test("existing starter action retains its Project on lost response and requires 
   } finally { f.cleanup(); }
 });
 
-test("non-venue /welcome?workspaceId=A with cookie B redirects completed onboarding into A", async () => {
+test("a setup link to A with cookie B sends completed onboarding into A", async () => {
   const f = await fixture();
   try {
     assert.equal(f.state.ambient, "project-b");
     assert.equal(f.state.venue, false);
     await f.db.update(workspaces).set({ activeDomain: "marketing", onboardingCompletedAt: new Date() }).where(eq(workspaces.id, "project-a"));
-    await assert.rejects(f.page({ searchParams: Promise.resolve({ workspaceId: "project-a" }) }), /redirect:\/app\/home\?workspaceId=project-a$/);
+    await assert.rejects(f.welcome({ named: "project-a" }), /redirect:\/project-a-ojecta$/);
     assert.equal(f.state.ambientReads, 0);
     assert.equal(await f.count("project-b"), 0);
     assert.equal((await f.db.select().from(workspaces).where(eq(workspaces.id, "project-b")))[0].onboardingCompletedAt, null);
@@ -214,12 +214,12 @@ test("welcome lets a member open a completed Project but cannot seed or complete
     await f.db.insert(workspaceMembers).values({ workspaceId: "project-a", userId: "member", role: "member" });
     f.state.actor = "member";
     f.state.venue = true;
-    assert.match(renderToStaticMarkup(await f.page({ searchParams: Promise.resolve({ workspaceId: "project-a" }) })), /project owner needs to finish setup/);
+    assert.match(renderToStaticMarkup(await f.welcome({ named: "project-a" })), /project owner needs to finish setup/);
     assert.equal(await f.count(), 0);
     await assert.rejects(f.actions.completeOnboardingAction(input), /available/);
     await assert.rejects(f.actions.updateSegmentAction({ ...input, reseed: false }), /available/);
     await f.db.update(workspaces).set({ activeDomain: "wedding" }).where(eq(workspaces.id, "project-a"));
-    await assert.rejects(f.page({ searchParams: Promise.resolve({ workspaceId: "project-a" }) }), /redirect:\/app\/home\?workspaceId=project-a/);
+    await assert.rejects(f.welcome({ named: "project-a" }), /redirect:\/project-a-ojecta$/);
   } finally { f.cleanup(); }
 });
 
@@ -238,7 +238,7 @@ test("clearing every task keeps the Project set up, so it still opens", async ()
 test("a Project that needs setup is named unless it is the one already open", async () => {
   const f = await fixture();
   try {
-    assert.equal(await f.setupPath("project-b"), "/welcome");
-    assert.equal(await f.setupPath("project-a"), "/welcome?workspaceId=project-a");
+    assert.equal(await f.setupPath({ id: "project-b", name: "project-b" }), "/welcome");
+    assert.equal(await f.setupPath({ id: "project-a", name: "Aoife & Conor" }), "/aoife-and-conor-ojecta/welcome");
   } finally { f.cleanup(); }
 });

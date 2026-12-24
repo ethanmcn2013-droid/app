@@ -71,7 +71,7 @@ try {
     // router.push: New task on Home pushes to Tasks; the lockup draws, then the held line.
     {
       const { context, page, errors, shot } = await open(browser, size);
-      await page.goto(`${base}/app/home`, { waitUntil: "networkidle" });
+      await page.goto(`${base}/the-orchard-events-demows`, { waitUntil: "networkidle" });
       await holdTasks(page, 40000);
       await page.locator("[data-shell-create]").first().click();
       await wait(1200);
@@ -90,7 +90,7 @@ try {
     // Offline: the line says the changes are kept until this tab closes, and reads in full.
     {
       const { context, page, errors, shot } = await open(browser, size);
-      await page.goto(`${base}/app/tasks/list`, { waitUntil: "networkidle" });
+      await page.goto(`${base}/the-orchard-events-demows/tasks/list`, { waitUntil: "networkidle" });
       await page.waitForSelector('[data-act="tick"]');
       await context.setOffline(true);
       await wait(700);
@@ -112,7 +112,7 @@ try {
     }
 
     // In-app dead ends hold the lockup in their form; on a phone the top bar carries it.
-    for (const [name, url, form] of [["broke", "/app/review-states/broke", "broke"], ["notfound", "/app/tools/nope", "notfound"]]) {
+    for (const [name, url, form] of [["broke", "/the-orchard-events-demows/review-states/broke", "broke"], ["notfound", "/the-orchard-events-demows/tools/nope", "notfound"]]) {
       const { context, page, shot } = await open(browser, size);
       await page.goto(`${base}${url}`, { waitUntil: "networkidle" });
       await wait(1400);

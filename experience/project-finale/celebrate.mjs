@@ -24,7 +24,7 @@ async function toFinale({ look, width = 1920, height = 1080, theme = "light", re
   await ctx.addInitScript((t) => { try { localStorage.setItem("signal-tasks.first-completion-seen", "1"); localStorage.setItem("signal:theme-mode", t); } catch {} }, theme);
   const p = await ctx.newPage();
   p.on("pageerror", (e) => errs.push(String(e).slice(0, 200)));
-  await p.goto(`${base}/app/tasks?slow=${SLOW}&burst=off&celebrate=${look}`, { waitUntil: "networkidle", timeout: 180000 });
+  await p.goto(`${base}/the-orchard-events-demows/tasks?slow=${SLOW}&burst=off&celebrate=${look}`, { waitUntil: "networkidle", timeout: 180000 });
   await p.waitForSelector("[data-act='tick'], [data-completed-bar]", { timeout: 90000 });
   await p.waitForTimeout(800);
   const reopen = p.getByRole("button", { name: "Reopen project" });

@@ -167,7 +167,7 @@ export async function saveSeatingAction(projectId: string, plan: SavedPlan, expe
  */
 export async function loadCalendarPaymentsAction(projectId: string): Promise<readonly CalendarPayment[]> {
   if (isDemoMode()) {
-    return calendarPayments(projectId, "EUR", MONEY_SAMPLE.costs.flatMap((cost) => cost.payments.map((p) => ({ id: p.id, costId: cost.id, cost: cost.name, label: p.label, amount: p.amount, due: p.due, paid: p.paid }))));
+    return calendarPayments("EUR", MONEY_SAMPLE.costs.flatMap((cost) => cost.payments.map((p) => ({ id: p.id, costId: cost.id, cost: cost.name, label: p.label, amount: p.amount, due: p.due, paid: p.paid }))));
   }
   try {
     return await readCalendarPaymentsWith(db, await getCurrentUser(), projectId);

@@ -385,7 +385,7 @@ describe("createProject", () => {
       args: [created.id, PRIMARY],
     });
     assert.equal(members.rows[0]?.role, "owner");
-    assert.ok(revalidated.includes("/app"));
+    assert.ok(revalidated.includes("/(signed-in)/[wedding]"));
   });
 
   it("files into an owned period and inherits its context", async () => {
@@ -440,7 +440,7 @@ describe("renameProject", () => {
     const row = await workspaceRow(full.client);
     assert.equal(row?.name, "Renamed");
     assert.equal(Number(row?.revision), 2);
-    assert.ok(revalidated.includes("/app"));
+    assert.ok(revalidated.includes("/(signed-in)/[wedding]"));
   });
 
   it("refuses a plain member and a non-member with the same message", async () => {
@@ -921,7 +921,7 @@ describe("deleteProject", () => {
       revalidated.includes(`/p/${SLUG}`),
       "the ISR page must be dropped (E06.12)",
     );
-    assert.ok(revalidated.includes("/app"));
+    assert.ok(revalidated.includes("/(signed-in)/[wedding]"));
     assert.equal(emitted.length, 1);
   });
 

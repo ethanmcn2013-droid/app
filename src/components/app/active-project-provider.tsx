@@ -33,9 +33,7 @@
  */
 
 import {
-  createContext,
   useCallback,
-  useContext,
   useEffect,
   useMemo,
   useReducer,
@@ -55,8 +53,6 @@ import {
   routeKey,
   selectionVerified,
   type ActiveProjectPending,
-  type ChromeProjection,
-  type LiveTransition,
   type RouteSnapshot,
 } from "@/lib/projects/route-snapshot";
 import {
@@ -65,53 +61,15 @@ import {
   type SelectProjectRefusal,
   type SelectProjectResult,
 } from "@/lib/projects/unsaved-work";
+import { ActiveProjectContext, type ActiveProjectContextValue } from "@/components/app/active-project-context";
 import { UnsavedWorkProvider } from "@/components/app/unsaved-work-context";
 import { switchActiveProjectAction } from "@/server/actions/active-project";
 import { attemptProjectSwitch } from "@/lib/projects/project-switch-attempt";
 import { ClerkSessionRefresher } from "@/components/app/clerk-session-refresher";
 
+export { useActiveProject, type ActiveProjectContextValue } from "@/components/app/active-project-context";
 export type { ActiveProjectPending };
 export type { SelectProjectRefusal, SelectProjectResult };
-
-export type ActiveProjectContextValue = Readonly<{
-  /** False when `SIGNAL_ACTIVE_PROJECT_V3_ENABLED` is off. */
-  enabled: boolean;
-  live: LiveTransition;
-  /** What the chrome is allowed to paint right now. */
-  chrome: ChromeProjection;
-  pending: ActiveProjectPending | null;
-  /** Set after a failed switch: `Couldn't open B. You're still in A.` */
-  lastError: string | null;
-  /**
-   * The last held switch (WP6): the unsaved-work signal objected, nothing
-   * started. Held in shared state because the surface that tripped it is not
-   * necessarily the one designed to render it — the Active Project chrome is
-   * (D-025). The claims inside carry the copy; the resolution semantics
-   * (save / retry / discard) stay with the surface that owns the work.
-   */
-  refusal: SelectProjectRefusal | null;
-  /** "Stay": take the refusal off screen. The claims themselves are untouched. */
-  dismissRefusal: () => void;
-  /** Publish a server-verified snapshot. The reducer decides whether it commits. */
-  publishSnapshot: (snapshot: RouteSnapshot) => void;
-  publishUnavailableSnapshot: (key: string, epoch: number) => void;
-  /**
-   * Synchronous selection guard. `started` means the guarded transition is
-   * running and will redirect on success; a refusal means nothing started —
-   * `switch-pending` when a switch is already in flight (see the note on
-   * `pendingRef` below), `unsaved-work` when a registered claim held it.
-   */
-  selectProject: (
-    project: Pick<ProjectSummary, "id" | "name">,
-    destination: ProjectDestination,
-  ) => SelectProjectResult;
-}>;
-
-const ActiveProjectContext = createContext<ActiveProjectContextValue | null>(null);
-
-export function useActiveProject(): ActiveProjectContextValue | null {
-  return useContext(ActiveProjectContext);
-}
 
 /**
  * Fixed width so the Project trigger holds its place while unverified: until a

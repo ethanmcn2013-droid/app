@@ -1,8 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
-  addressPattern, chooseWedding, isWeddingPath, parseWeddingSegment, splitWeddingPath,
-  weddingName, weddingSegment, weddingUrl,
+  chooseWedding, hideWeddings, isWeddingPath, parseWeddingSegment, splitWeddingPath,
+  weddingName, weddingSegment, weddingsIn, weddingUrl,
 } from "./wedding-address";
 
 const AOIFE = { id: "ws-11111111-1111-4111-8111-1111113f2b8c", name: "Aoife & Conor" };
@@ -85,10 +85,28 @@ test("a path splits into its wedding and its page", () => {
   assert.equal(isWeddingPath(`/${weddingSegment({ id: AOIFE.id, name: "Sign in" })}/tasks`), true);
 });
 
-test("analytics and error reports get the pattern, never a name or an ID", () => {
-  assert.equal(addressPattern("/aoife-and-conor-3f2b8c"), "/[wedding]");
-  assert.equal(addressPattern("/aoife-and-conor-3f2b8c/tasks/t-91c2"), "/[wedding]/tasks/[id]");
-  assert.equal(addressPattern("/aoife-and-conor-3f2b8c/timeline/aoife-conor-june"), "/[wedding]/timeline/[id]");
-  assert.equal(addressPattern(`/${AOIFE.id}/print/board`), "/[wedding]/print/board");
-  assert.equal(addressPattern("/sign-in"), "/sign-in");
+test("text sent to another company keeps the page and loses the name and the IDs", () => {
+  for (const [text, sent] of [
+    ["/aoife-and-conor-3f2b8c", "/[wedding]"],
+    ["/aoife-and-conor-3f2b8c/tasks/t-91c2", "/[wedding]/tasks/[id]"],
+    ["/aoife-and-conor-3f2b8c/timeline/aoife-conor-june?view=guest", "/[wedding]/timeline/[id]?view=guest"],
+    [`/${AOIFE.id}/print/board`, "/[wedding]/print/board"],
+    ["GET /aoife-and-conor-3f2b8c/tasks", "GET /[wedding]/tasks"],
+    ["https://app.example.test:3000/aoife-and-conor-3f2b8c?_rsc=1", "https://app.example.test:3000/[wedding]?_rsc=1"],
+    ["/Se%C3%A1n%20%26%20R%C3%B3is%C3%ADn-3f2b8c/guests", "/[wedding]/guests"],
+    // Sign-in carries the page to go back to, and Clerk writes it as a whole address inside another.
+    ["/sign-in?redirect_url=%2Faoife-and-conor-3f2b8c%2Ftasks%3Ftask%3Dt-91c2ab", "/sign-in?redirect_url=%2F[wedding]%2Ftasks%3Ftask%3Dt-91c2ab"],
+    ["/sign-in?redirect_url=https%3A%2F%2Fapp.example.test%2Faoife-and-conor-3f2b8c", "/sign-in?redirect_url=https%3A%2F%2Fapp.example.test%2F[wedding]"],
+    ["/sign-up?next=%252Faoife-and-conor-3f2b8c%252Fguests", "/sign-up?next=%252F[wedding]%252Fguests"],
+  ] as const) {
+    assert.equal(hideWeddings(text), sent);
+    assert.equal(weddingsIn(text).length, 1, text);
+  }
+  for (const text of [
+    "/sign-in", "/share-target", "/app/tasks?workspaceId=ws-1", "/_next/static/chunks/main-abcdef.js",
+    "at open (webpack-internal:///(app)/./src/components/app/app-header.tsx:3:1)", "https://js.example.test/v3/fingerprinted/pay-button",
+  ]) {
+    assert.equal(hideWeddings(text), text);
+    assert.deepEqual(weddingsIn(text), []);
+  }
 });

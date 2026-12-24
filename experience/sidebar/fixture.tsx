@@ -13,7 +13,7 @@
  * ships nowhere.
  *
  * `?state=<one|many|none|wedding|failed|loading>`, `?theme=dark|light`,
- * `?path=/app/...` for the page you are on, `?rail=1` for the collapsed rail.
+ * `?path=/...` for the page you are on, `?rail=1` for the collapsed rail.
  */
 
 import { createRoot } from "react-dom/client";

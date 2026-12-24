@@ -84,7 +84,7 @@ function bothVerdicts(standing: ProjectStanding, rows: readonly ProjectDateRow[]
   const home = buildHomeBento({
     now: NOW, timeZone: "UTC", firstName: null, hasProjects: true,
     launches: [{
-      id: "p-a", name: "p-a", href: "/app/timeline", tasksHref: "/app/tasks",
+      id: "p-a", name: "p-a", href: "/p-a/timeline", tasksHref: "/p-a/tasks",
       start: "2026-08-01", target: row.target!, total: row.total, complete: 0, completions: [],
       milestones: row.milestones.map((m) => ({ title: m.title, date: m.date, done: m.done })),
       lateDates: row.lateDates,

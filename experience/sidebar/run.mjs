@@ -83,7 +83,7 @@ try {
       const current = () => aside.locator('[aria-current="page"]').allInnerTexts().then((list) => list.map((text) => text.split("\n")[0].trim()));
 
       // Home: the groups, in order, and what each holds.
-      await open("/app/home");
+      await open("/the-orchard-events-demows");
       same(await page.evaluate(() => document.documentElement.getAttribute("data-theme")), theme, `${tag}: theme`);
       same(await aside.locator("nav").evaluateAll((list) => list.map((nav) => nav.getAttribute("aria-label"))), ["Home", "Workspace", "Projects", "Build", "Chat"], `${tag}: groups in order`);
       same(await aside.locator('nav[aria-label="Workspace"] a').allInnerTexts(), ["Projects", "Tasks", "Timeline", "Files", "Analytics"], `${tag}: Workspace rows`);
@@ -116,15 +116,15 @@ try {
       await page.evaluate(() => window.localStorage.removeItem("signal:v3:sidebar-folded"));
 
       // The retired Full Briefing lands on Home, and Home is lit.
-      await open("/app/home/briefing");
-      same(new URL(page.url()).pathname, "/app/home", `${tag}: the retired briefing lands on Home`);
+      await open("/the-orchard-events-demows");
+      same(new URL(page.url()).pathname, "/the-orchard-events-demows", `${tag}: the retired briefing lands on Home`);
       same(await current(), ["Home"], `${tag}: Home is lit after the briefing redirect`);
       if (!drawer) {
         same(await page.getByRole("navigation", { name: "Breadcrumb" }).innerText().then((text) => text.replace(/\s+/g, " ").trim()), "Signal Studio / Home", `${tag}: Home crumb`);
       }
 
       // Automations: its row, its crumb, one create button.
-      await open("/app/automations");
+      await open("/the-orchard-events-demows/automations");
       same(await current(), ["Automations"], `${tag}: Automations is the page you are on`);
       same(await page.getByRole("navigation", { name: "Breadcrumb" }).locator('[aria-current="page"]').innerText(), "Automations", `${tag}: Automations crumb`);
       same(await page.getByRole("button", { name: "New automation", exact: true }).count(), 1, `${tag}: one create button on Automations`);
@@ -139,7 +139,7 @@ try {
       same(await page.getByRole("navigation", { name: "Breadcrumb" }).locator('[aria-current="page"]').innerText(), "Draft", `${tag}: a new automation opens on its canvas`);
 
       // Projects: one create button, and it opens the page's own form.
-      await open("/app/project");
+      await open("/the-orchard-events-demows/projects");
       same(await current(), ["Projects"], `${tag}: Projects is the page you are on`);
       if (drawer) await page.keyboard.press("Escape");
       const newProject = page.getByRole("button", { name: "New project", exact: true });
@@ -164,7 +164,7 @@ try {
 
       if (!drawer) {
         // The rail: icons only, every group still there.
-        await open("/app/tasks");
+        await open("/the-orchard-events-demows/tasks");
         await aside.getByRole("button", { name: "Collapse sidebar" }).click();
         await page.locator('[data-shell="v3"][data-collapsed]').waitFor();
         ok((await aside.boundingBox()).width <= 64, `${tag}: the rail is narrow`);
@@ -175,7 +175,7 @@ try {
         await aside.getByRole("button", { name: "Expand sidebar" }).click();
         await shot("tasks");
       } else {
-        await open("/app/tasks");
+        await open("/the-orchard-events-demows/tasks");
         await shot("drawer-tasks");
       }
 

@@ -10,12 +10,14 @@ process.env.NEXT_PUBLIC_SIGNAL_ACCESS_MODE = "demo";
 
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { registerHooks } from "node:module";
+import * as nodeModule from "node:module";
 import test from "node:test";
 import type { ReactElement } from "react";
 
 // The pages import their styles, which mean nothing to Node.
-registerHooks({
+type Load = (url: string, context: unknown, next: (url: string, context: unknown) => unknown) => unknown;
+// Node 22 has this; the types here are Node 20's.
+(nodeModule as unknown as { registerHooks: (hooks: { load: Load }) => void }).registerHooks({
   load: (url, context, next) =>
     url.endsWith(".css") ? { format: "commonjs", source: "module.exports = {};", shortCircuit: true } : next(url, context),
 });

@@ -145,14 +145,32 @@ const PAGE_WORDS: ReadonlySet<string> = new Set([
   "settings", "tools", "wedding-planner", "automations", "welcome", "print", "board",
 ]);
 
+// A path's first part, in any text: at its start, after a space, a quote or an
+// `=`, or after a host. A slash may be encoded, once or more: `%2F`, `%252F`.
+const SLASH = "(?:/|%(?:25)*2F)";
+const QUERY = "%(?:25)*(?:3F|23)";
+const PART = `(?:(?!${SLASH}|${QUERY})[^?#&\\s"'\`<>])*`;
+const WEDDING_ADDRESS = new RegExp(
+  `(^|[\\s"'\`(=<,]|(?::|%(?:25)*3A)${SLASH}{2}[^/%?#\\s"'\`<>]+(?:%(?:25)*3A\\d+)?)` +
+    `(${SLASH})(${PART}-[a-z0-9]{6}|ws-[\\w-]+)((?:${SLASH}${PART})*)(?=[?#&\\s"'\`<>)\\],;]|%(?:25)*(?:3F|23|26)|$)`,
+  "gi",
+);
+
+/** Every wedding named by an address somewhere in this text. */
+export function weddingsIn(text: string): string[] {
+  return [...text.matchAll(WEDDING_ADDRESS)].flatMap(([, , , segment]) => (parseWeddingSegment(segment!) ? [segment!] : []));
+}
+
 /**
- * The address with every name and ID taken out: `/[wedding]/tasks/[id]`. This
- * is what analytics and error reports get. A timeline's short name often holds
- * the couple's names too, so only the words above are sent as they are.
+ * The text with the names and IDs taken out of every address on a wedding:
+ * `/[wedding]/tasks/[id]`. This is all that error reports get. A timeline's
+ * short name often holds the couple's names too, so only the page words above
+ * are left as they are.
  */
-export function addressPattern(pathname: string): string {
-  const { wedding, page } = splitWeddingPath(pathname);
-  if (!wedding) return pathname;
-  const rest = page.split("/").filter(Boolean).map((part) => (PAGE_WORDS.has(part) ? part : "[id]"));
-  return ["", "[wedding]", ...rest].join("/");
+export function hideWeddings(text: string): string {
+  return text.replace(WEDDING_ADDRESS, (whole, before: string, slash: string, segment: string, rest: string) => {
+    if (!parseWeddingSegment(segment)) return whole;
+    const parts = rest.split(new RegExp(SLASH, "i")).slice(1);
+    return `${before}${slash}[wedding]${parts.map((part) => slash + (!part || PAGE_WORDS.has(part) ? part : "[id]")).join("")}`;
+  });
 }

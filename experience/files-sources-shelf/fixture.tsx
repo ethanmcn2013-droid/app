@@ -36,10 +36,9 @@ function Page() {
         : all;
   return (
     <FilesShelfView
-      projectName="Mara & Finn’s wedding"
+      project={{ id: "p-mara", name: "Mara & Finn’s wedding" }}
       read={filesReadFixture({ files, truncated: state === "truncated", includesArchived: archived })}
       sample={false}
-      requestedProjectId={null}
       initialSource={parseShelfSource(params.get("source"))}
     />
   );

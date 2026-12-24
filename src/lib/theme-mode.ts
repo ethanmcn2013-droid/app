@@ -7,7 +7,7 @@
  * "never chose", and never chose means Dark. Only an explicit "light" is
  * light. The operating system's own scheme is no longer consulted.
  *
- * Client-safe on purpose: the server resolver (src/app/app/theme-runtime.tsx),
+ * Client-safe on purpose: the server resolver (src/app/(signed-in)/theme-runtime.tsx),
  * the sidebar control and the Appearance settings all read the same rule from
  * here, so the three cannot drift.
  */

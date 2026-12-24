@@ -1,4 +1,5 @@
 import type { Event, EventHint } from "@sentry/nextjs";
+import { hideWeddings, weddingsIn } from "@/lib/projects/wedding-address";
 
 /**
  * Strip PII from a Sentry event before it leaves the browser/server.
@@ -9,6 +10,8 @@ import type { Event, EventHint } from "@sentry/nextjs";
  *   - breadcrumbs to clerk/stripe/svix/webhooks endpoints → dropped
  *   - failed database queries → the query stays, its values are dropped
  *   - the secret in a page's address → removed wherever else it turns up
+ *   - the wedding in a page's address, which has the couple's names → the same
+ *   - the words on a button someone pressed → dropped, the button stays
  *
  * Pairs with `sendDefaultPii: false` on the init, together they keep
  * IP, cookies, and Clerk session tokens out of Sentry payloads.
@@ -81,7 +84,7 @@ export function redactSensitiveUrl(value: string): string {
       /(%(?:25)*2F)(s|share|reply|invite|redeem|i|oauth)\1[^%&#\s"'<>]+/gi,
       "$1$2$1[redacted]",
     );
-  return withoutBearerPaths.replace(
+  return hideWeddings(withoutBearerPaths).replace(
     /([?&#](?:code|token|(?:access|refresh|id)_token|state|client_secret|authorization|password|credential|signature|upload_id)=)[^&#\s]*/gi,
     "$1[redacted]",
   );
@@ -194,13 +197,26 @@ const ADDRESS_SECRET =
 
 function cleanerFor(event: Event): (text: string) => string {
   const secrets = new Set<string>();
+  const weddings = new Set<string>();
   scrubUnknown(event, 0, new WeakSet<object>(), (text) => {
     for (const [, secret] of text.matchAll(ADDRESS_SECRET)) secrets.add(secret);
+    for (const wedding of weddingsIn(text)) weddings.add(wedding);
     return text;
   });
-  if (secrets.size === 0) return redactSensitiveText;
-  const anySecret = new RegExp([...secrets].join("|"), "gi");
-  return (text) => redactSensitiveText(text).replace(anySecret, "[redacted]");
+  if (secrets.size === 0 && weddings.size === 0) return redactSensitiveText;
+  const anySecret = anyOf(secrets);
+  const anyWedding = anyOf(weddings);
+  return (text) => redactSensitiveText(text).replace(anySecret, "[redacted]").replace(anyWedding, "[wedding]");
+}
+
+/** Matches any of these, and nothing at all when there are none. */
+function anyOf(words: ReadonlySet<string>): RegExp {
+  return words.size === 0 ? /(?!)/g : new RegExp([...words].map((word) => word.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|"), "gi");
+}
+
+/** Sentry names a pressed button by its label too: `button[aria-label="Aoife & Conor, switch project"]`. */
+function withoutLabels(selector: string): string {
+  return selector.replace(/\[(aria-label|title|alt|name|data-[\w-]+)="[^"]*"\]/g, "[$1]");
 }
 
 function isSensitiveBreadcrumbUrl(url: string): boolean {
@@ -246,7 +262,12 @@ export function scrubEvent<T extends Event>(
         const url =
           typeof breadcrumb.data?.url === "string" ? breadcrumb.data.url : "";
         return !isSensitiveBreadcrumbUrl(url);
-      });
+      })
+      .map((breadcrumb) =>
+        breadcrumb.category?.startsWith("ui.") && breadcrumb.message
+          ? { ...breadcrumb, message: withoutLabels(breadcrumb.message) }
+          : breadcrumb,
+      );
   }
 
   // One bounded recursive pass covers every present and future Sentry field,

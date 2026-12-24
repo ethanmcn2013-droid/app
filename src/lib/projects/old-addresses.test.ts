@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readdirSync, readFileSync } from "node:fs";
 import { isBarePage, readOldAddress } from "./old-addresses";
 
 const ID = "ws-11111111-1111-4111-8111-1111113f2b8c";
@@ -118,4 +119,25 @@ test("bare pages are the app's own words, and never the account settings", () =>
   for (const path of ["/", "/settings", "/settings/profile", "/sign-in", "/task", "/taskss", "/aoife-3f2b8c/tasks", "/s/abc"]) {
     assert.equal(isBarePage(path), false, path);
   }
+});
+
+/**
+ * An old address still opens, so a page that writes one doesn't look broken.
+ * It costs an extra step on every press and forgets which wedding it was on.
+ */
+test("no page writes an old address", () => {
+  const src = new URL("../../", import.meta.url);
+  // The gate forwards them, crawlers are kept off them, and Home with no wedding is one.
+  const allowed = new Set(["proxy.ts", "app/robots.ts", "lib/projects/wedding-address.ts"]);
+  const files = readdirSync(src, { recursive: true, encoding: "utf8" })
+    .map((file) => file.replaceAll("\\", "/"))
+    .filter((file) => /\.tsx?$/.test(file) && !/\.test\.|fixture/.test(file) && !allowed.has(file));
+  assert.ok(files.length > 1000, "the whole source was read");
+  const found = files.flatMap((file) => {
+    const code = readFileSync(new URL(encodeURI(file).replaceAll("#", "%23"), src), "utf8")
+      .replace(/\/\*[\s\S]*?\*\//g, "")
+      .replace(/(^|\s)\/\/.*$/gm, "$1");
+    return /["'`}]\/app[/"'`?#]|[?&](?:workspaceId|project)=|URLSearchParams\(\{[^}]*\b(?:workspaceId|project)\b/.test(code) ? [file] : [];
+  });
+  assert.deepEqual(found, []);
 });

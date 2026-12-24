@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import vm from "node:vm";
 import ts from "typescript";
+import { WEDDING_PAGES } from "../../lib/projects/wedding-address";
 
 /** Execute the actual action; only identity, DB and Next cache boundaries are fixtures. */
 function actionFixture(options: { demo?: boolean; failWrite?: boolean; failCache?: boolean } = {}) {
@@ -10,6 +11,7 @@ function actionFixture(options: { demo?: boolean; failWrite?: boolean; failCache
   const result = { ok: true, data: { projectId: "a", weddingDate: "2029-06-01", revision: 2, canManage: true, access: { status: "active", expiresAt: "2029-08-30T00:00:00.000Z" } } };
   const boundaries: Record<string, unknown> = {
     "next/cache": { revalidatePath: (path: string, type: string) => { calls.push(["cache", path, type]); if (options.failCache) throw Error("synthetic cache failure"); } },
+    "@/lib/projects/wedding-address": { WEDDING_PAGES },
     "@/lib/access-mode": { isDemoMode: () => !!options.demo },
     "@/server/auth": { getCurrentUser: async () => { calls.push("identity"); return "actual-actor"; } },
     "@/server/db": { db: "isolated-db" },
@@ -26,7 +28,7 @@ test("date action gets the actual actor and carries only the explicit Project to
   const f = actionFixture();
   const input = { projectId: "a", expectedRevision: 1, weddingDate: "2029-06-01", actorUserId: "forged" };
   assert.equal(await f.action(input), f.result);
-  assert.deepEqual(JSON.parse(JSON.stringify(f.calls)), ["identity", ["isolated-db", { ...input, actorUserId: "actual-actor" }], ["cache", "/app", "layout"]]);
+  assert.deepEqual(JSON.parse(JSON.stringify(f.calls)), ["identity", ["isolated-db", { ...input, actorUserId: "actual-actor" }], ["cache", WEDDING_PAGES, "layout"]]);
 });
 test("preview makes no identity, store or cache call and does not claim a saved date", async () => {
   const f = actionFixture({ demo: true });

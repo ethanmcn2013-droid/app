@@ -24,7 +24,7 @@
       "cases": [
         {
           "name": "front door lands on Home",
-          "path": "/app",
+          "path": "/the-orchard-events-demows",
           "states": [
             "populated",
             "reduced-motion",
@@ -33,7 +33,7 @@
           "assertions": [
             {
               "kind": "url",
-              "pathname": "/app/home",
+              "pathname": "/the-orchard-events-demows",
               "proves": [
                 "populated"
               ]
@@ -66,7 +66,7 @@
       "cases": [
         {
           "name": "canonical populated Tasks workspace",
-          "path": "/app/tasks",
+          "path": "/the-orchard-events-demows/tasks",
           "states": [
             "default",
             "reduced-motion",
@@ -75,7 +75,7 @@
           "assertions": [
             {
               "kind": "url",
-              "pathname": "/app/tasks",
+              "pathname": "/the-orchard-events-demows/tasks",
               "proves": [
                 "default"
               ]
@@ -107,7 +107,7 @@
       "cases": [
         {
           "name": "empty CSV import start",
-          "path": "/app/import",
+          "path": "/the-orchard-events-demows/import",
           "states": [
             "default",
             "reduced-motion",
@@ -263,7 +263,7 @@
               "kind": "role",
               "role": "link",
               "name": "Open the workspace",
-              "href": "/app/tasks?welcome=venue&v=the-orchard",
+              "href": "/the-orchard-events-demows/tasks?welcome=venue&v=the-orchard",
               "proves": [
                 "success"
               ]
@@ -363,7 +363,7 @@
               "kind": "role",
               "role": "link",
               "name": "Return to workspace",
-              "href": "/app/tasks?project=the-orchard-events&workspaceId=demo-ws",
+              "href": "/the-orchard-events-demows/tasks",
               "proves": [
                 "read-only"
               ]
@@ -771,86 +771,6 @@
       "remainingStates": []
     },
     {
-      "id": "tasks.page.app-signal-by-rest",
-      "evidence": "rendered",
-      "cases": [
-        {
-          "name": "retired Signal link lands on Home",
-          "path": "/app/signal/onboarding",
-          "states": [
-            "default",
-            "reduced-motion",
-            "keyboard-only"
-          ],
-          "assertions": [
-            {
-              "kind": "url",
-              "pathname": "/app/home",
-              "proves": [
-                "default"
-              ]
-            },
-            {
-              "kind": "role",
-              "role": "heading",
-              "name": "Good morning, Orla",
-              "proves": [
-                "default"
-              ]
-            },
-            {
-              "kind": "text",
-              "text": "Next big day",
-              "proves": [
-                "default"
-              ]
-            }
-          ]
-        }
-      ],
-      "remainingStates": []
-    },
-    {
-      "id": "tasks.page.app-home-briefing-by-rest",
-      "evidence": "rendered",
-      "cases": [
-        {
-          "name": "retired briefing link lands on Home",
-          "path": "/app/home/briefing",
-          "states": [
-            "default",
-            "reduced-motion",
-            "keyboard-only"
-          ],
-          "assertions": [
-            {
-              "kind": "url",
-              "pathname": "/app/home",
-              "proves": [
-                "default"
-              ]
-            },
-            {
-              "kind": "role",
-              "role": "heading",
-              "name": "Good morning, Orla",
-              "proves": [
-                "default"
-              ]
-            },
-            {
-              "kind": "text",
-              "text": "Next big day",
-              "proves": [
-                "default"
-              ]
-            }
-          ]
-        }
-      ],
-      "remainingStates": []
-    },
-    {
       "id": "tasks.page.app-notes",
       "evidence": "rendered",
       "cases": [
@@ -894,7 +814,7 @@
       "cases": [
         {
           "name": "project-first owner artifact",
-          "path": "/app/timeline/mara-finn",
+          "path": "/the-orchard-events-demows/timeline/mara-finn",
           "states": [
             "populated",
             "reduced-motion",
@@ -903,7 +823,7 @@
           "assertions": [
             {
               "kind": "url",
-              "pathname": "/app/timeline/mara-finn",
+              "pathname": "/the-orchard-events-demows/timeline/mara-finn",
               "proves": [
                 "populated"
               ]
@@ -976,70 +896,12 @@
       ]
     },
     {
-      "id": "tasks.page.app-timeline-by-project-slug-preview",
-      "evidence": "source-contract",
-      "sourceAssertions": [
-        {
-          "label": "force-dynamic export",
-          "contains": "force-dynamic"
-        },
-        {
-          "label": "requireAppAccessTasks gate",
-          "contains": "requireAppAccessTasks"
-        },
-        {
-          "label": "Timeline preview module boundary",
-          "contains": "TimelineProjectPreviewPage"
-        },
-        {
-          "label": "defence-in-depth call",
-          "contains": "await requireAppAccessTasks()"
-        }
-      ],
-      "remainingStates": [
-        "default",
-        "populated",
-        "loading",
-        "error",
-        "empty",
-        "reduced-motion",
-        "keyboard-only"
-      ]
-    },
-    {
-      "id": "tasks.page.app-timeline-audience",
-      "evidence": "source-contract",
-      "sourceAssertions": [
-        {
-          "label": "force-dynamic export",
-          "contains": "force-dynamic"
-        },
-        {
-          "label": "requireAppAccessTasks gate",
-          "contains": "requireAppAccessTasks"
-        },
-        {
-          "label": "audience manager module boundary",
-          "contains": "AudiencePage"
-        }
-      ],
-      "remainingStates": [
-        "default",
-        "populated",
-        "empty",
-        "loading",
-        "error",
-        "reduced-motion",
-        "keyboard-only"
-      ]
-    },
-    {
       "id": "tasks.page.app-timeline-audience-by-publication-id",
       "evidence": "rendered",
       "cases": [
         {
           "name": "owner artifact and live phone preview",
-          "path": "/app/timeline/audience/demo-audience-publication",
+          "path": "/the-orchard-events-demows/timeline/audience/demo-audience-publication",
           "states": [
             "populated",
             "empty",
@@ -1191,7 +1053,7 @@
       "cases": [
         {
           "name": "home front door",
-          "path": "/app/home",
+          "path": "/the-orchard-events-demows",
           "states": [
             "default",
             "populated",
@@ -1201,7 +1063,7 @@
           "assertions": [
             {
               "kind": "url",
-              "pathname": "/app/home",
+              "pathname": "/the-orchard-events-demows",
               "proves": [
                 "default"
               ]
@@ -1473,12 +1335,12 @@
   "supplementalMaterialityRendered": [
     {
       "id": "tasks.page.app-settings",
-      "source": "tasks/src/app/app/settings/page.tsx",
+      "source": "tasks/src/app/(signed-in)/[wedding]/settings/page.tsx",
       "reviewTier": "supporting",
       "evidence": "rendered",
       "kind": "route",
       "caseName": "own surface in demo",
-      "path": "/app/settings",
+      "path": "/the-orchard-events-demows/settings",
       "selector": "main",
       "states": [
         "default"
@@ -1486,12 +1348,12 @@
     },
     {
       "id": "tasks.page.app-project",
-      "source": "tasks/src/app/app/(home)/project/page.tsx",
+      "source": "tasks/src/app/(signed-in)/[wedding]/(home)/projects/page.tsx",
       "reviewTier": "core",
       "evidence": "rendered",
       "kind": "route",
       "caseName": "own surface in demo",
-      "path": "/app/project",
+      "path": "/the-orchard-events-demows/projects",
       "selector": "main",
       "states": [
         "default"
@@ -1499,7 +1361,7 @@
     },
     {
       "id": "tasks.state.app-project-loading",
-      "source": "tasks/src/app/app/(home)/project/loading.tsx",
+      "source": "tasks/src/app/(signed-in)/[wedding]/(home)/projects/loading.tsx",
       "reviewTier": "supporting",
       "evidence": "rendered",
       "kind": "component",
@@ -1512,7 +1374,7 @@
     },
     {
       "id": "tasks.state.app-home-loading",
-      "source": "tasks/src/app/app/(home)/home/loading.tsx",
+      "source": "tasks/src/app/(signed-in)/[wedding]/(home)/(overview)/loading.tsx",
       "reviewTier": "supporting",
       "evidence": "rendered",
       "kind": "component",
@@ -1525,7 +1387,7 @@
     },
     {
       "id": "tasks.state.app-home-error",
-      "source": "tasks/src/app/app/(home)/home/error.tsx",
+      "source": "tasks/src/app/(signed-in)/[wedding]/(home)/(overview)/error.tsx",
       "reviewTier": "supporting",
       "evidence": "rendered",
       "kind": "component",
@@ -1538,7 +1400,7 @@
     },
     {
       "id": "tasks.state.app-tasks-loading",
-      "source": "tasks/src/app/app/tasks/loading.tsx",
+      "source": "tasks/src/app/(signed-in)/[wedding]/tasks/loading.tsx",
       "reviewTier": "core",
       "evidence": "rendered",
       "kind": "component",
@@ -1556,7 +1418,7 @@
       "evidence": "rendered",
       "kind": "resources",
       "caseName": "own surface in demo",
-      "path": "/app/tasks",
+      "path": "/the-orchard-events-demows/tasks",
       "selector": "[data-sheet-files]",
       "states": [
         "first-use"
@@ -1577,12 +1439,12 @@
     },
     {
       "id": "tasks.page.app-analytics",
-      "source": "tasks/src/app/app/(home)/analytics/page.tsx",
+      "source": "tasks/src/app/(signed-in)/[wedding]/(home)/analytics/page.tsx",
       "reviewTier": "core",
       "evidence": "rendered",
       "kind": "route",
       "caseName": "own surface in demo",
-      "path": "/app/analytics",
+      "path": "/the-orchard-events-demows/analytics",
       "selector": "h1",
       "states": [
         "default"
@@ -1590,7 +1452,7 @@
     },
     {
       "id": "tasks.state.app-analytics-loading",
-      "source": "tasks/src/app/app/(home)/analytics/loading.tsx",
+      "source": "tasks/src/app/(signed-in)/[wedding]/(home)/analytics/loading.tsx",
       "reviewTier": "supporting",
       "evidence": "rendered",
       "kind": "component",
@@ -1603,7 +1465,7 @@
     },
     {
       "id": "tasks.state.app-analytics-error",
-      "source": "tasks/src/app/app/(home)/analytics/error.tsx",
+      "source": "tasks/src/app/(signed-in)/[wedding]/(home)/analytics/error.tsx",
       "reviewTier": "supporting",
       "evidence": "rendered",
       "kind": "component",
@@ -1616,7 +1478,7 @@
     },
     {
       "id": "tasks.state.app-tools-loading",
-      "source": "tasks/src/app/app/tools/loading.tsx",
+      "source": "tasks/src/app/(signed-in)/[wedding]/tools/loading.tsx",
       "reviewTier": "core",
       "evidence": "rendered",
       "kind": "component",
@@ -1642,12 +1504,12 @@
     },
     {
       "id": "tasks.page.app-files",
-      "source": "tasks/src/app/app/(home)/files/page.tsx",
+      "source": "tasks/src/app/(signed-in)/[wedding]/(home)/files/page.tsx",
       "reviewTier": "core",
       "evidence": "rendered",
       "kind": "route",
       "caseName": "own surface in demo",
-      "path": "/app/files",
+      "path": "/the-orchard-events-demows/files",
       "selector": "h1",
       "states": [
         "populated"
@@ -1655,7 +1517,7 @@
     },
     {
       "id": "tasks.state.app-files-loading",
-      "source": "tasks/src/app/app/(home)/files/loading.tsx",
+      "source": "tasks/src/app/(signed-in)/[wedding]/(home)/files/loading.tsx",
       "reviewTier": "supporting",
       "evidence": "rendered",
       "kind": "component",
@@ -1668,7 +1530,7 @@
     },
     {
       "id": "tasks.state.app-files-error",
-      "source": "tasks/src/app/app/(home)/files/error.tsx",
+      "source": "tasks/src/app/(signed-in)/[wedding]/(home)/files/error.tsx",
       "reviewTier": "supporting",
       "evidence": "rendered",
       "kind": "component",
@@ -1694,12 +1556,12 @@
     },
     {
       "id": "tasks.page.app-tools-by-slug",
-      "source": "tasks/src/app/app/tools/[slug]/page.tsx",
+      "source": "tasks/src/app/(signed-in)/[wedding]/tools/[slug]/page.tsx",
       "reviewTier": "core",
       "evidence": "rendered",
       "kind": "route",
       "caseName": "wedding hub in demo",
-      "path": "/app/tools/wedding-planner",
+      "path": "/the-orchard-events-demows/tools/wedding-planner",
       "selector": "main",
       "states": [
         "default"

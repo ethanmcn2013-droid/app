@@ -672,7 +672,7 @@ async function actionFixture(options: { actor: string; demo?: boolean }) {
     };
     // The real operator gate, reading ADMIN_USER_IDS.
     const injected: Record<string, string> = { "@/server/admin": "src/server/admin.ts" };
-    const actual = new Set(["@/lib/sample-data/model", "@/lib/sample-data/copy"]);
+    const actual = new Set(["@/lib/sample-data/model", "@/lib/sample-data/copy", "@/lib/projects/wedding-address"]);
     const code = ts.transpileModule(readFileSync(resolve(root, file), "utf8"), {
       compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, esModuleInterop: true },
     }).outputText;

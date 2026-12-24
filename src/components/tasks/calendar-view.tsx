@@ -27,7 +27,7 @@
  */
 
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
-import Link from "next/link";
+import { WeddingLink } from "@/components/app/wedding-link";
 import { loadCalendarPaymentsAction } from "@/server/actions/wedding-guests";
 import type { CalendarPayment } from "@/lib/wedding/calendar-payments";
 import { useLabStore } from "@/components/hybrid/store";
@@ -711,8 +711,8 @@ function PaymentEntry({ payment, variant, today }: { payment: CalendarPayment; v
   const late = compareDates(payment.date as CalendarDate, today as CalendarDate) < 0;
   const label = `Payment${late ? " overdue" : " due"}: ${payment.title}, ${payment.amount}. Opens in Money.`;
   return (
-    <Link
-      href={payment.href}
+    <WeddingLink
+      page={payment.page}
       data-chip=""
       data-payment=""
       data-late={late ? "" : undefined}
@@ -725,7 +725,7 @@ function PaymentEntry({ payment, variant, today }: { payment: CalendarPayment; v
       <TIcon.payment size={variant === "agenda" ? 14 : 12} />
       <span className={variant === "agenda" ? styles.agendaTitle : styles.chipTitle}>{payment.title}</span>
       <span className={variant === "agenda" ? styles.agendaStatus : styles.paymentAmount}>{payment.amount}</span>
-    </Link>
+    </WeddingLink>
   );
 }
 

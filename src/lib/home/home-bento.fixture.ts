@@ -55,8 +55,8 @@ const LAUNCHES: readonly HomeLaunchFact[] = [
   {
     id: "p-ping",
     name: "Ping Private Release",
-    href: "/app/timeline?workspaceId=p-ping&open=project",
-    tasksHref: "/app/tasks?workspaceId=p-ping",
+    href: "/p-ping/timeline",
+    tasksHref: "/p-ping/tasks",
     start: "2026-09-07",
     target: "2026-11-20",
     total: 22,
@@ -73,8 +73,8 @@ const LAUNCHES: readonly HomeLaunchFact[] = [
   {
     id: "p-menu",
     name: "Autumn menu launch",
-    href: "/app/timeline?workspaceId=p-menu&open=project",
-    tasksHref: "/app/tasks?workspaceId=p-menu",
+    href: "/p-menu/timeline",
+    tasksHref: "/p-menu/tasks",
     start: "2026-09-21",
     target: "2026-11-06",
     total: 11,
@@ -91,8 +91,8 @@ const LAUNCHES: readonly HomeLaunchFact[] = [
   {
     id: "p-web",
     name: "Website refresh",
-    href: "/app/timeline?workspaceId=p-web&open=project",
-    tasksHref: "/app/tasks?workspaceId=p-web",
+    href: "/p-web/timeline",
+    tasksHref: "/p-web/tasks",
     start: "2026-09-28",
     target: "2026-12-15",
     total: 9,

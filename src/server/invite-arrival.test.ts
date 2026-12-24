@@ -124,7 +124,7 @@ test("owner creates an email-bound invite without a mail provider, with no deliv
   assert.equal(persisted[0].accepted_at, null);
   assert.equal(result.acceptUrl?.endsWith(`/invite/${persisted[0].token}`), true);
   assert.deepEqual(await rows("SELECT kind FROM workspace_events"), []);
-  assert.ok(fixture.invalidations.includes("/app/settings"));
+  assert.ok(fixture.invalidations.includes("/(signed-in)/[wedding]"));
   assert.equal((await listPendingInvitesAction("project-b")).length, 2);
   const retry = await inviteMemberByEmailAction("fresh@example.test", "member", "project-b");
   assert.equal(retry.reason, "email-unavailable");
@@ -244,7 +244,7 @@ test("accept B replaces stale A preferences and returns canonical My work in B",
   assert.equal(result.workspaceId, "project-b");
   assert.equal(fixture.cookies.get("signal_active_project"), "project-b");
   assert.equal(fixture.cookies.get("tasks_active_ws"), "project-b");
-  assert.equal((result as { redirectTo?: string }).redirectTo, "/app/my-tasks?workspaceId=project-b");
+  assert.equal((result as { redirectTo?: string }).redirectTo, "/project-b-ojectb/my-tasks");
   for (const { options } of fixture.writes) {
     assert.equal(options.httpOnly, true);
     assert.equal(options.sameSite, "lax");
@@ -277,7 +277,7 @@ test("acceptance keeps its exact Drive intent when provider dispatch fails after
       VALUES ('fixture-storage', 'project-b', 'fixture-connection', 'fixture-folder', 'https://drive.example/fixture-folder', 'active', 1);
   `);
   const result = await acceptInviteAction("invite-b");
-  assert.equal(result.redirectTo, "/app/my-tasks?workspaceId=project-b");
+  assert.equal(result.redirectTo, "/project-b-ojectb/my-tasks");
   const operations = await rows("SELECT id, workspace_id, storage_generation_id, subject_user_id, grantee_email, status FROM project_drive_operations");
   assert.equal(operations.length, 1);
   assert.equal(operations[0].workspace_id, "project-b");
@@ -414,19 +414,19 @@ test("used invite GET links only its accepting account with current membership t
   fixture.cookies.set("signal_active_project", "project-a");
   fixture.writes = [];
   const tree = await preview();
-  assert(elements(tree).some(element => element.props.href === "/app/my-tasks?workspaceId=project-b"));
+  assert(elements(tree).some(element => element.props.href === "/project-b-ojectb/my-tasks"));
   assert.deepEqual(fixture.writes, []);
   assert.equal(fixture.cookies.get("signal_active_project"), "project-a");
+  const opensB = async () => elements(await preview()).some(element => String(element.props.href).includes("project-b-ojectb"));
   process.env.SIGNAL_ACTIVE_PROJECT_V3_ENABLED = "false";
-  assert(!elements(await preview()).some(element => String(element.props.href).includes("workspaceId=")),
-    "flag-off My work ignores explicit URLs, so replay must not offer a link that would reopen A");
+  assert(await opensB(), "the address names B, so it opens B with the project list off as well");
   process.env.SIGNAL_ACTIVE_PROJECT_V3_ENABLED = "true";
   await client.execute("DELETE FROM workspace_members WHERE workspace_id = 'project-b' AND user_id = 'invitee'");
-  assert(!elements(await preview()).some(element => String(element.props.href).includes("workspaceId=")));
+  assert(!await opensB());
   fixture.user!.id = "owner"; // A different account already in B still cannot replay the accepting account's link.
-  assert(!elements(await preview()).some(element => String(element.props.href).includes("workspaceId=")));
+  assert(!await opensB());
   fixture.user = null;
-  assert(!elements(await preview()).some(element => String(element.props.href).includes("workspaceId=")));
+  assert(!await opensB());
   assert.deepEqual(fixture.writes, []);
 });
 
@@ -458,14 +458,16 @@ test("sign-in and sign-up retain invite intent across both auth directions", asy
   const ordinarySignIn = elements(await SignInPage({ searchParams: Promise.resolve({}) }));
   assert(!ordinarySignIn.some(element => element.props.forceRedirectUrl),
     "a sign-in without a requested return keeps Clerk's configured default");
-  const appReturn = "/app/tasks?workspaceId=project-b&task=task-b";
-  const appSignIn = elements(await SignInPage({ searchParams: Promise.resolve({ redirect_url: appReturn }) }))
-    .find(element => element.props.forceRedirectUrl);
-  assert.equal(appSignIn?.props.forceRedirectUrl, appReturn,
-    "the rendered Clerk sign-in returns to the exact safe App task after authentication");
-  assert.equal(appSignIn?.props.signUpForceRedirectUrl, undefined,
-    "an App return does not acquire invite-specific sign-up props");
-  for (const redirect_url of ["https://attacker.test/invite/x", "//attacker.test", "/invite/../app", "/invite/x?next=https://attacker.test", "/app/tasks?workspaceId=project-b&workspaceId=project-a"]) {
+  // The second is an old link, which the forwarder takes on from there.
+  for (const appReturn of ["/project-b-ojectb/tasks?task=task-b", "/app/tasks?workspaceId=project-b&task=task-b"]) {
+    const appSignIn = elements(await SignInPage({ searchParams: Promise.resolve({ redirect_url: appReturn }) }))
+      .find(element => element.props.forceRedirectUrl);
+    assert.equal(appSignIn?.props.forceRedirectUrl, appReturn,
+      "the rendered Clerk sign-in returns to the exact safe App task after authentication");
+    assert.equal(appSignIn?.props.signUpForceRedirectUrl, undefined,
+      "an App return does not acquire invite-specific sign-up props");
+  }
+  for (const redirect_url of ["https://attacker.test/invite/x", "//attacker.test", "/invite/../app", "/invite/x?next=https://attacker.test", "/app/tasks?workspaceId=project-b&workspaceId=project-a", "/project-b-ojectb/tasks?workspaceId=project-a"]) {
     const signInTree = await SignInPage({ searchParams: Promise.resolve({ redirect_url }) });
     assert.equal(elements(signInTree).find(element => element.props.forceRedirectUrl)?.props.forceRedirectUrl, "/app",
       "a rejected return gets an explicit safe destination rather than Clerk consuming the raw query");
@@ -481,7 +483,7 @@ test("client acceptance replaces the used invite with the server-authorized B de
   const click = elements(tree).find(element => element.type === "button")?.props.onClick as () => void;
   click();
   await fixture.transition;
-  assert.deepEqual(fixture.navigation, { kind: "replace", url: "/app/my-tasks?workspaceId=project-b" });
+  assert.deepEqual(fixture.navigation, { kind: "replace", url: "/project-b-ojectb/my-tasks" });
   assert.equal(fixture.clientError, null);
 });
 
@@ -500,7 +502,7 @@ test("client refusal shows the error and never navigates to a cookie-selected pr
 test("flag-off acceptance sets both preferences before returning My work in B", async () => {
   process.env.SIGNAL_ACTIVE_PROJECT_V3_ENABLED = "false";
   const result = await acceptInviteAction("invite-b");
-  assert.equal(result.redirectTo, "/app/my-tasks?workspaceId=project-b");
+  assert.equal(result.redirectTo, "/project-b-ojectb/my-tasks");
   assert.equal(fixture.cookies.get("signal_active_project"), "project-b");
   assert.equal(fixture.cookies.get("tasks_active_ws"), "project-b");
 });

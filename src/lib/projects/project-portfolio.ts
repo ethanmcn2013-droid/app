@@ -172,7 +172,7 @@ export function assemblePortfolioRows(
       ...(today ? { lateDates: dated.filter((m) => !m.done && m.date.slice(0, 10) < today).length } : {}),
       timelineName: facts.timelineNames?.get(entry.id) ?? null,
       href: openable ? weddingUrl(entry, PRODUCT_APP_PATHS.timeline) : null,
-      overviewHref: `${PROJECT_PAGE_PATH}?${new URLSearchParams({ workspaceId: entry.id }).toString()}`,
+      overviewHref: weddingUrl(entry, PROJECT_PAGE_PATH),
       sample: false,
     };
   });

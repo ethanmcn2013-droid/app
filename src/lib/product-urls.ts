@@ -118,6 +118,13 @@ function ownsPath(pathname: string, productPath: string): boolean {
   return pathname === productPath || pathname.startsWith(`${productPath}/`);
 }
 
+/** Every Tasks view. Studio Floor carries its own spine, its own header and
+ *  its own dock — the design's central claim is one spine, so the Studio Bar
+ *  and the product rail stand down here rather than stacking a second one. */
+export function isFloorPath(pathname: string): boolean {
+  return ownsPath(splitWeddingPath(pathname).page, PRODUCT_APP_PATHS.tasks);
+}
+
 /**
  * Which product a signed-in address is in. Tasks owns the shared pages, such
  * as Import and Settings.

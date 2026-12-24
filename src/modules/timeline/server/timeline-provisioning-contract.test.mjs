@@ -60,7 +60,7 @@ test("provisioning is still wired, and is keyed to the requested Project", () =>
   // ORIGINAL INVARIANT, UNCHANGED: a correct provisioning function that nothing
   // calls is exactly how blocker 2 existed in the first place. It must still be
   // reachable from the Timeline auth module, or a couple's Timeline cannot
-  // exist and `/app/timeline` is a permanent empty state again.
+  // exist and its Timeline page is a permanent empty state again.
   const source = stripComments(read(AUTH));
   assert.match(
     source,

@@ -87,7 +87,7 @@
     {
       "order": 3,
       "product": "tasks",
-      "path": "/app/tasks",
+      "path": "/[wedding]/tasks",
       "action": "inspect-preseeded-task-and-milestone-provenance",
       "expected": [
         "The exact pre-seeded task appears once in the active project.",
@@ -98,7 +98,7 @@
     {
       "order": 4,
       "product": "timeline",
-      "path": "/app/timeline",
+      "path": "/[wedding]/timeline",
       "action": "inspect-owner-timeline",
       "expected": [
         "The active project opens directly in its owner artifact.",
@@ -109,7 +109,7 @@
     {
       "order": 5,
       "product": "home",
-      "path": "/app/home",
+      "path": "/[wedding]",
       "action": "inspect-home",
       "expected": [
         "The promoted task counts toward its Project's countdown and this week's finished work.",

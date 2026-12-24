@@ -30,14 +30,14 @@ const ts = require("typescript");
 
 const { capture, outDir } = captureArgs("experience/output/sidebar-fixture");
 
+const ACTIVE_PROJECT = `export const useActiveProject=()=>{const f=window.sidebarFixture;return {enabled:true,chrome:f.currentProject?{kind:"verified",project:f.currentProject}:{kind:"skeleton"},pending:null,lastError:null,selectProject(project,destination){f.selected.push({id:project.id,surface:destination.surface});return {kind:"started"}}}};`;
+
 const stubs = new Map([
+  ["@/components/app/active-project-provider", ACTIVE_PROJECT],
+  ["@/components/app/active-project-context", ACTIVE_PROJECT],
   ["next/link", `import {createElement} from "react";export default function Link({href,prefetch,scroll,replace,...rest}){return createElement("a",{href:typeof href==="string"?href:href.pathname,...rest,onClick:e=>{rest.onClick&&rest.onClick(e);if(!e.defaultPrevented)e.preventDefault()}})}export const useLinkStatus=()=>({pending:false});`],
-  ["next/navigation", `const p=()=>new URLSearchParams(location.search).get("path")??"/app/home";export const usePathname=p;export const useSearchParams=()=>new URLSearchParams();const r={push(){},replace(){},refresh(){},back(){},prefetch(){}};export const useRouter=()=>r;export const redirect=()=>{throw Error("redirect outside fixture")};`],
+  ["next/navigation", `const p=()=>new URLSearchParams(location.search).get("path")??"/the-orchard-events-rchard";export const usePathname=p;export const useSearchParams=()=>new URLSearchParams();const r={push(){},replace(){},refresh(){},back(){},prefetch(){}};export const useRouter=()=>r;export const redirect=()=>{throw Error("redirect outside fixture")};`],
   ["@clerk/nextjs", `export const useUser=()=>({isLoaded:true,isSignedIn:true,user:{id:"u-orla",firstName:"Orla",fullName:"Orla Doyle"}});export const useAuth=()=>({isLoaded:true,isSignedIn:true,userId:"u-orla"});export const useClerk=()=>({signOut(){}});export const UserButton=Object.assign(()=>null,{MenuItems:()=>null,Link:()=>null,Action:()=>null});`],
-  [
-    "@/components/app/active-project-provider",
-    `export const useActiveProject=()=>{const f=window.sidebarFixture;return {enabled:true,chrome:f.currentProject?{kind:"verified",project:f.currentProject}:{kind:"skeleton"},pending:null,lastError:null,selectProject(project,destination){f.selected.push({id:project.id,surface:destination.surface});return {kind:"started"}}}};`,
-  ],
 ]);
 
 const ACTION_ANSWERS = {
@@ -146,7 +146,7 @@ const openList = async (page) => {
 /** One reader, at one size, in one theme: the sidebar shut, then its list open. */
 async function checkReader({ viewport, theme, state }) {
   const drawer = VIEWPORTS[viewport].width < 900;
-  const { page, context, errors } = await run.open({ viewport, theme, state, query: state === "wedding" ? "&path=/app/wedding/guests" : "" });
+  const { page, context, errors } = await run.open({ viewport, theme, state, query: { wedding: "&path=/the-orchard-events-rchard/guests", none: "&path=/settings/plan" }[state] ?? "" });
   const label = `${state}-${viewport}-${theme}`;
   const aside = page.locator("aside");
   page.setDefaultTimeout(5000);
@@ -165,7 +165,7 @@ async function checkReader({ viewport, theme, state }) {
     await hub.getByRole("link", { name: "Money", exact: true }).waitFor();
     assert.deepEqual(await hub.locator("a").allInnerTexts(), ["Guests", "Money", "Seating"], `${label}: the three tools, demo names`);
     assert.deepEqual(await hub.locator("a").evaluateAll((links) => links.map((a) => a.getAttribute("href"))), [
-      "/app/wedding/guests?workspaceId=p-orchard", "/app/wedding/money?workspaceId=p-orchard", "/app/wedding/seating?workspaceId=p-orchard",
+      "/the-orchard-events-rchard/guests", "/the-orchard-events-rchard/money", "/the-orchard-events-rchard/seating",
     ], `${label}: each keeps the Project`);
     assert.equal(await hub.getByRole("link", { name: "Guests", exact: true }).getAttribute("aria-current"), "page", `${label}: the page you are on`);
     run.checks += 3;
@@ -173,7 +173,7 @@ async function checkReader({ viewport, theme, state }) {
     // No wedding: one Guests row to the hub page.
     await hub.getByRole("link", { name: "Guests", exact: true }).waitFor();
     assert.equal(await hub.locator("a").count(), 1, `${label}: one hub row`);
-    assert.equal(await hub.locator("a").first().getAttribute("href"), "/app/tools/wedding-planner", `${label}: to the hub`);
+    assert.match(await hub.locator("a").first().getAttribute("href"), state === "none" ? /^\/tools\/wedding-planner$/ : /^\/[a-z0-9-]+-[a-z0-9]{6}\/tools\/wedding-planner$/, `${label}: to the hub`);
     run.checks += 2;
   }
 
@@ -214,7 +214,7 @@ async function checkReader({ viewport, theme, state }) {
   }
   if (state === "none") {
     await projectList(page).getByText("No projects yet", { exact: true }).waitFor();
-    assert.equal(await projectList(page).getByRole("link", { name: "Start one", exact: true }).getAttribute("href"), "/app/project");
+    assert.equal(await projectList(page).getByRole("link", { name: "Start one", exact: true }).getAttribute("href"), "/projects");
     run.checks += 1;
   }
   if (state === "failed") {

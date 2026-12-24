@@ -15,7 +15,7 @@ for (const locale of [
       page.on("console", (message) => {
         if (message.type() === "error") errors.push(message.text());
       });
-      await page.goto("/app/settings");
+      await page.goto("/the-orchard-events-demows/settings");
       await expect(page.getByText("Review preview, settings are read-only.")).toBeVisible();
 
       // The demo browser contract enables Drive, which intentionally makes

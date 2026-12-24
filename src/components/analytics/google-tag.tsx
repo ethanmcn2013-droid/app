@@ -1,11 +1,12 @@
 "use client";
 
-import { useState } from "react";
+import { useLayoutEffect, useState } from "react";
 import Script from "next/script";
 import { usePathname, useSearchParams } from "next/navigation";
 import { isBareArtifactPath } from "@/lib/bare-artifact-path";
 import {
   carriesSecretAddress,
+  carriesWeddingAddress,
   isAnalyticsExcludedPath,
 } from "@/lib/public-analytics-boundary";
 
@@ -27,6 +28,11 @@ export const GA_MEASUREMENT_ID = "G-YHBS152PJK";
  * waiting on a consent gate: R-032, decided as Option A in D-033. See
  * `@/lib/public-analytics-boundary`. Deleting that check is caught by
  * `src/server/public-surface-analytics-contract.test.mjs`.
+ *
+ * It doesn't run on a wedding's pages either. The couple's names are in the
+ * address and in the page's title, and the tag sends both by itself, on every
+ * move. Sending it a cleaned address isn't enough: it also reads forms and the
+ * names of downloaded files.
  */
 export function GoogleTag({ enabled }: { enabled: boolean }) {
   const pathname = usePathname() ?? "";
@@ -34,13 +40,19 @@ export function GoogleTag({ enabled }: { enabled: boolean }) {
   // Settled once per page load. The tag reports the address and the one before
   // it, and once running it can't be taken back: Clerk goes from sign-in to an
   // invite without a page load, and so does the Back button.
-  const [secretAddress] = useState(() =>
-    typeof window === "undefined"
-      ? carriesSecretAddress(`${pathname}?${query}`)
-      : carriesSecretAddress(window.location.href, document.referrer),
-  );
+  const [privateAddress] = useState(() => {
+    const addresses = typeof window === "undefined" ? [`${pathname}?${query}`] : [window.location.href, document.referrer];
+    return carriesSecretAddress(...addresses) || carriesWeddingAddress(...addresses);
+  });
+  // Someone who signs in goes to their wedding without a page load, so the tag
+  // may be running already. Google's own switch turns it off, in the same step
+  // as the address changes, and it stays off until the next page load.
+  const onWedding = carriesWeddingAddress(pathname);
+  useLayoutEffect(() => {
+    if (onWedding) Object.assign(window, { [`ga-disable-${GA_MEASUREMENT_ID}`]: true });
+  }, [onWedding]);
   if (isAnalyticsExcludedPath(pathname)) return null;
-  if (secretAddress) return null;
+  if (privateAddress || onWedding) return null;
   if (!enabled || isBareArtifactPath(pathname)) return null;
   return (
     <>

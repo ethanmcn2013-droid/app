@@ -33,7 +33,7 @@ async function prep({ width = 1920, height = 1080, query = "", theme = "light", 
   const p = await ctx.newPage();
   p.on("console", (m) => { if (m.type() === "error") errs.push(m.text().slice(0, 200)); });
   p.on("pageerror", (e) => errs.push(String(e).slice(0, 200)));
-  await p.goto(`${base}/app/tasks?slow=${SLOW}${query}`, { waitUntil: "networkidle", timeout: 180000 });
+  await p.goto(`${base}/the-orchard-events-demows/tasks?slow=${SLOW}${query}`, { waitUntil: "networkidle", timeout: 180000 });
   await p.waitForSelector("[data-act='tick'], [data-completed-bar]", { timeout: 90000 });
   // The header's circular mark is being removed in favour of the progress
   // bar (a separate change). Preview that board: hide the mark and its flying dot.

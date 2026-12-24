@@ -33,7 +33,7 @@ const outDir = path.resolve(root, captureArg && !captureArg.startsWith("--") ? c
 
 /** Everything the page reaches for that only exists on a server or in the shell. */
 const stubs = new Map([
-  ["next/navigation", `export const useRouter=()=>({push:u=>window.consoleProbe.pushed.push(u),replace:u=>window.consoleProbe.pushed.push(u),refresh:()=>{}});`],
+  ["next/navigation", `export const useRouter=()=>({push:u=>window.consoleProbe.pushed.push(u),replace:u=>window.consoleProbe.pushed.push(u),refresh:()=>{}});export const usePathname=()=>"/keane-legal-retreat-pkeane/projects";`],
   ["next/link", `import {createElement} from "react";export default function Link({href,prefetch,scroll,...rest}){return createElement("a",{href,...rest})}`],
   ["@/lib/access-mode", `export const isDemoMode=()=>false;`],
   ["@/components/app/active-project-provider", `export const useActiveProject=()=>null;`],
@@ -328,7 +328,7 @@ try {
     // It is already the open project, so nothing is switched and no summary opens.
     assert.equal(await page.evaluate(() => window.consoleProbe.selected.length), 3);
     assert.equal(await page.getByRole("dialog").count(), 0);
-    assert.equal(await page.evaluate(() => window.consoleProbe.pushed.at(-1)), "/app/project/overview?workspaceId=p-keane");
+    assert.equal(await page.evaluate(() => window.consoleProbe.pushed.at(-1)), "/keane-legal-retreat-pkeane/overview");
     // A project whose name is shared cannot be opened from here.
     assert.equal(await page.locator("[data-row='p-shared'] a").count(), 0);
     assert.equal(await page.locator("[data-row='p-shared'] button").count(), 0);
@@ -480,26 +480,12 @@ try {
       await context.close();
     }
     {
-      const { page, context, errors, label } = await open(browser, { viewport, theme, state: "first-run" });
-      await page.getByRole("heading", { name: "No projects yet", level: 1 }).waitFor();
-      await axe(page, label);
-      await shot(page, `first-run-${viewport}-${theme}`);
-      await page.getByRole("button", { name: "New project" }).click();
-      assert.equal(await page.getByRole("textbox", { name: "Name your project" }).evaluate((el) => el === document.activeElement), true);
-      await axe(page, `${label} naming`);
-      await shot(page, `first-run-naming-${viewport}-${theme}`);
-      await page.keyboard.press("Escape");
-      await page.getByRole("button", { name: "New project" }).waitFor();
-      assert.deepEqual(errors, []);
-      await context.close();
-    }
-    {
       const { page, context, label } = await open(browser, { viewport, theme, state: "loading" });
       await noSidewaysScroll(page, label);
       await shot(page, `loading-${viewport}-${theme}`);
       await context.close();
     }
-    checks += 14;
+    checks += 10;
   }
 
   console.log(`PASS projects console: ${checks} checks across desk, wide and phone, light and dark${capture ? `; ${shots.length} screenshots in ${path.relative(root, outDir).replace(/\\/g, "/")}` : ""}`);

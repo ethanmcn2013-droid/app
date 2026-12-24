@@ -27,8 +27,7 @@ import { announceProjectRowsChanged } from "@/lib/projects/project-appearance";
 import { isDemoMode } from "@/lib/access-mode";
 import { useActiveProject } from "@/components/app/active-project-provider";
 import { useWeddingUrl } from "@/components/app/use-wedding-url";
-import { isFloorPath } from "@/lib/bare-artifact-path";
-import { HOME_APP_PATH, MY_WORK_APP_PATH, PRODUCT_APP_PATHS } from "@/lib/product-urls";
+import { HOME_APP_PATH, MY_WORK_APP_PATH, PRODUCT_APP_PATHS, isFloorPath } from "@/lib/product-urls";
 import { splitWeddingPath, weddingUrl } from "@/lib/projects/wedding-address";
 import { selectWorkspaceAction } from "@/server/actions/cross-workspace";
 import {

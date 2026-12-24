@@ -11,7 +11,7 @@
 
 import { useCallback, useSyncExternalStore } from "react";
 import { usePathname } from "next/navigation";
-import { useActiveProject } from "@/components/app/active-project-provider";
+import { useActiveProject } from "@/components/app/active-project-context";
 import { splitWeddingPath, weddingSegment, weddingUrl } from "@/lib/projects/wedding-address";
 
 /* Outside React because the shell sits above the page that says so, and has to

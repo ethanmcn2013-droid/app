@@ -9,7 +9,7 @@ const esbuild = createRequire(require.resolve("tsx/package.json"))("esbuild");
 const { chromium } = require("@playwright/test");
 const stubs = new Map([
   ["@clerk/nextjs", `export const useAuth=()=>({isLoaded:true,userId:"actor-a"});`],
-  ["next/navigation", `export const useRouter=()=>({refresh:()=>window.templateProbe.refreshes++});export const usePathname=()=>"/app/tasks";`],
+  ["next/navigation", `export const useRouter=()=>({refresh:()=>window.templateProbe.refreshes++});export const usePathname=()=>"/the-orchard-events-demows/tasks";`],
   ["next/link", `export default function Link(){return null}`],
   ["@/lib/access-mode", `export const isDemoMode=()=>false;`],
   ["@/components/app/active-project-provider", `export const useActiveProject=()=>null;`],
@@ -18,7 +18,7 @@ const stubs = new Map([
   ["@/server/actions/templates", `export const remixTemplateAction=async(templateId,requestId)=>{window.templateProbe.calls.push({templateId,requestId});if(window.templateProbe.calls.length===1)throw Error("lost acknowledgement");return {ok:true,workspaceId:"ws-monthly",slug:"monthly"}};`],
   ["@/lib/tasks/tasks-context", `export const useTasksState=()=>[];`],
   ["@/lib/tasks/selectors", `export const openTaskCount=()=>0;`],
-  ["@/components/app/tasks-nav-state", `export const CLOSE_NAV_DRAWER_EVENT="nav:close";export const closeNavDrawer=()=>{};export const collapseNavPanel=()=>{};export const useTasksNav=()=>({expanded:true,drawerOpen:false});`],
+  ["@/components/the-orchard-events-demows/tasks-nav-state", `export const CLOSE_NAV_DRAWER_EVENT="nav:close";export const closeNavDrawer=()=>{};export const collapseNavPanel=()=>{};export const useTasksNav=()=>({expanded:true,drawerOpen:false});`],
 ]);
 const plugin = { name: "browser-only-seams", setup(build) {
   build.onResolve({ filter: /\.module\.css$/ }, args => ({ path: args.path, namespace: "fixture-css" }));
