@@ -6,7 +6,7 @@ import fs from "node:fs"; import path from "node:path"; import { createHash } fr
 
 const here = path.dirname(fileURLToPath(import.meta.url)), at = (...p) => path.join(here, "..", ...p), need = createRequire(import.meta.url), ts = need("typescript"), esbuild = createRequire(need.resolve("tsx"))("esbuild");
 /* what the app has different in the demo's parts (for-app.mjs), the same for the screens, the server and this page */
-const { forApp } = fs.existsSync(at("for-app.mjs")) ? await import("../for-app.mjs") : { forApp: (_, text) => text };
+const { forApp } = fs.existsSync(at("for-app.mjs")) ? need("../for-app.mjs") : { forApp: (_, text) => text };
 const read = (f) => forApp(f, fs.readFileSync(at(f), "utf8").replace(/\r\n/g, "\n"));
 
 /* ---------- taking apart ---------- */
@@ -42,6 +42,8 @@ const PAGE = () => [read("guests/model.js"), out("guests/names.js", "nameOf"), o
 const THEN = () => [read("reply/plan.js"), page(), read("reply/page.js")];
 /** What runs on the phone, as it is read. */
 export const phone = () => [read("reply/old.js"), ...PAGE(), read("guests/motion.js"), read("reply/kit.js"), ...THEN(), read("reply/save.js"), read("guests/diary.js"), read("reply/way.js"), read("reply/start.js")].join("\n");
+/** The page and the way of an answer without a screen, for the checks: whoever runs it brings a window of their own. */
+export const logic = () => [...PAGE(), ...THEN(), read("reply/way.js")].join("\n");
 /** What runs on the server, as it is read: a new one for every request, so nothing of one family can be left in it for the next. */
 export const server = () => [...PAGE(), ...THEN(), read("guests/diary.js"), read("reply/server.js")].join("\n");
 
@@ -74,6 +76,6 @@ export const all = async () => {
   return { first, script, css, text };
 };
 /** made/reply.js, written in one go, and not at all when nothing is new. */
-export const make = async (to = at("made", "reply.js")) => { const o = await all(); if (!fs.existsSync(to) || fs.readFileSync(to, "utf8") !== o.text) { fs.mkdirSync(path.dirname(to), { recursive: true }); const half = `${to}.${process.pid}.half`; fs.writeFileSync(half, o.text); fs.renameSync(half, to); } return o; };
+export const make = async (to = at("made", "reply.js")) => { const o = await all(); if (!fs.existsSync(to) || fs.readFileSync(to, "utf8") !== o.text) { fs.mkdirSync(path.dirname(to), { recursive: true }); const half = `${to}.${process.pid}.half`; fs.writeFileSync(half, o.text); try { fs.renameSync(half, to); } catch (e) { fs.rmSync(half, { force: true }); if (!fs.existsSync(to) || fs.readFileSync(to, "utf8") !== o.text) throw e; } } return o; }; // two tests at once make the same file
 
-if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) { const t0 = performance.now(), o = await make(); console.log(`a guest's page: script ${Math.round(o.script.length / 1024)}, styles ${Math.round(o.css.length / 1024)} KB, ${Math.round(performance.now() - t0)} ms`); }
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) { const t0 = performance.now(); make().then((o) => console.log(`a guest's page: script ${Math.round(o.script.length / 1024)}, styles ${Math.round(o.css.length / 1024)} KB, ${Math.round(performance.now() - t0)} ms`)); }
