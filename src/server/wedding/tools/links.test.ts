@@ -76,7 +76,7 @@ test("with a key every link is shown each time, and it is the same one", async (
   assert.equal(await whose(db, secretIn(one[id])), id);
   const row = await rowOf(db, id);
   assert.ok(row.replyTokenSealed && !JSON.stringify(row).includes(secretIn(one[id])), "the secret itself is nowhere in the row");
-  assert.deepEqual(await links.replyLinkWith(db, kit.ONE, id), { secret: secretIn(one[id]), replaced: false }, "asked for on the old page it is the same one too");
+  assert.deepEqual(await links.replyLinkWith(db, kit.ONE, id), { secret: secretIn(one[id]), replaced: false }, "asked for again it is the same one, too");
 });
 
 test("without a key a link is made and works, is shown when it is made, and stays as it is after", async () => {

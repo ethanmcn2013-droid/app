@@ -5,7 +5,8 @@ import type { GuestPlan, GuestSay } from "@wedding-tools/made/reply";
 import { freshFileDb } from "../../db/memory-test-db";
 import { users, weddingGuests, weddingHouseholds, weddingSettings, workspaceMembers, workspaces } from "../../db/schema";
 import { generateShareSecret } from "../../share-token";
-import type { ReplyLimiter } from "../reply";
+import { checkAttemptLimit } from "../../../lib/ratelimit";
+import { replyLimiter, replyViewAllowed, type ReplyLimiter } from "../reply-limits";
 import { familyByLink } from "./answer";
 import { replyLinkWith, turnOffReplyLinkWith } from "./links";
 import { guestPlan, sendGuestSay, type GuestResult } from "./reply";
@@ -133,6 +134,41 @@ test("the limits come first: a spent one saves nothing and says nothing about th
   const spent = (kind: string): ReplyLimiter => async (bucket, key) => { asked.push(`${bucket} ${key.split(":")[0]}`); assert.ok(!key.includes(a), "the secret isn't written anywhere"); return !key.startsWith(kind); };
   for (const token of [a, generateShareSecret()]) for (const kind of ["ip:", "link:"]) assert.deepEqual(await sendGuestSay(db, spent(kind), "1.2.3.4", token, input), { ok: false, why: "limit" });
   assert.deepEqual(asked, ["send ip", "send ip", "send link", "send ip", "send ip", "send link"]); assert.equal(await everything(), was);
+});
+
+test("a guest gets through while the counter is missing or down, and is refused only on a spent limit", async () => {
+  const { db, a, one, plan } = await family();
+  const opens = () => replyViewAllowed(replyLimiter, "1.1.1.1");
+  const sends = async (allergy: string) => { const r = await sendGuestSay(db, replyLimiter, "1.1.1.1", a, { say: { allergies: { [one]: allergy } }, seen: { [`l:${one}`]: [(await plan()).people[0]!.allergy ?? ""] } }); return r.ok ? r.changed : r.why; };
+  const giftCode = () => checkAttemptLimit("redeem-user", "mara", 10, "10 m");
+
+  const env: Record<string, string | undefined> = process.env;
+  const names = ["NODE_ENV", "KV_REST_API_URL", "KV_REST_API_TOKEN", "UPSTASH_REDIS_REST_URL", "UPSTASH_REDIS_REST_TOKEN"];
+  const before = names.map((name) => [name, env[name]] as const);
+  const realFetch = globalThis.fetch;
+  try {
+    for (const name of names) delete env[name];
+    env.NODE_ENV = "production";
+    assert.deepEqual(await giftCode(), { allowed: false, reason: "config-miss" }, "gift codes still refuse");
+    assert.equal(await opens(), true);
+    assert.equal(await sends("No nuts"), true);
+
+    env.KV_REST_API_URL = "https://redis.example.invalid";
+    env.KV_REST_API_TOKEN = "synthetic-token";
+    globalThis.fetch = async () => { throw new Error("synthetic outage"); };
+    assert.deepEqual(await giftCode(), { allowed: false, reason: "unavailable" }, "gift codes still refuse");
+    assert.equal(await opens(), true);
+    assert.equal(await sends("No dairy"), true);
+
+    globalThis.fetch = async () => Response.json([{ result: 1_000 }, { result: 0 }]);
+    assert.deepEqual(await giftCode(), { allowed: false, reason: "quota" });
+    assert.equal(await opens(), false);
+    assert.equal(await sends("No eggs"), "limit");
+    assert.equal((await plan()).people[0]!.allergy, "No dairy", "a refused answer changes nothing");
+  } finally {
+    globalThis.fetch = realFetch;
+    for (const [name, value] of before) if (value === undefined) delete env[name]; else env[name] = value;
+  }
 });
 
 test("the database can't be reached: it says so, and the phone tries again", async () => {

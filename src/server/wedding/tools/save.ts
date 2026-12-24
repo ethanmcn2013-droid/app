@@ -2,11 +2,12 @@ import "server-only";
 
 import { proveProjectCapability } from "@/server/actions/project-authz";
 import { opLog } from "@/server/operational-log";
+import { projectsBeingDeleted } from "@/server/projects/project-deletion-fence";
 import { GuestListError } from "@/server/wedding/guests";
 import { provenWrite } from "@/server/wedding/write-guard";
 import { parseProjectId } from "@/lib/projects/project-ref";
 import type { PullResult, SaveResult, ToolsDid, ToolsFirst, ToolsHas } from "@/lib/wedding/tools/door";
-import { docOf, type Wedding } from "@/lib/wedding/tools/wedding";
+import { docOf, type Household, type Wedding } from "@/lib/wedding/tools/wedding";
 import { faults, remembered, stepsOf, strangers, type Sent } from "./check";
 import { firstLinks, keptLinks, linksWanted, withLinks } from "./links";
 import { toRows, toWedding, type WeddingRows } from "./rows";
@@ -55,6 +56,14 @@ function refuse(kind: "shape" | "rules" | "ids", found: readonly string[], befor
   throw new GuestListError("invalid", REFUSED);
 }
 
+/** Each of the two let go of somebody else in it, and now nobody is left: then it goes with the last of them, as on a page. It can be anything that was sent, so nothing is taken for granted. */
+function peopled(W: Wedding): Wedding {
+  const households: unknown = W.people?.households;
+  if (!Array.isArray(households)) return W;
+  const left = households.filter((h: Household | null) => !Array.isArray(h?.people) || h.people.length);
+  return left.length === households.length ? W : { ...W, people: { ...W.people, households: left } };
+}
+
 /**
  * The wedding with these steps in it, settled and whole, or a refusal. `merged`:
  * somebody else has changed it since the page saw it. Then it matters how the
@@ -62,7 +71,7 @@ function refuse(kind: "shape" | "rules" | "ids", found: readonly string[], befor
  */
 export function changedWedding(W: Wedding, steps: Sent["steps"], merged: boolean, says: PageSays | null = null, newest: (is: Wedding) => Wedding = (is) => is): Wedding {
   const was = asTyped(W);
-  const sent = stepped(W, merged ? onto(W, steps, says?.known) : steps);
+  const sent = merged ? peopled(stepped(W, onto(W, steps, says?.known))) : stepped(W, steps);
   if (alike(sent, was)) return W;
   refuse("shape", faults(sent, true), () => faults(was, true));
   const is = remembered(merged ? newest(paidUp(sent, steps)) : sent, W);
@@ -174,13 +183,13 @@ export async function pullWith(database: Pick<ToolsDatabase, "select" | "batch">
   return { W: docOf(toWedding(stored.rows, stored.context)), rev: stored.rev, has: hasOf(stored.rows), ...(did.length && { did }), day: projectSum(stored.context), ...(grant.capabilities.createOrEditTasks && { links: linksOf(stored.rows.households) }) };
 }
 
-/** The wedding a page opens with, or null when this person may not see it or it is no wedding. */
+/** The wedding a page opens with, or null when this person may not see it or it is no wedding. One that is being deleted can still be looked at. */
 export async function openWith(database: Pick<ToolsDatabase, "select" | "batch" | "transaction">, actor: string, projectId: string, now = seconds()): Promise<ToolsFirst | null> {
   const id = parseProjectId(projectId);
   if (id === null) return null;
-  const [grant, first] = await Promise.all([proveProjectCapability(actor, id, "open", "defer", database as never), readStored(database, id, actor, now)]);
+  const [grant, first, going] = await Promise.all([proveProjectCapability(actor, id, "open", "defer", database as never), readStored(database, id, actor, now), projectsBeingDeleted(database as never, [id])]);
   if (!grant.ok || !first?.isWedding) return null;
-  const edit = grant.capabilities.createOrEditTasks;
+  const edit = grant.capabilities.createOrEditTasks && !going.has(id);
   let stored = first;
   let links: Record<string, string> | null = null;
   if (edit && linksWanted(first.rows.households)) {
