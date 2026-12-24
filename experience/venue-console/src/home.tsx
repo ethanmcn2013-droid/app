@@ -7,7 +7,9 @@ import { Icon, Seg } from "./ui";
 
 export const pair = (c: Pick<Couple, "a" | "b">) => `${c.a} & ${c.b}`;
 /** The version this couple chose, which is not always the newest one. */
-export const theirs = (s: State, c: Couple) => { const l = s.layouts.find((x) => x.id === c.layout?.id), snap = l?.versions.find((v) => v.version === c.layout!.version); return l && snap ? { l, room: snap.room, snap } : null; };
+export const theirs = (s: State, c: Couple) => { const l = s.layouts.find((x) => x.id === c.layout?.id), snap = l?.versions.find((v) => v.version === c.layout!.version); return l && snap ? { l, room: snap.room, snap: l.only ? { ...snap, name: "Their own room" } : snap } : null; };
+/** Where a changed room has got to with a couple: still being changed here, or sent and not answered. */
+export const roomTalk = (s: State, c: Couple): "asked" | "unsent" | null => { if (c.date && c.date < TODAY) return null; const own = s.layouts.find((x) => x.only === c.id); const last = own?.published; if (own && (last ? JSON.stringify(own.plan) !== JSON.stringify(last.plan) : JSON.stringify(own.plan) !== JSON.stringify(theirs(s, c)?.snap.plan))) return "unsent"; return c.offer ? "asked" : null; };
 export const away = (d: string) => { const n = between(TODAY, d); return n === 0 ? "Today" : n === 1 ? "Tomorrow" : n < 0 ? "Married" : n < 14 ? `${n} days` : n < 70 ? `${Math.round(n / 7)} weeks` : `${Math.round(n / 30.4)} months`; };
 
 export const slow = (c: Couple) => c.state === "waiting" && between(c.emailed ?? c.given, TODAY) >= 14;
@@ -60,11 +62,13 @@ export function Home() {
   const [hot, setHot] = useState<string>(); const [mine, setMine] = useState(who.role === "coordinator"); const ours = mine ? s.couples.filter((c) => c.carer === who.id) : s.couples; const cared = s.couples.some((c) => c.carer === who.id); const on = planning(ours); const weddings = useMemo(() => { const m = new Map<string, Couple[]>(); for (const c of s.couples) if (c.date) m.set(c.date, [...(m.get(c.date) ?? []), c]); return m; }, [s.couples]);
   const coming = ours.filter((c) => c.date && c.date >= TODAY).sort((a, b) => a.date!.localeCompare(b.date!)); const next = coming[0]; const after = coming.slice(1, 6); useEffect(() => { warmHeat(); }, []);
   const monthEnd = plus(TODAY, 30); const soon = ours.filter((c) => c.date && c.date >= TODAY && c.date <= monthEnd).length;
-  const bounced = ours.filter((c) => c.state === "bounced"); const late = ours.filter(slow);
-  const chose = ours.filter((c) => c.layout && between(c.layout.on, TODAY) <= 3); const drafts = s.layouts.filter((l) => !l.published && !l.asked && !l.only); const asked = s.layouts.filter((l) => l.asked);
+  const bounced = ours.filter((c) => c.state === "bounced"); const late = ours.filter(slow); const open = coming.filter((c) => roomTalk(s, c) === "asked"), unsent = coming.filter((c) => roomTalk(s, c) === "unsent");
+  const chose = ours.filter((c) => c.layout && !s.layouts.find((l) => l.id === c.layout!.id)?.only && between(c.layout.on, TODAY) <= 3); const drafts = s.layouts.filter((l) => !l.published && !l.asked && !l.only); const asked = s.layouts.filter((l) => l.asked);
   const needs = [
     ...asked.map((l) => ({ id: `${l.id}a`, icon: "rooms", text: `${s.people.find((p) => p.id === l.asked!.who)?.name.split(" ")[0] ?? "Someone"} asked you to publish ${l.name}.`, act: "Look", to: `room-${l.id}`, hot: false, ok: may("publish") })),
     ...bounced.map((c) => ({ id: c.id, icon: "alert", text: `The email to ${pair(c)} came back.`, act: "Fix it", to: `couples-${c.id}`, hot: true, ok: may("couples") })),
+    ...(open.length ? [{ id: "asked", icon: "rooms", text: open.length === 1 ? `Waiting for ${pair(open[0]!)} to say yes to a changed room.` : `Waiting for ${open.length} couples to say yes to a changed room. ${pair(open[0]!)} marry first.`, act: open.length === 1 ? "Open" : "See who", to: open.length === 1 ? `couples-${open[0]!.id}` : "couples-asked", hot: between(TODAY, open[0]!.date!) <= 7, ok: may("couples") }] : []),
+    ...unsent.map((c) => ({ id: `${c.id}u`, icon: "rooms", text: `You changed the room for ${pair(c)} and have not sent it.`, act: "Open", to: `couples-${c.id}`, hot: false, ok: may("draft") })),
     ...chose.map((c) => ({ id: `${c.id}l`, icon: "rooms", text: `${pair(c)} chose ${theirs(s, c)?.snap.name ?? "a layout"}.`, act: "See it", to: `couples-${c.id}`, hot: false, ok: may("couples") })),
     ...(late.length ? [{ id: "slow", icon: "couples", text: late.length === 1 ? `${pair(late[0]!)} were given a plan over 2 weeks ago and have not opened it.` : `${late.length} couples were given a plan over 2 weeks ago and have not opened it.`, act: "See who", to: late.length === 1 ? `couples-${late[0]!.id}` : "couples-slow", hot: false, ok: may("couples") }] : []),
     ...drafts.map((l) => ({ id: l.id, icon: "rooms", text: `${l.name} is a draft. Couples cannot see it yet.`, act: "Open", to: `room-${l.id}`, hot: false, ok: may("draft") })),
@@ -83,7 +87,7 @@ export function Home() {
       </section>
       <div className="three">
         <section className="next" aria-label="Next wedding">
-          {next ? <button disabled={!named} onClick={() => go(`couples-${next.id}`, `c:${next.id}`)} onPointerEnter={() => setHot(next.date!)} onPointerLeave={() => setHot(undefined)}>{pic}<span className="next-text"><strong>{named ? pair(next) : "The next wedding"}</strong><span>{weekday(next.date!)} {short(next.date!)}{t ? `, ${t.snap.name} in ${t.room.name}` : ""}</span><b>{away(next.date!)}</b></span></button> : <p className="empty">No weddings ahead.</p>}
+          {next ? <button disabled={!named} onClick={() => go(`couples-${next.id}`, `c:${next.id}`)} onPointerEnter={() => setHot(next.date!)} onPointerLeave={() => setHot(undefined)}>{pic}<span className="next-text"><strong>{named ? pair(next) : "The next wedding"}</strong><span>{weekday(next.date!)} {short(next.date!)}{t ? `, ${t.snap.name} in ${t.room.name}` : ""}</span>{named && roomTalk(s, next) ? <span className="state" data-state="changed"><i />{roomTalk(s, next) === "asked" ? "Waiting for their yes to a changed room" : "A changed room is not sent yet"}</span> : null}<b>{away(next.date!)}</b></span></button> : <p className="empty">No weddings ahead.</p>}
         </section>
         <section aria-labelledby="after"><div className="sec-head"><h2 id="after">After that</h2><span>{soon} in 30 days</span></div>
           <ul className="after">{after.map((c) => <li key={c.id}><button disabled={!named} onClick={() => go(`couples-${c.id}`)} onPointerEnter={() => setHot(c.date!)} onPointerLeave={() => setHot(undefined)} onFocus={() => setHot(c.date!)} onBlur={() => setHot(undefined)}><span className="day"><b>{+c.date!.slice(8)}</b>{show(c.date!, { month: "short" })}</span><span><strong>{named ? pair(c) : "A wedding"}</strong><small>{theirs(s, c)?.snap.name ?? "No layout chosen"}</small></span><small>{away(c.date!)}</small></button></li>)}</ul>

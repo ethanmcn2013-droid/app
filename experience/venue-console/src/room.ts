@@ -72,6 +72,8 @@ export const reachOf = (o: Table | Item) => ("shape" in o ? reach(o) : { l: o.w 
 /** The nearest place inside the walls. */
 export const inside = <T extends Table | Item>(o: T, room: Room): T => { const e = reachOf(o); const c = (v: number, lo: number, hi: number) => (lo > hi ? (lo + hi) / 2 : Math.max(lo, Math.min(hi, v))); return { ...o, x: c(o.x, e.l, room.w - e.r), y: c(o.y, e.u, room.h - e.d) }; };
 
+/** From the edge of a table to the bar, the band or the cake: a chair, and someone passing behind it. */
+export const SERVE = 1.1;
 export type Tight = { a: string; b: string; metres: number; from: [number, number]; to: [number, number]; says?: string };
 export function tightSpots(plan: Plan, room: Room): Tight[] {
   const out: Tight[] = [];
@@ -83,7 +85,7 @@ export function tightSpots(plan: Plan, room: Room): Tight[] {
   for (let i = 0; i < all.length; i++) for (let j = i + 1; j < all.length; j++) {
     const item = i >= plan.tables.length || j >= plan.tables.length; const both = i >= plan.tables.length && j >= plan.tables.length;
     const g = gap(all[i]!.box, all[j]!.box);
-    if (g < (both ? 0 : item ? 0.55 : GAP - 0.02)) out.push({ a: all[i]!.id, b: all[j]!.id, metres: Math.max(0, g), from: [all[i]!.box.x, all[i]!.box.y], to: [all[j]!.box.x, all[j]!.box.y] });
+    if (g < (both ? 0 : item ? (plan.items[Math.max(i, j) - plan.tables.length]!.kind === "dance" ? 0.55 : SERVE) : GAP - 0.02)) out.push({ a: all[i]!.id, b: all[j]!.id, metres: Math.max(0, g), from: [all[i]!.box.x, all[i]!.box.y], to: [all[j]!.box.x, all[j]!.box.y] });
   }
   return out;
 }
@@ -108,7 +110,7 @@ export function arrange(room: Room, items: Item[], style: Style, guests: number)
   const blocked = [boxOf(top), ...items.map((i) => ({ x: i.x, y: i.y, w: i.w, h: i.h, rot: 0 }) as Box), ...room.fixtures.filter((f) => f.kind === "pillar").map((f) => ({ x: f.x, y: f.y, w: f.w, h: f.w, rot: 0 }) as Box)];
   const doors = doorways(room);
   const place = (proto: Omit<Table, "id" | "x" | "y" | "no">, xs: number[], ys: number[]) =>
-    ys.flatMap((y) => xs.map((x): Table => ({ ...proto, id: uid(), no: 0, x, y }))).filter((t) => blocked.every((b, i) => gap(boxOf(t), b) >= (i === 0 ? GAP + 0.01 : 0.65)) && doors.every((d) => gap(boxOf(t), d) >= 0.5));
+    ys.flatMap((y) => xs.map((x): Table => ({ ...proto, id: uid(), no: 0, x, y }))).filter((t) => blocked.every((b, i) => gap(boxOf(t), b) >= (i === 0 ? GAP + 0.01 : items[i - 1] && items[i - 1]!.kind !== "dance" ? SERVE + 0.01 : 0.65)) && doors.every((d) => gap(boxOf(t), d) >= 0.5));
   const spread = (step: number, half: number, off: number) => { const n = Math.floor((room.w / 2 - half - 0.75) / step + 1); return Array.from({ length: n * 2 + 2 }, (_, i) => (i - n + off) * step).filter((x) => Math.abs(x) + half + 0.75 <= room.w / 2 + 0.001).map((x) => cx + x); };
   const rounds = (off: number) => {
     const d = 1.8, step = d + 1.5, ys: number[] = [];

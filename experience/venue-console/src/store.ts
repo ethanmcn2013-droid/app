@@ -40,12 +40,12 @@ export function reverse(was: State, then: State, now: State): Partial<State> {
   }
   return out as Partial<State>;
 }
-/** Do something, write down who did it, and offer to take it back. `sent` is for anything that has left the building. */
-export function act(patch: (s: State) => Partial<State>, log: string | null, text?: string, sent = false) {
+/** Do something, write down who did it, and offer to take it back. Anything sent to a couple is held until the offer to undo has gone. */
+export function act(patch: (s: State) => Partial<State>, log: string | null, text?: string) {
   const was = state;
   set((s) => ({ ...patch(s), log: log ? [{ id: uid(), who: s.me, what: log, on: TODAY }, ...s.log] : s.log }));
   const then = state;
-  if (text) say(text, sent ? undefined : () => { set((now) => ({ ...reverse(was, then, now), log: log ? [{ id: uid(), who: now.me, what: `undid: ${log}`, on: TODAY }, ...now.log] : now.log })); });
+  if (text) say(text, () => { set((now) => ({ ...reverse(was, then, now), log: log ? [{ id: uid(), who: now.me, what: `undid: ${log}`, on: TODAY }, ...now.log] : now.log })); });
 }
 export const plain = (t: string) => t.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().trim();
 
@@ -80,6 +80,9 @@ export const go = (route: string, carry?: string, first?: () => void) => {
   const t = start.call(document, async () => { if (first) flushSync(first); await new Promise<void>((ok) => { addEventListener("hashchange", () => ok(), { once: true }); location.hash = route; }); if (from) from.style.viewTransitionName = ""; to = from && find(); if (to) to.style.viewTransitionName = "room"; });
   trip = t; t.ready.catch(() => {}); t.finished.catch(() => {}).finally(() => { if (to) to.style.viewTransitionName = ""; if (trip === t) { trip = null; delete document.documentElement.dataset.trip; } });
 };
-addEventListener("pointerdown", skip, true); addEventListener("keydown", skip, true);
+// While a page is changing, the browser gives every press to the page itself. The press is passed on to what is really under it.
+let missed = false;
+addEventListener("pointerdown", (e) => { missed = !!trip && e.target === document.documentElement; skip(); }, true); addEventListener("keydown", skip, true);
+addEventListener("click", (e) => { if (!missed || e.target !== document.documentElement) return; missed = false; (document.elementFromPoint(e.clientX, e.clientY)?.closest("button,a") as HTMLElement | null)?.click(); }, true);
 addEventListener("hashchange", () => { flushSync(heard); scrollTo(0, 0); });
 export const useRoute = () => useSyncExternalStore((f) => { hsubs.add(f); return () => hsubs.delete(f); }, () => location.hash.slice(1));

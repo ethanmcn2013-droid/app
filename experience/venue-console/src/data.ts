@@ -23,7 +23,7 @@ export const weekday = (d: string) => show(d, { weekday: "long" });
 export type Role = "owner" | "manager" | "coordinator" | "viewer";
 export type Person = { id: string; name: string; email: string; role: Role; joined: string; seen: string; twoStep: boolean; outOn?: string; paused?: boolean };
 export type Invite = { id: string; email: string; role: Role; by: string; sent: string };
-export type Couple = { id: string; a: string; b: string; date: string | null; email: string; bounced?: string; state: "started" | "waiting" | "bounced"; given: string; started?: string; by: "link" | "email"; carer: string; layout?: { id: string; version: number; on: string }; phone?: string; emailed?: string; offer?: { id: string; version: number; on: string } };
+export type Couple = { id: string; a: string; b: string; date: string | null; email: string; bounced?: string; state: "started" | "waiting" | "bounced"; given: string; started?: string; by: "link" | "email"; carer: string; layout?: { id: string; version: number; on: string }; phone?: string; emailed?: string; offer?: { id: string; version: number; on: string }; coming?: number; notes?: string };
 export type Snapshot = { version: number; on: string; plan: Plan; room: Room; name: string; note: string; canMove: boolean };
 export type Layout = { id: string; roomId: string; name: string; note: string; canMove: boolean; plan: Plan; published: Snapshot | null; versions: Snapshot[]; offered: boolean; hand?: boolean; asked?: { who: string; on: string }; guests?: number; only?: string };
 export type LogEntry = { id: string; who: string; what: string; on: string };

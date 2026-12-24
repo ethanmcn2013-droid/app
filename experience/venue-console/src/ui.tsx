@@ -25,6 +25,8 @@ export function useTrap(onClose: () => void) {
     };
     box.addEventListener("keydown", key); return () => { box.removeEventListener("keydown", key); back?.focus?.(); };
   }, []);
+  // When the button that was pressed goes away, stay in the panel, so Escape and Tab still work.
+  useEffect(() => { if (document.activeElement === document.body) ref.current?.querySelector<HTMLElement>("button,input")?.focus({ preventScroll: true }); });
   return ref;
 }
 export function Dialog({ title, onClose, children, side, wide }: { title: string; onClose: () => void; children: ReactNode; side?: boolean; wide?: boolean }) {
