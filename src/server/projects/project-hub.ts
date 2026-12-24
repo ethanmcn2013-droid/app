@@ -30,6 +30,7 @@ import "server-only";
 import { and, inArray, isNull, sql } from "drizzle-orm";
 import { db } from "@/server/db";
 import { meta, tasks } from "@/server/db/schema";
+import { readProjectMetaWith } from "@/server/db/wedding-day";
 import { getCurrentUser } from "@/server/auth";
 import { getUserPreferences } from "@/server/db/preferences";
 import { isDemoMode } from "@/lib/access-mode";
@@ -63,7 +64,7 @@ export async function readProjectCardStats(
     projectColumnsMetaKey(id),
   ]);
   const [metaRows, groups] = await Promise.all([
-    db.select({ key: meta.key, value: meta.value }).from(meta).where(inArray(meta.key, metaKeys)),
+    readProjectMetaWith(db, projectIds, metaKeys),
     // Same population as the overview's `getTasks`: top-level, unarchived.
     db
       .select({

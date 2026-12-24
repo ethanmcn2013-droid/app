@@ -31,7 +31,7 @@ const NEW = "2027-06-19";
 
 async function harness(
   t: { after: (fn: () => void) => void },
-  options: Readonly<{ target?: string | null | undefined; plans?: Awaited<ReturnType<FollowBigDayDeps["getPlans"]>>; setFails?: boolean; dates?: ReadonlyArray<{ id: string; title: string; date: string }> }> = {},
+  options: Readonly<{ target?: string | null | undefined; plans?: Awaited<ReturnType<FollowBigDayDeps["getPlans"]>>; setFails?: boolean; wedding?: boolean; dates?: ReadonlyArray<{ id: string; title: string; date: string }> }> = {},
 ) {
   const client = createClient({ url: process.env.TIMELINE_DATABASE_URL! });
   t.after(() => client.close());
@@ -66,6 +66,7 @@ async function harness(
       state.writes.push(`${id}:${isoDate}`);
       state.target = isoDate;
     },
+    isWedding: async () => options.wedding ?? false,
     stampRow: (slug, nodeId, targetDate) => upsertNodeOverlay(slug, { nodeId, source: "manual", manualTargetDate: targetDate }),
   };
   if (state.target) await ensureBigDayRow(WS, "plan", state.target, "The wedding day");
@@ -150,6 +151,20 @@ test("a cleared target date stays cleared, and an unread one is not guessed", as
   const unread = await harness(t, { target: undefined });
   assert.equal(await unread.edit({ nodeId: ROW, dateOverrideMode: "date", dateOverride: NEW }), "failed");
   assert.deepEqual(unread.state.writes, []);
+});
+
+test("once a wedding's date is cleared, giving the wedding day a day says the date again", async (t) => {
+  const h = await harness(t, { wedding: true });
+  const { undateBigDayRow } = await import("./big-day");
+  await undateBigDayRow(WS, "plan");
+  h.state.target = null;
+  assert.equal(await h.day(), null);
+  assert.equal(await h.edit({ nodeId: ROW, dateOverrideMode: "undated", dateOverride: null }), "unchanged");
+  assert.deepEqual(h.state.writes, []);
+  assert.equal(await h.edit({ nodeId: ROW, dateOverrideMode: "date", dateOverride: NEW }), "followed");
+  assert.deepEqual(h.state.writes, [`${PROJECT}:${NEW}`]);
+  assert.equal((await h.reopen()).outcome, "unchanged");
+  assert.equal(await h.day(), NEW);
 });
 
 test("when the target date cannot be written the move still stands on the Timeline", async (t) => {

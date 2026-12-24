@@ -209,12 +209,15 @@ function MilestoneGlyph() {
 
 function TargetDateControl({
   targetDate,
+  isWedding,
   isOwner,
   onSet,
   pending,
   autoOpen = false,
 }: {
   targetDate: string | null;
+  /** A wedding's target is the wedding date itself, so the control says so. */
+  isWedding: boolean;
   isOwner: boolean;
   onSet: (isoDate: string | null) => void;
   pending: boolean;
@@ -222,6 +225,8 @@ function TargetDateControl({
   autoOpen?: boolean;
 }) {
   const dateObj = targetDate ? new Date(`${targetDate}T00:00:00Z`) : null;
+  const name = isWedding ? "wedding date" : "target date";
+  const label = isWedding ? "Wedding date" : "Target";
   const quiet =
     "bg-[var(--v3-surface)] text-[color:var(--v3-text-2)] ring-1 ring-inset ring-[color:var(--v3-border)]";
 
@@ -229,19 +234,19 @@ function TargetDateControl({
     return targetDate ? (
       <span className={`${CHIP_BUTTON} ${quiet}`}>
         <CalendarGlyph />
-        <span className="text-[color:var(--v3-text-3)]">Target</span>
+        <span className="text-[color:var(--v3-text-3)]">{label}</span>
         {formatProjectDate(targetDate)}
       </span>
     ) : (
-      <span className="text-[12px] text-[color:var(--v3-text-3)]" title="Only the project owner can set the target date.">
-        No target date
+      <span className="text-[12px] text-[color:var(--v3-text-3)]" title={`Only the project owner can set the ${name}.`}>
+        No {name}
       </span>
     );
   }
 
   return (
     <Popover
-      aria-label="Set target date"
+      aria-label={`Set ${name}`}
       width={260}
       defaultOpen={autoOpen}
       trigger={({ onClick, "aria-expanded": expanded, ref }) => (
@@ -257,11 +262,11 @@ function TargetDateControl({
           <CalendarGlyph />
           {targetDate ? (
             <>
-              <span className="text-[color:var(--v3-text-3)]">Target</span>
+              <span className="text-[color:var(--v3-text-3)]">{label}</span>
               {formatProjectDate(targetDate)}
             </>
           ) : (
-            "Set target date"
+            `Set ${name}`
           )}
         </button>
       )}
@@ -374,10 +379,17 @@ export function ProjectOverview({
   }
 
   function handleSetTargetDate(iso: string | null) {
+    const before = targetDate;
     setTargetDate(iso);
     onDeclaredChange?.({ status, targetDate: iso });
     startDateTransition(async () => {
-      await setProjectTargetDateAction(iso, data.workspaceId);
+      try {
+        await setProjectTargetDateAction(iso, data.workspaceId);
+      } catch {
+        // Nothing was saved: show what is true again.
+        setTargetDate(before);
+        onDeclaredChange?.({ status, targetDate: before });
+      }
     });
   }
 
@@ -483,6 +495,7 @@ export function ProjectOverview({
               {!data.sponsoredWeddingDate ? (
                 <TargetDateControl
                   targetDate={targetDate}
+                  isWedding={Boolean(data.isWedding)}
                   isOwner={isOwner}
                   onSet={handleSetTargetDate}
                   pending={datePending}
@@ -528,7 +541,6 @@ export function ProjectOverview({
             <WeddingDateForm
               key={`${data.workspaceId}:${data.sponsoredWeddingDate.revision}:${data.sponsoredWeddingDate.canManage}`}
               initial={data.sponsoredWeddingDate}
-              previousTarget={data.targetDate}
               headingLevel={titleLevel === 1 ? 2 : 3}
             />
           ) : null}

@@ -50,7 +50,9 @@ import {
   getTasks,
   isFirstRun,
 } from "@/server/db/queries";
-import { workspaces } from "@/server/db/schema";
+import { meta, workspaces } from "@/server/db/schema";
+import { PROJECT_DATE_COLUMNS, PROJECT_TARGET_ROW } from "@/server/db/wedding-day";
+import { projectOwnDay } from "@/lib/wedding/wedding-day";
 import {
   DEMO_PRIMARY_USE_CASE,
   DEMO_WORKSPACE_SLUG,
@@ -128,8 +130,12 @@ export async function TasksRuntimeShell({
           description: null,
           budgetCents: null,
           primaryUseCase: DEMO_PRIMARY_USE_CASE,
+          contextType: "wedding" as const,
+          activeDomain: null,
+          templateId: null,
           primaryDate: null,
           primaryDateLabel: null,
+          target: null,
         })
       : db
           .select({
@@ -137,13 +143,11 @@ export async function TasksRuntimeShell({
             description: workspaces.description,
             budgetCents: workspaces.budgetCents,
             primaryUseCase: workspaces.primaryUseCase,
-            // The workspace's one anchor date. In a wedding workspace this is
-            // the wedding day, and the task panel reads every due date
-            // against it.
-            primaryDate: workspaces.primaryDate,
-            primaryDateLabel: workspaces.primaryDateLabel,
+            ...PROJECT_DATE_COLUMNS,
+            target: meta.value,
           })
           .from(workspaces)
+          .leftJoin(meta, PROJECT_TARGET_ROW)
           .where(eq(workspaces.id, workspaceId))
           .then((rows) => rows[0])),
     // The sample venue is Irish, so the sample is in euro.
@@ -184,7 +188,10 @@ export async function TasksRuntimeShell({
           personalization={personalization}
           tagDefs={tagDefs}
           members={members}
-          anchorDate={workspace?.primaryDate ?? null}
+          // The workspace's one anchor date. In a wedding workspace this is
+          // the wedding day, and the task panel reads every due date
+          // against it.
+          anchorDate={workspace ? projectOwnDay(workspace, workspace.target) : null}
           anchorLabel={workspace?.primaryDateLabel ?? null}
           workspaceId={workspaceId}
           workspaceSlug={workspaceSlug}

@@ -751,16 +751,19 @@ export async function upsertNodeOverlayAction(
   // Moving the big day moves the Project's target date with it.
   let bigDay: FollowBigDayOutcome = "not-big-day";
   if (overlay.dateOverrideMode !== undefined) {
-    const [{ followBigDay }, { readProjectTargetDate }, { setProjectTargetDateAction }] = await Promise.all([
+    const [{ followBigDay }, { readProjectTargetDate }, { setProjectTargetDateAction }, { bigDaySettings }, { withProjectIdentity }] = await Promise.all([
       import("@/modules/timeline/server/big-day-target"),
       import("@/modules/timeline/server/sync/tasks-target-date"),
       import("@/server/actions/project-overview"),
+      import("@/modules/timeline/server/big-day"),
+      import("@/modules/timeline/server/project-identity"),
     ]);
     bigDay = await followBigDay(
       {
         getPlans: async () => authorizedProjects,
         readTargetDate: readProjectTargetDate,
         setTargetDate: setProjectTargetDateAction,
+        isWedding: async () => bigDaySettings(projectSlug, await withProjectIdentity(userId, workspace)).kind === "wedding",
         stampRow: (slug, nodeId, targetDate) =>
           upsertNodeOverlay(slug, { nodeId, source: "manual", manualTargetDate: targetDate }),
       },

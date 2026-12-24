@@ -16,9 +16,10 @@ import "server-only";
  * Read-only.
  */
 
-import { and, asc, eq, inArray, isNull } from "drizzle-orm";
+import { and, asc, eq, isNull } from "drizzle-orm";
 import type { db } from "@/server/db";
-import { meta, tasks } from "@/server/db/schema";
+import { tasks } from "@/server/db/schema";
+import { readProjectMetaWith } from "@/server/db/wedding-day";
 import { isTaskDone } from "@/lib/board-columns";
 import { parseColumnConfig } from "@/lib/board-config";
 import { PINNED_REVIEW_CALENDAR_FRAME } from "@/lib/calendar-frame";
@@ -86,10 +87,7 @@ export async function readProjectStandingWith(database: Database, input: Project
   let owned: ProjectStanding;
   let rawColumns: string | null = null;
   try {
-    const rows = await database
-      .select({ key: meta.key, value: meta.value })
-      .from(meta)
-      .where(inArray(meta.key, [statusKey, targetKey, columnsKey]));
+    const rows = await readProjectMetaWith(database, [workspaceId], [statusKey, targetKey, columnsKey]);
     const byKey = new Map(rows.map((row) => [row.key, row.value]));
     const target = byKey.get(targetKey)?.trim().slice(0, 10) ?? "";
     rawColumns = byKey.get(columnsKey) ?? null;

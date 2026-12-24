@@ -1,18 +1,22 @@
 import "server-only";
 import { createClient } from "@libsql/client";
 import { projectTargetDateMetaKey } from "@/lib/projects/project-hub";
+import { projectTargetDay } from "@/lib/wedding/wedding-day";
 import { opLog, safeError } from "@/server/operational-log";
 import { isAuthError } from "./tasks-milestone-source";
 
 /**
  * The target date of Tasks Projects, for a member of each (read-only Turso
  * token). This is the Project's big day: the same `meta` row the Project page
- * writes, so the Timeline counts down to the day every other screen names.
+ * writes, or a wedding's one date, so the Timeline counts down to the day
+ * every other screen names.
  */
 
 type Execute = (statement: { sql: string; args: string[] }) => Promise<{
   rows: ReadonlyArray<Record<string, unknown>>;
 }>;
+
+const text = (value: unknown) => (typeof value === "string" ? value : null);
 
 /** A stored value as `YYYY-MM-DD`, or null when it is empty or not a real day. */
 export function normalizeTargetDate(raw: unknown): string | null {
@@ -42,7 +46,8 @@ export async function readProjectTargetDatesWith(
   const prefix = projectTargetDateMetaKey("");
   const result = await execute({
     sql: `
-      SELECT w.id AS workspace_id, m.value AS target_date
+      SELECT w.id AS workspace_id, m.value AS target_date,
+        w.context_type, w.active_domain, w.template_id, w.primary_date, w.primary_date_label
       FROM users u
       INNER JOIN workspace_members wm ON wm.user_id = u.id
       INNER JOIN workspaces w ON w.id = wm.workspace_id
@@ -52,7 +57,17 @@ export async function readProjectTargetDatesWith(
     args: [prefix, clerkId, ...ids],
   });
   for (const row of result.rows) {
-    out.set(String(row.workspace_id), normalizeTargetDate(row.target_date));
+    const day = projectTargetDay(
+      {
+        contextType: text(row.context_type),
+        activeDomain: text(row.active_domain),
+        templateId: text(row.template_id),
+        primaryDate: text(row.primary_date),
+        primaryDateLabel: text(row.primary_date_label),
+      },
+      text(row.target_date),
+    );
+    out.set(String(row.workspace_id), normalizeTargetDate(day));
   }
   return out;
 }

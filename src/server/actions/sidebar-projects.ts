@@ -22,11 +22,10 @@
  * Wedding tools under them. A read that fails nests nothing.
  */
 
-import { inArray } from "drizzle-orm";
 import { unstable_rethrow } from "next/navigation";
 import { findWedding } from "@/server/projects/wedding-route";
 import { db } from "@/server/db";
-import { meta } from "@/server/db/schema";
+import { readProjectMetaWith } from "@/server/db/wedding-day";
 import { getCurrentUser } from "@/server/auth";
 import { getUserPreferences } from "@/server/db/preferences";
 import { isDemoMode } from "@/lib/access-mode";
@@ -69,10 +68,7 @@ export async function loadSidebarProjectsAction(): Promise<LoadSidebarProjectsRe
     const ids = rows.map((row) => row.id as string).slice(0, MARKS_LIMIT);
     const viewerId = await getCurrentUser();
     const [metaRows, timeZone] = await Promise.all([
-      db
-        .select({ key: meta.key, value: meta.value })
-        .from(meta)
-        .where(inArray(meta.key, ids.flatMap((id) => [projectStatusMetaKey(id), projectTargetDateMetaKey(id), projectColorMetaKey(id)]))),
+      readProjectMetaWith(db, ids, ids.flatMap((id) => [projectStatusMetaKey(id), projectTargetDateMetaKey(id), projectColorMetaKey(id)])),
       getUserPreferences(viewerId).then(
         (preferences) => validTimeZone(preferences.timeZone),
         () => "UTC",

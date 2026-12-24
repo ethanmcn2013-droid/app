@@ -15,7 +15,9 @@ import type { EffectiveNode } from "@/modules/timeline/server/db/timeline-querie
  *
  * Only a move to a real day is followed. Taking the date off, hiding the row
  * or cancelling it never clears the target date, and a target date the owner
- * cleared on the Project page is never brought back from here.
+ * cleared on the Project page is never brought back from here. A wedding is
+ * the exception: its row lost its day when the date was cleared, so giving it
+ * one again is the couple saying their wedding date.
  *
  * ── Authorization ──────────────────────────────────────────────────────────
  *
@@ -53,6 +55,8 @@ export type FollowBigDayDeps = Readonly<{
   /** Null when the Project has none, undefined when it could not be read. */
   readTargetDate(userId: string, tasksWorkspaceId: string): Promise<string | null | undefined>;
   setTargetDate(isoDate: string, tasksWorkspaceId: string): Promise<unknown>;
+  /** Asked only when the Project has no target date. */
+  isWedding(): Promise<boolean>;
   /** Note on the row which target date the owner's edit was made against. */
   stampRow(workspaceSlug: string, nodeId: string, targetDate: string): Promise<void>;
 }>;
@@ -91,14 +95,17 @@ export async function followBigDay(
     if (primaryPlanSlug(plans, workspace.suiteWorkspaceId) !== planSlug) return "not-big-day";
 
     const target = await deps.readTargetDate(userId, workspace.suiteWorkspaceId);
-    // Unknown is not "none", and none stays none.
+    // Unknown is not "none", and none stays none, except on a wedding.
     if (target === undefined) return "failed";
 
     const day = edit.dateOverrideMode === "date" ? (edit.dateOverride ?? null) : null;
     if (target === null) {
+      if (!day) return "unchanged";
+      const says = await deps.isWedding();
+      if (says) await deps.setTargetDate(day, workspace.suiteWorkspaceId);
       // A target date set later is then newer than this move, whatever day it names.
-      if (day) await deps.stampRow(workspace.slug, edit.nodeId, day);
-      return "unchanged";
+      await deps.stampRow(workspace.slug, edit.nodeId, day);
+      return says ? "followed" : "unchanged";
     }
     const moves = day !== null && day !== target;
     if (moves) await deps.setTargetDate(day, workspace.suiteWorkspaceId);

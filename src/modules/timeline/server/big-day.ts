@@ -57,7 +57,7 @@ export type EnsureBigDayResult = Readonly<{
     | "unchanged"
     /** Another shown date already sits on the day, so no second row is made. */
     | "covered"
-    /** No target date: an existing row stays as an ordinary date. */
+    /** No target date: an existing row stays as it is (a wedding's was undated when its date was cleared). */
     | "no-date";
 }>;
 
@@ -115,6 +115,24 @@ export async function ensureBigDayRow(
   });
   await updateSharedPage({ workspaceSlug, projectSlug: planSlug, nodeIds: [nodeId], addToDraft: true });
   return { nodeId, outcome: "created" };
+}
+
+/**
+ * A wedding whose date has been cleared has no wedding day. Its row loses the
+ * day, for guests too, and keeps its name, photos and notes. The next wedding
+ * date puts it back, whatever day that is: see `ensureBigDayRow`.
+ */
+export async function undateBigDayRow(workspaceSlug: string, planSlug: string): Promise<void> {
+  const nodeId = bigDayNodeId(planSlug);
+  const overlays = await getNodeOverlaysForWorkspace(workspaceSlug);
+  if (!overlays.some((overlay) => overlay.nodeId === nodeId)) return;
+  await upsertNodeOverlay(workspaceSlug, {
+    nodeId,
+    source: "manual",
+    manualTargetDate: null,
+    dateOverrideMode: "inherit",
+  });
+  await updateSharedPage({ workspaceSlug, projectSlug: planSlug, nodeIds: [nodeId] });
 }
 
 /**
