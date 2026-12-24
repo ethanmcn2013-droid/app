@@ -10,7 +10,7 @@ const P: Record<string, string> = {
 };
 export const Icon = ({ name, size = 16 }: { name: string; size?: number }) => <svg className="icon" width={size} height={size} viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth={name === "more" ? 2.2 : 1.5} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={P[name]} /></svg>;
 export const Lockup = () => <span className="lockup"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10.600" fill="none" stroke="var(--mark)" strokeWidth="1.900" /><circle cx="12" cy="12" r="4.700" fill="var(--mark)" /></svg>Signal Studio</span>;
-export const Avatar = ({ name, size = 32, off }: { name: string; size?: number; off?: boolean }) => <span className="avatar" data-off={off} style={{ width: size, height: size, fontSize: size * 0.37 }} aria-hidden="true">{off ? "" : name.split(" ").map((w) => w[0]).slice(0, 2).join("")}</span>;
+export const Avatar = ({ name, size = 32, off }: { name: string; size?: number; off?: boolean }) => <span className="avatar" data-off={off} style={{ width: size, height: size, fontSize: size < 30 ? 11 : size < 40 ? 12 : 13 }} aria-hidden="true">{off ? "" : name.split(" ").map((w) => w[0]).slice(0, 2).join("")}</span>;
 
 /** Focus moves in, Tab stays in, Escape leaves, and focus goes back where it was. */
 export function useTrap(onClose: () => void) {

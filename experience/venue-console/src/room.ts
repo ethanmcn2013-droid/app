@@ -137,8 +137,28 @@ export function arrange(room: Room, items: Item[], style: Style, guests: number)
     if (m && (!l || score(m) <= score(l) || guests - seats <= m.seats)) add(mid.shift()!);
     else if (l) { left.shift(); add(l); const twin = twinOf(l); if (twin) add(twin); }
   }
+  // Take the spare chairs away evenly, last table first, so 120 guests get about 120 seats.
+  for (let over = seats - guests, cut = true; over > 0 && cut; ) { cut = false; for (let i = chosen.length - 1; i >= 0 && over > 0; i--) { const t = chosen[i]!, step = t.shape === "long" ? 2 : 1; if (t.seats - step < (t.shape === "long" ? 8 : 7) || over < step) continue; chosen[i] = { ...t, seats: t.seats - step }; over -= step; cut = true; } }
   const all = [top, ...chosen]; const ns = inOrder(all);
   // Stable ids by number, so one arrangement can travel into the next.
   return all.map((t) => (t.id === "top" ? t : { ...t, id: `t${ns.get(t.id)}`, no: ns.get(t.id)! }));
 }
 export const mostGuests = (room: Room, items: Item[], style: Style) => seatsIn({ tables: arrange(room, items, style, 9999), items: [] });
+
+/** Carry the tables that are already near a new place across to it. The rest are cleared and set down fresh, so none slides through another. */
+export function settleInto(old: readonly Table[], next: readonly Table[]): Table[] {
+  const free = new Set(old.map((t) => t.id)); const got = new Map<string, string>();
+  const pairs = next.flatMap((n) => old.filter((o) => o.shape === n.shape).map((o) => ({ n, o, d: Math.hypot(n.x - o.x, n.y - o.y) }))).filter((p) => p.d < 2.6 || p.n.shape === "top").sort((a, b) => a.d - b.d);
+  for (const { n, o } of pairs) if (!got.has(n.id) && free.has(o.id)) { got.set(n.id, o.id); free.delete(o.id); }
+  return next.map((n) => ({ ...n, id: got.get(n.id) ?? uid() }));
+}
+/** What is different between two plans, in words. */
+export function differences(a: Plan, b: Plan): { says: string[]; ids: Set<string> } {
+  const says: string[] = [], ids = new Set<string>(); const n = (k: number) => `${k} table${k === 1 ? "" : "s"}`;
+  const add = b.tables.filter((t) => !a.tables.some((x) => x.id === t.id)), gone = a.tables.filter((t) => !b.tables.some((x) => x.id === t.id)); let moved = 0, seated = 0;
+  for (const t of b.tables) { const o = a.tables.find((x) => x.id === t.id); if (!o) continue; if (Math.hypot(o.x - t.x, o.y - t.y) > 0.04 || o.rot !== t.rot) { moved++; ids.add(t.id); } else if (o.seats !== t.seats) { seated++; ids.add(t.id); } }
+  add.forEach((t) => ids.add(t.id)); if (add.length) says.push(`${n(add.length)} added`); if (gone.length) says.push(`${n(gone.length)} taken out`); if (moved) says.push(`${n(moved)} moved`); if (seated) says.push(`Seats changed at ${n(seated)}`);
+  for (const i of b.items) { const o = a.items.find((x) => x.id === i.id), l = ITEM_LABEL[i.kind]; if (!o) { says.push(`${l} added`); ids.add(i.id); } else { const far = Math.hypot(o.x - i.x, o.y - i.y) > 0.04, turned = Math.abs(o.w - i.h) < 0.01 && Math.abs(o.h - i.w) < 0.01 && Math.abs(o.w - i.w) > 0.01, sized = !turned && (o.w !== i.w || o.h !== i.h); if (far || turned || sized) { ids.add(i.id); says.push(`${l} ${[far && "moved", turned && "turned", sized && "resized"].filter(Boolean).join(" and ")}`); } } }
+  for (const i of a.items) if (!b.items.some((x) => x.id === i.id)) says.push(`${ITEM_LABEL[i.kind]} taken out`);
+  return { says, ids };
+}

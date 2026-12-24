@@ -1,62 +1,83 @@
-import { useId, useMemo, type CSSProperties } from "react";
-import { STROKE, type Mark, type SealSpec } from "./marks";
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
+import { laurel, pearls } from "./engrave";
+import { layersOf, sizeOf, type SealSpec } from "./marks";
+import { light, press, type Art, type Pressed } from "./press";
 
-export function MarkDrawing({ mark, weight = "regular", r = 40, cx = 100, cy = 100, stroke = "#fff", boost = 1 }: { mark: Mark; weight?: SealSpec["weight"]; r?: number; cx?: number; cy?: number; stroke?: string; boost?: number }) {
-  if (mark.text) return <text x={cx} y={cy} textAnchor="middle" dominantBaseline="central" fill={stroke} fontSize={r * (mark.text.length > 2 ? 0.86 : 1.16)} fontWeight={weight === "fine" ? 300 : weight === "bold" ? 700 : 500} letterSpacing="-.03em">{mark.text}</text>;
-  const [x, y, w, h] = mark.box ?? [8, 8, 84, 84];
-  const k = (r * 2) / Math.max(Math.hypot(w!, h!) * 0.86, w!, h!);
-  return (
-    <g transform={`translate(${cx} ${cy}) scale(${k}) translate(${-(x! + w! / 2)} ${-(y! + h! / 2)})`} fill="none" stroke={stroke} strokeWidth={((STROKE[weight] * 0.8) / k) * boost} strokeLinecap="round" strokeLinejoin="round">
-      {mark.paths.map((d, i) => <path key={i} d={d} pathLength={1} style={{ "--i": i } as CSSProperties} />)}
-    </g>
-  );
+const still = () => matchMedia("(prefers-reduced-motion:reduce)").matches;
+let ready = false; const font = typeof document === "undefined" ? Promise.resolve() : Promise.all([document.fonts.load('500 20px "Seal"', "G"), document.fonts.load('600 20px "Seal"', "G")]).then(() => { ready = true; }, () => { ready = true; });
+/** Below 100px the border and words go, and the device is cut larger and paler, as an engraver would for a small ring. */
+function artOf(s: SealSpec, small: boolean): Art {
+  const m = s.mark, fit = m.fit; const n = m.text ? [...m.text].length : 0;
+  const k = small ? 1.24 : s.border === "name" ? 0.8 : s.border === "laurel" ? 0.76 : 1;
+  return { layers: m.text ? [] : layersOf(m), centre: fit ? [fit.x, fit.y] : undefined, scale: sizeOf(m) * k * (fit?.k ?? 1), text: m.text ? { s: m.text, size: [72, 72, 46, 32][n]! * (small ? 1.24 : k * (n === 1 ? 0.92 : 1)) } : undefined,
+    ring: !small && s.border === "line" ? 46.5 : undefined, frame: small ? undefined : s.border === "pearls" ? [{ d: pearls(46.5, 72, 0.62) }] : s.border === "laurel" ? [laurel(41)] : undefined, words: !small && s.border === "name" ? { top: s.name, foot: s.line } : undefined };
+}
+const kept = new Map<string, Pressed>();
+function pressed(spec: SealSpec, small: boolean, n: number, ink: number): Pressed {
+  const id = `${ready}${small}${n}${ink}${JSON.stringify(spec)}`; let p = kept.get(id); if (!p) { p = press(artOf(spec, small), n, ink); kept.set(id, p); if (kept.size > 24) kept.delete(kept.keys().next().value!); } return p;
+}
+const REST: [number, number] = [-0.5, -0.62];
+/** Small seals are cut at four times their size and averaged down, since browsers shrink a canvas roughly. */
+const FINE = 4; const dots = () => Math.min(2, Math.max(1, Math.ceil(devicePixelRatio || 1)));
+function shrink(a: ImageData, k: number): ImageData {
+  const n = a.width / k, out = new ImageData(n, n);
+  for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { let r = 0, g = 0, b = 0, w = 0; for (let y = 0; y < k; y++) for (let x = 0; x < k; x++) { const q = ((j * k + y) * a.width + i * k + x) * 4, al = a.data[q + 3]!; r += a.data[q]! * al; g += a.data[q + 1]! * al; b += a.data[q + 2]! * al; w += al; } const o = (j * n + i) * 4; if (w) { out.data[o] = r / w; out.data[o + 1] = g / w; out.data[o + 2] = b / w; out.data[o + 3] = w / (k * k); } }
+  return out;
+}
+const inkOf = (size: number) => (size < 50 ? 0.6 : size < 80 ? 0.42 : size < 100 ? 0.24 : 0); const pixels = (size: number) => (size < 100 ? size * FINE * dots() : Math.min(660, Math.round(size * Math.max(1.5, Math.min(2, devicePixelRatio || 1)))));
+/** Seals at rest, already lit. A new one waits its turn, so a page of them never holds up the page. */
+const stills = new Map<string, ImageData>(); const waiting: (() => void)[] = []; let turn = 0;
+const idOf = (key: string, size: number) => `${ready}${size}${key}`;
+function still1(spec: SealSpec, key: string, size: number): ImageData { const id = idOf(key, size); let d = stills.get(id); if (!d) { d = light(pressed(spec, size < 100, pixels(size), inkOf(size)), REST); if (size < 100) d = shrink(d, FINE); stills.set(id, d); if (stills.size > 60) stills.delete(stills.keys().next().value!); } return d; }
+const next = () => { turn = 0; const t = performance.now(); do waiting.shift()?.(); while (waiting.length && performance.now() - t < 6); if (waiting.length) turn = window.setTimeout(next); };
+const later = (f: () => void) => { waiting.push(f); if (!turn) turn = window.setTimeout(next); return () => { const i = waiting.indexOf(f); if (i >= 0) waiting.splice(i, 1); }; };
+/** Work done ahead of time, one piece at a time, and only when nobody has touched anything for a while. */
+const ahead: (() => void)[] = []; let touched = 0, idling = 0; if (typeof window !== "undefined") for (const e of ["pointerdown", "pointermove", "keydown", "wheel", "touchmove"]) addEventListener(e, () => { touched = performance.now(); }, { passive: true, capture: true });
+const idle = () => { if (performance.now() - touched > 900) ahead.shift()?.(); idling = ahead.length ? window.setTimeout(idle, performance.now() - touched > 900 ? 40 : 500) : 0; };
+export const whenIdle = (f: () => void) => { ahead.push(f); idling ||= window.setTimeout(idle, 40); };
+export const warm = (spec: SealSpec, size: number) => { void font.then(() => whenIdle(() => { still1(spec, JSON.stringify(spec), size); })); };
+
+/** One seal at any size. `lamp` lets the light follow the pointer; a new `pass` sends it across once. */
+export function Seal({ spec, size, className, lamp, pass, style, carry }: { spec: SealSpec; size: number; carry?: string; className?: string; lamp?: boolean; pass?: string | number; style?: CSSProperties }) {
+  const ref = useRef<HTMLCanvasElement>(null); const [, wake] = useState(0); const small = size < 100; const ink = inkOf(size);
+  const n = pixels(size); const drawn = useRef(false); const at = useRef(REST); const first = useRef(true);
+  useEffect(() => { if (!ready) void font.then(() => wake(1)); }, []);
+  const key = JSON.stringify(spec);
+  const draw = () => { const c = ref.current; if (!c) return; if (c.width !== n) c.width = c.height = n; c.getContext("2d")!.putImageData(light(pressed(spec, small, n, ink), at.current), 0, 0); };
+  useLayoutEffect(() => {
+    const put = () => { const c = ref.current; if (!c) return; const d = still1(spec, key, size); if (c.width !== d.width) c.width = c.height = d.width; c.getContext("2d")!.putImageData(d, 0, 0); c.style.opacity = ""; drawn.current = true; };
+    if (stills.has(idOf(key, size)) || drawn.current) { put(); return; }
+    ref.current!.style.opacity = "0"; return later(put);
+  }, [key, size, ready]);
+  useEffect(() => {
+    if (first.current || pass === undefined || still()) { first.current = false; return; }
+    let f = 0; const t0 = performance.now(); const go = (t: number) => { const u = Math.min(1, (t - t0) / 900), e = 1 - (1 - u) ** 3; at.current = [1.5 + (REST[0] - 1.5) * e, -0.25 + (REST[1] + 0.25) * e]; draw(); if (u < 1) f = requestAnimationFrame(go); }; f = requestAnimationFrame(go); return () => { cancelAnimationFrame(f); at.current = REST; };
+  }, [pass]);
+  useEffect(() => {
+    if (!lamp || still()) return; let f = 0, to = REST;
+    const step = () => { const [x, y] = at.current; const nx = x + (to[0] - x) * 0.14, ny = y + (to[1] - y) * 0.14; at.current = [nx, ny]; draw(); f = Math.hypot(to[0] - nx, to[1] - ny) > 0.004 ? requestAnimationFrame(step) : 0; };
+    const move = (e: PointerEvent) => { const b = ref.current!.getBoundingClientRect(); const x = (e.clientX - b.x - b.width / 2) / b.width, y = (e.clientY - b.y - b.height / 2) / b.height; to = Math.hypot(x, y) < 1.1 ? [Math.max(-1, Math.min(1, x * 1.7)), Math.max(-1, Math.min(1, y * 1.7))] : REST; if (!f && Math.hypot(to[0] - at.current[0], to[1] - at.current[1]) > 0.01) f = requestAnimationFrame(step); };
+    addEventListener("pointermove", move, { passive: true }); return () => { removeEventListener("pointermove", move); cancelAnimationFrame(f); };
+  }, [lamp, key, n]);
+  return <canvas ref={ref} data-carry={carry} className={`seal ${size >= 100 ? "seal-lift" : ""} ${className ?? ""}`} style={{ width: size, height: size, ...style }} role="img" aria-label={`${spec.name} seal`} />;
 }
 
-const milled = (() => { const n = 60; let d = ""; for (let i = 0; i <= n * 2; i++) { const a = (i / (n * 2)) * Math.PI * 2, r = i % 2 ? 94.2 : 97.4; d += `${i ? "L" : "M"}${(100 + Math.cos(a) * r).toFixed(2)} ${(100 + Math.sin(a) * r).toFixed(2)}`; } return d + "Z"; })();
+export const SIGNAL_SEAL: SealSpec = { mark: { id: "amp", name: "Ampersand", text: "&" }, border: "laurel", line: "", name: "Signal Studio" };
 
-/** One seal at any size. Under 72px the lettering goes and the mark grows, as a real seal's would. */
-export function Seal({ spec, size, className, flat, style }: { spec: SealSpec; size: number; className?: string; flat?: boolean; style?: CSSProperties }) {
-  const id = useId().replace(/[^a-z0-9]/gi, "");
-  const small = size < 72;
-  const name = spec.name.toUpperCase(), line = spec.line.toUpperCase();
-  const fs = useMemo(() => Math.min(14.5, 232 / (Math.max(name.length, 6) * 0.82)), [name]);
-  const ls = Math.min(9.4, 150 / (Math.max(line.length, 6) * 0.86));
+/**
+ * The couple's plan as it reaches them. Open, their card stands out of an
+ * indigo lining; sealed, the card goes in, the flap comes over and the wax lands.
+ */
+export function Envelope({ names, date, from, spec, open, stamp, width = 520 }: { names: string; date?: string; from: string; spec: SealSpec; open?: boolean; stamp?: string | number; width?: number }) {
+  const fit = names.length > 20 ? { fontSize: `${Math.max(2.4, 92 / names.length)}cqw` } : undefined; const seal = Math.round(width * 0.27);
   return (
-    <svg className={`seal ${flat ? "" : "seal-lift"} ${className ?? ""}`} style={style} width={size} height={size} viewBox="0 0 200 200" role="img" aria-label={`${spec.name} seal`}>
-      <defs>
-        <linearGradient id={`${id}f`} x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#6a66f2" /><stop offset=".45" stopColor="#4f46e5" /><stop offset="1" stopColor="#4036c4" /></linearGradient>
-        <linearGradient id={`${id}p`} x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#3a31b4" /><stop offset="1" stopColor="#4c43dc" /></linearGradient>
-        <path id={`${id}t`} d="M28 100A72 72 0 0 1 172 100" /><path id={`${id}b`} d="M19.5 100A80.5 80.5 0 0 0 180.5 100" />
-      </defs>
-      {spec.edge === "milled" ? <path d={milled} fill={`url(#${id}f)`} /> : <circle cx="100" cy="100" r="96" fill={`url(#${id}f)`} />}
-      {spec.edge === "beaded" && !small ? <circle cx="100" cy="100" r="90.5" fill="none" stroke="#fff" strokeOpacity=".8" strokeWidth="2.6" strokeDasharray="0 7.108" strokeLinecap="round" /> : <circle cx="100" cy="100" r="89" fill="none" stroke="#fff" strokeOpacity={small ? 0 : 0.42} strokeWidth="1" />}
-      <circle cx="100" cy="100" r={small ? 80 : 60} fill={`url(#${id}p)`} />
-      <path d={small ? "M30 139A80 80 0 0 0 176 125" : "M47.5 129A60 60 0 0 0 157 119"} fill="none" stroke="#fff" strokeOpacity=".28" strokeWidth={small ? 2.4 : 1.4} strokeLinecap="round" />
-      <MarkDrawing mark={spec.mark} weight={spec.weight} r={small ? 58 : 46} boost={small ? (size < 44 ? 2.1 : 1.6) : 1} />
-      {small ? null : (
-        <g fill="#fff" fontWeight="600">
-          <text fontSize={fs} letterSpacing={fs * 0.13}><textPath href={`#${id}t`} startOffset="50%" textAnchor="middle">{name}</textPath></text>
-          {line ? <text fontSize={ls} letterSpacing={ls * 0.14} fillOpacity=".78"><textPath href={`#${id}b`} startOffset="50%" textAnchor="middle">{line}</textPath></text> : null}
-        </g>
-      )}
-    </svg>
-  );
-}
-
-export const SIGNAL_SEAL: SealSpec = { mark: { id: "amp", name: "Ampersand", paths: [], text: "&" }, weight: "regular", edge: "milled", line: "For weddings", name: "Signal Studio" };
-
-/** The couple's plan as it reaches them: a white envelope, closed by the seal. */
-export function Envelope({ names, from, spec, stamp, width = 520 }: { names: string; from: string; spec: SealSpec; stamp?: string | number; width?: number }) {
-  return (
-    <div className="env" style={{ maxWidth: width }}>
-      <svg viewBox="0 0 520 344" aria-hidden="true">
-        <rect width="520" height="344" rx="10" fill="#fff" />
-        <path d="M0 336L212 160M520 336L308 160" stroke="#111" strokeOpacity=".1" />
-        <path d="M0 10A10 10 0 0 1 10 0H510A10 10 0 0 1 520 10L276 182Q260 194 244 182Z" fill="#fff" />
-        <path d="M2 14L244 184Q260 196 276 184L518 14" fill="none" stroke="#111" strokeOpacity=".2" />
-      </svg>
-      <div className="env-seal" key={stamp}><Seal spec={spec} size={132} /></div>
-      <div className="env-foot"><strong style={names.length > 20 ? { fontSize: `${Math.max(2.4, 92 / names.length)}cqw` } : undefined}>{names}</strong><span>{from}</span></div>
+    <div className="env" data-open={open || undefined} style={{ maxWidth: width }}>
+      <div className="env-back" />
+      <div className="env-card" aria-hidden={!open} data-blank={names === "Their names" || undefined}><strong style={names.length > 18 ? { fontSize: `${Math.max(3, 96 / names.length)}cqw` } : undefined}>{names}</strong>{date ? <span>{date}</span> : null}</div>
+      <svg className="env-pocket" viewBox="0 0 520 344" aria-hidden="true"><path d="M0 8L236 178Q260 195 284 178L520 8V334A10 10 0 0 1 510 344H10A10 10 0 0 1 0 334Z" fill="#fff" /><path d="M3 340L222 170M517 340L298 170" stroke="#111" strokeOpacity=".09" /><path d="M0 8L236 178Q260 195 284 178L520 8" fill="none" stroke="#111" strokeOpacity=".12" /></svg>
+      <div className="env-flap" aria-hidden="true"><svg viewBox="0 0 520 200"><path d="M0 10A10 10 0 0 1 10 0H510A10 10 0 0 1 520 10L284 184Q260 201 236 184Z" fill="#fff" /><path d="M1 12L236 184Q260 201 284 184L519 12" fill="none" stroke="#111" strokeOpacity=".22" /></svg><svg viewBox="0 0 520 200"><path d="M0 10A10 10 0 0 1 10 0H510A10 10 0 0 1 520 10L284 184Q260 201 236 184Z" fill="#fff" /><path d="M20 4H500L281 171Q260 187 239 171Z" fill="#4f46e5" /></svg></div>
+      {open ? null : <div className="env-seal" key={stamp} style={{ width: `${(seal / width) * 100}%` }}><Seal spec={spec} size={seal} carry="seal" pass={stamp} style={{ width: "100%", height: "auto" }} /></div>}
+      <div className="env-foot"><strong style={fit}>{names}</strong><span>{from}</span></div>
     </div>
   );
 }

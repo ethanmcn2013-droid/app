@@ -1,9 +1,10 @@
 import { useSyncExternalStore } from "react";
+import { flushSync } from "react-dom";
 import { can, seed, TODAY, type Action, type Person, type State } from "./data";
 import { uid } from "./room";
 
 const KEY = "venue-console-v2";
-const load = (): State => { try { const s = JSON.parse(localStorage.getItem(KEY) ?? "null") as State | null; if (s?.v === 5) return s; } catch { /* private window */ } return seed(); };
+const load = (): State => { try { const s = JSON.parse(localStorage.getItem(KEY) ?? "null") as State | null; if (s?.v === 6) return s; } catch { /* private window */ } return seed(); };
 let state = load();
 const subs = new Set<() => void>();
 const emit = () => { subs.forEach((f) => f()); try { localStorage.setItem(KEY, JSON.stringify(state)); } catch { /* private window */ } };
@@ -48,7 +49,22 @@ export function act(patch: (s: State) => Partial<State>, log: string | null, tex
 }
 export const plain = (t: string) => t.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().trim();
 
-const hsubs = new Set<() => void>();
-export const go = (route: string) => { if (location.hash.slice(1) === route) return; location.hash = route; };
-addEventListener("hashchange", () => { hsubs.forEach((f) => f()); scrollTo(0, 0); });
+const hsubs = new Set<() => void>(); const heard = () => { hsubs.forEach((f) => f()); };
+type Trip = { finished: Promise<void>; ready: Promise<void>; skipTransition(): void }; let trip: Trip | null = null; const skip = () => trip?.skipTransition();
+/**
+ * Change page. With `carry`, the plan that was pressed travels to where it is
+ * shown next, so a room is never closed in one place and opened in another.
+ */
+export const go = (route: string, carry?: string, first?: () => void) => {
+  const was = location.hash.slice(1); if (was === route) { first?.(); return; }
+  const start = (document as Document & { startViewTransition?: (f: () => Promise<void>) => Trip }).startViewTransition;
+  const same = was.split("-")[0] === route.split("-")[0] && /^(couples|team)/.test(route);
+  if (!start || same || !document.documentElement.classList.contains("anim") || document.hidden) { first?.(); location.hash = route; return; }
+  const find = () => (carry ? [...document.querySelectorAll<HTMLElement>(`[data-carry="${CSS.escape(carry)}"]`)].find((e) => { const b = e.getBoundingClientRect(); return b.width && b.bottom > 0 && b.top < innerHeight; }) : undefined);
+  skip(); const from = find(); if (from) from.style.viewTransitionName = "room"; document.documentElement.dataset.trip = from ? "carry" : "fade"; let to: HTMLElement | undefined;
+  const t = start.call(document, async () => { if (first) flushSync(first); await new Promise<void>((ok) => { addEventListener("hashchange", () => ok(), { once: true }); location.hash = route; }); if (from) from.style.viewTransitionName = ""; to = from && find(); if (to) to.style.viewTransitionName = "room"; });
+  trip = t; t.ready.catch(() => {}); t.finished.catch(() => {}).finally(() => { if (to) to.style.viewTransitionName = ""; if (trip === t) { trip = null; delete document.documentElement.dataset.trip; } });
+};
+addEventListener("pointerdown", skip, true); addEventListener("keydown", skip, true);
+addEventListener("hashchange", () => { flushSync(heard); scrollTo(0, 0); });
 export const useRoute = () => useSyncExternalStore((f) => { hsubs.add(f); return () => hsubs.delete(f); }, () => location.hash.slice(1));

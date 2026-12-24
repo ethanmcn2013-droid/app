@@ -13,7 +13,7 @@ const require = createRequire(pathToFileURL(join(pnpm, newest, "node_modules/esb
 const esbuild = require("esbuild");
 const js = await esbuild.build({ entryPoints: [join(here, "src/app.tsx")], bundle: true, write: false, format: "iife", target: "es2022", jsx: "automatic", minify: true, legalComments: "none", nodePaths: [mods], define: { "process.env.NODE_ENV": '"production"' }, charset: "utf8" });
 const font = readFileSync(join(here, "fonts/Geist-Variable.woff2")).toString("base64");
-const css = readFileSync(join(here, "src/style.css"), "utf8").replace("FONT_DATA", `data:font/woff2;base64,${font}`);
+const css = readFileSync(join(here, "src/style.css"), "utf8").replace("FONT_DATA", `data:font/woff2;base64,${font}`).replace("SEAL_FONT", `data:font/woff2;base64,${readFileSync(join(here, "fonts/Cormorant-Seal.woff2")).toString("base64")}`);
 const html = `<!DOCTYPE html>
 <html lang="en">
 <head>

@@ -1,4 +1,4 @@
-import { memo, type PointerEvent, type ReactNode } from "react";
+import { memo, type CSSProperties, type PointerEvent, type ReactNode } from "react";
 import { chairs, ITEM_LABEL, numbered, size, type Item, type Plan, type Room, type Table } from "./room";
 
 /** Metres to drawing units. */
@@ -39,14 +39,14 @@ function ItemShape({ item, selected, ...rest }: { item: Item; selected?: boolean
   );
 }
 
-const TableShape = memo(function TableShape({ table, n, selected, warn, thumb, onPointerDown }: { table: Table; n: number; selected?: boolean; warn?: boolean; thumb?: boolean; onPointerDown?: (e: PointerEvent, id: string) => void }) {
+const TableShape = memo(function TableShape({ table, n, selected, warn, thumb, sat, i, onPointerDown }: { table: Table; n: number; sat?: number; i?: number; selected?: boolean; warn?: boolean; thumb?: boolean; onPointerDown?: (e: PointerEvent, id: string) => void }) {
   const s = size(table), w = s.w * U, h = s.h * U; const upright = ((table.rot % 180) + 180) % 180; const turn = upright > 90 ? 180 : 0;
   return (
-    <g className="table" data-selected={selected} data-warn={warn} style={{ transform: `translate(${table.x * U}px, ${table.y * U}px)` }} onPointerDown={onPointerDown ? (e) => onPointerDown(e, table.id) : undefined}>
-      <g transform={`rotate(${table.rot})`}>
-        {chairs(table).map((c, i) => <circle key={i} cx={c.x * U} cy={c.y * U} r={thumb ? 8 : 7.4} className="chair" />)}
+    <g className="table" data-selected={selected} data-warn={warn} style={{ transform: `translate(${table.x * U}px, ${table.y * U}px)`, "--i": Math.min(20, i ?? 0) } as CSSProperties} onPointerDown={onPointerDown ? (e) => onPointerDown(e, table.id) : undefined}>
+      <g className="set"><g transform={`rotate(${table.rot})`}>
+        {chairs(table).map((c, i) => <circle key={i} data-empty={(sat !== undefined && i >= sat) || undefined} cx={c.x * U} cy={c.y * U} r={thumb ? 8 : 7.4} className="chair" />)}
         <rect x={-w / 2} y={-h / 2} width={w} height={h} rx={table.shape === "round" ? w / 2 : 6} className="cloth" />
-      </g>
+      </g></g>
       {thumb ? null : (
         <g transform={table.shape === "round" || upright === 90 ? undefined : `rotate(${table.rot + turn})`} className="table-label">
           {table.shape === "top"
@@ -58,17 +58,18 @@ const TableShape = memo(function TableShape({ table, n, selected, warn, thumb, o
   );
 });
 
-export function PlanDrawing({ room, plan, selected, warn, thumb, onTable, onItem, children, className, label }: {
-  room: Room; plan: Plan; selected?: ReadonlySet<string>; warn?: ReadonlySet<string>; thumb?: boolean; className?: string; label?: string;
+export function PlanDrawing({ room, plan, selected, warn, thumb, onTable, onItem, children, className, label, guests, carry }: {
+  room: Room; plan: Plan; selected?: ReadonlySet<string>; warn?: ReadonlySet<string>; thumb?: boolean; className?: string; label?: string; guests?: number; carry?: string;
   onTable?: (e: PointerEvent, id: string) => void; onItem?: (e: PointerEvent, id: string) => void; children?: ReactNode;
 }) {
-  const ns = numbered(plan.tables);
+  const ns = numbered(plan.tables); let left = guests ?? 0; const sat = new Map<string, number>();
+  if (guests !== undefined) for (const t of [...plan.tables].sort((a, b) => Number(b.shape === "top") - Number(a.shape === "top") || a.no - b.no)) { const n = Math.min(left, t.seats); sat.set(t.id, n); left -= n; }
   return (
-    <svg className={`plan ${thumb ? "plan-thumb" : ""} ${className ?? ""}`} viewBox={viewBox(room)} role="img" aria-label={label ?? `${room.name}, ${plan.tables.length} tables`}>
+    <svg data-carry={carry} className={`plan ${thumb ? "plan-thumb" : ""} ${className ?? ""}`} viewBox={viewBox(room)} role="img" aria-label={label ?? `${room.name}, ${plan.tables.length} tables`}>
       <rect width={room.w * U} height={room.h * U} className="floor" rx="3" />
       <Fixtures room={room} />
       {plan.items.map((i) => <ItemShape key={i.id} item={i} selected={selected?.has(i.id)} onPointerDown={onItem ? (e) => onItem(e, i.id) : undefined} />)}
-      {plan.tables.map((t) => <TableShape key={t.id} table={t} n={ns.get(t.id)!} selected={selected?.has(t.id)} warn={warn?.has(t.id)} thumb={thumb} onPointerDown={onTable} />)}
+      {plan.tables.map((t, i) => <TableShape key={t.id} i={i} sat={sat.get(t.id)} table={t} n={ns.get(t.id)!} selected={selected?.has(t.id)} warn={warn?.has(t.id)} thumb={thumb} onPointerDown={onTable} />)}
       {children}
     </svg>
   );

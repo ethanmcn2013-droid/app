@@ -15,19 +15,20 @@ const DAY = 86_400_000;
 export const ms = (d: string) => Date.parse(`${d}T00:00:00Z`);
 export const plus = (d: string, n: number) => new Date(ms(d) + n * DAY).toISOString().slice(0, 10);
 export const between = (a: string, b: string) => Math.round((ms(b) - ms(a)) / DAY);
-export const show = (d: string, o: Intl.DateTimeFormatOptions = { day: "numeric", month: "long", year: "numeric" }) => new Intl.DateTimeFormat("en-IE", { ...o, timeZone: "UTC" }).format(ms(d)).replace(/ /g, "\u00a0");
+const forms = new Map<string, Intl.DateTimeFormat>();
+export const show = (d: string, o: Intl.DateTimeFormatOptions = { day: "numeric", month: "long", year: "numeric" }) => { const k = JSON.stringify(o); let f = forms.get(k); if (!f) forms.set(k, (f = new Intl.DateTimeFormat("en-IE", { ...o, timeZone: "UTC" }))); return f.format(ms(d)).replace(/ /g, "\u00a0"); };
 export const short = (d: string) => show(d, { day: "numeric", month: "short" });
 export const weekday = (d: string) => show(d, { weekday: "long" });
 
 export type Role = "owner" | "manager" | "coordinator" | "viewer";
 export type Person = { id: string; name: string; email: string; role: Role; joined: string; seen: string; twoStep: boolean; outOn?: string; paused?: boolean };
 export type Invite = { id: string; email: string; role: Role; by: string; sent: string };
-export type Couple = { id: string; a: string; b: string; date: string | null; email: string; bounced?: string; state: "started" | "waiting" | "bounced"; given: string; started?: string; by: "link" | "email"; carer: string; layout?: { id: string; version: number; on: string } };
+export type Couple = { id: string; a: string; b: string; date: string | null; email: string; bounced?: string; state: "started" | "waiting" | "bounced"; given: string; started?: string; by: "link" | "email"; carer: string; layout?: { id: string; version: number; on: string }; phone?: string; emailed?: string; offer?: { id: string; version: number; on: string } };
 export type Snapshot = { version: number; on: string; plan: Plan; room: Room; name: string; note: string; canMove: boolean };
-export type Layout = { id: string; roomId: string; name: string; note: string; canMove: boolean; plan: Plan; published: Snapshot | null; versions: Snapshot[]; offered: boolean; hand?: boolean; asked?: { who: string; on: string } };
+export type Layout = { id: string; roomId: string; name: string; note: string; canMove: boolean; plan: Plan; published: Snapshot | null; versions: Snapshot[]; offered: boolean; hand?: boolean; asked?: { who: string; on: string }; guests?: number; only?: string };
 export type LogEntry = { id: string; who: string; what: string; on: string };
 export type State = {
-  v: 5; signedIn: boolean; me: string; light: boolean;
+  v: 6; signedIn: boolean; me: string; light: boolean;
   people: Person[]; invites: Invite[]; couples: Couple[]; rooms: Room[]; layouts: Layout[]; log: LogEntry[];
   seal: SealSpec; sealLive: SealSpec; sealVersion: number; domainJoin: boolean; twoStepAll: boolean;
 };
@@ -82,7 +83,7 @@ function couplesSeed(): Couple[] {
     const version = lid === "rounds" ? (i % 5 === 0 ? 2 : 3) : lid === "small" ? 2 : 1;
     out.push({ id: `c${i}`, a: A[k]!, b: B[(k * 5 + 7) % 61]!, email: `couple${i + 1}@mail.example`, date, state: "started", given, started: plus(given, 1 + Math.floor(r() * 6)), by: r() < 0.6 ? "link" : "email", carer: carers[i % 4]!, layout: chose ? { id: lid, version, on: plus(date < TODAY ? date : TODAY, -Math.floor(r() * 60) - 6) } : undefined });
   });
-  Object.assign(out[next]!, { a: "Orla", b: "Conor", carer: "dara", state: "started", layout: { id: "rounds", version: 3, on: "2027-08-20" } });
+  Object.assign(out[next]!, { a: "Orla", b: "Conor", phone: "01 555 0142", carer: "dara", state: "started", layout: { id: "rounds", version: 3, on: "2027-08-20" } });
   const dupe = out.findIndex((c, i) => i !== next && c.a === "Orla"); if (dupe >= 0) out[dupe]!.a = "Aisling";
   Object.assign(out[next + 1]!, { a: "Aoife", b: "Mark", layout: { id: "longs", version: 1, on: "2027-10-13" } });
   const d2 = out.findIndex((c, i) => i !== next + 1 && c.a === "Aoife"); if (d2 >= 0) out[d2]!.a = "Gráinne";
@@ -92,9 +93,9 @@ function couplesSeed(): Couple[] {
 }
 
 export function seed(): State {
-  const seal: SealSpec = { mark: { ...MARKS[0]! }, weight: "regular", edge: "milled", line: "Established 1824", name: VENUE };
+  const seal: SealSpec = { mark: { ...MARKS[0]! }, border: "line", line: "Est. 1824", name: VENUE };
   return {
-    v: 5, signedIn: false, me: "roisin", light: false, people: structuredClone(people), rooms: structuredClone(ROOMS), layouts: layoutsSeed(), couples: couplesSeed(),
+    v: 6, signedIn: false, me: "roisin", light: false, people: structuredClone(people), rooms: structuredClone(ROOMS), layouts: layoutsSeed(), couples: couplesSeed(),
     invites: [{ id: "i1", email: "weddings@glenmara.example", role: "coordinator", by: "roisin", sent: "2027-10-12" }],
     seal, sealLive: structuredClone(seal), sealVersion: 1, domainJoin: false, twoStepAll: false,
     log: [
