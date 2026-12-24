@@ -102,7 +102,7 @@ Any other address under `/app` is a 404.
 5. **After the question mark is view state only:** a range, a filter, an open panel. Never who, or which wedding. "Every project" is a view too: `?scope=all`.
 6. **Bare addresses forward.** `/app`, `/tasks`, `/guests` and the like find the last wedding the person chose, then their first one, and forward to it. So does `/` for someone signed in. With no wedding at all, they show the page that starts one.
 7. **Every old address forwards once,** permanently, after its ID's shape is checked. Old addresses are accepted and never written.
-8. **Fixed routes win.** A wedding part ends in a hyphen and six characters, or is a full ID. Any other unknown first part is a 404, not a wedding and not a trip to sign-in.
+8. **Fixed routes win.** A wedding part ends in a hyphen and six characters, or is a full ID. Any other unknown first part is a 404, not a wedding and not a trip to sign-in. An unknown page inside a wedding says "This page is not here" and keeps search engines out, but its status is 200, because the frame around it has already started to arrive.
 9. **One builder.** Every in-app link comes from `weddingUrl` in `src/lib/projects/wedding-address.ts`, or something that calls it. No address is typed by hand.
 10. **Names stay out of analytics and error reports.** Google's tag doesn't run on a wedding's pages, because it reads addresses and page titles by itself. An error report gets the page's pattern (`/[wedding]/tasks`), never the address. The referrer policy stays at `strict-origin-when-cross-origin` or stricter.
 
