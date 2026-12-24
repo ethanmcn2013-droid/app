@@ -990,6 +990,6 @@ test("operator sample data: every action exits review mode first, then proves th
   // already resolved; the action keeps its own gate.
   assert.match(settingsPage, /callerIsAdmin\(me\) \? getSampleDataViewAction\(\) : null/);
   assert.match(settingsApp, /tab === "sample" && sampleData !== null && !readOnly \?/);
-  const demoBranch = settingsPage.slice(settingsPage.indexOf("if (isDemoMode())"), settingsPage.indexOf("requireRouteProjectId()"));
+  const demoBranch = settingsPage.slice(settingsPage.indexOf("if (isDemoMode())"), settingsPage.indexOf("resolveProjectForRoute(isActiveProjectV3Enabled()"));
   assert.doesNotMatch(demoBranch, /sampleData|getSampleData/);
 });
