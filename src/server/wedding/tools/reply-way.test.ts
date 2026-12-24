@@ -171,7 +171,7 @@ test("the couple take somebody off the list: what is about the others still arri
 
 test("a link that was turned off, the day that has been, and a server that has had enough", async () => {
   const one = wedding(), a = one.open(); one.server.gone = true; a.say({ answers: { p1: "yes" } }); await wait(100);
-  assert.match(a.screen.html, /isn't in use any more/); assert.match(a.screen.html, /didn't get through/); assert.doesNotMatch(a.screen.html, /Mara|Aoife/); assert.equal(a.store.size, 0); await wait(120_000); assert.equal(a.life.sent, 1);
+  assert.match(a.screen.html, /isn’t in use any more/); assert.match(a.screen.html, /didn’t get through/); assert.doesNotMatch(a.screen.html, /Mara|Aoife/); assert.equal(a.store.size, 0); await wait(120_000); assert.equal(a.life.sent, 1);
   const two = wedding(), b = two.open(); two.server.plan = { ...PLAN, today: "2027-06-20" }; b.say({ answers: { p1: "yes" } }); await wait(100); assert.match(b.screen.html, /Thank you/); await wait(120_000); assert.equal(b.life.sent, 1);
   const three = wedding(), c = three.open(); three.server.way = "limit"; c.say({ answers: { p1: "yes" } }); await wait(100); assert.match(c.says(), /in a few minutes/); await wait(50_000); assert.equal(c.life.sent, 1, "not again before a minute is over");
   three.server.way = "ok"; await wait(11_000); assert.equal(three.server.plan.people[0]!.reply, "yes"); assert.match(c.says(), /^Sent\./);

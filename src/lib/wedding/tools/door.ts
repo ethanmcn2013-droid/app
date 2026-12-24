@@ -23,10 +23,11 @@ export type WeddingDoc = Readonly<{
  */
 export type Step = readonly [path: readonly (string | number)[], value?: unknown];
 
-/** What a page opens with. `links` has the reply link of each household by its id. */
+/** What a page opens with. `links` has the reply link of each household by its id. "" is one that the couple turned off. */
 export type ToolsFirst = Readonly<{
   W: WeddingDoc;
   rev: number;
+  has: ToolsHas;
   /** A short sum of what the project says and the wedding doesn't: the names, the day, the currency, and which day it is today. */
   day: string;
   /** What the couple call their wedding. */
@@ -34,6 +35,13 @@ export type ToolsFirst = Readonly<{
   links: Readonly<Record<string, string>>;
   can: Readonly<{ edit: boolean }>;
 }>;
+
+/**
+ * The last press of each open page that is in a wedding (`SaveMark`), by the
+ * first thirteen letters of the page's id. A page can still be waiting for the
+ * answer to some of them, or another window has sent them.
+ */
+export type ToolsHas = Readonly<Record<string, number>>;
 
 /** Where a page sends what was changed there, and asks for what is new: JSON, by POST. */
 export const TOOLS_ADDRESS = "/api/wedding-tools";
@@ -46,10 +54,12 @@ export const TOOLS_ADDRESS = "/api/wedding-tools";
 export type ToolsAsk = Readonly<{ project: string; rev: number; day: string; steps?: readonly [SaveMark, ...Step[]] }>;
 
 /**
- * The first step of a save says which save it is. `page` is one open window
- * and `nr` counts what it has sent, so the same save counts once however often
- * it comes. `sum` is what the page has now, in short, to see that both sides
- * have the same.
+ * The first step of a save says which presses it is. `page` is one open window,
+ * which counts what is pressed in it: these are number `from` to number `nr`.
+ * So a press counts once, however often it comes and in however many saves.
+ * `after`: only when this press of that window is here already, it is still on
+ * its way. `sum` is what the page has now, in short, to see that both sides have
+ * the same.
  *
  * The rest only matters when somebody else has changed the wedding since:
  * `was` is how the page knew what it sends as a whole, somebody who was moved
@@ -57,19 +67,27 @@ export type ToolsAsk = Readonly<{ project: string; rev: number; day: string; ste
  * was done, and what stood there before. `now` is the same clock as it is sent.
  */
 export type SaveMark = readonly [path: readonly ["mark"], value: readonly [page: string, sum: string | null, more: Readonly<{
+  from: number;
   nr: number;
+  after?: readonly [page: string, nr: number];
   was: readonly object[];
   said: Readonly<Record<string, readonly [when: number, reply: string | null, how: string | null, on: string | null]>>;
   now: number;
 }>]];
 
-/** The server's answer to a change. It sends `W` only when the page has another wedding than the server now, because somebody else has changed it. */
+/**
+ * The server's answer to a change. It sends `W` only when the page has another
+ * wedding than the server now, because somebody else has changed it. "part": the
+ * presses up to `nr` are here already, so nothing was changed, and the page
+ * sends the others by themselves.
+ */
 export type SaveResult =
-  | Readonly<{ ok: true; rev: number; W?: WeddingDoc; day?: string; links?: Readonly<Record<string, string>> }>
-  | Readonly<{ ok: false; why: "away" | "denied" | "refused"; message: string }>;
+  | Readonly<{ ok: true; rev: number; W?: WeddingDoc; has?: ToolsHas; day?: string; links?: Readonly<Record<string, string>> }>
+  | Readonly<{ ok: false; why: "away" | "denied" | "refused"; message: string }>
+  | Readonly<{ ok: false; why: "part"; nr: number }>;
 
 /** Null when nothing is newer. */
-export type PullResult = Readonly<{ W: WeddingDoc; rev: number; day: string; links?: Readonly<Record<string, string>> }> | null;
+export type PullResult = Readonly<{ W: WeddingDoc; rev: number; has: ToolsHas; day: string; links?: Readonly<Record<string, string>> }> | null;
 
 /** What the tools are given to begin with. `core/net.js` does the rest. */
 export type ToolsDoor = Readonly<{ first: ToolsFirst; at: string; project: string }>;

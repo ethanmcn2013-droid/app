@@ -1849,8 +1849,8 @@ const { diff, apply, alike, digest } = (() => {
      onto(W, steps, was)   the same steps, for a wedding that has moved on since they were made. Whoever is moved, put back or taken off the list comes as a whole, and somebody else may have typed something about them in
                        the meantime: so only what was changed by whoever moved them goes into the one that is here now. And what is new, but here already, stays as it is
                        was(part, id): what they knew of this one when they did it, or undefined. knownIn(W) says that for a whole wedding, and knownOf(steps, was) are the few of them these steps are about
-     paidUp(W)         no price below what has been paid: one of them can have paid while the other one lowered it. The page never lets one alone do that. A price for each guest is another thing: it goes with the list, and what stands
-                       beside it as amount is from before, and nobody looks at it. An amount that is none is left for the server to refuse
+     paidUp(W, steps)  no price below what has been paid, for the costs these steps are about: one of them can have paid while the other one lowered it.
+                       A price for each guest is another thing: it goes with the list, and what stands beside it as amount is from before, and nobody looks at it
      mend(W, was)      a wedding put right where two changes don't go together. One that is right comes back as the same object. What somebody typed stays, unless it can't be true any more
                        was: how it stood before the newest changes. Somebody who is in two places now stays in the one that is new: the newest press counts
      asTyped(W)        without what the count made of the bills (typed, in wedding.js). Steps are only ever about this one: the count makes the bills anew on whatever comes out
@@ -1879,8 +1879,8 @@ const { onto, knownIn, knownOf } = (() => {
   };
   return { onto, knownIn, knownOf };
 })();
-const paidUp = (W) => { const { costs } = W.money, low = (c) => c.state === "agreed" && !c.open && !c.head && Number.isInteger(c.amount) && c.amount >= 0 && c.amount < M.paidOut(c); return costs.some(low) ? { ...W, money: { ...W.money, costs: costs.map((c) => (low(c) ? { ...c, amount: M.paidOut(c) } : c)) } } : W; };
-const take = (W, steps, was) => { const old = asTyped(W), is = paidUp(apply(old, onto(old, steps, was), elsewhere)); try { const N = settle(is); if (!wrong(N).length) return N; } catch { /* then it needs mending as well */ } return settle(mend(is, old)); };
+const paidUp = (W, steps) => { const about = new Set(steps.flatMap(([p]) => (p[0] === "money" && p[1] === "costs" && (p.length < 4 || p[3] === "amount" || p[3] === "pays") ? [p[2]] : []))), costs = W.money.costs.map((c) => { const paid = about.has(c.id) && c.state === "agreed" && !c.open && !c.head && c.amount != null ? M.paidOut(c) : 0; return paid > c.amount ? { ...c, amount: paid } : c; }); return costs.every((c, i) => c === W.money.costs[i]) ? W : { ...W, money: { ...W.money, costs } }; };
+const take = (W, steps, was) => { const old = asTyped(W), is = paidUp(apply(old, onto(old, steps, was), elsewhere), steps); try { const N = settle(is); if (!wrong(N).length) return N; } catch { /* then it needs mending as well */ } return settle(mend(is, old)); };
 
 const mend = (() => {
   const { clean, isDate, partnerOf, householdName } = G, FOODS = ["vegetarian", "vegan", "pescatarian", "halal"], sum = (l, f) => l.reduce((n, x) => n + f(x), 0), words = (t, most) => (typeof t === "string" && clean(t, most)) || null;
