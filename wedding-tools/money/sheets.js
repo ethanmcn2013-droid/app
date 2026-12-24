@@ -10,7 +10,7 @@ const about = (S) => `${[list(S.couple), flat(`${weekday(S.day)} ${dayText(S.day
 const helpers = (S) => S.people.filter((p) => !mine(S, p) && (givesOf(S, p) > 0 || usedOf(S, p.id) > 0));
 const called = (c, p) => { const l = payLabel(c, p); return l === "All of it" ? "" : `, ${l.toLowerCase()}`; };
 const nameOf = (p) => p.name.replace(/^my\s/i, "");
-const sheetsOf = (S) => [{ id: "costs", name: "All the costs" }, { id: "pay", name: "What to pay, and when" }, ...helpers(S).map((p) => ({ id: `from:${p.id}`, name: `For ${nameOf(p)}` }))];
+const sheetsOf = (S) => [{ id: "costs", name: "What the wedding costs" }, { id: "pay", name: "What to pay, and when" }, ...helpers(S).map((p) => ({ id: `from:${p.id}`, name: `For ${nameOf(p)}` }))];
 const MAKE = {
   costs: (S) => {
     const f = facts(S), rows = costsOf(S).map((c) => rowOf(S, c)), note = [f.guesses ? `${eur(S, f.guesses)} of it is still a guess. Those prices say “about”.` : "", f.noPrice ? `${f.noPrice === 1 ? "1 cost has" : `${f.noPrice} costs have`} no price yet and can't be counted.` : ""];
