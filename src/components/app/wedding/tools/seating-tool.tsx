@@ -4,6 +4,7 @@
 
 import type { ReactNode } from "react";
 import { tool } from "@wedding-tools/made/seating";
+import "./print-letters";
 import { ToolsPage, type OpenedTools } from "./tools-host";
 
 export function SeatingTool(props: OpenedTools & { children?: ReactNode }) {

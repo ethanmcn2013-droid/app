@@ -7,7 +7,7 @@ const TABS = [["seat", "Seat"], ["room", "Room"], ["print", "Print"]];
 Object.assign(GL, { undo: `<path d="M6 3.5 3 6.5l3 3"/><path d="M3 6.5h6.2a3.3 3.3 0 0 1 0 6.6H7"/>`, redo: `<path d="m10 3.5 3 3-3 3"/><path d="M13 6.5H6.8a3.3 3.3 0 0 0 0 6.6H9"/>` });
 const stepBtn = (k, l) => `<button class="undo1" data-act="${k}" id="${k}B" hidden>${ico(k)}<b>${l}</b></button>`;
 $("#root").innerHTML = `<div class="app">
-<main class="panel"><div class="head"><button class="menu" data-act="menu" aria-label="Menu">${ico("menu")}</button>
+<div class="panel"><div class="head"><button class="menu" data-act="menu" aria-label="Menu">${ico("menu")}</button>
 <div class="who"><h1>Seating</h1><span class="meta" id="meta"></span></div>
 <div class="tools"><p class="said" id="note" role="status"></p>${stepBtn("redo", "Redo")}${stepBtn("undo", "Undo")}<button class="find-b" data-act="find" aria-label="Find a guest">${ico("search")}</button></div>
 <div class="tr"><div class="find">${ico("search")}<input id="find" type="text" placeholder="Find a guest" aria-label="Find a guest, or a need such as allergy" role="combobox" aria-expanded="false" aria-controls="found" aria-autocomplete="list" autocomplete="off" spellcheck="false" maxlength="60"><button class="x" data-act="endfind" aria-label="Clear">${ico("close")}</button><div class="found" id="found" role="listbox" aria-label="Guests" hidden></div><span class="vh" id="findSay" role="status"></span></div><div class="fg" id="findGhost" aria-hidden="true">${ico("search")}Find a guest</div><button class="btn add1" data-act="addtable">${ico("plus")}Add a table</button></div>
@@ -15,7 +15,7 @@ $("#root").innerHTML = `<div class="app">
 <div class="aside" id="aside"></div></div>
 <div class="views" id="views"><section class="view seat" id="v-seat" role="tabpanel" aria-labelledby="t-seat"></section>
 <svg id="stage" role="group" aria-label="Every table"><g id="ground"></g><g id="ghost"><rect/></g><g id="tables"></g></svg><div id="names" aria-hidden="true"></div><div id="tags"></div><div id="who" aria-hidden="true"></div><div id="lens"></div>
-<section class="view room" id="v-room" role="tabpanel" aria-labelledby="t-room"></section><section class="view print" id="v-print" role="tabpanel" aria-labelledby="t-print"></section></div></main></div><div id="fly" aria-hidden="true"></div><div id="chip" aria-hidden="true"></div>`;
+<section class="view room" id="v-room" role="tabpanel" aria-labelledby="t-room"></section><section class="view print" id="v-print" role="tabpanel" aria-labelledby="t-print"></section></div></div></div><div id="fly" aria-hidden="true"></div><div id="chip" aria-hidden="true"></div>`;
 wireStage();
 
 /* ----- the row above every screen: what just happened, Undo, and where this screen has got to ----- */

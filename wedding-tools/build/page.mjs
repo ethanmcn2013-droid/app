@@ -26,9 +26,9 @@ ${SHELL}
 <script>
 {
 "use strict";
-${["widths", "window", "address", "store", "open"].map((f) => inline(read(`host/${f}.mjs`))).join("\n")}
+${["widths", "window", "address", "store", "print", "open"].map((f) => inline(read(`host/${f}.mjs`))).join("\n")}
 const PARTS = {
-${o.tools.map((t) => `${t.name}: { name: ${js(t.name)}, title: ${js(t.title)}, css: ${safe(js(t.css))}, make: ${safe(t.make)} }`).join(",\n")}
+${o.tools.map((t) => `${t.name}: { name: ${js(t.name)}, title: ${js(t.title)}, pictures: [], css: ${safe(js(t.css))}, make: ((ART) => ${safe(t.make)})(${js(t.art.map((a) => `data:image/webp;base64,${a.toString("base64")}`))}) }`).join(",\n")}
 };
 const made = { frameCss: ${safe(js(o.frameCss))}, makeWhole: ${safe(o.frame)}, makeCore: ${safe(o.core)} };
 const Q = new URLSearchParams(location.search), $1 = (q) => document.querySelector(q), late = Q.has("late") ? +Q.get("late") : null, bar = $1(".sb"), host = $1("#tools"), rows = [...document.querySelectorAll(".nv")]; if (Q.get("side") === "60") $1(".shell").dataset.folded = "";

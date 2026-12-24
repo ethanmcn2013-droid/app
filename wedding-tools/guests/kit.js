@@ -54,7 +54,7 @@ const undoEl = () => { const n = UI.note, redo = n?.gone && Store.canRedo, can =
 /* the first sentence of what was said, for Undo to cross out. A full stop inside a name is not the end of one */
 const first1 = (t) => { let d = 0; for (let i = 0; i < t.length; i++) { const c = t[i]; if (c === "\u2066" || c === "\u2068") d++; else if (c === "\u2069") d--; else if (c === "." && !d && (i + 1 === t.length || t[i + 1] === " ")) return t.slice(0, i + 1); } return t; };
 const windowEl = (S) => {
-  return `<div class="app" data-k="app"><div class="panel" data-k="panel"><main class="content" id="body" data-k="content">${VIEW(S)}</main></div></div>`;
+  return `<div class="app" data-k="app"><div class="panel" data-k="panel"><div class="content" id="body" data-k="content">${VIEW(S)}</div></div></div>`;
 };
 
 /* ---------- drawing ---------- */

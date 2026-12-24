@@ -14,7 +14,7 @@ const spaced = (t) => plain(t).replace(/\u00a0/g, " "), shortDay = (S, iso) => s
 /* In the real thing it is a random word kept with the household. Here it is worked out, so that a link still opens the same page when the demo starts again. No letter in it looks like another one */
 const LETTERS = "abcdefghjkmnpqrstuvwxyz23456789", keyFor = (S, h) => { let x = 2166136261; for (const c of `${S.day} ${h.id} ${S.couple}`) x = Math.imul(x ^ c.charCodeAt(0), 16777619); let k = ""; for (let i = 0; i < 6; i++) { x = Math.imul(x ^ (x >>> 13), 1540483477) ^ i; k += LETTERS[(x >>> 7) % 31]; } return k; };
 const byKey = (S, k) => S.households.find((h) => keyFor(S, h) === k) || null;
-const HOME = "", linkOf = (S, h) => HOME + "#" + keyFor(S, h); // HOME: where this page is up. build.mjs fills it in, for the one page that goes up
+const linkOf = (S, h) => (CORE.core.links ? CORE.core.links[h.id] || "" : (CORE.core.ways?.reply || "#") + keyFor(S, h)); // links: each family's own, from the server. The sample wedding has none, and its links are worked out here
 const voiceOf = (h) => /famil|cousin|relat/i.test(h.group || "") ? "family" : /neighbou?r|parents|older|mam|dad|mother|father/i.test(h.group || "") ? "older" : "friend";
 const messageKind = (S, h) => {
   const open = waitingIn(h); if (!open.length) return null; if (toAsk(h)) return h.sent ? "moved" : "first"; if (newOn(h).length) return "joined"; if (S.replyBy && S.today > S.replyBy) return "now";

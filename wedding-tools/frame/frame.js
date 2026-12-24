@@ -95,7 +95,7 @@ const makeWhole = (W, D, L, { only = null, doors = true, fetch = null, failed = 
   const glide = (from, e) => { const to = e?.getBoundingClientRect(); if (!from?.height || !to?.height || from.width !== to.width) return; const light = D.createElement("i"); light.className = "frame-light"; light.setAttribute("aria-hidden", "true"); Object.assign(light.style, { left: to.x + "px", top: to.y + "px", width: to.width + "px", height: to.height + "px" }); house.add(light); D.body.append(light); HTML.dataset.myTurn = "";
     const end = () => { light.remove(); house.delete(light); if (!D.querySelector(".frame-light")) delete HTML.dataset.myTurn; }; light.animate([{ transform: `translateY(${from.y - to.y}px)` }, { transform: "none" }], { duration: 180, easing: "cubic-bezier(.2, 0, 0, 1)" }).finished.then(end, end); };
   const swap = (name, pressed, keys) => {
-    const t = tools[name], was = up, first = !t.begun; shutBox();
+    const t = tools[name], was = up, first = !t.begun;
     if (pressed) { writing = true; L.hash = name === "seating" ? t.html.getAttribute("data-view") || "seat" : name; writing = false; wrote = L.href; } // a page gets popstate at once, while its address is written. That is this very change of part, and not another one
     try { if (was) { was.joint.leave?.(); sleep(was); at = now(); held = true; } up = t; wake(t); t.seen = true; } catch (e) { if (!was) throw e; W.console?.error(e); try { W.sessionStorage.setItem("signal-wedding-net", 1 + +(W.sessionStorage.getItem("signal-wedding-net") || 0)); } catch { /* only the checks count it */ } return failed ? failed(e) : L.reload(); }
     if (was && first) { const land = () => { if (up === t) t.joint.land?.(); }; land(); Promise.resolve().then(() => 0).then(land); } // a ring draws itself when the page is opened. Whoever comes from another part finds it drawn, whether this one was made ahead or not
@@ -163,37 +163,6 @@ const makeWhole = (W, D, L, { only = null, doors = true, fetch = null, failed = 
   }, true);
   W.addEventListener("pointercancel", () => { down = false; }, true); W.addEventListener("keyup", () => { held = false; }, true); W.addEventListener("wheel", () => { struck = now(); }, { capture: true, passive: true });
 
-  /* ---------- Demo weddings ----------
-     One menu for all three, so the frame draws it and none of the tools does. It stands right above its button. A second press on that, Escape, a press anywhere else or going to another part closes it.
-     The wedding that is open only closes it: starting it again takes away all that was done, so it has a line of its own. (Undo brings that back too)
-     A reply that comes in: Guests has a way of its own to show it (its joint), and the other two hear of it as they do of a guest's phone */
-  const TICK = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3.5 8.4 3 3 6-6.6"/></svg>', NOTES = [["yes", "Counting the days."], ["no", "So sorry to miss it. Have a lovely day."], ["yes", "Can't wait to see you both."]]; let core = null, box = null, said = 0, askedAt = -1e4;
-  const foot = () => D.querySelector(".sb-foot .nv"), waits = () => { const l = core.W.people.households.filter((h) => h.sent && h.people.some((p) => !p.reply)); return l.find((h) => h.invited === "day" && !h.people.some((p) => p.reply)) || l[0]; };
-  const shutBox = (back) => { if (!box) return; const b = foot(); house.delete(box); box.remove(); box = null; b?.setAttribute("aria-expanded", "false"); if (back) b?.focus({ preventScroll: true }); };
-  const openBox = (keys) => {
-    const b = foot(), r = b.getBoundingClientRect(), line = (k, t, s) => `<button type="button" class="fm-l" data-w="${k}"><b>${t}</b><span>${s}</span></button>`; box = D.createElement("div"); box.className = "frame-menu"; box.setAttribute("role", "dialog"); box.setAttribute("aria-label", "Demo weddings"); box.style.left = r.x + "px"; box.style.bottom = W.innerHeight - r.y + 8 + "px";
-    box.innerHTML = `<div><p>This is a demo, and the people in it are invented. Another wedding opens in Guests, Money and Seating, and Undo brings this one back.</p>${core.weddings.map(([k, n]) => `<button type="button" class="fm-w" data-w="${k}"${k === core.name ? ' aria-current="true"' : ""}><span>${n}</span>${k === core.name ? TICK : ""}</button>`).join("")}<i></i>${waits() ? line("+", "Let a reply come in", "As if somebody had just answered on their phone") : ""}${line("", "Start this one again", "Guests, Money and Seating go back to the beginning")}</div>`;
-    house.add(box); D.body.append(box); b.setAttribute("aria-expanded", "true"); if (moves()) box.firstChild.animate([{ opacity: .6 }, { opacity: 1 }], { duration: 120, easing: "cubic-bezier(.23, 1, .32, 1)" }); if (keys) (box.querySelector("[aria-current]") || box.querySelector("button")).focus({ preventScroll: true });
-  };
-  const choose = (k, keys) => {
-    shutBox(keys); if (k === core.name) return; if (!k && core.core.asNew()) { up.joint.say?.([{ text: "It's at the beginning already." }]); if (keys) foot()?.focus({ preventScroll: true }); return; } if (k !== "+") { up.joint.load?.(k || core.name); if (keys) foot()?.focus({ preventScroll: true }); return; }
-    if (up.joint.reply) return up.joint.reply(); W.setTimeout(() => { const h = waits(), [v, note] = NOTES[said++ % NOTES.length]; if (h) core.core.arrived(h.id, { answers: Object.fromEntries(h.people.filter((p) => !p.reply).map((p) => [p.id, v])), note }); }, 400);
-  };
-  W.addEventListener("click", (e) => {
-    const b = e.target.closest?.(".frame-menu button, .sb-foot .nv"); if (!core || !b) { if (box?.contains(e.target)) e.stopImmediatePropagation(); return; } e.stopImmediatePropagation(); const keys = !e.detail;
-    if (!b.closest(".frame-menu")) { if (now() - askedAt < 60) return; askedAt = now(); } // Money presses again for them what it hasn't heard of
-    if (!b.closest(".frame-menu")) return box ? shutBox(keys) : openBox(keys); choose(b.dataset.w, keys);
-  }, true);
-  W.addEventListener("pointerdown", (e) => { if (box && !box.contains(e.target) && !e.target.closest?.(".sb-foot .nv")) shutBox(); }, true);
-  W.addEventListener("keydown", (e) => {
-    if (!box || e.ctrlKey || e.metaKey || e.altKey || /^(Shift|Control|Alt|Meta)$/.test(e.key)) return; const l = [...box.querySelectorAll("button")], at = l.indexOf(D.activeElement), k = e.key, stop = () => { e.preventDefault(); e.stopImmediatePropagation(); };
-    if (k === "Escape") { stop(); return shutBox(at >= 0 || D.activeElement === foot()); }
-    if (k === "Tab") { const to = at + (e.shiftKey ? -1 : 1); if (at >= 0 && l[to]) return; if (at < 0 && !e.shiftKey) { stop(); return l[0].focus(); } return shutBox(true); } // out of the last one it goes on from the button
-    if (k === "Enter" || k === " ") { e.stopImmediatePropagation(); if (at < 0 && D.activeElement !== foot()) e.preventDefault(); return; } // on a line in it the browser makes a press of it. Without one it isn't for what lies behind
-    const way = { ArrowDown: [0, 1], ArrowUp: [0, -1], ArrowRight: [1, 0], ArrowLeft: [-1, 0] }[k]; if (!way) return shutBox(); stop(); if (at < 0) return (l.find((b) => b.hasAttribute("aria-current")) || l[0]).focus();
-    const a = l[at].getBoundingClientRect(), far = (b) => { const r = b.getBoundingClientRect(), x = r.x - a.x, y = r.y - a.y; return way[1] ? (y * way[1] > 1 ? Math.abs(y) * 9 + Math.abs(x) : 1e9) : Math.abs(y) < 1 && x * way[0] > 1 ? Math.abs(x) : 1e9; }, n = l.reduce((m, b) => (far(b) < far(m) ? b : m), l[at]); if (far(n) < 1e9) n.focus();
-  }, true);
-
   /* ---------- the first visit, made ahead ----------
      It costs most, so it happens in a quiet moment and nobody sees it: in the page and out again before the browser draws. Never in the box, where nothing has a size. Never while they are in a field, or doing something.
      The awaits let through what a tool does as soon as its letters are there */
@@ -208,7 +177,7 @@ const makeWhole = (W, D, L, { only = null, doors = true, fetch = null, failed = 
   /* what a tool's joint can ask for. stay: something that has to be finished although they go somewhere else, such as a PDF: its clock goes on until then */
   const api = (t) => ({ open, to, doors, /* how long ago they last pressed, typed or scrolled, in any of the three */ since: () => now() - struck, joint: (o) => Object.assign(t.joint, o), stay: (p) => { t.busy++; return Promise.resolve(p).finally(() => { if (!--t.busy && !t.up) halt(t); }); }, of: (name) => tools[name]?.joint });
   for (const k of ["__t", "__scenes", "__scene", "__plans"]) { const own = new Map(); Object.defineProperty(W, k, { configurable: true, get: () => own.get(up), set: (v) => { own.set(up, v); } }); } // the checks' door opens on the tool that is up
-  const start = (CORE) => { if (!only && doors) core = CORE; for (const n of D.body.childNodes) house.add(n); /* by now the tools' scripts are in the page too, and they stay where they are */ const name = whose(); if (!only && !word()) try { W.history.replaceState(null, "", "#" + (name === "seating" ? "seat" : name)); } catch { /* an address that can't be written: Back is then as good as it gets */ } go(name); if (!only && !isGuest()) D.fonts?.load?.('20px "Geist Field"'); /* the letters of Money's large fields, or its first frame would come without them */ if (!only && !isGuest()) soon(["seating", "money", "guests"].filter((n) => n !== name)); };
+  const start = () => { for (const n of D.body.childNodes) house.add(n); /* by now the tools' scripts are in the page too, and they stay where they are */ const name = whose(); if (!only && !word()) try { W.history.replaceState(null, "", "#" + (name === "seating" ? "seat" : name)); } catch { /* an address that can't be written: Back is then as good as it gets */ } go(name); if (!only && !isGuest()) D.fonts?.load?.('20px "Geist Field"'); /* the letters of Money's large fields, or its first frame would come without them */ if (!only && !isGuest()) soon(["seating", "money", "guests"].filter((n) => n !== name)); };
   const enter = () => { if (!up) return; pressed(); at = now(); held = true; into(); }; // the lit row of a left bar that isn't in here (the app's), pressed with the keyboard
   return { add, start, go, ahead, open, enter, to, away, get up() { return up?.name; }, get due() { return !!due; }, tools };
 };

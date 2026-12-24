@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import { useWaitingRouter } from "@/lib/connection/navigation-wait";
 import { useWeddingUrl } from "@/components/app/use-wedding-url";
+import { toolIn } from "@/components/app/wedding/tools/tools-address";
 import { chatEnabled } from "@/components/shell/app-shell";
 import { ShellIcon, type ShellIconName } from "@/components/shell/shell-icons";
 import { STUDIO_PALETTE_EVENT } from "@/components/studio-bar/studio-chrome-context";
@@ -137,8 +138,9 @@ export function SuiteCommandRoot() {
   const { page } = splitWeddingPath(pathname);
   const activeProduct = suiteSurfaceFromAppPath(pathname);
   // Home has no product runtime of its own, so the suite switcher owns
-  // the command field there, exactly as on the sibling canvases.
-  const ownsCommand = activeProduct !== "tasks";
+  // the command field there, exactly as on the sibling canvases. Guests, Money
+  // and Seating have none either, though they count as pages of Tasks.
+  const ownsCommand = activeProduct !== "tasks" || toolIn({ pathname }) !== null;
   const currentId = currentDestinationId(page);
   const [open, setOpen] = useState(false);
   // Read when the palette opens: Chat is offered only where the sidebar offers it.

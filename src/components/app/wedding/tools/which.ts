@@ -27,7 +27,10 @@ export function showsTools({ width, side, theme }: Look): boolean {
 export const OLD_SCREENS_COOKIE = "signal-wedding-screens";
 
 /**
- * Until the browser has measured itself, what the server guessed is hidden
- * where the tools will surely stand, so nobody sees the wrong screen first.
+ * Until the browser has measured itself, the page has both in it: the ground
+ * the tools will stand on, and the screen from before if the server guessed
+ * that. Only the one that will surely come is shown, so nobody sees the other
+ * first.
  */
-export const HIDE_WRONG_GUESS = `@media (min-width:${computerFrom(248)}px){html${LIGHT_LOOK_READY ? "" : '[data-theme="dark"]'} [data-old-screens="guess"]{display:none}}`;
+const likely = `html${LIGHT_LOOK_READY ? "" : '[data-theme="dark"]'}`;
+export const SHOW_LIKELY = `[data-tools-ground="guess"]{display:none}@media (min-width:${PHONE_LOOK_READY ? 0 : computerFrom(248)}px){${likely} [data-tools-ground="guess"]{display:block}${likely} [data-old-screens="guess"]{display:none}}`;
