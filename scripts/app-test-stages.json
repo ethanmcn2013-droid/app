@@ -217,6 +217,7 @@
     "src/modules/timeline/components/m4/m4-date-card-model.test.ts",
     "src/modules/timeline/components/m4/m4-news-model.test.ts",
     "src/modules/timeline/components/m4/m4-photo-model.test.ts",
+    "src/modules/timeline/components/glide/glide-large.test.ts",
     "src/modules/timeline/components/glide/glide-layout.test.ts",
     "src/modules/timeline/components/share/share-model.test.ts",
     "src/modules/timeline/lib/plan-view.test.ts",

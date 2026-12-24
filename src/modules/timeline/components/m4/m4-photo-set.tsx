@@ -45,12 +45,15 @@ export function CardPhotoSet({ id, title, when, detail, photo }: { id: string; t
 
   const saved = photos.filter((each) => each.state !== "arriving").map((each) => each.key);
   const had = useRef(saved);
+  // Every photo this card has had: one that comes back after a Replace that failed was not added.
+  const known = useRef(new Set(saved));
   useEffect(() => {
     const before = had.current;
     had.current = saved;
-    const [came, left] = [saved.some((key) => !before.includes(key)), before.some((key) => !saved.includes(key))];
-    if (saved.length > before.length || (came && saved.length === before.length)) setSaid(PHOTO_COPY.added);
-    else if (left && !photos.some((each) => each.state === "arriving")) setSaid(PHOTO_COPY.removed);
+    const came = saved.some((key) => !known.current.has(key));
+    for (const key of saved) known.current.add(key);
+    if (came) setSaid(PHOTO_COPY.added);
+    else if (before.some((key) => !saved.includes(key)) && !photos.some((each) => each.state === "arriving")) setSaid(PHOTO_COPY.removed);
     else return;
     // The button that was pressed may have gone, so the keyboard is handed on.
     if (!document.activeElement || document.activeElement === document.body) boxRef.current?.querySelector<HTMLElement>("button")?.focus({ preventScroll: true });

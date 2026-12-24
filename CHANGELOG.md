@@ -2,7 +2,9 @@
 
 ## 2026-12-24 · A wedding's timeline opens on its photos
 
-A wedding's timeline is now one line of photos, for the couple and for their guests. Go onto a date and it opens; go across it to see its other photos; press it to see one large. Dates with no photo are words beside them, and the wedding day has a card of its own. On a phone the line goes down the page. Everything the page could do before is still there, and every other kind of plan looks as it did.
+A wedding's timeline is now one line of photos, for the couple and for their guests. Go onto a date and it opens; go across it to see its other photos; press it to see one large, and go on from there through all of them. Play all does that by itself. Dates with no photo are words beside them, and the wedding day has a card of its own. On a phone the line goes down the page. Everything the page could do before is still there, and every other kind of plan looks as it did.
+
+Where a date can hold three photos, its card shows them in order: add one, replace one, move one or remove one. A new date or photo grows into its place on the line. A shared timeline can now be read with scripts turned off.
 
 ## 2026-12-24 · Room for three photos a date
 

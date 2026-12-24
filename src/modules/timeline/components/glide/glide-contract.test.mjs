@@ -130,6 +130,27 @@ test("notes, times and places are said, and nothing calls a date a milestone", (
   }
 });
 
+test("a couple's own words are on their page and on the guests', before, on and after the day", () => {
+  const presentation = { eyebrow: "OWN-LINE-ABOVE", panelLabel: "OWN-NAME-FOR-IT", onDayNote: "OWN-NOTE-FOR-THE-DAY", venueNote: "OWN-WAY-THERE", afterNote: "OWN-THANK-YOU", place: "Beech Avenue House", address: "Ballinvale", locationConsent: true };
+  const dates = [all[0], item("day", "2027-03-20", { final: true }), item("brunch", "2027-03-21", { note: "OWN-WORDS-ON-BRUNCH" })];
+  const primaryDate = { label: "The wedding day", date: "2027-03-20" };
+  for (const viewer of ["owner", "guest"]) {
+    const on = (today) => render(wedding(dates, { today, primaryDate, presentation }), { options: { viewer } });
+    for (const [today, words] of [
+      ["2026-10-19", ["OWN-LINE-ABOVE", "OWN-NAME-FOR-IT", "OWN-WORDS-ON-BRUNCH"]],
+      ["2027-03-20", ["OWN-LINE-ABOVE", "OWN-NOTE-FOR-THE-DAY", "OWN-WORDS-ON-BRUNCH"]],
+      ["2027-03-24", ["OWN-LINE-ABOVE", "OWN-THANK-YOU"]],
+    ]) for (const said of words) assert.ok(on(today).includes(said), `${said} for the ${viewer} on ${today}`);
+  }
+  assert.match(render(wedding(dates, { today: "2027-03-20", primaryDate, presentation })), /OWN-WAY-THERE/);
+});
+
+test("Play all is there when two dates have photos", () => {
+  const has = (photos) => /Play all/.test(render(wedding(all), { options: { viewer: "guest", photos } }));
+  assert.equal(has({ one: set("one") }), false);
+  assert.equal(has({ one: set("one", 1), day: set("day", 1) }), true);
+});
+
 test("arrival is the couple's alone, and plays once", () => {
   const moving = /drawn|\bland\b|\bpop\b/;
   assert.match(render(wedding([all[3]]), { arrival: true, options: { viewer: "owner" } }), moving);
@@ -138,7 +159,7 @@ test("arrival is the couple's alone, and plays once", () => {
 });
 
 test("the view calls no service and keeps nothing, and is still under reduced motion", () => {
-  for (const file of ["glide-view.tsx", "glide-line.tsx", "glide-down.tsx", "glide-shots.tsx", "line-engine.ts", "reel.ts", "motion.ts"]) {
+  for (const file of ["glide-view.tsx", "glide-large.tsx", "large-engine.ts", "glide-line.tsx", "glide-down.tsx", "glide-shots.tsx", "line-engine.ts", "reel.ts", "motion.ts"]) {
     assert.doesNotMatch(read(`./${file}`), /\bfetch\s*\(|XMLHttpRequest|sendBeacon|localStorage|sessionStorage|server\/actions|Calendar added/, file);
   }
   assert.match(read("./motion.ts"), /prefers-reduced-motion: reduce/);

@@ -98,14 +98,15 @@ const NO_PLAN_PHOTOS: PlanPhotos = { byDate: {}, available: false, perDate: 1 };
  * many a date may hold. None, and no button, before the photo tables or their
  * storage exist; one a date before the database knows sets.
  */
-async function photosFor(workspaceSlug: string, projectSlug: string, review: ReviewDay | null): Promise<PlanPhotos> {
+async function photosFor(workspaceSlug: string, projectSlug: string, review: ReviewDay | null, say: string | undefined): Promise<PlanPhotos> {
   if (isDemoMode()) {
     // Review's are files that come with the app. Any other plan starts without.
     const sets = projectSlug === MARA_FINN_DEMO_SLUG ? Object.entries(maraFinnDemoOwnerPhotos(review)) : [];
     return {
       byDate: Object.fromEntries(sets.map(([id, set]) => [id, set.map((photo, index) => ({ ...photo, id: `${id}:${index}` }))])),
       available: true,
-      perDate: 3,
+      // `?say=photo-one`: the page as it is before the database knows sets.
+      perDate: say?.split(",").includes("photo-one") ? 1 : 3,
     };
   }
   try {
@@ -254,7 +255,7 @@ export async function TimelinePlan({ wedding, timeline, planSlug, query }: {
     followersFor(userId, workspace.slug, latestPublication?.state === "published" ? latestPublication.id : null),
     readSharedPage(workspace.slug, project.slug, targetDate),
     // Another member's page shows the dates alone: photos are served to the owner only.
-    owns ? photosFor(workspace.slug, project.slug, reviewDay) : NO_PLAN_PHOTOS,
+    owns ? photosFor(workspace.slug, project.slug, reviewDay, say) : NO_PLAN_PHOTOS,
   ]);
   const dto = ownerProjectToTimelineDto({
     project,

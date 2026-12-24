@@ -110,7 +110,6 @@ export function GlideView(props: M4TimelineProps) {
   // The large view, for everyone: the photo that was pressed, and from there all of them.
   const [large, setLarge] = useState<{ id: string; k: number; play?: boolean } | null>(null);
   const dated = useMemo(() => marks.filter((mark) => mark.photos.length > 0), [marks]);
-  const shots = dated.reduce((sum, mark) => sum + mark.photos.length, 0);
   const openPhoto = (id: string, k = 0) => setLarge({ id, k });
   const lineHome = useRef<GlideHome>(null);
   const downHome = useRef<GlideHome>(null);
@@ -149,7 +148,7 @@ export function GlideView(props: M4TimelineProps) {
           {isOwner && onEdit ? <button type="button" onClick={onEdit} className={m4.btnOutline}><PencilIcon /><span>Edit<span className={m4.long}> timeline</span></span></button>
             : isOwner && editHref ? <a href={editHref} className={m4.btnOutline}><PencilIcon /><span>Edit<span className={m4.long}> timeline</span></span></a> : null}
           {addDate ? <span data-m4-stage="" className={m4.addHead}><span data-m4-mark="add"><AddButton className="" onAdd={addDate} /></span></span> : null}
-          {shots > 1 ? <button type="button" className={`${m4.btnOutline} ${styles.play}`} aria-haspopup="dialog" onClick={playAll}><PlayIcon /><span>Play all</span></button> : null}
+          {dated.length > 1 ? <button type="button" className={`${m4.btnOutline} ${styles.play}`} aria-haspopup="dialog" onClick={playAll}><PlayIcon /><span>Play all</span></button> : null}
           {shareControl}
         </div>
       </header>
@@ -213,7 +212,7 @@ export function GlideView(props: M4TimelineProps) {
         </p>
       </footer>
 
-      {allOpen ? <AllDates model={model} dates={isOwner ? dates : shots > 0 ? { open: (id) => openPhoto(id), openId: large?.id ?? null, privateIds: new Set(), photosOnly: true } : undefined} off={off} onClose={() => { setAllOpen(false); }} /> : null}
+      {allOpen ? <AllDates model={model} dates={isOwner ? dates : dated.length > 0 ? { open: (id) => openPhoto(id), openId: large?.id ?? null, privateIds: new Set(), photosOnly: true } : undefined} off={off} onClose={() => { setAllOpen(false); }} /> : null}
       {isOwner ? dateCard : null}
       {large && dated.some((mark) => mark.id === large.id) ? (
         <GlideLarge model={model} start={large} privateIds={isOwner ? dates?.privateIds : undefined} home={home} onClose={() => setLarge(null)} onEdit={canEdit ? (id, k) => { home(id, k, true); setLarge(null); dates.open(id); } : undefined} />

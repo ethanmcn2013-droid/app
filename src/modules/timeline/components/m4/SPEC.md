@@ -20,17 +20,7 @@ Source: `design-refs/timeline-master-4` (M4-Core, M4-System, m4.css). Master 4 r
 
 ## The wedding's page
 
-A wedding (`m4VariantOf(dto) === "wedding"`) is drawn by `../glide/glide-view.tsx`, for the couple and for guests. Every other plan keeps the page described under Layout. Same props, model, date card, share sheet, first question, suggestions, news offer and All dates.
-
-- Wide (content over 960px): names and count, then one row of tiles with the line under it. One photo date is open and the others are slim. Going onto a tile opens it; going across the open one glides through its photos; a press opens the large view.
-- A date with no photo is words: one past date is a quiet tile, several share a list, the dates to come share the violet panel, and the wedding day is a violet card until it has a photo. A list holds 6 rows; the rest are in All dates. A date just added is never folded.
-- The only date with photos shows all of them side by side.
-- For the couple, the words under a tile, a row and the day's card open the date card. The large view has Edit date. A guest can open photos and nothing else.
-- Keys: each date is one Tab stop. Left and right go through a date's photos and on to the next date, Home and End to the ends.
-- Phone: the latest photos lead, then every date from the beginning down one line, with today on it. A thumb goes through a date's photos.
-- Sizes are written once in `glide-layout.ts` and read twice: as CSS, so the server sends the settled page at any width, and as numbers for the movement. `LineEngine` and `Reel` write transforms only while something moves and take them off at rest.
-- After the wedding the count is the days married, unless the couple wrote their own words.
-- Under the line: the day, time, place and calendar; then only what the line does not already say (notes, For you with its reminder, the plan of the day).
+A wedding (`m4VariantOf(dto) === "wedding"`) is drawn by `../glide`, for the couple and for guests: see `../glide/SPEC.md`. Every other plan keeps the page described here.
 
 ## Motion
 
@@ -105,7 +95,7 @@ A wedding (`m4VariantOf(dto) === "wedding"`) is drawn by `../glide/glide-view.ts
 
 ## Photos
 
-- One per date, owner-added. A guest gets a photo only for a date on the published page; addresses are made by `guestPhotos` from the page's own ids.
+- One per date, owner-added. A wedding's date can hold more: see `../glide/SPEC.md`. A guest gets a photo only for a date on the published page; addresses are made by `guestPhotos` from the page's own ids.
 - On the line the dot becomes a 44px round picture, and the words and months stand further off (`data-photos`). The ring is its state, 2px off: done and passed grey, next violet with the pulse, the final ink with a small flag. With a fine pointer the picture is held up over its mark; nothing depends on that.
 - On the phone the list keeps the state dot. A date to come has a 60px print on the right; one behind us is a 3:2 picture with "7 months ago". While folded, the earlier ones are one row of square prints; past four, three and a tile that opens the rest.
 - `M4Photo.width` and `height` hold every space before a picture loads. A small one that will not load leaves the plain dot and row; in the folded row it leaves a quiet square.
@@ -132,5 +122,5 @@ A wedding (`m4VariantOf(dto) === "wedding"`) is drawn by `../glide/glide-view.ts
 - Current preview: `M4Timeline` as the guest with `privatePreview` (no calendar, no follow, no share).
 - Audience studio: the owner view in the canvas (Edit opens the settings form below), plus the phone preview.
 - `TimelinePhonePreview`: the guest view in a 390px frame.
-- `/s/[token]` loading: `M4Skeleton`, blocks on the M4 grid. OG image: M4 type and layout; data-free unless the owner opted in.
+- `/s/[token]` and the owner's page while they load: `M4Skeleton`, laid out like the wedding's page. OG image: M4 type and layout; data-free unless the owner opted in.
 - Follow confirm and unsubscribe: `M4ActionPage` frame with the follow action in M4's look.

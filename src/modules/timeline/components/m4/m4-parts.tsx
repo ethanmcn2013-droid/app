@@ -233,7 +233,9 @@ export function AllDates({ model, dates, off, onClose }: { model: M4Model; dates
         const at = document.activeElement;
         if ((at && at !== document.body) || document.querySelector("[data-m4-card], [data-timeline-sheet]")) return;
         const opener = openerRef.current;
-        if (opener?.isConnected && opener.offsetParent !== null) opener.focus({ preventScroll: true });
+        // "Removed dates" goes once the last of them is put back; the count is always there.
+        const back = opener?.isConnected && opener.offsetParent !== null ? opener : document.querySelector<HTMLElement>("[data-m4-count]");
+        back?.focus({ preventScroll: true });
       });
     };
   }, []);
