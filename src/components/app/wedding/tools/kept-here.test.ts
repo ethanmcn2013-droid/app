@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { cameIn, forgetKept, forgetWedding, goesWithClerk, keptFor, savedKept } from "./kept-here";
+import { cameIn, forgetKept, forgetWedding, goesWithClerk, keptFor, savedKept, tellUnsaved } from "./kept-here";
 
 /** A browser's own store, as far as it is asked here: its keys are its own properties. */
 class Kept {
@@ -84,6 +84,22 @@ test("logging out anyway takes what isn't saved, and only what is theirs", async
   assert.equal(kept().length, 2);
   forgetKept();
   assert.deepEqual(kept(), ["signal-wedding-tools:mara00000001-w1:signal-wedding-1"]);
+});
+
+test("the tools close while somebody waits to be logged out: what is kept says the rest", async () => {
+  for (const key of Object.keys(real)) real.removeItem(key);
+  keptFor("mara00000001-w1").setItem("signal-wedding-1", waiting("p1"));
+  const sent = saves({ ok: true, rev: 4 });
+  const closed = tellUnsaved(() => new Promise(() => {})); // their clocks were stopped, so no answer comes
+  const [first, second] = [savedKept(), savedKept()];
+  closed();
+  assert.deepEqual([await first, await second], [true, true]);
+  assert.ok(sent.length >= 1 && sent.every((s) => s.project === "p1"));
+  // Others that were opened since are asked themselves.
+  const again = tellUnsaved(async () => false);
+  closed();
+  assert.equal(await savedKept(), false);
+  again();
 });
 
 test("signed out by Clerk's own button, what isn't saved stays and the rest goes", () => {
