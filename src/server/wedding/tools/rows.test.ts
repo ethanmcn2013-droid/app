@@ -205,6 +205,42 @@ test("payments and prices that never agreed on the old money page", () => {
   assert.equal(next.sources.length, 1, "their own savings are written when somebody changes them");
 });
 
+/** What the first cost comes to, and every payment of it that is still open, with its day. */
+const toPay = (W: Wedding) => { const S = moneyFor(W); const k = S.costs[0]!; return [M.priceOf(S, k), ...k.pays.filter((p) => !p.paid).map((p) => [M.payAmount(S, k, p), p.due])]; };
+
+test("a payment without a day, which the old money page doesn't show, is never asked for twice", () => {
+  const c = context();
+  const { W, rows } = opened({ costs: [cost("wc-1", { amountCents: 80000 })] }, c);
+  const two = paying(paying(W, "bill", "wc-1", { amount: 30000, label: "For the singer" }), "bill", "wc-1", { amount: 50000, label: "For the others" });
+  assert.deepEqual(toPay(two), [80000, [30000, null], [50000, null]]);
+  const is = saved(two, rows, c);
+  const added = (amountCents: number): WeddingRows => ({ ...is, payments: [...is.payments, bill("wp-old", "wc-1", { amountCents, due: "2027-05-01", sortOrder: 2 })] });
+
+  // "€800 of the agreed price has no date yet": one of the two gets its day there, or both together.
+  const one = toWedding(added(50000), { ...c });
+  assert.deepEqual(toPay(one), [80000, [30000, null], [50000, "2027-05-01"]]);
+  assert.equal(one.money.costs[0]!.pays[0]!.label, "For the singer", "the one with the same amount is the one that has a day now");
+  assert.equal(saved(paying(one, "rename", "wc-1", "The band"), added(50000), c).payments.length, 2, "and the row of the one that has a day now goes");
+  assert.deepEqual(toPay(toWedding(added(80000), { ...c })), [80000, [80000, "2027-05-01"]]);
+  // A price that is lowered there stays what they typed.
+  assert.deepEqual(toPay(toWedding({ ...is, costs: is.costs.map((r) => ({ ...r, amountCents: 60000 })) }, { ...c })), [60000, [10000, null], [50000, null]]);
+});
+
+test("somebody can't come after all, and more was paid for the dinner than it costs now", () => {
+  const c = context();
+  const four = { households: [house("wh-1")], guests: [guest("wg-1", "wh-1"), guest("wg-2", "wh-1", { firstName: "Cian", sortOrder: 1 })] };
+  const { W, rows } = opened({ ...four, costs: [cost("wc-1", { amountCents: 38000, perAdultCents: 9500, perChildCents: 0 })] }, c);
+  const paid = paying(W, "payNow", W.money.costs[0]!.pays[0]!.id);
+  const three = changed(paid, "reply", "wg-2", "no")!;
+  const is = saved(three, saved(paid, rows, c), c);
+  assert.deepEqual(toPay(three), [28500]);
+  const all = paying(three, "inAll", "wc-1");
+  assert.equal(all.money.costs[0]!.amount, 38000, "one price for all of it is never less than what was paid");
+  saved(all, is, c);
+  // Should two people at once ever leave it lower than that, the rows say that too.
+  saved({ ...all, money: { ...all.money, costs: [{ ...all.money.costs[0]!, amount: 28500 }] } }, is, c);
+});
+
 /** The budget, and what each of them gives, has given and is still to give, as the new Money says it. */
 const giving = (W: Wedding) => [W.money.budget, ...W.money.people.map((p) => [p.name, p.promised, ...[true, false].map((here) => p.gifts.filter((g) => !!g.on === here).reduce((n, g) => n + g.amount, 0))])];
 const oneGuest = { households: [house("wh-1")], guests: [guest("wg-1", "wh-1")] };

@@ -488,6 +488,23 @@ function costOf(r: CostRow, pays: Pay[], quotes: Quote[]): Cost {
   };
 }
 
+/** What is lined up of a price, paid or not. */
+const linedUp = (pays: readonly Pay[]): number => total(pays, (p) => (p.rest ? 0 : p.amount));
+/**
+ * The old page doesn't show a payment without a day. There so much of the
+ * price "has no date yet", and giving it one makes a payment of its own. So
+ * when more is lined up than something costs, what has no day gives way: first
+ * the one that asks for just what is too much.
+ */
+function dated(pays: Pay[], price: number): Pay[] {
+  let over = linedUp(pays) - price;
+  const open = pays.filter((p) => !p.due && !p.paid && !p.rest && p.amount > 0);
+  if (over <= 0 || !open.length) return pays;
+  const same = open.find((p) => p.amount === over);
+  const left = new Map((same ? [same] : open).map((p) => { const less = Math.min(over, p.amount); over -= less; return [p, p.amount - less]; }));
+  return pays.flatMap((p) => { const amount = left.get(p) ?? p.amount; return amount === p.amount ? [p] : amount ? [{ ...p, amount }] : []; });
+}
+
 /**
  * On the old page the payments and the price never had to agree. Here they do:
  * what is lined up can make a cost more, never less, and what nobody lined up
@@ -496,9 +513,11 @@ function costOf(r: CostRow, pays: Pay[], quotes: Quote[]): Cost {
 function evened(r: CostRow, k: Cost): Cost {
   if (k.state === "cancelled" || (k.state !== "agreed" && !k.pays.length)) return k;
   const old = moreOf(r) === null;
-  const lined = total(k.pays, (p) => (p.rest ? 0 : p.amount));
   let out: Cost = k.state === "agreed" ? k : { ...k, state: "agreed", amount: k.head ? null : k.amount ?? 0, about: true };
-  const price = out.head ? r.amountCents : out.amount ?? 0;
+  // What it came to when it was written. That is more than its price when more than the price was paid, and then it is as it should be.
+  const price = r.amountCents;
+  out = { ...out, pays: dated(out.pays, price) };
+  const lined = linedUp(out.pays);
   if (out.open) return lined === out.amount || out.pays.some((p) => p.rest) ? out : { ...out, amount: lined };
   // More than each person comes to, too: then the sum is the price, and what it was for each is kept.
   if (lined > price) out = { ...out, amount: lined, head: null, ...(out.head && { headWas: out.head }) };
@@ -515,10 +534,12 @@ function evened(r: CostRow, k: Cost): Cost {
   return { ...out, pays: [...out.pays, { id: `${r.id}-s${n}`, label: out.pays.length ? "Last payment" : "In full", amount: 0, due: null, paid: null, parts: [], rest: true }] };
 }
 
-function costRow(k: Cost, comes: number, typed: Cost | undefined, old: CostRow | undefined, was: Cost | undefined, sortOrder: number, wasTyped: Cost | undefined, payments: readonly PaymentRow[], c: RowContext, w: Written): CostRow {
+function costRow(k: Cost, comes: number, typed: Cost | undefined, old: CostRow | undefined, sortOrder: number, wasTyped: Cost | undefined, payments: readonly PaymentRow[], c: RowContext, w: Written): CostRow {
   const { pays: _p, quotes: _q, ...own } = k;
   const at1 = sumOf(comes, payments.map((p) => [p.id, p.label, p.amountCents, p.due, p.paid]));
-  if (old && was && old.sortOrder === sortOrder && old.amountCents === comes && moreOf(old) && alike((({ pays: _a, quotes: _b, ...rest }) => rest)(was), own) && alike(typed ?? null, wasTyped ?? null) && (!typed || moreOf(old)?.asTyped && (moreOf(old)!.asTyped as More).at === at1)) return old;
+  // What a row says of its cost depends on the payments beside it, so it is read with those there are now.
+  const says = (r: CostRow) => (({ pays: _a, quotes: _b, ...rest }) => rest)(evened(r, costOf(r, k.pays, k.quotes)));
+  if (old && old.sortOrder === sortOrder && old.amountCents === comes && moreOf(old) && alike(says(old), own) && alike(typed ?? null, wasTyped ?? null) && (!typed || moreOf(old)?.asTyped && (moreOf(old)!.asTyped as More).at === at1)) return old;
   const head = k.head ?? k.each ?? null;
   const cancelled = k.state === "cancelled";
   const sameNote = old && noteOf(old) === k.note;
@@ -542,7 +563,6 @@ function costRow(k: Cost, comes: number, typed: Cost | undefined, old: CostRow |
     back = costOf(row, k.pays, k.quotes);
   }
   if (back.guess !== k.guess) row.more = written(Object.assign(more, { plan: k.guess }));
-  const says = (r: CostRow) => (({ pays: _a, quotes: _b, ...rest }) => rest)(costOf(r, [], []));
   return sure(row, own, says, costWhole(row));
 }
 /** The bills as somebody typed them, before the count made something else of them. Only while cost and bills are as they were then. */
@@ -853,7 +873,6 @@ export function toRows(W: Wedding, was: WeddingRows, c: RowContext, w: Written):
   const payWas = find(was.payments);
   const quoteWas = find(was.quotes);
   const sourceWas = find(was.sources);
-  const oldCost1 = find(old.money.costs);
   const own = W.money.people[0]?.id ?? "";
   const costOrder = sorted(W.money.costs.map((k) => costWas(k.id)));
   const payments: PaymentRow[] = [];
@@ -864,11 +883,9 @@ export function toRows(W: Wedding, was: WeddingRows, c: RowContext, w: Written):
     payments.push(...its);
     const quoteNrs = numbered(k.quotes.map((q) => { const r = quoteWas(q.id); return r?.costId === k.id ? { nr: nrOf(r), id: r.id } : null; }), w.at);
     quotes.push(...k.quotes.map((q, j) => quoteRow(q, k.id, quoteWas(q.id), quoteNrs[j]!, c, w)));
-    return costRow(k, M.costOf(S, k), W.money.typed?.[k.id], costWas(k.id), oldCost1(k.id), costOrder[i]!, old.money.typed?.[k.id], its, c, w);
+    return costRow(k, M.costOf(S, k), W.money.typed?.[k.id], costWas(k.id), costOrder[i]!, old.money.typed?.[k.id], its, c, w);
   });
   const others = total(W.money.people.slice(1), (p) => M.givesOf(S, p));
-  const shownPays = new Set(old.money.costs.flatMap((k) => k.pays.map((p) => p.id)));
-  const kept = new Set(W.money.costs.map((k) => k.id));
   const [us, ...them] = W.money.people;
   const touched = W.money.budget !== old.money.budget || !alike(W.money.people.map(bare), old.money.people);
   const unsaid = virtual.own && us?.id === virtual.own.id && alike(bare(us), virtual.own) && (them.length > 0 || W.money.budget !== null || payments.some((p) => p.paid));
@@ -910,8 +927,7 @@ export function toRows(W: Wedding, was: WeddingRows, c: RowContext, w: Written):
     settings: settingsRow(W, old, was.settings, sources, { links }, sameRoom, c, places, w),
     households: [...households, ...was.households.filter((r) => !shownHouses.has(r.id) && !inHouse.has(r.id))],
     guests: [...guests, ...was.guests.filter((r) => !shownGuests.has(r.id) && !here.has(r.id))],
-    // A payment of nothing, on nothing that is left to pay: the tools can't show it, so they don't take it away.
-    costs, payments: [...payments, ...was.payments.filter((r) => kept.has(r.costId) && !shownPays.has(r.id) && !payments.some((p) => p.id === r.id))], quotes, sources, tables, seats,
+    costs, payments, quotes, sources, tables, seats,
     rules: [...rules, ...was.rules.filter((r) => !shown.includes(r))],
   };
 }
