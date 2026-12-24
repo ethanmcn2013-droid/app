@@ -37,7 +37,9 @@ const page = () => {
 };
 
 /* ---------- putting together ---------- */
-const PAGE = () => [read("guests/model.js"), out("guests/names.js", "nameOf"), out("guests/changes.js", "CHANGE", { CHANGE: ["send"] }), read("guests/words.js"), "const UI = {}, ACT = {}, TYPE = {};", some("guests/kit.js", ["ICO", "ico"], { ICO: ["tick"] })];
+/* How the tools speak of the couple has a part of its own as soon as they know weddings without names, and then the others ask it */
+const COUPLE = "core/couple.js", couple = () => (fs.existsSync(at(COUPLE)) ? [read(COUPLE)] : []);
+const PAGE = () => [...couple(), read("guests/model.js"), out("guests/names.js", "nameOf"), out("guests/changes.js", "CHANGE", { CHANGE: ["send"] }), read("guests/words.js"), "const UI = {}, ACT = {}, TYPE = {};", some("guests/kit.js", ["ICO", "ico"], { ICO: ["tick"] })];
 const THEN = () => [read("reply/plan.js"), page(), read("reply/page.js")];
 /** What runs on the phone, as it is read. */
 export const phone = () => [read("reply/old.js"), ...PAGE(), read("guests/motion.js"), read("reply/kit.js"), ...THEN(), read("reply/save.js"), read("guests/diary.js"), read("reply/way.js"), read("reply/start.js")].join("\n");

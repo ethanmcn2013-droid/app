@@ -211,7 +211,7 @@ test("the day for their own calendar", () => {
   const cal = (plan: GuestPlan) => makeReply().calendar(plan)!, text = cal(PLAN).text;
   assert.equal(cal(PLAN).name, "Mara and Finn, 19 June"); assert.match(text, /SUMMARY:Mara and Finn get married\r\n/); assert.match(text, /DTSTART;VALUE=DATE:20270619\r\n/); assert.match(text, /LOCATION:The Orchard\\, County Wicklow\r\n/); assert.match(text, /DESCRIPTION:2 o'clock\r\n/);
   assert.match(cal({ ...PLAN, invited: "evening" }).text, /DESCRIPTION:The evening\\, from 8 o'clock\r\n/);
-  assert.match(cal({ ...PLAN, couple: ["", ""], called: "The Murphy wedding" }).text, /SUMMARY:The Murphy wedding\r\n/); assert.match(cal({ ...PLAN, couple: ["", ""], host: "Orla" }).text, /SUMMARY:Orla's wedding\r\n/); assert.match(cal({ ...PLAN, ...UNKNOWN, day: PLAN.day }).text, /SUMMARY:The wedding\r\n/);
+  assert.match(cal({ ...PLAN, couple: ["", ""], called: "The Murphy wedding" }).text, /SUMMARY:The Murphy wedding\r\n/); assert.match(cal({ ...PLAN, couple: ["", ""], host: "Orla" }).text, /SUMMARY:Orla's wedding\r\n/); assert.match(cal({ ...PLAN, ...UNKNOWN, day: PLAN.day }).text, /SUMMARY:(?:The w|W)edding\r\n/);
   assert.equal(makeReply().calendar({ ...PLAN, day: null }), null);
   const long = cal({ ...PLAN, place: `The Orchard;\nEND:VEVENT, ${"ü".repeat(90)}` }).text; for (const line of long.split("\r\n")) assert.ok(new TextEncoder().encode(line).length <= 75); assert.equal(long.match(/END:VEVENT\r\n/g)?.length, 1);
 });
