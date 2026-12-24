@@ -44,7 +44,7 @@ export const selector = (s) => {
   for (let i = 0; i < s.length;) {
     if (s[i] === '"' || s[i] === "'" || s[i] === "[") { const to = ends(s, i); out += s.slice(i, to); i = to; continue; }
     const rest = s.slice(i), root = /^:root(?![\w-])/.exec(rest), hover = /^:hover(?![\w-])/.exec(rest), name = /(^|[\s,(>+~])$/.test(out) && /^(html|body)(?![\w-])/.exec(rest);
-    if (root) { out += "[data-wt-root]"; i += 5; } else if (hover) { out += ":hover:not(:where([data-my-cool]))"; i += 6; } else if (name) { out += `wt-${name[1]}`; i += 4; } else { out += s[i]; i += 1; }
+    if (root) { out += "[data-my-root]"; i += 5; } else if (hover) { out += ":hover:not(:where([data-my-cool]))"; i += 6; } else if (name) { out += `wt-${name[1]}`; i += 4; } else { out += s[i]; i += 1; }
   }
   return tight(out);
 };

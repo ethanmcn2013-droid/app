@@ -22,7 +22,7 @@ const LAST = "wt-body:focus-visible{outline:none}.app{display:block;padding:0}.p
 export const openTools = ({ host, made, parts, fetch, address, store, door = null, side, theme = "dark", changed, failed }) => {
   const page = host.ownerDocument, real = page.defaultView, el = (name, more = {}) => Object.assign(page.createElement(name), more), sheet = (css) => el("style", { textContent: css });
   const root = host.shadowRoot || host.attachShadow({ mode: "open" }), head = el("wt-head"), html = el("wt-html"), body = el("wt-body", { tabIndex: -1 }), first = sheet(""); let beside = side(), shut = false;
-  html.setAttribute("data-wt-root", ""); html.dataset.theme = theme; html.append(body); head.append(first); const ground = el("wt-page"); ground.append(html); root.replaceChildren(head, ground, sheet(LAST));
+  html.setAttribute("data-my-root", ""); html.dataset.theme = theme; html.append(body); head.append(first); const ground = el("wt-page"); ground.append(html); root.replaceChildren(head, ground, sheet(LAST));
   const dress = () => { first.textContent = FIRST + windowWidth(beside) + withSide(made.frameCss, beside); }; dress();
   const { W, D, tell, shut: deaf } = makeWindow({ host, root, html, body, head, address, store, side: () => beside, real });
 
