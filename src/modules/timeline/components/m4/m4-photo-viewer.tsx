@@ -77,14 +77,12 @@ function Picture({ title, photo }: { title: string; photo: M4Photo }) {
 
 type Hold = { pointer: number; x: number; y: number; at: number; way: "up" | "along" | null };
 
-export function PhotoViewer({ photos, openId, onMove, onClose, onEdit }: {
+export function PhotoViewer({ photos, openId, onMove, onClose }: {
   photos: readonly ViewerPhoto[];
   openId: string;
   /** Go to another photo. Left out, there is only this one. */
   onMove?: (id: string) => void;
   onClose: () => void;
-  /** Owner only: puts the photo down and opens its date. */
-  onEdit?: (id: string) => void;
 }) {
   const titleId = useId();
   const dialogRef = useRef<HTMLDialogElement>(null);
@@ -269,7 +267,6 @@ export function PhotoViewer({ photos, openId, onMove, onClose, onEdit }: {
           <h2 id={titleId}>{shown.title}</h2>
           <p>{shown.when}</p>
           {shown.detail ? <p>{shown.detail}</p> : null}
-          {onEdit ? <button type="button" className={styles.editDate} onClick={() => { if (!leaving.current) onEdit(shown.id); }}>Edit date</button> : null}
         </div>
       </div>
       <button ref={shutRef} type="button" data-viewer-keep="" data-viewer-words="" className={`${styles.round} ${styles.shut}`} aria-label={PHOTO_COPY.close} onClick={putDown}>

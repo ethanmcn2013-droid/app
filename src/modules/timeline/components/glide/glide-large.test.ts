@@ -24,7 +24,7 @@ test("the large photo and its words are inside every window", () => {
 test("the line under it is full, in order, and every date can be pressed", () => {
   for (const [n, width] of [[1, 900], [2, 350], [8, 900], [30, 900]]) for (let open = 0; open < n; open += 1) {
     const places = spreadOf(n, open, width);
-    places.forEach(({ x, w }, i) => near(x, i === 0 ? 0 : places[i - 1].x + places[i - 1].w, `${n}: ${i} begins where the last one ends`));
+    places.forEach(({ x }, i) => near(x, i === 0 ? 0 : places[i - 1].x + places[i - 1].w, `${n}: ${i} begins where the last one ends`));
     near(places[n - 1].x + places[n - 1].w, width, `${n}: its end`);
     assert.ok(places.every(({ w }) => w > 8));
   }

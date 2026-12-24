@@ -79,7 +79,7 @@
 .list { overflow: hidden; background: var(--tint); }
 .past { --tint-line: var(--quiet-line); background: var(--quiet); }
 .rows { display: flex; flex-direction: column; height: 100%; margin: 0; padding: 0; list-style: none; }
-.row { flex: 1 1 0; min-height: 0; }
+.row { container-type: size; flex: 1 1 0; min-height: 0; }
 .row + .row { border-top: 1px solid var(--tint-line); }
 .rowIn { display: grid; grid-template-columns: 74px minmax(0, 1fr); align-items: center; gap: 14px; width: 100%; height: 100%; padding: 4px 16px 4px 18px; }
 .rowIn:is(button):hover { background: var(--tint-line); }
@@ -93,6 +93,8 @@
 .rowSub { display: block; overflow: hidden; margin-top: 2px; font-size: 14px; line-height: 19px; text-overflow: ellipsis; white-space: nowrap; color: var(--m4-ink-2); }
 .rows:not([data-many]) .rowSub { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; white-space: normal; }
 .rows[data-many] .rowTitle { -webkit-line-clamp: 1; }
+/* A row that cannot hold two lines of each keeps the whole title. */
+@container (max-height: 82px) { .rows:not([data-many]) .rowTitle[data-long] + .rowSub { -webkit-line-clamp: 1; } }
 .next { margin-right: 8px; font-size: 0.92em; font-weight: 600; color: var(--m4-accent); }
 .forYou { margin-right: 8px; font-size: 0.92em; font-weight: 600; color: var(--m4-ink); text-decoration: underline; text-decoration-color: var(--m4-accent); text-decoration-thickness: 2px; text-underline-offset: 3px; }
 .day { container-type: inline-size; background: var(--tint-2); }
@@ -130,8 +132,10 @@
 .when .next, .when .forYou { margin-right: 0; font-size: 14px; }
 .nth { font-weight: 600; color: var(--m4-ink); }
 .what { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-size: 15px; line-height: 20px; font-weight: 600; color: var(--m4-ink); overflow-wrap: anywhere; }
+@container (max-width: 165px) { .when .forYou { display: none; } }
 @container (max-width: 115px) { .when .year, .when .next, .when .forYou { display: none; } }
-@container (max-width: 91px) { .what { display: none; } }
+@container (max-width: 91px) { .what { font-size: 13px; line-height: 16px; letter-spacing: -0.01em; } }
+@container (max-width: 60px) { .what { display: none; } }
 
 /* ── Under the line ───────────────────────────────────────────────────── */
 .facts { display: flex; align-items: center; gap: 16px 28px; flex-wrap: wrap; padding: 26px 0 0; }

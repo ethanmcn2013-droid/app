@@ -20,7 +20,7 @@ export function M4Skeleton({ viewer = "guest" }: { viewer?: "guest" | "owner" })
           In the first layer, because Tailwind hides `[hidden]` with an important rule in a later one, and there the earlier wins. */}
       <noscript><style>{'@layer theme{[role="status"]:has(> [data-m4-skeleton]){display:none!important}div[hidden][id^="S:"]{display:block!important}}'}</style></noscript>
       <header className={styles.header}>
-        <div className={styles.headerLeft}>
+        <div className={`${styles.headerLeft} ${sk.left}`}>
           {viewer === "owner" ? <span className={block(sk.tabs)} /> : <Lockup />}
         </div>
         <div className={styles.headerRight}><span className={block(sk.pill)} /></div>

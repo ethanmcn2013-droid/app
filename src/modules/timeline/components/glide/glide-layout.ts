@@ -189,7 +189,8 @@ export function sizesOf<L>(ops: Ops<L>, line: Line, T: L, V: L): Sizes<L> {
   const rows = Math.max(0, ...blocks.filter((block) => block.kind === "ahead" || block.kind === "past").map((block) => block.rows.length));
   const weight = shares(line).reduce((a, b) => a + b, 0);
 
-  const t = max(px(212), min(mul(T, 0.17), px(340)));
+  // Wide enough for "Rehearsal dinner" on one line on a small laptop, so its time and place fit under it.
+  const t = max(px(236), min(mul(T, 0.17), px(340)));
   const f = max(px(132), min(mul(T, 0.094), px(190)));
   // The row's height, by the window's: enough to look at, with the names still in sight.
   const base = max(px(200), min(max(mul(V, 0.36), min(mul(V, 0.46), px(350)), less(V, px(AROUND))), px(560), mul(T, P > 6 ? 0.245 : 0.26)));

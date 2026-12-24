@@ -369,7 +369,7 @@ function List({ block, model, dates, fresh, onSeeAll, onFocus }: { block: GlideB
             <Pressed mark={mark} dates={dates} className={styles.rowIn} onFocus={() => onFocus(mark.id)}>
               <span className={styles.rowDay}>{mark.dateShort}{turned ? <small>{yearOf(mark)}</small> : null}</span>
               <span className={styles.rowWords}>
-                <span className={styles.rowTitle}>{dates?.privateIds.has(mark.id) ? <PrivateMark /> : null}{mark.title}</span>
+                <span className={styles.rowTitle} data-long={mark.title.length > 17 ? "" : undefined}>{dates?.privateIds.has(mark.id) ? <PrivateMark /> : null}{mark.title}</span>
                 <span className={styles.rowSub}><Tags mark={mark} model={model} />{subOf(mark)}</span>
               </span>
             </Pressed>

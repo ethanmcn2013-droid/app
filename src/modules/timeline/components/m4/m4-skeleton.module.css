@@ -3,6 +3,8 @@
  * (`glide.module.css`). Chip-coloured, a slow breath, still under reduced motion.
  */
 .block { display: block; border-radius: 8px; background: var(--m4-chip, var(--m4-hover)); animation: breathe 1.6s ease-in-out infinite; }
+/* The tabs are as wide as they can be, so what holds them must be too. */
+.left { flex: 1 1 auto; }
 .pill { width: 112px; height: 40px; border-radius: 999px; }
 .label { width: 168px; height: 12px; margin: 4px 0 10px; border-radius: 6px; }
 .whose { flex: 1 1 auto; min-width: 0; }
