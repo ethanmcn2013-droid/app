@@ -1,9 +1,11 @@
+import { headers } from "next/headers";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { LockupLink } from "@/components/brand/lockup";
 import { redeemCompCodeAction } from "@/server/actions/comp";
 import { RedeemResultCard } from "@/components/redeem/redeem-result-card";
 import { getCurrentUserOrNull } from "@/server/auth";
+import { checkAttemptLimit } from "@/lib/ratelimit";
 import { db } from "@/server/db";
 import { readEnvelope } from "@/server/venue-console/couple";
 import { consoleOpen } from "@/server/venue-console/session";
@@ -20,6 +22,13 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return giftCard(await giftFrom((await params).code));
 }
 
+/** Looking at envelopes is limited by address, so codes can't be tried in bulk. Over the limit, the ordinary way in still works. */
+async function mayLook(): Promise<boolean> {
+  const h = await headers();
+  const ip = h.get("x-forwarded-for")?.split(",")[0]?.trim() || h.get("x-real-ip");
+  return !ip || (await checkAttemptLimit("gift-look", ip, 60, "1 h")).allowed;
+}
+
 export default async function RedeemPage({ params }: Props) {
   const { code } = await params;
 
@@ -33,7 +42,7 @@ export default async function RedeemPage({ params }: Props) {
     const back = `/redeem/${encodeURIComponent(code)}`;
     const signUp = `/sign-up?redirect_url=${encodeURIComponent(back)}`;
     // A gift from a venue's console arrives as the envelope the venue sealed.
-    const gift = consoleOpen() ? await readEnvelope(db, code.toUpperCase()).catch(() => null) : null;
+    const gift = consoleOpen() && (await mayLook()) ? await readEnvelope(db, code.toUpperCase()).catch(() => null) : null;
     if (gift) return <GiftArrival gift={gift} next={signUp} />;
     redirect(signUp);
   }

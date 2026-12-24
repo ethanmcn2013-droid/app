@@ -261,7 +261,7 @@ const WRITES: { [K in Exclude<VenueCommand["do"], keyof typeof PLANS>]: (c: Ctx,
   async invite(c, a) {
     need(c.seat, "team"); const as = role(a.role); if (as === "owner") need(c.seat, "owners"); const emails = [...new Set(list(a.emails, 20).map(email))]; if (!emails.length) return refuse("invalid", "Add at least one email.");
     const here = new Set((await c.tx.select({ email: users.email }).from(organisationMembers).innerJoin(users, eq(users.id, organisationMembers.userId)).where(eq(organisationMembers.organisationId, c.org))).map((u) => u.email?.toLowerCase()));
-    const open = await c.tx.select().from(organisationInvitations).where(eq(organisationInvitations.organisationId, c.org)); if (open.length + emails.length > MOST.invites) return refuse("limit", "There are too many open invitations. Cancel some first.");
+    const open = await c.tx.select().from(organisationInvitations).where(eq(organisationInvitations.organisationId, c.org)); if (open.filter((i) => i.expiresAt > c.now).length + emails.length > MOST.invites) return refuse("limit", "There are too many open invitations. Cancel some first.");
     // Someone already asked to be an owner is not quietly asked again as something else.
     const fresh = emails.filter((e) => !here.has(e) && !open.some((i) => i.email === e && i.expiresAt > c.now)); if (!fresh.length) return refuse("invalid", "They are on the team or invited already.");
     const links = []; for (const e of fresh) links.push(await newInvite(c, e, as));
@@ -277,19 +277,29 @@ const WRITES: { [K in Exclude<VenueCommand["do"], keyof typeof PLANS>]: (c: Ctx,
   async member_role(c, a) {
     need(c.seat, "team"); const m = await myMember(c, a.id), next = role(a.role); if (next === m.role) return; if (next === "owner") need(c.seat, "owners"); if (m.role === "owner") await anotherOwner(c, m.id);
     if (!can(next, "couples") && (await inCare(c, m.id))) refuse("invalid", "They look after couples. Give those to someone else first.");
+    await stopInvites(c, m, next);
     await c.tx.update(organisationMembers).set({ role: next }).where(and(eq(organisationMembers.organisationId, c.org), eq(organisationMembers.id, m.id))); await say(c, "role_changed", { role: next });
   },
   async member_pause(c, a) {
     need(c.seat, "team"); const m = await myMember(c, a.id), paused = a.on === true; if (m.id === c.seat.member.id) return refuse("invalid", "You cannot pause yourself."); if (paused && m.role === "owner") await anotherOwner(c, m.id);
+    if (paused) await stopInvites(c, m, null);
     await c.tx.update(organisationMembers).set({ pausedAt: paused ? c.now : null }).where(and(eq(organisationMembers.organisationId, c.org), eq(organisationMembers.id, m.id))); await say(c, paused ? "paused" : "unpaused");
   },
   async member_remove(c, a) {
     need(c.seat, "team"); const m = await myMember(c, a.id); if (m.id === c.seat.member.id) return refuse("invalid", "You cannot remove yourself."); if (m.role === "owner") await anotherOwner(c, m.id);
     const to = (await inCare(c, m.id)) ? await carerIn(c.tx, c.org, a.to) : null; if (to === m.id) return refuse("invalid", "Choose someone else to look after their couples.");
     await c.tx.update(organisationPlans).set({ carerMemberId: to }).where(and(eq(organisationPlans.organisationId, c.org), eq(organisationPlans.carerMemberId, m.id)));
+    await stopInvites(c, m, null);
     await c.tx.delete(organisationMembers).where(and(eq(organisationMembers.organisationId, c.org), eq(organisationMembers.id, m.id))); await say(c, "removed");
   },
 };
+/** Someone who can no longer invite leaves no open link behind: not one they made, and not one to their own address. */
+async function stopInvites(c: Ctx, m: { id: string; userId: string }, next: Role | null) {
+  const [u] = await c.tx.select({ email: users.email }).from(users).where(eq(users.id, m.userId)), address = u?.email?.toLowerCase();
+  const open = await c.tx.select().from(organisationInvitations).where(eq(organisationInvitations.organisationId, c.org));
+  const gone = open.filter((i) => i.email === address || (i.invitedBy === m.id && !(next && can(next, "team") && (i.role !== "owner" || can(next, "owners"))))).map((i) => i.id);
+  if (gone.length) await c.tx.delete(organisationInvitations).where(and(eq(organisationInvitations.organisationId, c.org), inArray(organisationInvitations.id, gone)));
+}
 async function inCare(c: Ctx, memberId: string): Promise<number> {
   const [n] = await c.tx.select({ n: count() }).from(organisationPlans).where(and(eq(organisationPlans.organisationId, c.org), isNull(organisationPlans.withdrawnAt), eq(organisationPlans.carerMemberId, memberId), or(isNull(organisationPlans.weddingDate), gte(organisationPlans.weddingDate, c.today)))); return n?.n ?? 0;
 }

@@ -2,12 +2,12 @@ import assert from "node:assert/strict";
 import { after, before, test } from "node:test";
 import { eq } from "drizzle-orm";
 import { freshFileDb } from "../db/memory-test-db";
-import { compCodes, entitlements, organisationEvents, organisationMembers, organisationPlanLinks, organisationPlans, organisations, users, workspaceMembers, workspaces } from "../db/schema";
+import { compCodes, entitlements, organisationEvents, organisationInvitations, organisationMembers, organisationPlanLinks, organisationPlans, organisations, users, workspaceMembers, workspaces } from "../db/schema";
 import { runVenueCommand } from "./commands";
 import { answerRoomWith, chooseRoomWith, readCoupleVenue, sendCountWith } from "./couple";
 import { eraseCoupleFromVenueWith, eraseVenueMemberWith } from "./erasure";
 import { joinVenue, readInvite } from "./join";
-import { provisionVenue } from "./provision";
+import { provisionVenue, VenueExists } from "./provision";
 import { readVenue } from "./snapshot";
 import { newIssuanceIds, noticeStarts, planCode } from "./plans";
 import { seatOf } from "./access";
@@ -68,6 +68,23 @@ test("an invitation opens only for the proved address it was made for, once, for
   for (const who of ["dara", "siobhan", "pauline"]) assert.equal(await joinVenue(db, { token: link(who), userId: who, verifiedEmails: [`${who}@venue.example`] }, NOW), "joined");
   assert.equal(await joinVenue(db, { token: link("dara"), userId: "dara", verifiedEmails: ["dara@venue.example"] }, NOW), "gone");
   ok(await run("roisin", { do: "member_role", id: await idOf("dara"), role: "manager" })); ok(await run("roisin", { do: "member_role", id: await idOf("pauline"), role: "viewer" }));
+});
+
+test("someone removed, paused or moved down leaves no open link to come back by", async () => {
+  const asOwner = ok(await run("roisin", { do: "invite", emails: ["temp@venue.example"], role: "manager" })).links![0]!.link;
+  await db.insert(users).values(person("temp")); assert.equal(await joinVenue(db, { token: token(asOwner), userId: "temp", verifiedEmails: ["temp@venue.example"] }, NOW), "joined");
+  const second = async (n: number) => token(ok(await run("temp", { do: "invite", emails: [`second${n}@venue.example`], role: "manager" })).links![0]!.link);
+  const paused = await second(1); ok(await run("roisin", { do: "member_pause", id: await idOf("temp"), on: true })); assert.equal(await readInvite(db, paused, NOW), null);
+  ok(await run("roisin", { do: "member_pause", id: await idOf("temp"), on: false }));
+  const removed = await second(2); ok(await run("roisin", { do: "member_remove", id: await idOf("temp") })); assert.equal(await readInvite(db, removed, NOW), null);
+});
+
+test("setting up a venue again never hands it over without being asked to", async () => {
+  const again = { slug: "glenmara", name: "Glenmara House", owner: "stranger@venue.example", allowance: 6, environment: "internal_test" as const, kind: "pilot" as const, endsOn: plus(today, 365) };
+  await assert.rejects(provisionVenue(db, again, NOW), (e: unknown) => e instanceof VenueExists && e.same);
+  await assert.rejects(provisionVenue(db, { ...again, name: "Glenmara Hotel", again: true }, NOW), (e: unknown) => e instanceof VenueExists && !e.same);
+  const link = await provisionVenue(db, { ...again, again: true }, NOW); assert.equal(link.id, orgA);
+  await db.delete(organisationInvitations).where(eq(organisationInvitations.email, "stranger@venue.example"));
 });
 
 test("each role can do its own work and no more", async () => {
@@ -148,7 +165,8 @@ test("a layout is drafted, published and changed; an old copy never writes over 
 
 test("a couple chooses a room, answers a change and sends a number; the venue sees those three and nothing else", async () => {
   const before = (await readCoupleVenue(db, "ws-orla"))!; assert.equal(before.venue, "Glenmara House"); assert.deepEqual(before.choices.map((c) => c.name), ["Rounds of ten"]);
-  await db.transaction((tx) => chooseRoomWith(tx, "ws-orla", "rounds", NOW));
+  await db.transaction((tx) => chooseRoomWith(tx, "ws-orla", { id: "rounds", version: 9 }, NOW)).then((r) => assert.equal(r, null, "a version they were not shown is not chosen"));
+  await db.transaction((tx) => chooseRoomWith(tx, "ws-orla", { id: "rounds", version: 1 }, NOW));
   no(await run("dara", { do: "layout_delete", id: "rounds" }), "invalid"); no(await run("dara", { do: "room_delete", id: "hall" }), "invalid");
   ok(await run("dara", { do: "layout_save", revision: 3, layout: { id: "rounds", roomId: "hall", name: "Rounds of ten", note: "", canMove: true, plan: plan(5) } })); ok(await run("dara", { do: "layout_publish", id: "rounds", name: "Rounds of ten", tell: true, revision: 4 }));
   const asked = (await readCoupleVenue(db, "ws-orla"))!; assert.equal(asked.chosen!.plan.tables.length, 4); assert.equal(asked.changed!.plan.tables.length, 5);

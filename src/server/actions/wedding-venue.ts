@@ -32,8 +32,8 @@ async function tell<T>(projectId: string, write: (tx: WeddingTx, workspaceId: st
 }
 const text = (v: unknown) => (typeof v === "string" ? v : "");
 
-export async function chooseVenueRoomAction(projectId: string, layoutId: string): Promise<WeddingWriteResult<VenueRoomChoice>> {
-  return tell(projectId, (tx, ws) => chooseRoomWith(tx, ws, text(layoutId)));
+export async function chooseVenueRoomAction(projectId: string, seen: { id: string; version: number }): Promise<WeddingWriteResult<VenueRoomChoice>> {
+  return tell(projectId, (tx, ws) => chooseRoomWith(tx, ws, { id: text(seen?.id), version: Number(seen?.version) }));
 }
 export async function answerVenueRoomAction(projectId: string, yes: boolean, seen: { id: string; version: number }): Promise<WeddingWriteResult<VenueRoomChoice | "kept">> {
   return tell(projectId, (tx, ws) => answerRoomWith(tx, ws, yes === true, { id: text(seen?.id), version: Number(seen?.version) }));

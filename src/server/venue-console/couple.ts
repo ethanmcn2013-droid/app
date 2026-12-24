@@ -42,11 +42,11 @@ export async function readCoupleVenue(db: VenueDb, workspaceId: string): Promise
 
 const noOffer = { offerLayoutId: null, offerVersion: null, offerOn: null };
 const own = (tx: VenueTx, planId: string, set: Partial<typeof organisationPlans.$inferInsert>) => tx.update(organisationPlans).set(set).where(eq(organisationPlans.id, planId));
-/** Call inside the couple's own guarded write, with the project id it proved. Returns the room to lay out, or null when it is no longer offered. */
-export async function chooseRoomWith(tx: VenueTx, workspaceId: string, layoutId: string, now = Date.now()): Promise<VenueRoomChoice | null> {
+/** Call inside the couple's own guarded write, with the project id it proved. Returns the room to lay out, or null when that version is no longer the one offered. */
+export async function chooseRoomWith(tx: VenueTx, workspaceId: string, seen: { id: string; version: number }, now = Date.now()): Promise<VenueRoomChoice | null> {
   const plan = await readLinkedPlan(tx, workspaceId); if (!plan) return null;
-  const [l] = await tx.select().from(organisationLayouts).where(and(eq(organisationLayouts.organisationId, plan.organisationId), eq(organisationLayouts.id, layoutId), eq(organisationLayouts.offered, true)));
-  const room = l && (await versionOf(tx, plan.organisationId, l.id, l.publishedVersion)); if (!room) return null;
+  const [l] = await tx.select().from(organisationLayouts).where(and(eq(organisationLayouts.organisationId, plan.organisationId), eq(organisationLayouts.id, seen.id), eq(organisationLayouts.offered, true)));
+  const room = l && l.publishedVersion === seen.version && (await versionOf(tx, plan.organisationId, l.id, l.publishedVersion)); if (!room) return null;
   await own(tx, plan.id, { layoutId: room.id, layoutVersion: room.version, layoutOn: irishDay(now), ...noOffer });
   await recordWith(tx, plan.organisationId, "couple_chose", { name: room.name }, { plan: plan.id }, now);
   return room;

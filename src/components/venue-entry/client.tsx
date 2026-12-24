@@ -92,17 +92,17 @@ export function JoinVenue({ token, path, invite, signedInAs, right, clerk }: Loc
 
 export function SetUpVenue() {
   const [form, setForm] = useState<SetUp>({ name: "", owner: "", allowance: 10, kind: "test" });
-  const [said, setSaid] = useState<{ link?: string; again?: boolean; wrong?: string }>({});
+  const [said, setSaid] = useState<{ link?: string; again?: boolean; wrong?: string; exists?: boolean }>({});
   const [copied, setCopied] = useState(false);
   const [busy, start] = useTransition();
   const put = <K extends keyof SetUp>(key: K, value: SetUp[K]) => { setSaid({}); setCopied(false); setForm((f) => ({ ...f, [key]: value })); };
-  const submit = (event: React.FormEvent) => {
-    event.preventDefault();
+  const send = (again: boolean) => {
     start(async () => {
-      const made = await setUpVenueAction(form).catch(() => ({ ok: false as const, message: "That did not save. Try again." }));
-      setSaid(made.ok ? { link: made.link, again: made.again } : { wrong: made.message });
+      const made = await setUpVenueAction({ ...form, again }).catch(() => ({ ok: false as const, message: "That did not save. Try again." }));
+      setSaid(made.ok ? { link: made.link, again: made.again } : { wrong: made.message, exists: "exists" in made && made.exists === true });
     });
   };
+  const submit = (event: React.FormEvent) => { event.preventDefault(); send(false); };
   return (
     <Gate>
       <form onSubmit={submit}>
@@ -115,6 +115,7 @@ export function SetUpVenue() {
         <button className="btn primary big" disabled={busy}>{busy ? "Setting up" : "Make the owner’s link"}</button>
         <div role="status">
           {said.wrong ? <p className="err">{said.wrong}</p> : null}
+          {said.exists ? <button type="button" className="btn" disabled={busy} onClick={() => send(true)}>It is the same venue, make a new link</button> : null}
           {said.link ? <>{said.again ? <p className="fine">{form.name} was already set up. This is a new owner’s link for it.</p> : null}<p className="fine" style={{ overflowWrap: "anywhere" }}>{said.link}</p><button type="button" className="btn" onClick={() => void navigator.clipboard.writeText(new URL(said.link!, window.location.href).href).then(() => setCopied(true))}>{copied ? "Copied" : "Copy the link"}</button></> : null}
         </div>
       </form>

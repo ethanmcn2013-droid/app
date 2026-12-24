@@ -94,11 +94,13 @@ function useFootLine(active: boolean, slot: RefObject<HTMLDivElement | null>) {
   }, [active, slot]);
 }
 
-export function SeatingSuite({ projectName, weddingDate, today, households, saved = null, venue = null }: SeatingSuiteProps) {
+export function SeatingSuite({ projectName, weddingDate, today, households, saved = null, venue: venueNow = null }: SeatingSuiteProps) {
   const { sample, projectId, PARTNERS, PARTNER_IDS, SAMPLE_VIEWER: viewer } = useWedding();
   const couple = useMemo(() => (sample ? SEATING_SAMPLE.couple : PARTNER_IDS.map((id) => ({ id: coupleSeatId(id), firstName: PARTNERS[id]?.name ?? "You" }))), [sample, PARTNERS, PARTNER_IDS]);
   const people = useMemo(() => buildPeople(households, couple), [households, couple]);
   const guests = useMemo(() => guestsOnly(people), [people]);
+  /** Held here, because the first visit and the plan each show it. */
+  const [venue, setVenue] = useState(venueNow);
   const [stage, setStage] = useState<Stage>(sample ? "sample" : saved?.plan.tables.length ? "own" : "first");
   // The plan as it opened, which is also the first one the server is known to hold.
   const [opened] = useState(() => ({
@@ -489,7 +491,7 @@ export function SeatingSuite({ projectName, weddingDate, today, households, save
     return (
       <SuitePage>
         <FirstVisit dinner={dinner} projectName={projectName} coupleIds={couple.map((c) => c.id)} onSetUp={leaveFirstVisit} onLeave={sample ? () => leaveFirstVisit(null) : null}
-          offer={venue && projectId ? <VenueRoom venue={venue} projectId={projectId} plan={plan} dinner={dinner.coming + couple.length} sayAs="offer" onPlan={layRoom} /> : null} />
+          offer={venue && projectId ? <VenueRoom venue={venue} onVenue={(next) => setVenue((was) => was && next(was))} projectId={projectId} plan={plan} dinner={dinner.coming + couple.length} sayAs="offer" onPlan={layRoom} /> : null} />
       </SuitePage>
     );
   }
@@ -579,7 +581,7 @@ export function SeatingSuite({ projectName, weddingDate, today, households, save
           actions={<button ref={shareButton} type="button" className={`${ui.btnPrimary} ${s.shareBtn}`} data-share-open data-ready={finished} onClick={(event) => openShare(null, event.currentTarget)}>Finish and share</button>}
         />
       </div>
-      {venue && projectId ? <VenueRoom venue={venue} projectId={projectId} plan={plan} dinner={dinner.coming + couple.length} onPlan={layRoom} /> : null}
+      {venue && projectId ? <VenueRoom venue={venue} onVenue={(next) => setVenue((was) => was && next(was))} projectId={projectId} plan={plan} dinner={dinner.coming + couple.length} onPlan={layRoom} /> : null}
       {finished ? <PlanCard projectName={projectName} weddingDate={weddingDate} onPrint={(from) => openShare("sign", from)} /> : null}
       {narrow ? (
         // Building the room is a laptop job, so a phone gets the list alone: no tab bar for a single view.

@@ -28,7 +28,7 @@ export async function POST(request: Request) {
   const who = await apiSeat({ name: "venue-seal", most: 4 });
   if (who instanceof NextResponse) return who;
   const { organisation, member } = who.seat;
-  if (!venueSealDrawingOn() || !can(member.role, "seal")) return answer({ ok: false, message: "That is not part of your role." }, 403);
+  if (!venueSealDrawingOn() || !can(member.role, "seal") || Date.now() >= organisation.eligibilityEndsAt) return answer({ ok: false, message: "That is not part of your role." }, 403);
   let about: string, logo: string | null;
   try {
     const body = bag(await readJson(request, 1_500_000));

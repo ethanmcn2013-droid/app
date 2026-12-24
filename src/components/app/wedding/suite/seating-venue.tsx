@@ -23,18 +23,17 @@ type Open = "rooms" | "change" | "number" | null;
 type SeatPlan = Pick<SavedPlan, "tables" | "at">;
 const people = (n: number) => (n === 1 ? "1 person" : `${n} people`);
 
-export function VenueRoom({ venue: first, projectId, plan, dinner, sayAs = "line", onPlan }: {
-  venue: CoupleVenue; projectId: string; plan: SeatPlan;
+export function VenueRoom({ venue, onVenue: setVenue, projectId, plan, dinner, sayAs = "line", onPlan }: {
+  venue: CoupleVenue; onVenue: (next: (was: CoupleVenue) => CoupleVenue) => void; projectId: string; plan: SeatPlan;
   /** Everyone coming to dinner so far, the couple included. */
   dinner: number;
   /** On the first visit there is no plan yet, so it is an offer and not a line. */
   sayAs?: "line" | "offer";
   onPlan: (plan: SeatPlan) => void;
 }) {
-  const [venue, setVenue] = useState(first);
   const [open, setOpen] = useState<Open>(null);
-  const [pick, setPick] = useState<string>(first.chosen?.id ?? first.choices[0]?.id ?? "");
-  const [n, setN] = useState(String(first.sent?.n ?? Math.max(1, dinner)));
+  const [pick, setPick] = useState<string>(venue.chosen?.id ?? venue.choices[0]?.id ?? "");
+  const [n, setN] = useState(String(venue.sent?.n ?? Math.max(1, dinner)));
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState("");
   const done = useUndo();
@@ -55,7 +54,7 @@ export function VenueRoom({ venue: first, projectId, plan, dinner, sayAs = "line
     const again = next.left.length ? ` ${people(next.left.length)} went back to Still to seat.` : "";
     done(`Your tables are set out as ${room.name}`, before.tables.length ? () => onPlan(before) : undefined, before.tables.length ? `${name} can see you chose it.${again} Undo puts your tables back; ${name} keeps your choice until you make another.` : `${name} can see you chose it.`, 12000);
   };
-  const choose = (room: VenueRoomChoice) => send(() => chooseVenueRoomAction(projectId, room.id), (value) => { setVenue((v) => ({ ...v, chosen: value, changed: null })); lay(value); });
+  const choose = (room: VenueRoomChoice) => send(() => chooseVenueRoomAction(projectId, { id: room.id, version: room.version }), (value) => { setVenue((v) => ({ ...v, chosen: value, changed: null })); lay(value); });
   const answer = (yes: boolean, room: VenueRoomChoice) => send(() => answerVenueRoomAction(projectId, yes, { id: room.id, version: room.version }), (value) => {
     setVenue((v) => ({ ...v, changed: null, ...(value === "kept" ? {} : { chosen: value }) }));
     if (value === "kept") done("You kept the room you had", undefined, `${name} can see your answer.`); else lay(value);
@@ -66,7 +65,9 @@ export function VenueRoom({ venue: first, projectId, plan, dinner, sayAs = "line
   const next: { say: string; do: string; open: Open } | null = venue.changed ? { say: `${name} has changed your room.`, do: "See the change", open: "change" }
     : venue.asked ? { say: `${name} is asking for your final number.`, do: "Send it", open: "number" }
     : !venue.chosen && venue.choices.length ? { say: `${name} has ${venue.choices.length === 1 ? "a room" : `${venue.choices.length} rooms`} set out for you to choose from.`, do: venue.choices.length === 1 ? "See it" : "See them", open: "rooms" } : null;
-  if (sayAs === "offer" && !venue.choices.length) return null;
+  if (sayAs === "offer" && !venue.choices.length && !venue.changed) return null;
+  /** A room made for them alone is not among the choices, so there is nothing here to open it with. */
+  const others = venue.choices.filter((c) => c.id !== venue.chosen?.id).length;
 
   const seated = (room: VenueRoomChoice) => {
     const { kept, left } = roomToSeating(room, plan);
@@ -79,7 +80,7 @@ export function VenueRoom({ venue: first, projectId, plan, dinner, sayAs = "line
         {next ? <p><strong>{next.say}</strong> <button type="button" className={ui.linkBtn} onClick={() => show(next.open)}>{next.do}</button></p> : null}
         {!next || venue.chosen || venue.sent ? (
           <p className={s.quiet}>
-            {venue.chosen ? <span>Your room is {venue.chosen.name}. {venue.choices.length && !venue.changed ? <button type="button" className={ui.linkBtn} onClick={() => show("rooms")}>{venue.choices.length > 1 ? "Choose another" : "See it"}</button> : null}</span> : null}
+            {venue.chosen ? <span>Your room is {venue.chosen.name}. {venue.choices.length && !venue.changed ? <button type="button" className={ui.linkBtn} onClick={() => show("rooms")}>{others ? "See the others" : "See it"}</button> : null}</span> : null}
             {venue.sent ? <span>You sent {venue.sent.n} on {longDate(venue.sent.on)}. <button type="button" className={ui.linkBtn} onClick={() => show("number")}>Change it</button></span>
               : !venue.asked && sayAs === "line" ? <button type="button" className={ui.linkBtn} onClick={() => show("number")}>Send {name} your final number</button> : null}
           </p>
