@@ -92,7 +92,7 @@ export const HOME_APP_URL = `${APP_ORIGIN}${HOME_APP_PATH}`;
 
 /**
  * Project Overview and Your Work. Both routes already exist
- * (`src/app/app/project`, `src/app/app/your-work`); neither had a typed
+ * (`src/app/app/(home)/project`, `src/app/app/your-work`); neither had a typed
  * constant, so callers wrote the literal. Named here because the Active
  * Project destination allowlist must be built from typed constants — an enum
  * of hand-written paths is an enum that can drift from the router.

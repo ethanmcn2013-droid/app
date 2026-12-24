@@ -23,15 +23,15 @@ export function fixtureInputReceipt(inputs, root) {
 }
 
 export const componentSources = Object.freeze({
-  'tasks.state.app-project-loading': 'src/app/app/project/loading.tsx',
-  'tasks.state.app-home-loading': 'src/app/app/home/loading.tsx',
-  'tasks.state.app-home-error': 'src/app/app/home/error.tsx',
+  'tasks.state.app-project-loading': 'src/app/app/(home)/project/loading.tsx',
+  'tasks.state.app-home-loading': 'src/app/app/(home)/home/loading.tsx',
+  'tasks.state.app-home-error': 'src/app/app/(home)/home/error.tsx',
   'tasks.state.app-tasks-loading': 'src/app/app/tasks/loading.tsx',
-  'tasks.state.app-analytics-loading': 'src/app/app/analytics/loading.tsx',
-  'tasks.state.app-analytics-error': 'src/app/app/analytics/error.tsx',
+  'tasks.state.app-analytics-loading': 'src/app/app/(home)/analytics/loading.tsx',
+  'tasks.state.app-analytics-error': 'src/app/app/(home)/analytics/error.tsx',
   'tasks.state.app-tools-loading': 'src/app/app/tools/loading.tsx',
-  'tasks.state.app-files-loading': 'src/app/app/files/loading.tsx',
-  'tasks.state.app-files-error': 'src/app/app/files/error.tsx',
+  'tasks.state.app-files-loading': 'src/app/app/(home)/files/loading.tsx',
+  'tasks.state.app-files-error': 'src/app/app/(home)/files/error.tsx',
 });
 
 export function componentDocumentHead(id) {

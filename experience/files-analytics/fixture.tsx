@@ -22,7 +22,7 @@ import { createRoot } from "react-dom/client";
 import { FilesUnavailable, FilesView } from "../../src/components/app/files/files-view";
 import { FilesSkeleton } from "../../src/components/app/files/files-skeleton";
 import { AnalyticsUnavailable, AnalyticsView, parseAnalyticsPart } from "../../src/components/app/analytics/analytics-view";
-import AnalyticsLoading from "../../src/app/app/analytics/loading";
+import AnalyticsLoading from "../../src/app/app/(home)/analytics/loading";
 import { computeProjectAnalytics, parseAnalyticsRange } from "../../src/lib/projects/project-analytics";
 import { NO_STANDING, parseQuestion } from "../../src/lib/projects/project-analytics-questions";
 import { parseWallSort } from "../../src/lib/projects/project-analytics-wall";

@@ -51,6 +51,7 @@ import {
   type DoneMode,
   type ListGroup,
 } from "./display-prefs";
+import switchStyles from "@/components/shell/view-switch.module.css";
 import styles from "./workspace.module.css";
 
 const VIEWS: { id: TasksViewId; label: string; icon: (p: { size?: number }) => React.ReactElement; key: string }[] = [
@@ -96,15 +97,15 @@ function ViewSwitch() {
   const { navigate } = useTasksViewNavigation();
   const { blocked, href } = useViewHref();
   return (
-    <nav className={styles.viewSwitch} aria-label="Task views">
+    <nav className={switchStyles.switch} aria-label="Task views">
       {VIEWS.map((view) => {
         const Icon = view.icon;
         const current = surface.view === view.id;
         if (blocked) {
           return (
-            <span key={view.id} className={styles.viewItem} aria-disabled="true" data-current={current ? "" : undefined}>
+            <span key={view.id} className={switchStyles.option} aria-disabled="true" data-current={current ? "" : undefined}>
               <Icon size={14} />
-              <span className={styles.viewLabel}>{view.label}</span>
+              <span className={switchStyles.label}>{view.label}</span>
             </span>
           );
         }
@@ -112,7 +113,7 @@ function ViewSwitch() {
           <Link
             key={view.id}
             href={href(view.id)}
-            className={styles.viewItem}
+            className={switchStyles.option}
             aria-current={current ? "page" : undefined}
             aria-keyshortcuts={view.key}
             title={`${view.label} (${view.key})`}
@@ -123,7 +124,7 @@ function ViewSwitch() {
             }}
           >
             <Icon size={14} />
-            <span className={styles.viewLabel}>{view.label}</span>
+            <span className={switchStyles.label}>{view.label}</span>
           </Link>
         );
       })}

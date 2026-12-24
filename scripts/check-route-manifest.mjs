@@ -46,7 +46,7 @@ const MANIFEST = [
   "app/projects",
   "app/settings",
   // The retired briefing's addresses survive only as redirects to Home.
-  "app/home/briefing/[[...rest]]",
+  "app/(home)/home/briefing/[[...rest]]",
   "app/signal",
   "app/signal/[[...rest]]",
   "app/tasks",

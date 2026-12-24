@@ -34,6 +34,25 @@ export function routeKey(pathname: string, workspaceId: string | null): string {
   return `${pathname}::${workspaceId ?? ""}`;
 }
 
+/**
+ * Whether a verified page is where a switch was going: the destination itself,
+ * or a page one of its redirects opened under it, for the same Project.
+ * Timeline is why: a switch asks for `/app/timeline` and the server answers
+ * with that Project's plan at `/app/timeline/<plan>`. Without this the switch
+ * was never seen to arrive, and held the next one for half a minute.
+ */
+export function settlesAt(destinationKey: string, arrivedKey: string): boolean {
+  if (arrivedKey === destinationKey) return true;
+  const [destinationPath, destinationProject] = splitRouteKey(destinationKey);
+  const [arrivedPath, arrivedProject] = splitRouteKey(arrivedKey);
+  return destinationProject !== "" && arrivedProject === destinationProject && arrivedPath.startsWith(`${destinationPath}/`);
+}
+
+function splitRouteKey(key: string): [string, string] {
+  const at = key.lastIndexOf("::");
+  return at < 0 ? [key, ""] : [key.slice(0, at), key.slice(at + 2)];
+}
+
 export type RouteSnapshot = Readonly<{
   routeKey: string;
   /** Navigation epoch current when this payload's transition began. */
@@ -206,7 +225,7 @@ export type ActiveProjectPending = Readonly<{
   projectId: ProjectId;
   /** Shown on the trigger: `Opening 2024 school year…`. */
   label: string;
-  /** When known, only this destination route may settle the switch. */
+  /** When known, only this destination (`settlesAt`) may settle the switch. */
   destinationRouteKey?: string;
 }>;
 
@@ -236,9 +255,9 @@ export function selectionVerified(
 ): boolean {
   const snapshot = state.committed;
   return state.pending === null &&
-    state.live.routeKey === selection.routeKey &&
     snapshot !== null &&
-    snapshot.routeKey === selection.routeKey &&
+    snapshot.routeKey === state.live.routeKey &&
+    settlesAt(selection.routeKey, snapshot.routeKey) &&
     snapshot.epoch === state.live.epoch &&
     snapshot.project.id === selection.projectId;
 }
@@ -293,7 +312,7 @@ export function reduceActiveProject(
         pending:
           state.pending &&
           state.pending.projectId === event.snapshot.project.id &&
-          (!state.pending.destinationRouteKey || state.pending.destinationRouteKey === event.snapshot.routeKey)
+          (!state.pending.destinationRouteKey || settlesAt(state.pending.destinationRouteKey, event.snapshot.routeKey))
             ? null
             : state.pending,
       };

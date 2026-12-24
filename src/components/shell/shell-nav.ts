@@ -3,8 +3,8 @@
  * Pure: no React, so the order and the path ownership can be tested directly.
  */
 import type { ShellIconName } from "./shell-icons";
-import { LAUNCHER_NAME, toolBySlug } from "./launcher/launcher-catalog";
-import { AUTOMATIONS_APP_PATH, AUTOMATIONS_LABEL, WEDDING_GUESTS_APP_PATH, WEDDING_MONEY_APP_PATH, WEDDING_SEATING_APP_PATH } from "@/lib/product-urls";
+import { toolBySlug } from "./launcher/launcher-catalog";
+import { HOME_APP_PATH, PROJECT_APP_PATH, WEDDING_GUESTS_APP_PATH, WEDDING_MONEY_APP_PATH, WEDDING_SEATING_APP_PATH } from "@/lib/product-urls";
 
 export type ShellDestination = Readonly<{
   id: string;
@@ -17,38 +17,45 @@ export type ShellDestination = Readonly<{
   requiresMessages?: boolean;
 }>;
 
+export const PROJECTS_TAB: ShellDestination = {
+  id: "projects",
+  label: "Projects",
+  href: PROJECT_APP_PATH,
+  icon: "projects",
+  owns: [PROJECT_APP_PATH, "/app/projects", "/app/archived"],
+};
+
 /**
- * The sidebar, top to bottom: Home, Analytics, Files; the Workspace trio;
- * actual Projects; then More. Overview is a tab of Home, so Home owns its
- * paths and there is no Overview row.
+ * Home's four tabs (23 Dec 2026). Each is a page with an address of its own,
+ * so a reload, Back and a pasted link land on the same tab. Overview is what
+ * Home was before it had tabs.
+ */
+export const HOME_TABS: readonly ShellDestination[] = [
+  { id: "overview", label: "Overview", href: HOME_APP_PATH, icon: "home", owns: [HOME_APP_PATH, "/app/signal"] },
+  PROJECTS_TAB,
+  { id: "files", label: "Files", href: "/app/files", icon: "files", owns: ["/app/files"] },
+  { id: "analytics", label: "Analytics", href: "/app/analytics", icon: "analytics", owns: ["/app/analytics"] },
+];
+
+/**
+ * The sidebar, top to bottom: Home, Tasks and Timeline as plain rows, then the
+ * Wedding hub group, with Settings and help at the foot. Projects, Files and
+ * Analytics are tabs of Home, so Home owns their paths and lights for them.
+ * The open project's name above the rows is the switcher (app-sidebar.tsx).
  */
 export const HOME_DESTINATION: ShellDestination = {
   id: "home",
   label: "Home",
-  href: "/app/home",
+  href: HOME_APP_PATH,
   icon: "home",
-  owns: ["/app/home", "/app/signal"],
+  owns: HOME_TABS.flatMap((tab) => tab.owns),
 };
 
-const ANALYTICS_DESTINATION: ShellDestination = {
-  id: "analytics", label: "Analytics", href: "/app/analytics", icon: "analytics", owns: ["/app/analytics"],
-};
-
-const FILES_DESTINATION: ShellDestination = {
-  id: "files", label: "Files", href: "/app/files", icon: "files", owns: ["/app/files"],
-};
-
-export const PRIMARY_DESTINATIONS: readonly ShellDestination[] = [HOME_DESTINATION, ANALYTICS_DESTINATION, FILES_DESTINATION];
-
-export const WORKSPACE_DESTINATIONS: readonly ShellDestination[] = [
-  { id: "projects", label: "Projects", href: "/app/project", icon: "projects", owns: ["/app/project", "/app/projects", "/app/archived"] },
+export const PRIMARY_DESTINATIONS: readonly ShellDestination[] = [
+  HOME_DESTINATION,
   { id: "tasks", label: "Tasks", href: "/app/tasks", icon: "tasks", owns: ["/app/tasks", "/app/task"] },
   { id: "timeline", label: "Timeline", href: "/app/timeline", icon: "timeline", owns: ["/app/timeline"] },
 ];
-
-const AUTOMATIONS_DESTINATION: ShellDestination = {
-  id: "automations", label: AUTOMATIONS_LABEL, href: AUTOMATIONS_APP_PATH, icon: "automations", owns: [AUTOMATIONS_APP_PATH],
-};
 
 const WEDDING_HUB_DESTINATION: ShellDestination = {
   id: "wedding-hub",
@@ -57,17 +64,6 @@ const WEDDING_HUB_DESTINATION: ShellDestination = {
   icon: "projects",
   owns: ["/app/tools/wedding-planner"],
 };
-
-/**
- * Archived from the sidebar (10 Dec 2026): Automations has no sidebar row. It
- * keeps its path, so a direct link still resolves its breadcrumb and active
- * state. Whiteboard, Process map, Docs and Forms were removed with every other
- * unbuilt tool on 11 Dec 2026.
- */
-export const MORE_DESTINATIONS: readonly ShellDestination[] = [
-  AUTOMATIONS_DESTINATION,
-  WEDDING_HUB_DESTINATION,
-];
 
 /**
  * The Wedding hub group with no wedding to open: one row to the hub, which
@@ -99,28 +95,18 @@ export function weddingHubRows({
 
 /** The named groups, in order. Every group can be folded from its heading. */
 export const SIDEBAR_GROUPS = [
-  { id: "workspace", label: "Workspace", folds: true },
-  { id: "projects", label: "Projects", folds: true },
   { id: "wedding-hub", label: "Wedding hub", folds: true },
 ] as const;
 
 /**
  * Places with no sidebar row of their own. They still own their paths, so the
- * breadcrumb resolves. My tasks is in Search or jump to; Chat is the
- * sidebar's Chat group; Apps and tools is the top bar's launcher.
+ * breadcrumb resolves. My tasks is in Search or jump to.
+ *
+ * Automations and Apps and tools are not here on purpose (23 Dec 2026): both
+ * pages still open from a direct link, and nothing in the app names them.
  */
 export const UTILITY_DESTINATIONS: readonly ShellDestination[] = [
   { id: "my-tasks", label: "My tasks", href: "/app/my-tasks", icon: "myTasks", owns: ["/app/my-tasks", "/app/your-work"] },
-  // The label is a literal so the contract can read it; launcher-catalog.test.ts
-  // holds it equal to LAUNCHER_NAME.
-  { id: "tools", label: "Apps and tools", href: "/app/tools", icon: "apps", owns: ["/app/tools"] },
-];
-
-/**
- * Places reached through Apps and tools, not listed in the sidebar. They still
- * own their paths, so the breadcrumb and the active state resolve.
- */
-export const TOOL_DESTINATIONS: readonly ShellDestination[] = [
 ];
 
 /**
@@ -138,36 +124,33 @@ export const FOOTER_DESTINATIONS: readonly ShellDestination[] = [
   { id: "settings", label: "Settings", href: "/app/settings", icon: "settings", owns: ["/app/settings", "/app/import"] },
 ];
 
-const ALL = [...PRIMARY_DESTINATIONS, ...WORKSPACE_DESTINATIONS, ...MORE_DESTINATIONS, ...UTILITY_DESTINATIONS, ...TOOL_DESTINATIONS, ...WEDDING_DESTINATIONS, ...FOOTER_DESTINATIONS];
-const APPS_AND_TOOLS: Crumb = { label: LAUNCHER_NAME, href: "/app/tools" };
+const ALL = [...PRIMARY_DESTINATIONS, WEDDING_HUB_DESTINATION, ...UTILITY_DESTINATIONS, ...WEDDING_DESTINATIONS, ...FOOTER_DESTINATIONS];
 
 function ownsPath(pathname: string, prefix: string): boolean {
   return pathname === prefix || pathname.startsWith(`${prefix}/`);
 }
 
-/** The single destination a path belongs to; the most specific prefix wins. */
-function resolveDestinationId(pathname: string): string | null {
-  let best: { id: string; length: number } | null = null;
-  for (const destination of ALL) {
-    for (const prefix of destination.owns) {
+/** The one entry of a list a path belongs to; the most specific prefix wins. */
+function ownerOf(entries: readonly ShellDestination[], pathname: string): ShellDestination | null {
+  let best: { entry: ShellDestination; length: number } | null = null;
+  for (const entry of entries) {
+    for (const prefix of entry.owns) {
       if (ownsPath(pathname, prefix) && (!best || prefix.length > best.length)) {
-        best = { id: destination.id, length: prefix.length };
+        best = { entry, length: prefix.length };
       }
     }
   }
-  return best?.id ?? null;
+  return best?.entry ?? null;
 }
 
-const TOOL_IDS = new Set(TOOL_DESTINATIONS.map((destination) => destination.id));
+/** The Home tab a path belongs to, or null away from Home. */
+export function homeTabForPath(pathname: string): ShellDestination | null {
+  return ownerOf(HOME_TABS, pathname);
+}
 
-/**
- * The sidebar row that lights up for a path. Overview is a tab of Home, so
- * Home lights for it. A tool reached through Apps and tools (none today)
- * resolves to "tools", which has no row: the breadcrumb says where you are.
- */
+/** The sidebar row that lights up for a path: Home for all four of its tabs. */
 export function activeDestinationId(pathname: string): string | null {
-  const id = resolveDestinationId(pathname);
-  return id && TOOL_IDS.has(id) ? "tools" : id;
+  return ownerOf(ALL, pathname)?.id ?? null;
 }
 
 /* ── Fold memory ────────────────────────────────────────────────────
@@ -189,19 +172,14 @@ export function sectionIsOpen(stored: ReadonlySet<string>, id: string): boolean 
 export type Crumb = Readonly<{ label: string; href?: string }>;
 
 export function crumbsForPath(pathname: string): Crumb[] {
-  const id = resolveDestinationId(pathname);
-  const destination = ALL.find((entry) => entry.id === id);
-  const crumbs: Crumb[] = [{ label: "Signal Studio", href: "/app/home" }];
+  const destination = ownerOf(ALL, pathname);
+  const crumbs: Crumb[] = [{ label: "Signal Studio", href: HOME_APP_PATH }];
   if (!destination) return crumbs;
-  // Tools sit one level under Apps and tools.
-  if (TOOL_DESTINATIONS.includes(destination)) crumbs.push(APPS_AND_TOOLS);
   if (WEDDING_DESTINATIONS.includes(destination)) crumbs.push({ label: "Wedding tools" });
   crumbs.push({ label: destination.label, href: destination.href });
-  if (destination.id === "automations" && pathname !== AUTOMATIONS_APP_PATH) crumbs.push({ label: "Draft" });
-  if (destination.id === "tools" && pathname.startsWith("/app/tools/")) {
-    const tool = toolBySlug(pathname.slice("/app/tools/".length).split("/")[0] ?? "");
-    if (tool) crumbs.push({ label: tool.name });
-  }
+  // Home's own page is its Overview tab, so only the other three add a step.
+  const tab = destination === HOME_DESTINATION ? homeTabForPath(pathname) : null;
+  if (tab && tab.href !== HOME_APP_PATH) crumbs.push({ label: tab.label, href: tab.href });
   if (pathname === "/app/archived") crumbs.push({ label: "Archive" });
   if (pathname === "/app/import") crumbs.push({ label: "Import" });
   if (pathname.startsWith("/app/task/")) crumbs.push({ label: "Task" });

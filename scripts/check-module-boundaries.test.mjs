@@ -11,7 +11,7 @@ function check(file, imported) {
   const root = mkdtempSync(join(tmpdir(), "module-boundary-"));
   const write = (path, text) => { const target = join(root, path); mkdirSync(dirname(target), { recursive: true }); writeFileSync(target, text); };
   try {
-    for (const segment of ["notes", "timeline", "signal", "home"]) write(`src/app/app/${segment}/page.tsx`,
+    for (const segment of ["notes", "timeline", "signal", "(home)/home"]) write(`src/app/app/${segment}/page.tsx`,
       'import { requireAppAccessTasks } from "@/server/app-access"; export default async function Page(){ await requireAppAccessTasks(); return null; }');
     write("src/modules/timeline/server/project-recovery.ts", "export const port = true;");
     write("src/modules/timeline/server/dates-port.ts", "export const port = true;");

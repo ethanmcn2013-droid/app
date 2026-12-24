@@ -32,7 +32,7 @@ const read = (relative) => readFileSync(path.join(root, relative), "utf8");
 const routeAuthz = read("src/server/projects/route-authz.ts");
 const taskPage = read("src/app/app/task/[id]/page.tsx");
 const taskResolver = read("src/app/app/task/[id]/resolve-task-route.ts");
-const projectPage = read("src/app/app/project/page.tsx");
+const projectPage = read("src/app/app/(home)/project/page.tsx");
 const tasksPage = read("src/app/app/tasks/page.tsx");
 const tasksArrival = read("src/components/app/tasks-project-arrival.tsx");
 const attachmentRoute = read("src/app/api/attachments/[id]/route.ts");
@@ -468,7 +468,7 @@ const RUNTIME_SEGMENTS = [
 const PAGES_PASSING_THE_URL = [
   "src/app/app/archived/page.tsx",
   "src/app/app/my-tasks/page.tsx",
-  "src/app/app/project/page.tsx",
+  "src/app/app/(home)/project/page.tsx",
   "src/app/app/project/overview/page.tsx",
   "src/app/app/tasks/calendar/page.tsx",
   "src/app/app/tasks/list/page.tsx",

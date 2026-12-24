@@ -95,10 +95,13 @@ const MODULES = ["notes", "timeline", "signal"];
 // imports it; /app/home/briefing and /app/signal hold pure redirects.
 // The notes module is the same since 9 December 2026: the Notes database
 // and GDPR export/erasure only, and /app/notes is a redirect to /app.
+// Home sits with its other three tabs in a route group, a folder whose
+// bracketed name never reaches the address.
+const HOME_SEGMENT = "(home)/home";
 const MODULE_ROUTE_SEGMENT = {
   notes: "notes",
   timeline: "timeline",
-  signal: "home",
+  signal: HOME_SEGMENT,
 };
 
 const srcDir = path.join(root, "src");
@@ -307,7 +310,7 @@ for (const mod of MODULES) {
 // gate to be no STRICTER than the outer one; a narrower inner gate is not
 // redundancy, it is a second, contradictory policy.
 // Notes lost its route on 9 December 2026; its module is data custody only.
-const MODULE_SEGMENTS = ["timeline", "signal", "home"];
+const MODULE_SEGMENTS = ["timeline", "signal", HOME_SEGMENT];
 
 const modulePages = [];
 for (const segment of MODULE_SEGMENTS) {

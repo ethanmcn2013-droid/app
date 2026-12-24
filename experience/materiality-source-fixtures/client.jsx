@@ -1,14 +1,14 @@
 import React from 'react';
 import { createRoot } from 'react-dom/client';
-import ProjectLoading from '../../src/app/app/project/loading';
-import HomeLoading from '../../src/app/app/home/loading';
-import HomeError from '../../src/app/app/home/error';
+import ProjectLoading from '../../src/app/app/(home)/project/loading';
+import HomeLoading from '../../src/app/app/(home)/home/loading';
+import HomeError from '../../src/app/app/(home)/home/error';
 import TasksLoading from '../../src/app/app/tasks/loading';
-import AnalyticsLoading from '../../src/app/app/analytics/loading';
-import AnalyticsError from '../../src/app/app/analytics/error';
+import AnalyticsLoading from '../../src/app/app/(home)/analytics/loading';
+import AnalyticsError from '../../src/app/app/(home)/analytics/error';
 import ToolsLoading from '../../src/app/app/tools/loading';
-import FilesLoading from '../../src/app/app/files/loading';
-import FilesError from '../../src/app/app/files/error';
+import FilesLoading from '../../src/app/app/(home)/files/loading';
+import FilesError from '../../src/app/app/(home)/files/error';
 
 // Actual components with explicit local inputs. This is not a Next segment
 // fault/retry test, a server read, or an authenticated production session.

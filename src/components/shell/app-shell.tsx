@@ -48,7 +48,6 @@ import {
 import { updateUserPreferencesAction } from "@/server/actions/preferences";
 import { ShellIcon } from "./shell-icons";
 import { crumbsForPath } from "./shell-nav";
-import { AppsLauncher } from "./launcher/apps-launcher";
 import { ConnectionLine, TopbarLockup } from "@/components/system/connection-status";
 import { TOPBAR_SLOT_ATTRIBUTE, isTasksFloorPath } from "./topbar-slots";
 import styles from "./shell.module.css";
@@ -239,7 +238,9 @@ function Topbar() {
       </button>
       <nav className={styles.crumbs} aria-label="Breadcrumb">
         {crumbs.map((crumb, index) => {
-          const last = index === crumbs.length - 1;
+          // A page the app no longer names has only the way home, so that
+          // stays a link and is never called the page you are on.
+          const last = index === crumbs.length - 1 && crumbs.length > 1;
           return (
             <span key={`${crumb.label}-${index}`} className={styles.crumbItem}>
               {index > 0 ? <span className={styles.crumbSep} aria-hidden="true">/</span> : null}
@@ -271,7 +272,6 @@ function Topbar() {
           </button>
         )}
         <div className={styles.pageActions} {...{ [TOPBAR_SLOT_ATTRIBUTE]: "actions" }} />
-        <AppsLauncher />
         <NewMenu />
         <AccountMenu />
       </div>

@@ -101,7 +101,7 @@ export function ProjectsHub({
 
   return (
     <div className={`${styles.page} thin-scroll`}>
-      <div className={`${styles.inner} mx-auto w-full max-w-[var(--v3-page-w)] px-4 md:px-8`}>
+      <div className={`${styles.inner} mx-auto w-full max-w-[var(--v3-page-w)] px-4 md:px-[32px]`}>
         {showIndex ? (
           <ProjectsIndex
             hub={hub}

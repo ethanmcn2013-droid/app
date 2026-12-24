@@ -65,7 +65,7 @@ test("demo and review builds always keep today's page, even for a listed id", as
 });
 
 test("the Files page renders FilesView unless the gate says yes", () => {
-  const page = readFileSync(fileURLToPath(new URL("../app/app/files/page.tsx", import.meta.url)), "utf8");
+  const page = readFileSync(fileURLToPath(new URL("../app/app/(home)/files/page.tsx", import.meta.url)), "utf8");
   assert.match(page, /filesSourcesShelfEnabled\(\)/, "the page asks the gate");
   assert.match(page, /\{shelf \? \(\s*<FilesShelfView[\s\S]*?\) : \(\s*<FilesView/, "the shelf renders only on yes; FilesView otherwise");
 });

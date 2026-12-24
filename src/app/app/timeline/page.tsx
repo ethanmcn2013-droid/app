@@ -1,4 +1,5 @@
 import "@/modules/timeline/timeline.css";
+import { ActiveProjectFromUrl } from "@/components/app/active-project-from-url";
 import { requireAppAccessTasks } from "@/server/app-access";
 import { TimelineHome } from "@/modules/timeline";
 import type { TimelineIndexSearchParams } from "@/modules/timeline/app/page";
@@ -13,5 +14,11 @@ export default async function TimelinePage({
   searchParams: Promise<TimelineIndexSearchParams>;
 }) {
   await requireAppAccessTasks();
-  return <TimelineHome searchParams={searchParams} />;
+  const { workspaceId } = await searchParams;
+  return (
+    <>
+      <ActiveProjectFromUrl requested={typeof workspaceId === "string" ? workspaceId : null} />
+      <TimelineHome searchParams={searchParams} />
+    </>
+  );
 }

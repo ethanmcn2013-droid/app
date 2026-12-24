@@ -141,8 +141,8 @@ test("the pages that carried the defect still gate, and gate widely", () => {
   // catch-all redirect to Home, which still gates before it forwards. Notes was
   // removed on 9 December 2026, so its page left this list.
   const mustGate = [
-    ["app", "app", "home", "page.tsx"],
-    ["app", "app", "home", "briefing", "[[...rest]]", "page.tsx"],
+    ["app", "app", "(home)", "home", "page.tsx"],
+    ["app", "app", "(home)", "home", "briefing", "[[...rest]]", "page.tsx"],
     ["app", "app", "timeline", "page.tsx"],
   ];
   for (const segments of mustGate) {

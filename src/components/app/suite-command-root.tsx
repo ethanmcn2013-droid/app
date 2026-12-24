@@ -31,9 +31,8 @@ type SuiteDestination = Readonly<{
 }>;
 
 /**
- * Every place the sidebar names, in the sidebar's order: the approved
- * navigation first, then the places it reaches without a row, then Settings.
- * Search here and the sidebar agree on what exists.
+ * The places the sidebar and Home's tabs name, then My tasks, which has no row
+ * of its own, then Settings. Search here and the sidebar agree on what exists.
  */
 const DESTINATIONS: readonly SuiteDestination[] = Object.freeze([
   {

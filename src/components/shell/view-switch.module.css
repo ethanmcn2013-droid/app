@@ -1,0 +1,90 @@
+/* The row of links that changes what a page shows: Board, List and Calendar on
+   Tasks, and Home's four tabs. One look, one place. */
+
+.switch {
+  display: inline-flex;
+  flex: none;
+  padding: 2px;
+  border-radius: var(--v3-radius);
+  background: var(--v3-fill);
+}
+
+.option {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 26px;
+  padding: 0 10px;
+  border-radius: 6px;
+  color: var(--v3-text-2);
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+  transition: background-color 150ms var(--v3-ease), color 150ms var(--v3-ease);
+}
+
+.option:hover {
+  color: var(--v3-text);
+}
+
+.option[aria-current="page"],
+.option[data-current] {
+  background: var(--v3-surface);
+  color: var(--v3-text);
+  box-shadow: var(--v3-shadow-1), 0 0 0 1px var(--v3-border);
+}
+
+.option:focus-visible {
+  outline: 2px solid var(--v3-accent);
+  outline-offset: 1px;
+}
+
+/* While the project is still being confirmed the other views wait; the
+   current one keeps its place so the switch never looks broken. */
+.option[aria-disabled="true"]:not([data-current]) {
+  color: var(--v3-text-3);
+  cursor: progress;
+}
+
+@media (max-width: 767px) {
+  .option {
+    height: 40px;
+  }
+  /* Beside other tools there is room for one name: the current view keeps
+     its own, the others are icons (named for screen readers and on hover). */
+  .switch:not([data-words]) .option:not([aria-current="page"]):not([data-current]) {
+    min-width: 44px;
+  }
+  .switch:not([data-words]) .option:not([aria-current="page"]):not([data-current]) .label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+  }
+  /* With the row to itself every name fits, so the icons give way instead. */
+  .switch[data-words] {
+    display: flex;
+  }
+  .switch[data-words] .option {
+    flex: 1 1 auto;
+    padding: 0 6px;
+  }
+  .switch[data-words] .option svg {
+    display: none;
+  }
+}
+
+@media (pointer: coarse) {
+  .option {
+    height: 40px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .option {
+    transition: none;
+  }
+}

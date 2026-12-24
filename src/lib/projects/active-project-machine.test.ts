@@ -298,6 +298,28 @@ test("a switch settles only at its requested verified route, including same-Proj
   assert.equal(harness.state.pending, null);
 });
 
+/** Timeline's index answers a switch by opening that Project's own plan, one step under it. */
+test("a switch to Timeline settles on the plan it opens, never on another Project's plan", () => {
+  const harness = new Harness();
+  const b = project("ws-b");
+  const destination = { projectId: b.id, routeKey: routeKey("/app/timeline", "ws-b") };
+  harness.navigate("/app/timeline/plan-a", "ws-a");
+  harness.publish("/app/timeline/plan-a", project("ws-a"));
+  harness.state = reduceActiveProject(harness.state, {
+    type: "select-started",
+    pending: { projectId: b.id, label: "Opening WS-B…", destinationRouteKey: destination.routeKey },
+  });
+
+  harness.publish("/app/timeline/plan-a", project("ws-a"));
+  assert.equal(harness.state.pending?.projectId, b.id, "the plan being left cannot settle the switch");
+  assert.equal(selectionVerified(harness.state, destination), false);
+
+  harness.navigate("/app/timeline/plan-b", "ws-b");
+  harness.publish("/app/timeline/plan-b", b);
+  assert.equal(harness.state.pending, null);
+  assert.equal(selectionVerified(harness.state, destination), true);
+});
+
 test("a failed selection clears pending and states that A is still active", () => {
   const harness = new Harness();
   harness.state = reduceActiveProject(harness.state, {
