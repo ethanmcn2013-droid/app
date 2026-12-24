@@ -175,6 +175,7 @@
     "src/server/account-unified-export.test.ts",
     "src/app/api/account/export/route.test.ts",
     "src/server/db/tenant.test.ts",
+    "src/server/db/memory-test-db.test.ts",
     "src/server/db/retry.test.ts",
     "src/server/db/outbox.test.ts",
     "src/server/db/planning-period-migration.test.ts",
