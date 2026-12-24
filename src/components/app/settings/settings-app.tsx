@@ -5,7 +5,7 @@ import type { EntitlementTier } from "@/lib/data";
 import type { MemberCapacity } from "@/server/db/membership";
 import type { ThemeMode } from "@/server/db/preferences";
 import { CONTEXT_TERMINOLOGY } from "@/lib/planning/context";
-import { WorkspaceSection } from "./sections/workspace";
+import { WorkspaceSection, type WeddingDaySetBy } from "./sections/workspace";
 import { MembersSection } from "./sections/members";
 import { BillingSection } from "./sections/billing";
 import type { InvoiceListItem } from "@/lib/invoices/model";
@@ -256,6 +256,7 @@ export function SettingsApp({
   readOnly = false,
   isWeddingProject = false,
   weddingDay = null,
+  weddingDaySetBy = "owner",
 }: {
   currentUserId: string;
   currentUserEmail: string;
@@ -309,6 +310,8 @@ export function SettingsApp({
   isWeddingProject?: boolean;
   /** The wedding's one date, `YYYY-MM-DD`, or null when it has none yet. */
   weddingDay?: string | null;
+  /** Whether this person can set that date on the Project page (`maySetWeddingDate`). Nobody can while the wedding is archived. */
+  weddingDaySetBy?: WeddingDaySetBy;
 }) {
   const driveEnabled = projectDriveUiEnabled();
   const [tab, setTab] = useState<Tab>(driveEnabled && isDemoMode() ? "storage" : "workspace");
@@ -403,7 +406,7 @@ export function SettingsApp({
           {/* Keyed so each section arrives with the suite rise, motion-safe only. */}
           <div key={tab} className="motion-safe:animate-[suite-content-arrive_240ms_var(--v3-ease)_both]">
           {tab === "workspace" ? (
-            <WorkspaceSection workspace={workspace} myRole={myRole} isWeddingProject={isWeddingProject} weddingDay={weddingDay} />
+            <WorkspaceSection workspace={workspace} myRole={myRole} isWeddingProject={isWeddingProject} weddingDay={weddingDay} weddingDaySetBy={weddingDaySetBy} />
           ) : null}
           {tab === "members" ? (
             <MembersSection

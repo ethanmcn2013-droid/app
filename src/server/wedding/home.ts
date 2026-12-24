@@ -52,8 +52,11 @@ export function countdownOf({ today, day }: Pick<WeddingFigures, "today" | "day"
   return days < 0 ? "Married" : days === 0 ? "Today" : days === 1 ? "Tomorrow" : `${days} days to go`;
 }
 
+/** What whoever reads the card is able to do. A step they can't do is not on it. */
+export type HomeMay = Readonly<{ setDate: boolean }>;
+
 /** What to do next, with what has to happen first on top. */
-export function stepsOf(f: WeddingFigures, wedding: WeddingRef): HomeWeddingStep[] {
+export function stepsOf(f: WeddingFigures, wedding: WeddingRef, may: HomeMay): HomeWeddingStep[] {
   const { today, day, guests, venue, seating, money } = f;
   const guestsPage = weddingUrl(wedding, WEDDING_GUESTS_APP_PATH);
   const moneyPage = weddingUrl(wedding, WEDDING_MONEY_APP_PATH);
@@ -92,7 +95,7 @@ export function stepsOf(f: WeddingFigures, wedding: WeddingRef): HomeWeddingStep
     if (venue.needs === "number") on(venue.by!, `Give ${place} your final number`, guestsPage);
 
     /* Where a wedding begins. */
-    if (day === null) put("", "Set the date", weddingUrl(wedding, WEDDING_DATE_PAGE));
+    if (day === null && may.setDate) put("", "Set the date", weddingUrl(wedding, WEDDING_DATE_PAGE));
     if (!guests.listed) put(SOME_DAY, "Add your guests", guestsPage);
     if (!money.begun) put(SOME_DAY, "Set your budget", moneyPage);
   }
@@ -119,6 +122,6 @@ export function calmOf({ today, day, guests, seating, money }: WeddingFigures): 
   return done.length ? `${capital([done.slice(0, -1).join(", "), done.at(-1)].filter(Boolean).join(" and "))}.` : "Nothing to do right now.";
 }
 
-export const homeWedding = (f: WeddingFigures, { id, name }: Readonly<{ id: string; name: string }>): HomeWedding => ({
-  projectId: id, projectName: name, countdown: countdownOf(f), steps: stepsOf(f, { id, name }), calm: calmOf(f),
+export const homeWedding = (f: WeddingFigures, { id, name }: Readonly<{ id: string; name: string }>, may: HomeMay): HomeWedding => ({
+  projectId: id, projectName: name, countdown: countdownOf(f), steps: stepsOf(f, { id, name }, may), calm: calmOf(f),
 });

@@ -6,6 +6,7 @@ import { formatCents } from "@/lib/money";
 import { readCalendarEntriesWith } from "./calendar";
 import { figuresOf, readFiguresWith } from "./figures";
 import { homeWedding } from "./home";
+import type { Wedding } from "@/lib/wedding/tools/wedding";
 import { withNewIds } from "./tools/example.testkit";
 import { asProject, ONE, putWedding, seeded } from "./tools/stored.testkit";
 import { window1 } from "../../../wedding-tools/checks/window.mjs";
@@ -69,7 +70,7 @@ for (const name of ["mara", "building", "big", "late", "empty", "changed", "unus
       assert.equal(own.replies ?? null, open ? W.day.replyBy : null, "the day replies are due, while there are any to come");
       assert.equal(own.numbers ?? null, W.people.told?.final ? own.numbers ?? null : W.day.finalBy, "the day the venue needs the number, until it has it");
 
-      const card = homeWedding(f, { id: ONE, name: "Mara & Finn" });
+      const card = homeWedding(f, { id: ONE, name: "Mara & Finn" }, { setDate: true });
       const text = card.steps.map((s) => s.text).join("\n");
       const count = (n: number, word: string) => new RegExp(`${word} (${n} guests?|[^\\d\\n]+)(, \\d+ more for the evening)?(\\n|$)`);
       if (card.steps.some((s) => s.text.startsWith("No reply yet"))) assert.match(text, count(guests.dayWaiting, "No reply yet from"));
@@ -82,6 +83,52 @@ for (const name of ["mara", "building", "big", "late", "empty", "changed", "unus
     }
   });
 }
+
+/** As the tools have it: `number` in wedding-tools/core/venue.js. */
+type VenueRules = Readonly<{ set(venue: object | null): void; number(W: Wedding): { now: number; off: boolean; sent: { n: number } | null }; written(W: Wedding, n: number): object }>;
+
+test("a linked venue has the number that was sent to it, as in the tools, and not what they noted down", () => {
+  const w = window1({}).start("mara");
+  const rules = w.CORE.core.venue as unknown as VenueRules, told = w.CORE.core.told as unknown as (is: object, said: string) => void;
+  /** What Home and the Calendar go by, once it says the same as the tools. */
+  const venue = (n: number | null) => {
+    rules.set({ venue: "The Orchard", sent: n === null ? null : { n, on: w.W.day.today } });
+    const own = rules.number(w.W), { needs, knows } = figuresOf(w.W, { sent: n }).venue;
+    assert.equal(own.sent?.n ?? null, n);
+    assert.deepEqual([needs === "changes", knows], [own.off, n !== null && !own.off], `sent ${n}, and it is ${own.now} now`);
+    return needs ?? (knows ? "knows" : "nothing yet");
+  };
+  const count = () => rules.number(w.W).now;
+  const cancels = () => {
+    const guest = w.W.people.households.find((h) => h.invited === "day" && h.people.some((p) => p.reply === "yes"))!.people.find((p) => p.reply === "yes")!;
+    assert.ok(w.G.Store.change("reply", guest.id, "no"));
+  };
+  assert.equal(venue(null), "nothing yet");
+  assert.equal(venue(count()), "knows");
+
+  // Everybody has answered, and "I've sent it" is pressed under the note in Guests. Nothing has gone to a linked venue with that.
+  for (const p of w.W.people.households.filter((h) => h.invited === "day").flatMap((h) => h.people.filter((p) => p.reply === null))) w.G.Store.change("reply", p.id, "yes");
+  assert.ok(w.G.Store.change("tell"));
+  assert.ok(w.W.people.told?.final);
+  assert.equal(venue(null), "number", "it is still asked for");
+  assert.equal(figuresOf(w.W).venue.knows, true, "without a linked venue their own note counts");
+
+  // They send it, and somebody cancels afterwards.
+  const n = count();
+  assert.equal(venue(n), "knows");
+  cancels();
+  assert.equal(venue(n), "changes");
+  assert.equal(venue(count()), "knows");
+
+  // They know of two more who aren't on the list, and say so. That holds until the count is another one.
+  const more = count() + 2;
+  assert.equal(venue(more), "changes", "a number nobody has explained");
+  told(rules.written(w.W, more), "The venue has your number");
+  assert.equal(w.W.people.told?.plus, 2);
+  assert.equal(venue(more), "knows");
+  cancels();
+  assert.equal(venue(more), "changes");
+});
 
 test("a bill for each person follows an answer, whatever its row still says", async () => {
   const { db, cleanup } = await seeded();

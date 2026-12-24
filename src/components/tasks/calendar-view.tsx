@@ -113,7 +113,17 @@ function subscribePhone(listener: () => void) {
   return () => media.removeEventListener("change", listener);
 }
 
-/** What the open Project has here as a wedding: null until it is read, and nothing if the read fails. Read again when its currency changes. */
+/** The wedding tools say this on `window` when the server has a change of theirs (`tools-host.tsx`). */
+const WEDDING_SAVED = "signal-wedding-saved";
+
+/**
+ * What the open Project has here as a wedding, or null while that isn't known.
+ *
+ * It is read again when its currency changes, when they come back to the window,
+ * and when the tools have saved: on a slow line whoever ticks a payment in Money
+ * and comes here is faster than the save. A read that fails changes nothing, so
+ * what stands here stays.
+ */
 function useWeddingEntries(): readonly CalendarEntry[] | null {
   const workspace = useActiveWorkspace();
   const { currency } = useProjectMoney();
@@ -121,12 +131,29 @@ function useWeddingEntries(): readonly CalendarEntry[] | null {
   const [read, setRead] = useState<{ id: string; entries: readonly CalendarEntry[] } | null>(null);
   useEffect(() => {
     if (!id) return;
-    let live = true;
-    loadCalendarEntriesAction(id).then(
-      (entries) => { if (live) setRead({ id, entries }); },
-      () => { if (live) setRead({ id, entries: [] }); },
-    );
-    return () => { live = false; };
+    let live = true, asked = 0, shown = 0, at = 0;
+    const load = () => {
+      const nr = ++asked;
+      at = Date.now();
+      loadCalendarEntriesAction(id).then((entries) => {
+        // An answer that was overtaken by a later one is an old one.
+        if (!live || !entries || nr < shown) return;
+        shown = nr;
+        setRead({ id, entries });
+      }, () => undefined);
+    };
+    // A window that was hidden says both, one right after the other. One that stood beside another only gets the focus.
+    const back = () => { if (document.visibilityState === "visible" && Date.now() - at > 1000) load(); };
+    load();
+    window.addEventListener("focus", back);
+    document.addEventListener("visibilitychange", back);
+    window.addEventListener(WEDDING_SAVED, load);
+    return () => {
+      live = false;
+      window.removeEventListener("focus", back);
+      document.removeEventListener("visibilitychange", back);
+      window.removeEventListener(WEDDING_SAVED, load);
+    };
   }, [id, currency]);
   return !id ? NO_ENTRIES : read?.id === id ? read.entries : null;
 }
