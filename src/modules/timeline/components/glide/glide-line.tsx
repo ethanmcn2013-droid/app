@@ -13,10 +13,9 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
 import { PrivateMark, openLabel, sayKey, type OpenDate } from "../m4/m4-rail";
 import type { M4Mark, M4Model } from "../m4/m4-model";
-import { howFar } from "../m4/m4-photo-model";
 import { CSS_OPS, blocksOf, lengthOf, lineOf, openAtFirst, placesOf, restOf, shiftOf, sizesOf, spotOf, type GlideBlock, type GlideRow, type SizeName } from "./glide-layout";
 import { Bars, Shots, shotsLabel } from "./glide-shots";
-import { dayOf, monthOf, subOf, thisYear, yearOf, yearsSaid } from "./glide-words";
+import { dayOf, farOf, monthOf, subOf, thisYear, yearOf, yearsSaid } from "./glide-words";
 import { LineEngine, settle } from "./line-engine";
 import { calm, later } from "./motion";
 import { swipe } from "./reel";
@@ -150,13 +149,17 @@ export function GlideLine({ model, dates, onPhoto, onSeeAll, fresh, arrive }: Gl
   }, [peekKey]);
 
   // ── Keys ────────────────────────────────────────────────────────────────
+  /** An arrow has already said which photo; the focus that follows says nothing. */
+  const keyed = useRef(false);
   const stops = () => [...(boxRef.current?.querySelectorAll<HTMLElement>("[data-stop]") ?? [])];
   const goTo = (el: HTMLElement | undefined, side: number) => {
     if (!el) return;
     const key = el.dataset.key;
     const photos = key ? blocks.find((block) => block.key === key)?.photos ?? 0 : 0;
     if (key && photos > 0) { pick(key, side > 0 ? 0 : photos - 1); engineRef.current?.hold(key); }
+    keyed.current = true;
     el.focus({ preventScroll: true });
+    keyed.current = false;
   };
   const onKeyDown = (event: KeyboardEvent) => {
     if (event.altKey || event.ctrlKey || event.metaKey) return;
@@ -216,7 +219,7 @@ export function GlideLine({ model, dates, onPhoto, onSeeAll, fresh, arrive }: Gl
                     className={styles.press}
                     aria-haspopup="dialog"
                     aria-label={shotsLabel(mark.sr, privately(mark), block.photos, mark.title)}
-                    onFocus={(event) => { if (event.currentTarget.matches(":focus-visible") && !isOpen) pick(block.key); }}
+                    onFocus={(event) => { if (!keyed.current && event.currentTarget.matches(":focus-visible") && !isOpen) pick(block.key); }}
                     onClick={(event) => {
                       if (boxRef.current?.dataset.swiped !== undefined && event.detail > 0) return;
                       if (event.detail > 0 && wasOpen.current !== block.key) { pick(block.key); if ((event.nativeEvent as PointerEvent).pointerType !== "mouse") return; }
@@ -276,7 +279,7 @@ export function GlideLine({ model, dates, onPhoto, onSeeAll, fresh, arrive }: Gl
                 <span className={styles.when}>
                   <span>{mark.dateShort}{said.has(mark.id) ? <span className={styles.year}> {yearOf(mark)}</span> : null}</span>
                   <Tags mark={mark} model={model} />
-                  {isOpen ? <span>{howFar(mark.daysUntil)}</span> : null}
+                  {isOpen && farOf(mark) ? <span>{farOf(mark)}</span> : null}
                   {isOpen && mark.detail && mark.daysUntil >= 0 && !mark.isFinal ? <span>{mark.detail}</span> : null}
                   {isOpen && count > 1 ? <span className={styles.nth}>{at + 1} of {count}</span> : null}
                 </span>

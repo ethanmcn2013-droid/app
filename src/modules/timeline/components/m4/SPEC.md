@@ -18,6 +18,20 @@ Source: `design-refs/timeline-master-4` (M4-Core, M4-System, m4.css). Master 4 r
 - Single column at 960px and under (container query), so the shell sidebar never squeezes the stage.
 - Phone header: Preview and Share shorten to one word each and share one row.
 
+## The wedding's page
+
+A wedding (`m4VariantOf(dto) === "wedding"`) is drawn by `../glide/glide-view.tsx`, for the couple and for guests. Every other plan keeps the page described under Layout. Same props, model, date card, share sheet, first question, suggestions, news offer and All dates.
+
+- Wide (content over 960px): names and count, then one row of tiles with the line under it. One photo date is open and the others are slim. Going onto a tile opens it; going across the open one glides through its photos; a press opens the large view.
+- A date with no photo is words: one past date is a quiet tile, several share a list, the dates to come share the violet panel, and the wedding day is a violet card until it has a photo. A list holds 6 rows; the rest are in All dates. A date just added is never folded.
+- The only date with photos shows all of them side by side.
+- For the couple, the words under a tile, a row and the day's card open the date card. The large view has Edit date. A guest can open photos and nothing else.
+- Keys: each date is one Tab stop. Left and right go through a date's photos and on to the next date, Home and End to the ends.
+- Phone: the latest photos lead, then every date from the beginning down one line, with today on it. A thumb goes through a date's photos.
+- Sizes are written once in `glide-layout.ts` and read twice: as CSS, so the server sends the settled page at any width, and as numbers for the movement. `LineEngine` and `Reel` write transforms only while something moves and take them off at rest.
+- After the wedding the count is the days married, unless the couple wrote their own words.
+- Under the line: the day, time, place and calendar; then only what the line does not already say (notes, For you with its reminder, the plan of the day).
+
 ## Motion
 
 - Next pulse: 2.4s, two runs, then still. Off under reduced motion.

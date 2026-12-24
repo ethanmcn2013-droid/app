@@ -18,9 +18,12 @@ export function yearsSaid(marks: readonly M4Mark[]): ReadonlySet<string> {
   return new Set(marks.filter((mark, i) => i === 0 || yearOf(marks[i - 1]) !== yearOf(mark)).map((mark) => mark.id));
 }
 
-/** Under a title: what is still to know about the date, else how far off it is. */
+/** How far off a date is. Empty where its own tag already says it is today. */
+export const farOf = (mark: M4Mark) => (mark.daysUntil === 0 && mark.isNext && !mark.isFinal ? "" : howFar(mark.daysUntil));
+
+/** Under a title: how far off the date is, and what is still to know about it. */
 export function subOf(mark: M4Mark): string {
-  return mark.detail && mark.daysUntil >= 0 ? `${howFar(mark.daysUntil)}, ${mark.detail.replace(" · ", ", ")}` : howFar(mark.daysUntil);
+  return [farOf(mark), mark.daysUntil >= 0 ? mark.detail?.replace(" · ", ", ") : null].filter(Boolean).join(", ");
 }
 
 /** A date to come that says more than its day: a note, or something for the reader to do. */

@@ -109,6 +109,8 @@ export function PhotoViewer({ photos, openId, onMove, onClose, onEdit }: {
     if (!dialog || !frame) return;
     const from = pickFrom(openId);
     dialog.showModal();
+    // The browser would choose the first thing in it to press. That is Close, whatever the words offer.
+    dialog.querySelector<HTMLElement>("[data-viewer-keep]")?.focus({ preventScroll: true });
     // The page behind stays where it is. Zooming still works.
     const hush = (event: WheelEvent) => { if (!event.ctrlKey) event.preventDefault(); };
     dialog.addEventListener("wheel", hush, { passive: false });

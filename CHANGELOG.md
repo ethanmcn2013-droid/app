@@ -1,5 +1,9 @@
 # Signal Tasks · the dispatch
 
+## 2026-12-24 · A wedding's timeline opens on its photos
+
+A wedding's timeline is now one line of photos, for the couple and for their guests. Go onto a date and it opens; go across it to see its other photos; press it to see one large. Dates with no photo are words beside them, and the wedding day has a card of its own. On a phone the line goes down the page. Everything the page could do before is still there, and every other kind of plan looks as it did.
+
 ## 2026-12-24 · Room for three photos a date
 
 The Timeline can now keep up to three photos for a date, in the order the couple choose. Until the database is ready for it, a date holds one photo, exactly as before. The Timeline demo is no longer on the site; it stays in the repo.

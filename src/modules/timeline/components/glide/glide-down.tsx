@@ -10,11 +10,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { PrivateMark, sayKey } from "../m4/m4-rail";
 import type { M4Mark, M4Model } from "../m4/m4-model";
-import { howFar } from "../m4/m4-photo-model";
 import { restOf } from "./glide-layout";
 import { DayCard, Pressed, RingMark, Tags, type GlideDates } from "./glide-line";
 import { Bars, Shots, shotsLabel } from "./glide-shots";
-import { dayOf, monthOf, subOf, thisYear, yearOf } from "./glide-words";
+import { dayOf, farOf, monthOf, subOf, thisYear, yearOf } from "./glide-words";
 import { calm, later } from "./motion";
 import { Reel, swipe } from "./reel";
 import styles from "./glide.module.css";
@@ -91,9 +90,10 @@ function Words({ mark, model, dates, tag, nth }: Pick<GlideDates, "dates"> & { m
   const inner = (
     <>
       <span className={styles.wTitle}>{dates?.privateIds.has(mark.id) ? <PrivateMark /> : null}{mark.title}{tag ? <span className={styles.next}>{tag}</span> : <Tags mark={mark} model={model} />}</span>
-      <span className={styles.wFar}>{howFar(mark.daysUntil)}</span>
-      <span className={styles.wWhen}>{short(mark)}{mark.detail ? <span>{mark.detail.replace(" · ", ", ")}</span> : null}</span>
+      <span className={styles.wFar}>{farOf(mark)}</span>
+      <span className={styles.wWhen}>{short(mark)}</span>
       {nth ? <span className={styles.wNth}>{nth}</span> : null}
+      {mark.detail ? <span className={styles.wMore}>{mark.detail.replace(" · ", ", ")}</span> : null}
     </>
   );
   if (!dates || dates.photosOnly) return <div aria-hidden="true" className={styles.words}>{inner}</div>;
@@ -148,17 +148,20 @@ export function GlideDown({ model, dates, onPhoto, onSeeAll, fresh, lead, calend
     hidden = [];
     items.push(<li key={`more-${key}`} className={styles.item} data-gone={gone ? "" : undefined}><i className={styles.spot} aria-hidden="true" /><button type="button" className={styles.moreBtn} onClick={() => setAll(true)}>Show {n} {gone ? "earlier" : "more"} {n === 1 ? model.noun.one : model.noun.many}</button></li>);
   };
+  /** The date the ring stands on: today's, or the wedding once it has been. Else today has a line of its own. */
+  const ringed = after ? marks.find((mark) => mark.isFinal) : marks.find((mark) => mark.daysUntil === 0);
   const today = <li key="today" className={`${styles.item} ${styles.itemToday}`} aria-hidden="true"><span className={styles.ringDown}><RingMark /></span>Today</li>;
   marks.forEach((mark, i) => {
-    if (i === todayAt) { unfold("past"); items.push(today); }
+    if (i === todayAt) { unfold("past"); if (!ringed) items.push(today); }
     if (folded.has(mark)) { hidden.push(mark); return; }
     unfold(mark.id);
     const gone = mark.daysUntil <= 0 || after;
-    const attrs = { "data-gone": gone ? "" : undefined };
+    const attrs = { "data-gone": gone ? "" : undefined, "data-now": mark === ringed && !after ? "" : undefined };
+    const spot = mark === ringed ? <span className={styles.ringDown} aria-hidden="true"><RingMark /></span> : <i className={styles.spot} aria-hidden="true" />;
     const pop = isFresh(mark) ? styles.pop : "";
     if (mark === cover) {
       items.push(
-        <li key={mark.id} className={`${styles.item} ${styles.itemAgain}`} {...attrs}><i className={styles.spot} aria-hidden="true" />
+        <li key={mark.id} className={`${styles.item} ${styles.itemAgain}`} {...attrs}>{spot}
           <button type="button" className={styles.again} aria-haspopup="dialog" aria-label={`${mark.title}, ${mark.dateLong}. Open its photos.`} onClick={() => onPhoto(mark.id, 0)}>
             <span className={styles.thumb}><Shots id={mark.id} photos={mark.photos.slice(0, 1)} shown={0} warm={false} eager={false} lifts={false} /></span>
             <span><b>{mark.title}</b><span>{short(mark)}</span></span>
@@ -167,15 +170,15 @@ export function GlideDown({ model, dates, onPhoto, onSeeAll, fresh, lead, calend
       );
     } else if (mark.photos.length > 0) {
       items.push(
-        <li key={mark.id} className={`${styles.item} ${styles.itemPhoto} ${mark.isFinal ? styles.itemBig : ""}`} {...attrs}><i className={styles.spot} aria-hidden="true" />
+        <li key={mark.id} className={`${styles.item} ${styles.itemPhoto} ${mark.isFinal ? styles.itemBig : ""}`} {...attrs}>{spot}
           <Dated mark={mark} model={model} dates={dates} onPhoto={onPhoto} peeks={mark === firstShot} />
         </li>,
       );
     } else if (mark.isFinal) {
-      items.push(<li key={mark.id} className={`${styles.item} ${styles.itemDay}`} {...attrs}><i className={styles.spot} aria-hidden="true" /><DayCard mark={mark} model={model} dates={dates} />{calendar ? <div className={styles.dayCal}>{calendar}</div> : null}</li>);
+      items.push(<li key={mark.id} className={`${styles.item} ${styles.itemDay}`} {...attrs}>{spot}<DayCard mark={mark} model={model} dates={dates} />{calendar ? <div className={styles.dayCal}>{calendar}</div> : null}</li>);
     } else {
       items.push(
-        <li key={mark.id} className={`${styles.item} ${styles.itemLean} ${pop}`} {...attrs}><i className={styles.spot} aria-hidden="true" />
+        <li key={mark.id} className={`${styles.item} ${styles.itemLean} ${pop}`} {...attrs}>{spot}
           <Pressed mark={mark} dates={dates} className={styles.leanIn}>
             <span className={styles.leanDay}>{dayOf(mark)}<small>{monthOf(mark)}{yearOf(mark) === year ? "" : ` ${yearOf(mark)}`}</small></span>
             <span className={styles.leanWords}><b>{dates?.privateIds.has(mark.id) ? <PrivateMark /> : null}{mark.title}<Tags mark={mark} model={model} /></b><span>{subOf(mark)}</span></span>
@@ -185,7 +188,7 @@ export function GlideDown({ model, dates, onPhoto, onSeeAll, fresh, lead, calend
     }
   });
   unfold("end");
-  if (todayAt < 0 && !after && marks.length > 0) items.push(today);
+  if (todayAt < 0 && !after && !ringed && marks.length > 0) items.push(today);
 
   return (
     <div className={styles.down}>

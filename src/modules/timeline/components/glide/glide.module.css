@@ -235,6 +235,7 @@
 }
 .lead { margin-top: 12px; padding: 20px; border-radius: 12px; background: var(--tint-2); }
 .lead > section + section { margin-top: 20px; }
+.leadActions > a { justify-content: center; }
 .leadActions { display: flex; flex-direction: column; gap: 10px; margin-top: 20px; }
 .cover { margin: 16px 0 0; }
 .words { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 12px; width: 100%; padding: 8px 0 12px; }
@@ -243,11 +244,13 @@
 .wFar { padding-top: 4px; font-size: 14px; line-height: 20px; white-space: nowrap; color: var(--m4-ink-2); }
 .wNth { justify-self: end; font-size: 14px; line-height: 20px; font-weight: 600; color: var(--m4-ink); }
 .wWhen { grid-column: 1; min-width: 0; font-size: 15px; line-height: 20px; color: var(--m4-ink-2); }
-.wWhen > span { display: block; }
+.wMore { grid-column: 1 / -1; font-size: 15px; line-height: 20px; color: var(--m4-ink-2); }
 .window { position: relative; aspect-ratio: 3 / 2; overflow: hidden; touch-action: pan-y; background: var(--quiet); }
-.cover .window { margin: 0 calc(-1 * var(--pad)); }
+.cover .window { margin: 0 calc(-1 * var(--bleed)); border-radius: var(--round); }
 .windowBig { aspect-ratio: 1 / 1.14; }
-.glide { --pad: 48px; }
+/* On a phone photos go to the edges. With more room than that they keep to a column. */
+.glide { --bleed: 0px; --round: 8px; }
+.down { max-width: 680px; }
 .began { margin: 40px 0 0; font-size: 28px; line-height: 34px; font-weight: 600; letter-spacing: -0.035em; }
 .spine { margin: 20px 0 0; padding: 0; list-style: none; }
 .item { --y: 21px; position: relative; padding: 0 0 0 32px; }
@@ -259,11 +262,12 @@
 .spot { position: absolute; left: 1px; top: calc(var(--y) - 5px); width: 10px; height: 10px; border: 2px solid var(--m4-ink-3); border-radius: 50%; background: var(--m4-bg); }
 .item[data-gone] > .spot { border-color: var(--m4-ink); background: var(--m4-ink); }
 .itemPhoto { padding-bottom: 24px; }
-.itemPhoto .window { margin-right: calc(-1 * var(--pad)); border-radius: 8px 0 0 8px; }
+.itemPhoto .window { margin-right: calc(-1 * var(--bleed)); border-radius: 8px var(--round) var(--round) 8px; }
 /* The day itself goes from edge to edge. */
-.itemBig .window { margin-left: calc(-1 * var(--pad) - 32px); border-radius: 0; }
+.itemBig .window { margin-left: calc(-1 * var(--bleed) - 32px); border-radius: var(--round); }
+.ringDown { position: absolute; left: -8px; top: calc(var(--y) - 14px); width: 28px; height: 28px; padding: 4px; border-radius: 50%; background: var(--m4-bg); color: var(--m4-accent); }
+.item[data-now]:not(:last-child)::before { background: linear-gradient(var(--m4-ink) var(--y), var(--m4-edge-soft) var(--y)); }
 .itemToday { --y: 24px; padding-top: 14px; padding-bottom: 14px; font-size: 15px; line-height: 20px; font-weight: 600; }
-.ringDown { position: absolute; left: -8px; top: 10px; width: 28px; height: 28px; padding: 4px; background: var(--m4-bg); color: var(--m4-accent); }
 .itemLean { --y: 32px; }
 .leanIn { display: grid; grid-template-columns: 78px minmax(0, 1fr); gap: 12px; width: 100%; padding: 14px 0; border-bottom: 1px solid var(--m4-line); }
 .leanDay { font-size: 28px; line-height: 32px; font-weight: 600; letter-spacing: -0.04em; }
@@ -278,10 +282,14 @@
 .again b + span { font-size: 14px; line-height: 19px; color: var(--m4-ink-2); }
 .thumb { position: relative; height: 49px; overflow: hidden; border-radius: 6px; background: var(--quiet); }
 .moreBtn { min-height: 44px; padding: 0; border: 0; background: none; font: inherit; font-size: 15px; font-weight: 600; text-decoration: underline; text-decoration-thickness: 1px; text-decoration-color: var(--m4-edge); text-underline-offset: 3px; color: var(--m4-ink); cursor: pointer; }
-.itemDay { --y: 36px; margin: 16px calc(-1 * var(--pad)) 0; padding: 0 var(--pad) 28px calc(var(--pad) + 32px); background: var(--tint-2); }
-.itemDay::before { left: calc(var(--pad) + 5px); top: -16px !important; height: calc(var(--y) + 16px) !important; bottom: auto !important; }
+.itemDay { --y: 36px; margin: 16px calc(-1 * var(--bleed)) 0; padding: 0 var(--bleed) 28px calc(var(--bleed) + 32px); border-radius: var(--round); background: var(--tint-2); }
+.glide .itemDay::before { left: calc(var(--bleed) + 5px); top: -16px; }
+.glide .itemDay:last-child::before { bottom: auto; height: calc(var(--y) + 16px); }
+.glide .itemDay:not(:last-child)::before { bottom: -16px; }
+.glide .itemDay:first-child::before { top: var(--y); }
 .itemDay:not(:last-child) { margin-bottom: 16px; }
-.itemDay > .spot { left: calc(var(--pad) + 1px); background: var(--tint-2); }
+.itemDay > .spot { left: calc(var(--bleed) + 1px); background: var(--tint-2); }
+.itemDay > .ringDown { left: calc(var(--bleed) - 8px); background: var(--tint-2); }
 .itemDay .dayIn { height: auto; padding: 24px 0 0; border-radius: 0; background: none !important; }
 .itemDay .dayTitle { order: -3; margin: 0; font-size: 20px; line-height: 26px; }
 .itemDay .daySub { order: -2; margin: 0 0 14px; font-size: 15px; line-height: 21px; }
@@ -289,7 +297,7 @@
 .itemDay .dayMon { font-size: 20px; line-height: 26px; }
 .dayCal { margin-top: 18px; }
 @media (max-width: 640px) {
-  .glide { --pad: 20px; }
+  .glide { --bleed: 20px; --round: 0px; }
 }
 @media (max-width: 640px) {
   .glide .play { flex: none; width: 44px; padding: 0; justify-content: center; }

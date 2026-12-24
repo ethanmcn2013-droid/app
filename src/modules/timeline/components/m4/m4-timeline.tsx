@@ -8,8 +8,12 @@
  * the stage: hero and panel, the rail, then the band the date calls for.
  * Narrow content areas and phones get Master 4's single column.
  *
- * All words and counts come from `buildM4Model`; this file is layout,
- * the calendar menu, the phone folds and the All dates dialog.
+ * A wedding has a view of its own (`../glide/glide-view`). Every other plan
+ * is drawn here. Both take the same props and read the same model, state
+ * (`use-m4-page`) and parts (`m4-parts`).
+ *
+ * All words and counts come from `buildM4Model`; this file is layout and the
+ * phone folds.
  */
 
 import { useId, useRef, useState, type ReactNode } from "react";
