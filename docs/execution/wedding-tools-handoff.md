@@ -7,7 +7,7 @@ Branch `feat/wedding-tools-live`, worktree `worktrees/app/feat-wedding-tools-liv
 1. **Guests list, persisted** (slice 1). Every change and its Undo is one diff through `syncGuestListAction` and `runWeddingWrite`.
 2. **Money, persisted** (slice 2). Budget, costs, payments, quotes, who's paying.
 3. **Guest reply page** (slice 3, 19 Dec 2026).
-   - `/reply/<secret>` (`src/app/reply/[token]/`), public in `src/proxy.ts`. Drawn in the Timeline page's Master 4 frame; `ReplyPage` in `suite/reply-page.tsx` is also the couple's "What guests see" preview.
+   - `/reply/<secret>` (`src/app/reply/[token]/`), public in `src/proxy.ts`. Since 24 Dec 2026 a document of its own (`route.ts`), made by `wedding-tools/reply` out of the demo's parts: GET is the page, the plan as JSON or the day for a calendar, POST is an answer (`src/server/wedding/tools/reply.ts`). `ReplyPage` in `suite/reply-page.tsx` is only the couple's old "What guests see" preview now.
    - The secret is 256 bits; only its sha256 is stored (`wedding_households.reply_token_hash`), as share links are. So a link can be shown only on the visit it is made. The couple make, copy, replace ("Make a new link" turns the old one off) and turn off links from the household panel; "Copy a reminder" makes a fresh link when none is held this visit.
    - `src/server/wedding/reply.ts`: one household's people and the day only; all-or-nothing submit; idempotent (an unchanged reply writes nothing); limited per address and per link (`reply-limits.ts`, Redis; only a spent limit refuses a guest, an outage lets them through); archived or deleting Projects close their links.
    - A small "What their link says" form in Guests, Numbers (venue, place, times, reply-by).

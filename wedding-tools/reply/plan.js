@@ -6,7 +6,7 @@
      factsOf(S)              everything they can say, one by one: { "a:id": "yes", "d:id": diet, "l:id": allergy, "x:id": needs, "n:id": the name of whom they bring, w: their words }
      topicsOf(x)             which of these an answer is about. x is what CHANGE.send takes
      without(x, topics)      the answer less those
-     clashes(S, x, seen)     what somebody else has said in the meantime: x would change it, and the page that sent x never had it on its screen. seen: { topic: [values that it had] }
+     clashes(S, x, seen)     what somebody else has said in the meantime: x would change it, and the page that sent x never had it on its screen. seen: { topic: [values that it had] }. Where nobody has said anything there is nothing to lose
    The page and the server both use this file, so that they can't mean two things by the same word */
 const HID = "h", MAPS = { answers: "a", diets: "d", allergies: "l", needs: "x", names: "n" };
 const planOf = (w) => ({
@@ -23,4 +23,4 @@ const without = (x, topics) => {
   const o = {}; for (const k in MAPS) for (const id in x[k] || {}) if (!topics.includes(`${MAPS[k]}:${id}`)) (o[k] ||= {})[id] = x[k][id];
   if ("note" in x && !topics.includes("w")) o.note = x.note; return o;
 };
-const clashes = (S, x, seen) => { const now = factsOf(S), T = clone(S); CHANGE.send(T, HID, x); const then = factsOf(T); return topicsOf(x).filter((t) => then[t] !== now[t] && !(seen[t] || []).includes(now[t])); };
+const clashes = (S, x, seen) => { const now = factsOf(S), T = clone(S); CHANGE.send(T, HID, x); const then = factsOf(T); return topicsOf(x).filter((t) => now[t] && then[t] !== now[t] && !(seen[t] || []).includes(now[t])); };

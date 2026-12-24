@@ -1,7 +1,6 @@
 "use client";
 
-import { useId, useRef, useState, type ReactNode } from "react";
-import { SIGNAL_INDIGO, suiteMarkMetrics } from "@/lib/brand/suite-mark";
+import { useId, useRef, useState } from "react";
 import { coupleTitle, coupleWords } from "@/lib/wedding/couple";
 import { MEAL_LABEL, MEAL_VALUES, type Meal } from "@/lib/wedding/guests";
 import { draftsFrom, mergeDrafts, replyDateLine, type ReplyDraft, type ReplyGuest, type ReplyPageData, type ReplyResult, type ReplySubmission } from "@/lib/wedding/reply";
@@ -9,10 +8,9 @@ import m4 from "./m4-frame.module.css";
 import styles from "./reply.module.css";
 
 /**
- * The guest reply page (19 Dec 2026). One component for the real page on a
- * household's link and for the couple's "What guests see" preview, so the
- * two can't drift. It is drawn in the Timeline page's frame (Master 4): the
- * same header, type, buttons and foot, because the couple's guests meet both.
+ * The couple's "What guests see" preview in the first Guests page (19 Dec
+ * 2026). What a guest opens is made by wedding-tools/reply since 24 Dec 2026,
+ * and this goes when the new Guests takes the old one's place.
  *
  * It renders only what `ReplyPageData` holds: that household's own people
  * and the day. Nothing else reaches the browser.
@@ -178,40 +176,5 @@ export function ReplyPage({ data: opened, mode, onSend, onClose }: Readonly<{
         </p>
       </div>
     </form>
-  );
-}
-
-const MARK = suiteMarkMetrics(24);
-
-/** The Timeline page's frame around the reply, under the Signal Studio lockup. */
-export function ReplyFrame({ children }: Readonly<{ children: ReactNode }>) {
-  return (
-    <div className={`${m4.m4} ${styles.frame}`} data-reply-page="">
-      <header className={m4.header}>
-        <div className={m4.headerLeft}>
-          <span className={m4.lockup}>
-            <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true">
-              <circle cx="12" cy="12" r={MARK.ring} fill="none" stroke={SIGNAL_INDIGO} strokeWidth={MARK.stroke} />
-              <circle cx="12" cy="12" r={MARK.dot} fill={SIGNAL_INDIGO} />
-            </svg>
-            Signal Studio
-          </span>
-        </div>
-        <div className={m4.headerRight}><span className={m4.label}>Reply</span></div>
-      </header>
-      <main className={styles.main}>{children}</main>
-      <footer className={styles.footer}>Made with <span className={styles.maker}>Signal Studio</span></footer>
-    </div>
-  );
-}
-
-/** What a link that doesn't open shows: the same for forged, turned off and unknown. */
-export function ReplyGone({ limited = false }: Readonly<{ limited?: boolean }>) {
-  return (
-    <section className={styles.thanks}>
-      <p className={m4.label}>Reply</p>
-      <h1 className={styles.title}>{limited ? "Too many tries for now" : "This link isn’t working"}</h1>
-      <p className={styles.lead}>{limited ? "Wait a few minutes, then open the link again." : "It may have been replaced with a new one. Ask the couple to send you their latest link."}</p>
-    </section>
   );
 }

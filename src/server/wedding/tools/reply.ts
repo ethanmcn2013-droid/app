@@ -134,7 +134,11 @@ export async function sendGuestSay(database: Database, limiter: ReplyLimiter, cl
     const sent = makeReply().send(plan, read.say, read.seen);
     if (!sent.changed) return { ok: true, plan: sent.w, kept: sent.kept, changed: false };
     const result = await submitReplyWith(database, async () => true, client, secret, inOldForm(page, plan, sent.w));
-    if (result.ok) return { ok: true, plan: sent.w, kept: sent.kept, changed: result.changed };
+    if (result.ok) {
+      // Read once more: an answer to another question may have come in between. Ours goes on top, because today's rows can't hold all of it.
+      const now = await readReplyPageWith(database, secret);
+      return now ? { ok: true, plan: makeReply().send(guestPlan(now, today), read.say, read.seen).w, kept: sent.kept, changed: result.changed } : { ok: false, why: "gone" };
+    }
     if (result.reason === "not-found") return { ok: false, why: "gone" };
     if (result.reason !== "changed") return { ok: false, why: "unavailable" };
     // Somebody else's answer came in between the reading and the writing: once more, on top of theirs.

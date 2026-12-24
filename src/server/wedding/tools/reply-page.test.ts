@@ -135,7 +135,7 @@ test("a name keeps its own direction, in every alphabet", () => {
 /* ---------- whatever anybody types is text ---------- */
 
 const TAGS = new Set("main div header section h1 h2 p span bdi button ul li input textarea small svg path i".split(" "));
-const ATTRIBUTES = new Set("class data-k data-fly data-do data-type data-enter data-scroll tabindex type aria-label aria-pressed aria-hidden role name value rows placeholder autocomplete disabled viewBox fill stroke stroke-width stroke-linecap stroke-linejoin d".split(" "));
+const ATTRIBUTES = new Set("class data-k data-fly data-do data-type data-enter data-scroll tabindex type aria-label aria-pressed aria-hidden role name value rows maxlength placeholder autocomplete disabled viewBox fill stroke stroke-width stroke-linecap stroke-linejoin d".split(" "));
 /** Reads the page the way a browser does. Everything must be one of our own tags, with our own attributes, or text without a sign that could begin one. */
 function onlyOurs(html: string): void {
   let at = 0;
