@@ -111,6 +111,7 @@
 .rows[data-many] .rowTitle { line-height: 18px; }
 .rows[data-many] .rowSub { margin-top: 0; line-height: 17px; }
 /* A row that cannot hold two lines of each keeps the whole title. */
+@container (min-height: 100px) { .rows:not([data-many]) .rowSub { -webkit-line-clamp: 3; } }
 @container (max-height: 82px) { .rows:not([data-many]) .rowTitle[data-long] + .rowSub { -webkit-line-clamp: 1; } }
 .next { margin-right: 8px; font-size: 0.92em; font-weight: 600; color: var(--m4-accent); }
 .forYou { margin-right: 8px; font-size: 0.92em; font-weight: 600; color: var(--m4-ink); text-decoration: underline; text-decoration-color: var(--m4-accent); text-decoration-thickness: 2px; text-underline-offset: 3px; }
@@ -198,6 +199,8 @@
 .startRing { position: absolute; right: -4%; top: 50%; height: 150%; transform: translateY(-50%); color: color-mix(in srgb, var(--m4-accent) 16%, var(--tint-2)); }
 .startIn { position: relative; width: 100%; max-width: 620px; padding: 40px 48px 44px; }
 .start h2 { margin: 0 0 0 -3px; font-size: 64px; line-height: 66px; font-weight: 600; letter-spacing: -0.045em; text-wrap: balance; overflow-wrap: anywhere; color: var(--m4-accent); }
+/* On the raised dark tint the accent itself is too close to its ground. */
+:global(html[data-theme="dark"]) .start h2 { color: color-mix(in srgb, var(--m4-accent) 55%, var(--m4-ink)); }
 .startIn > p { margin: 12px 0 0; font-size: 17px; line-height: 24px; color: var(--m4-ink); }
 .glide .startAct { margin-top: 24px; }
 .glide .startAct > button { height: 48px; margin: 0; padding: 0 24px; border-color: transparent; background: var(--m4-btn); font-size: 15px; font-weight: 600; color: var(--m4-btn-fg); }
@@ -305,6 +308,11 @@
   .start[data-asked] { min-height: 0; margin-top: 0; }
   .start[data-asked] .startIn { padding: 84px 24px 24px; }
 }
+/* The way there is a line of text with a thumb's room round it. */
+@container m4 (max-width: 960px) {
+  .count a, .countBox a { position: relative; }
+  .count a::after, .countBox a::after { content: ""; position: absolute; inset: -13px -8px; }
+}
 @container m4 (min-width: 961px) { .glide .phoneOnly { display: none; } }
 .lead { margin-top: 12px; padding: 20px; border-radius: 12px; background: var(--tint-2); }
 .lead > section + section { margin-top: 20px; }
@@ -381,11 +389,11 @@
   .glide > header[data-shared] > :last-child { flex: none; width: auto; }
   .glide > header[data-shared] > :last-child > * { flex: none; padding: 0 15px 0 12px; gap: 7px; }
 }
-@container m4 (min-width: 380px) and (max-width: 640px) {
+@container m4 (min-width: 345px) and (max-width: 640px) {
   .glide > header[data-shared] .play { width: auto; }
   .glide > header[data-shared] .play > span { position: static; width: auto; height: auto; clip: auto; }
 }
-@container m4 (max-width: 379px) { .glide > header[data-shared] .play { padding: 0; } }
+@container m4 (max-width: 344px) { .glide > header[data-shared] .play { padding: 0; } }
 @media (pointer: coarse) {
   .moreBtn, .part > .seeAll { min-height: 44px; }
   /* A line of words, with a thumb's room round it. */

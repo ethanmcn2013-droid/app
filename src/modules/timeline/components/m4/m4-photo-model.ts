@@ -73,6 +73,11 @@ export function drawnPhoto(photo: OwnerDatePhoto): M4OwnerPhoto {
   return { id: photo.id, large: ownerPhotoUrl(photo, "large"), small: ownerPhotoUrl(photo, "small"), width: photo.width, height: photo.height };
 }
 
+/** Every photo of every date, in order, for a page that draws them. A date without any is left out. */
+export function drawnSets(sets: ReadonlyMap<string, readonly OwnerDatePhoto[]>): Readonly<Record<string, readonly M4OwnerPhoto[]>> {
+  return Object.fromEntries([...sets].flatMap(([id, set]) => set.length > 0 ? [[id, set.map(drawnPhoto)]] : []));
+}
+
 /** "7 months ago", "In 12 days": how a person would say it, from the days between. */
 export function howFar(daysUntil: number): string {
   const n = Math.abs(daysUntil);

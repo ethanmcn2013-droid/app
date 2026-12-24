@@ -16,11 +16,18 @@ What a wedding (`m4VariantOf(dto) === "wedding"`) sees, the couple and their gue
 - One photo date is open and the others are slim. Going onto a tile opens it. Going across the open one glides through its photos. A press opens the large view.
 - A closed date shows the middle of three photos, else its first. A photo is cropped 22% down, where faces are, and never stretched.
 - A date with no photo is words. One past date is a quiet tile. Several share a list. The dates to come share the violet panel. The wedding day is a violet card until it has a photo. No invented picture, ever.
-- A list holds 6 rows and the rest are in All dates. A date just added is never folded.
+- A list holds 6 rows and the rest are in All dates. A date just added is never folded, for as long as the page is open (`keptOf`), not only while it pops in.
+- A list stops growing at 420px, or 560px on a plan without photos. The open photo and then the wedding day have the rest.
+- With more than 10 dates, only the next ones keep a list. Other runs of dates without photos fold into one narrow tile that opens All dates.
 - The only date with photos shows all of them side by side.
-- A tile is never under 66px. When there are too many the line runs on past the edge and follows the open date.
-- For the couple, the words under a tile, a row and the day's card open the date card. A guest can open photos and nothing else.
+- A tile is never under 66px. When there are too many the line runs on past the edge and follows the open date. The wedding day, and up to two dates after it, is held at the far edge (`Line.pin`) and the rest fades as it goes under. When the page opens, the next date's list is in sight too.
+- For the couple, the words under a tile, a row and the day's card open the date card. A guest can open photos and nothing else. On an archived plan the same buttons say what the date is, never Edit.
 - "Play all" is there when two dates have photos.
+
+## Before and after
+
+- No date yet: one violet panel where the photos will be. A guest reads "We're getting married", or the couple's own words, and can sign up in it. The couple set the day in it, or add a date. Add a date is there at every width.
+- After the wedding: "Thank you for being part of it" for guests and "Married on" the day for the couple, with "Play it from the start" when two dates have photos. The couple's own note after the day always stays. No count of dates done or passed.
 
 ## The phone
 

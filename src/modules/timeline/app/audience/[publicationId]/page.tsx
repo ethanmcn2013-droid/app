@@ -10,7 +10,7 @@ import { getOwnerAudiencePublications, shareLinkEnd } from "@/modules/timeline/s
 import { ownerPublicationToTimelineDto } from "@/modules/timeline/lib/owner-artifact";
 import { presentViewerCount } from "@/modules/timeline/lib/viewer-count";
 import { TimelineArtifactStudio } from "../artifact-studio";
-import { drawnPhoto } from "@/modules/timeline/components/m4/m4-photo-model";
+import { drawnSets } from "@/modules/timeline/components/m4/m4-photo-model";
 import { MARA_FINN_DEMO_SLUG, maraFinnDemoGuestPhotos } from "@/modules/timeline/lib/mara-finn-demo";
 import { ownerPhotosForPublication } from "@/modules/timeline/server/date-photos";
 
@@ -42,7 +42,7 @@ export default async function TimelineArtifactStudioPage({ wedding, publicationI
   const photos = demo
     ? publication.projectSlug === MARA_FINN_DEMO_SLUG ? maraFinnDemoGuestPhotos() : {}
     // Every photo of each date, in order: what the shared page sends.
-    : Object.fromEntries([...await ownerPhotosForPublication(publication.id)].flatMap(([id, set]) => set.length > 0 ? [[id, set.map(drawnPhoto)]] : []));
+    : drawnSets(await ownerPhotosForPublication(publication.id));
 
   return (
     <TimelineArtifactStudio
