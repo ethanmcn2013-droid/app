@@ -42,7 +42,7 @@ const wait = async (ms: number, step = 100) => { for (let t = 0; t < ms; t += st
 
 /** One wedding's server with one family in it. `open()` is a phone that opens the link, `store` what that phone keeps. */
 function wedding(start: GuestPlan = PLAN) {
-  const server = { plan: start, gone: false, way: "ok" as Way | (() => Way), there: () => 0, back: () => 0, log: [] as Body[], wrote: (_: Facts, __: Facts, ___: string) => {}, told: (_: string, __: Facts) => {} };
+  const server = { plan: start, gone: false, way: "ok" as Way | (() => Way), there: () => 0, back: () => 0, log: [] as Body[], wrote: null as ((was: Facts, is: Facts, by: string) => void) | null, told: null as ((by: string, is: Facts) => void) | null };
   const answer = (body: Body | null, by: string): [number, unknown] => {
     if (server.gone) return [404, { ok: false, why: "gone" }];
     if (!body) return [200, { ok: true, plan: server.plan }];
@@ -50,7 +50,7 @@ function wedding(start: GuestPlan = PLAN) {
     const read = readSay(body, server.plan.people);
     if (!read) return [409, { ok: false, why: "invalid", plan: server.plan }];
     const sent = makeReply().send(server.plan, read.say, read.seen);
-    server.wrote(facts(server.plan), facts(sent.w), by);
+    server.wrote?.(facts(server.plan), facts(sent.w), by);
     server.plan = sent.w;
     return [200, { ok: true, plan: sent.w, kept: sent.kept, changed: sent.changed }];
   };
@@ -59,7 +59,7 @@ function wedding(start: GuestPlan = PLAN) {
     const line = { text: "" }, classes = new Set<string>();
     /** What has come here from the server, and what has gone out from here: only that can be written over from here. */
     const known: Record<string, Set<string>> = {}, life = { open: true, sent: 0 }, know = (f: Facts) => { for (const t in f) (known[t] ??= new Set()).add(f[t]!); };
-    const net = { get innerHTML() { return line.text; }, set innerHTML(t: string) { line.text = t; if (t.startsWith("Somebody else")) server.told(by, P.factsOf(P.Store.S)); }, set textContent(t: string) { line.text = t; } };
+    const net = { get innerHTML() { return line.text; }, set innerHTML(t: string) { line.text = t; if (t.startsWith("Somebody else")) server.told?.(by, P.factsOf(P.Store.S)); }, set textContent(t: string) { line.text = t; } };
     const document = {
       documentElement: { classList: { toggle: (name: string, yes: boolean) => (yes ? classes.add(name) : classes.delete(name)) } }, visibilityState: "visible", addEventListener: on, activeElement: null,
       querySelector: (q: string) => (q === "#net" ? { querySelector: () => net } : { focus() {} }), querySelectorAll: () => [],
