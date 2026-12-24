@@ -10,7 +10,7 @@ import { signInUrlForAppReturn } from "@/lib/auth/app-return";
 import { SIGNED_IN_PAGE_HEADER } from "@/lib/auth/gate-header";
 import { isBarePage } from "@/lib/projects/old-addresses";
 import { VENUE_HOME, VENUE_SIGN_IN } from "@/lib/venue-console/addresses";
-import { BARE_HOME, isWeddingPath } from "@/lib/projects/wedding-address";
+import { BARE_HOME, isWeddingPath, splitWeddingPath } from "@/lib/projects/wedding-address";
 
 /**
  * Next.js 16 renamed middleware → proxy. Same shape, same matcher
@@ -102,9 +102,10 @@ function forwarder(request: NextRequest): NextResponse {
 function signedInPage(request: NextRequest): NextResponse | undefined {
   const { pathname } = request.nextUrl;
   if (isBarePage(pathname)) return forwarder(request);
-  if (!isWeddingPath(pathname)) return undefined;
+  const { wedding } = splitWeddingPath(pathname);
+  if (!wedding) return undefined;
   const requestHeaders = new Headers(request.headers);
-  requestHeaders.set(SIGNED_IN_PAGE_HEADER, "1");
+  requestHeaders.set(SIGNED_IN_PAGE_HEADER, wedding);
   return NextResponse.next({ request: { headers: requestHeaders } });
 }
 
