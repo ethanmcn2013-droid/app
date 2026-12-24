@@ -7,7 +7,8 @@ import { SEATING_SAMPLE, dinnerCount, type DinnerCount, type SeatTable } from "@
 import { coupleSeatId, ruleFor, type SavedPlan, type SeatRule, type SeatingState } from "@/lib/wedding/seating";
 import { createSeatingSaver, rebaseSeating, staleNotice, type SeatingSaver, type StaleSave } from "@/lib/wedding/seating-rebase";
 import { saveSeatingAction } from "@/server/actions/wedding-guests";
-import { useCoupleNames, useWedding } from "./wedding-context";
+import { coupleWords, placeNames } from "@/lib/wedding/couple";
+import { useWedding } from "./wedding-context";
 import { useSeatDrag, type DragInfo, type DropResult } from "./seating-drag";
 import {
   SAMPLE_RULES, brokenPairs, buildPeople, freePlaces, guestCount, guestsOnly, isOneSide, listNames, matches, movePeople, occupants, peopleCount, railHouseholds, samplePlan, seatMap,
@@ -18,7 +19,7 @@ import {
 import { ListView, Rail, TablePanel, focusSoon, householdButton, panelCloseButton, panelHeading, panelRow, railToggle, tableButton, type Ask, type SeatingApi } from "./seating-parts";
 import { Room } from "./seating-room";
 import { ShareDialog, type Copy } from "./seating-share";
-import { SuiteDialog, SuiteHead, SuitePage, SuiteTabs, TabPanel, clearConfirmation, showProblem, useUndo } from "./suite-ui";
+import { CoupleNames, SuiteDialog, SuiteHead, SuitePage, SuiteTabs, TabPanel, clearConfirmation, showProblem, useUndo } from "./suite-ui";
 import ui from "./suite.module.css";
 import s from "./seating.module.css";
 
@@ -93,8 +94,12 @@ function useFootLine(active: boolean, slot: RefObject<HTMLDivElement | null>) {
 }
 
 export function SeatingSuite({ projectName, weddingDate, today, households, saved = null }: SeatingSuiteProps) {
-  const { sample, projectId, PARTNERS, PARTNER_IDS, SAMPLE_VIEWER: viewer } = useWedding();
-  const couple = useMemo(() => (sample ? SEATING_SAMPLE.couple : PARTNER_IDS.map((id) => ({ id: coupleSeatId(id), firstName: PARTNERS[id]?.name ?? "You" }))), [sample, PARTNERS, PARTNER_IDS]);
+  const { sample, projectId, couple: wed, PARTNERS, PARTNER_IDS, SAMPLE_VIEWER: viewer } = useWedding();
+  const couple = useMemo(() => {
+    if (sample) return SEATING_SAMPLE.couple;
+    const names = placeNames(wed, PARTNER_IDS.map((id) => (PARTNERS[id]?.unnamed ? null : PARTNERS[id]?.name)));
+    return PARTNER_IDS.map((id, i) => ({ id: coupleSeatId(id), firstName: names[i]! }));
+  }, [sample, wed, PARTNERS, PARTNER_IDS]);
   const people = useMemo(() => buildPeople(households, couple), [households, couple]);
   const guests = useMemo(() => guestsOnly(people), [people]);
   const [stage, setStage] = useState<Stage>(sample ? "sample" : saved?.plan.tables.length ? "own" : "first");
@@ -477,7 +482,7 @@ export function SeatingSuite({ projectName, weddingDate, today, households, save
   if (stage === "first") {
     return (
       <SuitePage>
-        <FirstVisit dinner={dinner} projectName={projectName} coupleIds={couple.map((c) => c.id)} onSetUp={leaveFirstVisit} onLeave={sample ? () => leaveFirstVisit(null) : null} />
+        <FirstVisit dinner={dinner} coupleIds={couple.map((c) => c.id)} onSetUp={leaveFirstVisit} onLeave={sample ? () => leaveFirstVisit(null) : null} />
       </SuitePage>
     );
   }
@@ -567,7 +572,7 @@ export function SeatingSuite({ projectName, weddingDate, today, households, save
           actions={<button ref={shareButton} type="button" className={`${ui.btnPrimary} ${s.shareBtn}`} data-share-open data-ready={finished} onClick={(event) => openShare(null, event.currentTarget)}>Finish and share</button>}
         />
       </div>
-      {finished ? <PlanCard projectName={projectName} weddingDate={weddingDate} onPrint={(from) => openShare("sign", from)} /> : null}
+      {finished ? <PlanCard weddingDate={weddingDate} onPrint={(from) => openShare("sign", from)} /> : null}
       {narrow ? (
         // Building the room is a laptop job, so a phone gets the list alone: no tab bar for a single view.
         // The households come first; the note about the room follows the lists.
@@ -624,7 +629,6 @@ export function SeatingSuite({ projectName, weddingDate, today, households, save
         split={split}
         rules={rules}
         dinner={dinner}
-        projectName={projectName}
         weddingDate={weddingDate}
         onOpenTable={(tableId) => {
           // The dialog steps aside and the table opens: its panel takes focus as it arrives.
@@ -646,18 +650,16 @@ export function SeatingSuite({ projectName, weddingDate, today, households, save
  * Shown once everyone who is coming has a place. The same ivory paper, serif and gold ampersand as the
  * copies for the caterer and the venue and Money's one-page statement: the plan, as a thing made.
  */
-function PlanCard({ projectName, weddingDate, onPrint }: {
-  projectName: string;
+function PlanCard({ weddingDate, onPrint }: {
   weddingDate: string | null;
   onPrint: (from: HTMLElement) => void;
 }) {
-  const couple = useCoupleNames(projectName);
   const date = signDate(weddingDate);
   return (
     <section className={`${s.paper} ${s.planCard} ${s.settle}`} data-plan-card aria-label="The finished table plan">
       <div className={s.planWho}>
         <p className={s.paperEyebrow}>The table plan for</p>
-        <p className={s.paperNames}>{couple[0]} <i>&amp;</i> {couple[1]}</p>
+        <p className={s.paperNames}><CoupleNames /></p>
         {date ? <p className={s.paperWhen}>{date}</p> : null}
       </div>
       <span className={s.planRule} aria-hidden="true" />
@@ -757,7 +759,7 @@ function Sketch({ plan, caption }: { plan: Plan; caption: string }) {
   );
 }
 
-function FirstVisit({ dinner, projectName, coupleIds, onSetUp, onLeave }: { dinner: DinnerCount; projectName: string; coupleIds: readonly string[]; onSetUp: (plan: Plan) => void; onLeave: (() => void) | null }) {
+function FirstVisit({ dinner, coupleIds, onSetUp, onLeave }: { dinner: DinnerCount; coupleIds: readonly string[]; onSetUp: (plan: Plan) => void; onLeave: (() => void) | null }) {
   const [each, setEach] = useState(8);
   const [chosenCount, setChosenCount] = useState<number | null>(null);
   const [shape, setShape] = useState<SeatTable["shape"]>("round");
@@ -772,11 +774,10 @@ function FirstVisit({ dinner, projectName, coupleIds, onSetUp, onLeave }: { dinn
   const over = venue === null ? 0 : places - venue;
   const tablesOf = `${count} ${count === 1 ? "table" : "tables"} of ${each} is ${places} places.`;
   const sketch = useMemo(() => setUpPlan(count, each, shape, topTable, coupleIds), [count, each, shape, topTable, coupleIds]);
-  // The same names the guest sign prints.
-  const couple = useCoupleNames(projectName);
+  const { couple, firstLine } = useWedding();
   return (
     <div className={ui.first}>
-      <p className={ui.firstEyebrow}>For {couple[0]} and {couple[1]}’s wedding</p>
+      <p className={ui.firstEyebrow}>{firstLine}</p>
       <h1 className={ui.firstTitle}>How many tables, and how many at each?</h1>
       <p className={ui.firstBody}>Most venues use round tables of 8 to 10. Ask yours, or leave this as it is: you can change it later.</p>
       <div className={s.firstFields}>
@@ -812,7 +813,7 @@ function FirstVisit({ dinner, projectName, coupleIds, onSetUp, onLeave }: { dinn
               ? `${tablesOf} That is ${over} more than the venue seats, so not every place can be filled.`
               : `${tablesOf} That covers everyone${short < 0 ? `, with ${-short} to spare` : ""}.`}
         </p>
-        <Sketch plan={sketch} caption={`For ${couple[0]} and ${couple[1]}, ${everyone} for dinner`} />
+        <Sketch plan={sketch} caption={`For ${coupleWords(couple)}, ${everyone} for dinner`} />
       </div>
       <div className={`${ui.firstActions} ${s.firstEnd}`}>
         <button type="button" className={ui.btnPrimary} onClick={() => onSetUp(sketch)}>Set up tables</button>

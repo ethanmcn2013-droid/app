@@ -138,6 +138,12 @@ export function SettingsOverlay({ children }: { children: ReactNode }) {
     if (isSettingsField(event.target)) captureBaseline(event.target);
   }
 
+  // A field that saves when you leave it holds a draft only while you are in it.
+  function onBlurCapture(event: FocusEvent<HTMLDialogElement>) {
+    if (!isSettingsField(event.target) || !event.target.hasAttribute("data-saves-on-leave")) return;
+    setHasDraft(draftTrackerRef.current.settle(fieldKey(event.target), readFieldValue(event.target)));
+  }
+
   return (
     <dialog
       ref={dialogRef}
@@ -149,6 +155,7 @@ export function SettingsOverlay({ children }: { children: ReactNode }) {
       onBeforeInput={onBeforeInput}
       onChange={onChange}
       onFocusCapture={onFocusCapture}
+      onBlurCapture={onBlurCapture}
       data-has-draft={hasDraft ? "true" : undefined}
     >
       <section className={styles.surface}>

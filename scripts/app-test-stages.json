@@ -358,7 +358,7 @@
     "src/components/app/files-shelf/shelf-model.test.ts",
     "src/server/wedding/guests.test.ts", "src/components/shell/shell-nav.test.ts",
     "src/server/wedding/wedding-guard.contract.test.ts", "src/server/projects/project-currency.contract.test.ts", "src/server/wedding/calendar.contract.test.ts", "src/server/wedding/seating.contract.test.ts", "src/server/wedding/reply.contract.test.ts",
-    "src/lib/wedding/guests.test.ts", "src/lib/wedding/budget.test.ts", "src/lib/wedding/seating-rebase.test.ts",
+    "src/lib/wedding/couple.test.ts", "src/lib/wedding/guests.test.ts", "src/lib/wedding/budget.test.ts", "src/lib/wedding/seating-rebase.test.ts",
     "src/server/projects/project-analytics-portfolio.test.ts",
     "src/server/actions/nudge.test.ts",
     "src/server/actions/domain-seed.test.cjs",

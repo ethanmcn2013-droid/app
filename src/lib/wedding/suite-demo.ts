@@ -18,6 +18,8 @@ export const PARTNERS: Readonly<Record<PartnerId, { id: PartnerId; name: string;
 };
 /** The person signed in for the sample. */
 export const SAMPLE_VIEWER: PartnerId = "mara";
+/** What the sample couple call their wedding. */
+export const SAMPLE_WEDDING = "Mara & Finn";
 
 // ── Guests: what the existing list does not hold yet ────────────────────
 

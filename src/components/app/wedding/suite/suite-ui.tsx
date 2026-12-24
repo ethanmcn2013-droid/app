@@ -2,8 +2,12 @@
 
 import { createContext, useCallback, useContext, useEffect, useId, useRef, useState, useSyncExternalStore, type KeyboardEvent, type MouseEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
+import Link from "next/link";
 import { Dialog } from "@/components/primitives/dialog";
 import { ShellIcon } from "@/components/shell/shell-icons";
+import { useWeddingUrl } from "@/components/app/use-wedding-url";
+import { SETTINGS_APP_PATH } from "@/lib/product-urls";
+import { coupleTitle } from "@/lib/wedding/couple";
 import { daysBetween, type PartnerId } from "@/lib/wedding/suite-demo";
 import { useWedding } from "./wedding-context";
 import ui from "./suite.module.css";
@@ -299,6 +303,28 @@ export function SuiteDialog({
         {footer ? <div className={ui.dialogFoot}>{footer}</div> : null}
       </div>
     </Dialog>
+  );
+}
+
+/** The couple as a heading: "Aoife & Conor", or what they call their wedding. */
+export function CoupleNames({ joiner = <i>&amp;</i> }: { joiner?: ReactNode }) {
+  const { couple } = useWedding();
+  return couple.names ? <>{couple.names[0]} {joiner} {couple.names[1]}</> : <>{coupleTitle(couple)}</>;
+}
+
+/**
+ * Beside a preview that names the couple, while the wedding's name doesn't give
+ * both: where the words come from, and the one place to change them.
+ */
+export function NamesHint({ className }: { className: string }) {
+  const { couple, projectId } = useWedding();
+  const to = useWeddingUrl();
+  if (couple.names || !projectId) return null;
+  return (
+    <p className={className} data-names-hint>
+      {couple.called ? "Guests see your wedding’s name here. To show both of yours, call it something like “Aoife & Conor”." : `Your wedding has no name yet, so guests see “${coupleTitle(couple)}” here.`}{" "}
+      <Link className={ui.linkBtn} href={to(SETTINGS_APP_PATH)}>{couple.called ? "Change it" : "Name it"} in Settings</Link>
+    </p>
   );
 }
 

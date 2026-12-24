@@ -1,5 +1,13 @@
 # Signal Tasks · the dispatch
 
+## 2026-12-24 · Guests read the couple's names
+
+The page a guest replies on, the card its link arrives with, the table plan sign, the lists for the venue and the caterer, and Money's one page all take the couple's names from what they called their wedding. Before, they used the first two people in it, so a friend who was only helping could be named as one of the couple.
+
+A wedding called "The Murphy wedding" is shown as exactly that, and one nobody has named yet goes by its owner's first name. In both cases "What guests see" and the sign's preview say so, with a link to change the name. Table plans already saved keep every place.
+
+Closing Settings after changing the wedding's name or its budget no longer warns about a draft. Both save as soon as you leave the box.
+
 ## 2026-12-24 · A button guests can read
 
 A guest who asks for email updates from a shared timeline gets a link to confirm it. The button on that page had black words on black, so it looked blank. So did the ones to stop the emails and to undo that. All three can be read again.

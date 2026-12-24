@@ -1,4 +1,5 @@
 import type { Money } from "./wedding-context";
+import { possessive } from "@/lib/wedding/couple";
 import { COUPLE_SIZE, PARTNERS, daysBetween, dinnerCount, eur as euro, longDate, type Cost, type PartnerId, type Payment } from "@/lib/wedding/suite-demo";
 import { paidOf, totals, type Totals } from "@/lib/wedding/budget";
 import m from "./money.module.css";
@@ -89,8 +90,6 @@ export function shortfall(data: MoneyData, today: string): Shortfall | null {
 
 // ── Is the money there? ─────────────────────────────────────────────────
 
-/** "Finn’s parents’" or "Aunt Mary’s". */
-export const possessive = (name: string): string => (/s$/i.test(name) ? `${name}’` : `${name}’s`);
 /** "Finn’s parents are", "Aunt Mary is". */
 export const nameIs = (name: string): string => `${name} ${/s$/i.test(name) || / and /i.test(name) ? "are" : "is"}`;
 

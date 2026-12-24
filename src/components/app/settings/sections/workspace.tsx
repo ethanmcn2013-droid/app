@@ -241,7 +241,7 @@ export function WorkspaceSection({
         <SettingsRow
           label="Name"
           htmlFor={nameId}
-          description="Shown in the sidebar, on share links and in the daily digest."
+          description="Shown to your guests, in the sidebar, on share links and in the daily digest."
         >
           <div className="flex w-full flex-col gap-1.5 sm:w-[300px]">
             <input
@@ -257,6 +257,7 @@ export function WorkspaceSection({
                 }
               }}
               onBlur={commitName}
+              data-saves-on-leave=""
               disabled={!canEdit || pending}
               aria-describedby={`${nameId}-status`}
               className={ui.input}
@@ -316,6 +317,7 @@ export function WorkspaceSection({
                 disabled={!canEdit || moneyPending}
                 inputMode="numeric"
                 onBlur={commitBudget}
+                data-saves-on-leave=""
                 onChange={(event) => setBudgetDraft(event.target.value.replace(/[^0-9]/g, ""))}
                 onKeyDown={(event) => {
                   if (event.key === "Enter") {
