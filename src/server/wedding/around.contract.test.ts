@@ -7,6 +7,8 @@ import type { Wedding } from "@/lib/wedding/tools/wedding";
 import { eraseAccountData } from "@/server/account-erasure";
 import { exportAccountData } from "@/server/account-export";
 import * as schema from "@/server/db/schema";
+import { updateWeddingDate } from "@/server/db/sponsored-wedding-date";
+import { writeProjectCurrencyWith } from "@/server/projects/project-currency";
 import { deleteProjectRowsInTransaction } from "@/server/projects/project-deletion-rows";
 import { generateShareSecret, hashShareToken } from "@/server/share-token";
 import { readCalendarPaymentsWith } from "./calendar";
@@ -17,15 +19,15 @@ import { example } from "./tools/example.testkit";
 import { replyLinkWith, turnOffReplyLinkWith } from "./tools/links";
 import { toWedding, type WeddingRows } from "./tools/rows";
 import * as rules from "./tools/rules";
-import { openWith, saveWith } from "./tools/save";
+import { openWith, pullWith, saveWith } from "./tools/save";
 import type { ToolsDatabase } from "./tools/stored";
 import { asProject, ONE, putWedding, seeded, storedOf, TWO, weddingIn } from "./tools/stored.testkit";
 
 /**
- * What reads, takes along or removes a wedding's rows without being one of the
- * three tools: Home, the Calendar, the export, deleting the project, deleting
- * an account. All of them on a wedding with the rows that are easy to trip
- * over: a payment without a day, a guest without a name, tables that have no
+ * What reads, changes, takes along or removes a wedding's rows without being
+ * one of the three tools: Home, the Calendar, Settings, the export, deleting the
+ * project, deleting an account. All of them on a wedding with the rows that are
+ * easy to trip over: a payment without a day, a guest without a name, tables that have no
  * number of their own, a family that is off the list, every kind of reply link.
  *
  * Run with: node --import tsx --import ./src/test/register-server-only.mjs --test src/server/wedding/around.contract.test.ts
@@ -106,6 +108,19 @@ test("Home bears a wedding nobody has said anything about", async () => {
   assert.ok(f);
   assert.equal(homeWedding(f, { id: TWO, name: "Aoife’s wedding" }).steps.length > 0, true);
   assert.deepEqual(await readCalendarPaymentsWith(db as never, "aoife", TWO), []);
+});
+
+test("a tool that is open hears of a new date and another currency, which are set elsewhere", async () => {
+  const { db, now } = await wedding();
+  const open = await openWith(db, "finn", ONE, now);
+  assert.equal(await pullWith(db, "finn", ONE, open!.rev, now), null);
+  assert.ok((await updateWeddingDate(db, { actorUserId: "mara", projectId: ONE, weddingDate: "2027-07-03" }, new Date(now * 1000))).ok);
+  const dated = await pullWith(db, "finn", ONE, open!.rev, now);
+  assert.equal(dated?.W.day.day, "2027-07-03");
+  await db.transaction((tx) => writeProjectCurrencyWith(tx, ONE, "GBP"));
+  const pounds = await pullWith(db, "finn", ONE, dated!.rev, now);
+  assert.equal(pounds?.W.day.cur, "GBP");
+  assert.equal(await pullWith(db, "finn", ONE, pounds!.rev, now), null);
 });
 
 test("the export has all of a wedding, so that it can be made out of the file again, and nothing of a reply link", async () => {
