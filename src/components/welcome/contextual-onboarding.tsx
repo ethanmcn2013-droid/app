@@ -3,7 +3,7 @@
 import { useMemo, useState, useTransition } from "react";
 import { useWaitingRouter } from "@/lib/connection/navigation-wait";
 import { MY_WORK_APP_PATH } from "@/lib/product-urls";
-import { Wordmark } from "@/components/brand/wordmark";
+import { LockupLink } from "@/components/brand/lockup";
 import {
   completeContextualOnboardingAction,
   savePlanningOnboardingDraftAction,
@@ -175,7 +175,7 @@ export function ContextualOnboarding({
   return (
     <div className="min-h-screen bg-bg text-ink">
       <header className="flex items-center justify-between px-5 py-5 sm:px-8">
-        <Wordmark size="md" />
+        <LockupLink />
         <p className="text-[11px] font-medium text-ink-quiet" aria-live="polite">
           Step {activeIndex + 1} of 4
         </p>

@@ -75,6 +75,10 @@ export async function sendEmail(
 // Templates
 // ────────────────────────────────────────────────────────────────────
 
+/** The logo at the top of an email. The mark is a hosted picture, made by
+ *  `pnpm brand:icons`, because mail apps drop drawings. */
+export const EMAIL_LOCKUP = `<table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr><td style="padding-right:8px;"><img src="${APP_ORIGIN}/email/mark-indigo@2x.png" width="24" height="24" alt="" style="display:block;border:0;width:24px;height:24px;"></td><td style="font-size:17px;line-height:24px;font-weight:600;letter-spacing:-0.01em;color:#14151a;">Signal Studio</td></tr></table>`;
+
 /** Workspace invite email, sent when an owner adds a member by email
  *  through the cycle 17 / cycle 25 invite flow. The recipient clicks
  *  the link to accept and join the workspace. */
@@ -93,7 +97,7 @@ export function inviteEmailHtml(input: {
     <tr><td align="center">
       <table width="520" cellpadding="0" cellspacing="0" style="background:#ffffff;border:1px solid #e5e7eb;border-radius:12px;padding:32px;">
         <tr><td>
-          <div style="font-size:14px;letter-spacing:-0.025em;font-weight:600;">signal studio<span style="display:inline-block;margin-left:6px;width:8px;height:8px;border-radius:50%;background:#4f46e5;"></span></div>
+          ${EMAIL_LOCKUP}
           <h1 style="font-size:22px;font-weight:600;letter-spacing:-0.02em;line-height:1.2;margin:24px 0 8px;color:#14151a;">${escapeHtml(line)}.</h1>
           <p style="font-size:15px;line-height:1.55;color:#475569;margin:0 0 24px;">
             Tasks, dates and files in one place, with a daily digest. No card, no trial.

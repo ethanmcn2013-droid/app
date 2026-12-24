@@ -34,25 +34,6 @@
   height: var(--nav-h);
 }
 
-.wordmarkLink {
-  text-decoration: none;
-}
-
-.wordmark {
-  display: inline-flex;
-  align-items: baseline;
-  font-size: 1.0625rem;
-  font-weight: var(--weight-medium);
-  letter-spacing: -0.025em;
-  color: var(--ink);
-  user-select: none;
-}
-
-.wordmarkDot {
-  color: var(--accent);
-  margin-left: 0.02em;
-}
-
 .switch {
   margin: 0;
   font-size: var(--text-body-sm);

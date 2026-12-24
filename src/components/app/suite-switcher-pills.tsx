@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
+import { Lockup } from "@/components/brand/lockup";
 import {
   APP_ORIGIN,
   HOME_APP_URL,
@@ -21,11 +22,11 @@ import {
  * colours, or gestural differences.
  *
  * Why pills, not the SuiteLauncher popover:
- * - SuiteLauncher is the click-to-open popover behind the faint
- *   "signal studio." text trigger. Correct for the *unauthed* marketing
- *   nav (low chrome, one product in view), it stays there.
+ * - SuiteLauncher is the click-to-open popover behind the logo. Correct for
+ *   the *unauthed* marketing nav (low chrome, one product in view), it stays
+ *   there.
  * - In the authed app the operator switches surfaces constantly. A hidden
- *   text trigger is poor discoverability. This makes every destination
+ *   trigger is poor discoverability. This makes every destination
  *   visible and one click away. (Resolves the §14/D6 discoverability cost.)
  *
  * Restraint contract (BRAND "Everything important. Nothing distracting."):
@@ -119,10 +120,8 @@ const SCOPED_CSS = `
  overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;
  margin:0 -4px;padding:0 4px}
 .suitesw-row::-webkit-scrollbar{display:none}
-.suitesw-anchor{flex-shrink:0;font-size:12px;font-weight:400;
- letter-spacing:-0.01em;color:var(--ink-faint,#71717a);text-decoration:none;
- transition:color 140ms ease}
-.suitesw-anchor:hover{color:var(--ink,#111111)}
+.suitesw-anchor{display:inline-flex;flex-shrink:0;color:var(--ink,#111111);
+ text-decoration:none}
 .suitesw-sep{flex-shrink:0;width:1px;height:14px;
  background:var(--ink-ghost,#d4d4d8)}
 .suitesw-pill{flex-shrink:0;border-radius:9999px;padding:4px 10px;
@@ -141,7 +140,7 @@ const SCOPED_CSS = `
 
 export function SuiteSwitcher({
   current,
-  /** Show the quiet "signal studio." umbrella anchor + divider before the
+  /** Show the Signal Studio logo + divider before the
    *  pills. The chrome keeps it to exactly one instance (D6). Pass false
    *  on signalstudio.ie itself, you are already on the umbrella. */
   showUmbrella = true,
@@ -176,14 +175,10 @@ export function SuiteSwitcher({
         <>
           <a
             href={STUDIO_ORIGIN}
-            aria-label="Signal Studio"
             className="suitesw-anchor"
             style={{ marginRight: 8 }}
           >
-            signal studio
-            <span aria-hidden style={{ color: INDIGO }}>
-              .
-            </span>
+            <Lockup />
           </a>
           <span aria-hidden className="suitesw-sep" style={{ marginRight: 8 }} />
         </>

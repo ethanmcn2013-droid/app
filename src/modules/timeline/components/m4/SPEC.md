@@ -8,7 +8,7 @@ Source: `design-refs/timeline-master-4` (M4-Core, M4-System, m4.css). Master 4 r
 - `--m4-accent` uses `--v3-accent` (app violet), not M4's blue. One accent across the app.
 - `--m4-btn` uses `--v3-solid`. It is M4's near-black solid button in light mode, and it inverts in dark mode like every other app solid.
 - `--m4-line`, `--m4-edge` and `--m4-edge-soft` use `--v3-border`, `--v3-control-border` and `--v3-border-strong`. They are the closest app hairlines, so M4's own greys are not added.
-- Wordmark "signal." uses app type, not M4's display face. The app loads one family.
+- "Made with Signal Studio" uses app type, not M4's display face. The app loads one family.
 - Share opens a sheet instead of M4's popover, because sharing here makes a real link. See The share sheet.
 - Header sits under the app top bar at 64px, not M4's 72px. Two stacked bars at 72px crowd 900px heights.
 
@@ -26,7 +26,7 @@ Source: `design-refs/timeline-master-4` (M4-Core, M4-System, m4.css). Master 4 r
 ## Shared page
 
 - `/s/[token]` renders `M4Timeline` as the guest, through `SharedTimelineArtifact`: the same component as the owner's Preview, so the two cannot drift.
-- Only the shared page adds: the "timeline." mark, a guest Share (share sheet, else copy), the real Follow along signup (`TimelineFollow`, `variant="m4"`), the server calendar file, and the view counter. The owner's Preview keeps a stand-in form.
+- Only the shared page adds: the Signal Studio logo, a guest Share (share sheet, else copy), the real Follow along signup (`TimelineFollow`, `variant="m4"`), the server calendar file, and the view counter. The owner's Preview keeps a stand-in form.
 - The editor's "What guests see" phone frame renders the same component at phone width.
 
 ## The first date

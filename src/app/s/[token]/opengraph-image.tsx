@@ -1,6 +1,7 @@
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { ImageResponse } from "next/og";
+import { SuiteMark } from "@/lib/brand/suite-mark";
 import { resolveAudienceTimeline } from "@/modules/timeline/server/audience-timeline";
 import { master3SocialDetails } from "@/modules/timeline/lib/master3-social";
 import { m4VariantOf } from "@/modules/timeline/components/m4/m4-model";
@@ -65,15 +66,16 @@ export default async function SharedTimelineOpenGraphImage({
   };
 
   const mark = (
-    <div style={{ display: "flex", alignItems: "baseline", fontSize: 30, fontWeight: 600, letterSpacing: "-0.045em" }}>
-      timeline<span style={{ color: ACCENT }}>.</span>
+    <div style={{ display: "flex", alignItems: "center", gap: 14, fontSize: 30, fontWeight: 600, letterSpacing: "-0.01em" }}>
+      <SuiteMark canvas={40} />
+      Signal Studio
     </div>
   );
   const footer = (
     <div style={{ display: "flex", justifyContent: "space-between", marginTop: "auto", paddingTop: 22,
       borderTop: `1px solid ${LINE}`, fontSize: 22, color: INK_2 }}>
       <span>A shared timeline</span>
-      <span style={{ display: "flex", alignItems: "baseline", gap: 6 }}>Made with <span style={{ fontWeight: 600, color: INK, letterSpacing: "-0.04em" }}>signal<span style={{ color: ACCENT }}>.</span></span></span>
+      <span style={{ display: "flex", alignItems: "baseline", gap: 6 }}>Made with <span style={{ fontWeight: 600, color: INK }}>Signal Studio</span></span>
     </div>
   );
 

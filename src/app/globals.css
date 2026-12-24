@@ -737,49 +737,14 @@ body::after { content: none; }
 }
 
 /* ────────────────────────────────────────────────────────────
-   Wordmark dot · tasks pulse  (suite design-system v1 · M·02)
-   Canon — DESIGN.md §5: Tasks = pulse, 2.6s ease-in-out. The dot
-   breathes at rest, quickens with load. This is the exact gesture
-   the suite advertises at /brand and /pricing and that Studio's
-   brand-mark renders for the tasks variant (brand-tasks-pulse /
-   reveal-tasks-pulse — same keyframe shape, 2.6s ease-in-out).
-   The old 1.6s "heartbeat / paired beats" vocab was retired suite-
-   wide (2026-05-16); this file missed the migration until now.
-   Do not reintroduce.
-   ──────────────────────────────────────────────────────────── */
-.tasks-dot {
-  display: inline-block;
-  position: relative;
-  width: 0.32em;
-  height: 0.32em;
-  /* px ceiling: prevents the dot ballooning to 250px+ before CSS
-     hydrates when the em context is unset (R3 footgun). Normal render
-     the em values win; the clamp only fires pre-hydration. */
-  max-width: 8px;
-  max-height: 8px;
-  background-color: var(--brand);
-  border-radius: 50%;
-  margin-left: 0.12em;
-  transform: translateY(-0.38em);
-  animation: tasks-dot-pulse 2.6s ease-in-out infinite;
-}
-@keyframes tasks-dot-pulse {
-  0%, 30%, 100% { transform: translateY(-0.38em) scale(1); }
-  10%           { transform: translateY(-0.38em) scale(1.22); }
-  20%           { transform: translateY(-0.38em) scale(1); }
-  40%           { transform: translateY(-0.38em) scale(1.12); }
-  50%           { transform: translateY(-0.38em) scale(1); }
-}
-
-/* ────────────────────────────────────────────────────────────
    Studio Bar wordmark — the same mark grammar inside the app
    chrome (BRAND.md §4: the dot is the brand). The product word
    and its terminal dot are ONE authored object, so the dot rides
    the word as a pseudo-element: it cannot be dropped from a
    mobile branch, and it cannot drift into a bare dot sitting far
    to the left of the word — both of which the chrome shipped.
-   Geometry is .tasks-dot's (0.32em, raised 0.38em, 0.12em off
-   the last letter); the colour is the chrome ramp's indigo,
+   The dot is 0.32em, raised 0.38em, 0.12em off the last letter;
+   the colour is the chrome ramp's indigo,
    which reads on charcoal where --brand does not. Static on
    purpose: the per-product gesture (§4 pulse / caret / sweep) is
    a motion decision and the delight catalog owns it.
@@ -789,7 +754,7 @@ body::after { content: none; }
   display: inline-block;
   width: 0.32em;
   height: 0.32em;
-  /* px ceiling: the same pre-hydration guard as .tasks-dot, at the
+  /* px ceiling: a guard for before the page's styles arrive, at the
      10px wordmark ceiling the loading system names below. */
   max-width: 10px;
   max-height: 10px;
@@ -812,7 +777,7 @@ body::after { content: none; }
   --load-dot-radius:        50%;
   --load-pulse-scale-min:   0.72;
   --load-pulse-scale-max:   1.0;
-  --load-pulse-duration:    1.8s;           /* calmer than the tasks-dot-pulse (2.6s) */
+  --load-pulse-duration:    1.8s;
   --load-pulse-easing:      cubic-bezier(.4, 0, .6, 1);
   --load-z:                 9999;
   --load-fade-out:          120ms;
@@ -992,26 +957,6 @@ body::after { content: none; }
   animation: rise var(--motion-slow) var(--spring-glide) both;
 }
 
-@keyframes shine {
-  0%   { background-position: 200% center; }
-  100% { background-position: -100% center; }
-}
-.wordmark {
-  background: linear-gradient(
-    110deg,
-    var(--ink-900) 30%,
-    var(--ink-600) 50%,
-    var(--ink-900) 70%
-  );
-  background-size: 300% auto;
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  background-clip: text;
-}
-.wordmark-hover:hover .wordmark {
-  animation: shine 3s linear infinite;
-}
-
 /* Live-pulse green dot — used by status indicators that need to
  * say "this is live right now" without shouting. Matches the DS
  * `.hero-meta .pill::before` and `.mark-stage::after` rule. */
@@ -1043,10 +988,6 @@ body::after { content: none; }
     transform: none !important;
     translate: none !important;
     animation: none !important;
-  }
-  .tasks-dot {
-    animation: none !important;
-    transform: translateY(-0.38em) scale(1) !important;
   }
   *,
   *::before,
