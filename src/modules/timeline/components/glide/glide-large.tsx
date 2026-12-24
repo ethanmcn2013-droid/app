@@ -38,7 +38,7 @@ function Icon({ name }: { name: "close" | "back" | "on" | "play" | "pause" | "ag
   return <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={d} /></svg>;
 }
 
-export function GlideLarge({ model, start, privateIds, home, onClose, onEdit }: {
+export function GlideLarge({ model, start, privateIds, home, onClose, onEdit, edits = true }: {
   model: M4Model;
   start: Readonly<{ id: string; k: number; play?: boolean }>;
   privateIds?: ReadonlySet<string>;
@@ -47,6 +47,8 @@ export function GlideLarge({ model, start, privateIds, home, onClose, onEdit }: 
   onClose: () => void;
   /** Owner only: puts the photo down and opens its date. */
   onEdit?: (id: string, k: number) => void;
+  /** Off, that date can only be read. */
+  edits?: boolean;
 }) {
   const titleId = useId();
   const marks = useMemo(() => model.marks.filter((mark) => mark.photos.length > 0), [model.marks]);
@@ -225,7 +227,7 @@ export function GlideLarge({ model, start, privateIds, home, onClose, onEdit }: 
         </div>
         <div className={styles.end}>
           {side ? <p key={mark.id} className={styles.note}>{side}</p> : null}
-          {onEdit && !ended ? <button type="button" className={styles.edit} onClick={() => onEdit(mark.id, at[i])}>Edit date</button> : null}
+          {onEdit && !ended ? <button type="button" className={styles.edit} onClick={() => onEdit(mark.id, at[i])}>{edits ? "Edit date" : "Open date"}</button> : null}
         </div>
         {count > 1 ? (
           <button type="button" data-l-play="" className={`${styles.round} ${styles.play}`} aria-label={ended ? "Play again" : playing ? "Pause" : "Play"} onClick={() => engineRef.current?.toggle()}>

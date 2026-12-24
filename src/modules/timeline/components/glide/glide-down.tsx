@@ -12,7 +12,7 @@ import { flushSync } from "react-dom";
 import { PrivateMark, sayKey } from "../m4/m4-rail";
 import type { M4Mark, M4Model } from "../m4/m4-model";
 import { restOf } from "./glide-layout";
-import { DayCard, Pressed, RingMark, Tags, type GlideDates, type GlideHome } from "./glide-line";
+import { DayCard, Pressed, RingMark, Tags, opensLabel, type GlideDates, type GlideHome } from "./glide-line";
 import { Bars, Shots, shotsLabel } from "./glide-shots";
 import { dayOf, farOf, monthOf, subOf, thisYear, yearOf } from "./glide-words";
 import { calm, later } from "./motion";
@@ -109,7 +109,7 @@ function Window({ mark, dates, onPhoto, peeks, big, at, rest, setK, homes, settl
 }
 
 /** A date's words. For the owner they open its card. */
-function Words({ mark, model, dates, tag, nth }: Pick<GlideDates, "dates"> & { mark: M4Mark; model: M4Model; tag?: string | null; nth: string | null }) {
+function Words({ mark, model, dates, edits = false, tag, nth }: Pick<GlideDates, "dates" | "edits"> & { mark: M4Mark; model: M4Model; tag?: string | null; nth: string | null }) {
   const inner = (
     <>
       <span className={styles.wTitle}>{dates?.privateIds.has(mark.id) ? <PrivateMark /> : null}{mark.title}{tag ? <span className={styles.next}>{tag}</span> : <Tags mark={mark} model={model} />}</span>
@@ -120,11 +120,11 @@ function Words({ mark, model, dates, tag, nth }: Pick<GlideDates, "dates"> & { m
     </>
   );
   if (!dates || dates.photosOnly) return <div aria-hidden="true" className={styles.words}>{inner}</div>;
-  return <button type="button" className={`${styles.words} ${styles.opens}`} data-m4-opens={mark.id} aria-haspopup="dialog" aria-expanded={dates.openId === mark.id} aria-label={`Edit ${mark.title}`} onClick={() => dates.open(mark.id)}>{inner}</button>;
+  return <button type="button" className={`${styles.words} ${styles.opens}`} data-m4-opens={mark.id} aria-haspopup="dialog" aria-expanded={dates.openId === mark.id} aria-label={opensLabel(mark, dates.privateIds.has(mark.id), edits)} onClick={() => dates.open(mark.id)}>{inner}</button>;
 }
 
 /** A date with photos: its words, and the window under them. */
-function Dated({ mark, model, tag, ...rest }: Pick<GlideDates, "dates" | "onPhoto"> & { mark: M4Mark; model: M4Model; tag?: string | null; peeks?: boolean; homes: Homes; settled: Settled }) {
+function Dated({ mark, model, tag, edits, ...rest }: Pick<GlideDates, "dates" | "onPhoto" | "edits"> & { mark: M4Mark; model: M4Model; tag?: string | null; peeks?: boolean; homes: Homes; settled: Settled }) {
   const { length } = mark.photos;
   const first = restOf(length);
   const [k, setK] = useState(first);
@@ -137,13 +137,13 @@ function Dated({ mark, model, tag, ...rest }: Pick<GlideDates, "dates" | "onPhot
   const at = k < length ? k : first;
   return (
     <>
-      <Words mark={mark} model={model} dates={rest.dates} tag={tag} nth={length > 1 ? `${at + 1} of ${length}` : null} />
+      <Words mark={mark} model={model} dates={rest.dates} edits={edits} tag={tag} nth={length > 1 ? `${at + 1} of ${length}` : null} />
       <Window mark={mark} {...rest} big={mark.isFinal} at={at} rest={first} setK={setK} />
     </>
   );
 }
 
-export function GlideDown({ model, dates, onPhoto, onSeeAll, fresh, home, lead, calendar, offer }: GlideDates & {
+export function GlideDown({ model, dates, onPhoto, onSeeAll, fresh, edits, kept, home, lead, calendar, offer }: GlideDates & {
   model: M4Model;
   /** On the last days: the plan for the day, before anything else. */
   lead?: ReactNode;
@@ -168,7 +168,7 @@ export function GlideDown({ model, dates, onPhoto, onSeeAll, fresh, home, lead, 
   const past = marks.filter((mark) => mark.daysUntil <= 0 && mark.photos.length === 0 && !mark.isFinal);
   const isFresh = useCallback((mark: M4Mark) => Boolean(fresh?.includes(sayKey(mark))), [fresh]);
   // Folded: the far end of what is to come, and the older words among what has been. Never a date just added.
-  const folded = new Set(all ? [] : [...(lean.length > FOLD ? lean.slice(SHOWN) : []), ...(past.length > FOLD ? past.slice(0, -SHOWN) : [])].filter((mark) => !isFresh(mark)));
+  const folded = new Set(all ? [] : [...(lean.length > FOLD ? lean.slice(SHOWN) : []), ...(past.length > FOLD ? past.slice(0, -SHOWN) : [])].filter((mark) => !kept?.has(mark.id)));
   const todayAt = after ? -1 : marks.findIndex((mark) => mark.daysUntil > 0);
   const firstShot = cover ?? marks.find((mark) => mark.photos.length > 1) ?? null;
   const year = thisYear(marks);
@@ -195,16 +195,16 @@ export function GlideDown({ model, dates, onPhoto, onSeeAll, fresh, home, lead, 
     if (mark === cover) {
       items.push(
         <li key={mark.id} className={`${styles.item} ${styles.itemAgain}`} {...attrs}>{spot}
-          <button type="button" className={styles.again} aria-haspopup="dialog" aria-label={`${mark.title}, ${mark.dateLong}. Open its photos.`} onClick={() => onPhoto(mark.id, 0)}>
+          <button type="button" className={styles.again} aria-haspopup="dialog" aria-label={`${mark.title}, ${mark.dateLong}.${dates?.privateIds.has(mark.id) ? " Just for you." : ""} Open its photos.`} onClick={() => onPhoto(mark.id, 0)}>
             <span className={styles.thumb}><Shots id={mark.id} photos={mark.photos.slice(0, 1)} shown={0} warm={false} eager={false} lifts={false} /></span>
-            <span><b>{mark.title}</b><span>{short(mark)}</span></span>
+            <span><b>{dates?.privateIds.has(mark.id) ? <PrivateMark /> : null}{mark.title}</b><span>{short(mark)}</span></span>
           </button>
         </li>,
       );
     } else if (mark.photos.length > 0) {
       items.push(
         <li key={mark.id} className={`${styles.item} ${styles.itemPhoto} ${mark.isFinal ? styles.itemBig : ""}`} {...attrs}>{spot}
-          <Dated mark={mark} model={model} dates={dates} onPhoto={onPhoto} homes={homes} settled={settled} peeks={mark === firstShot} />
+          <Dated mark={mark} model={model} dates={dates} onPhoto={onPhoto} edits={edits} homes={homes} settled={settled} peeks={mark === firstShot} />
         </li>,
       );
     } else if (mark.isFinal) {
@@ -228,7 +228,7 @@ export function GlideDown({ model, dates, onPhoto, onSeeAll, fresh, home, lead, 
       {lead}
       {cover ? (
         <section className={styles.cover} aria-label={cover.title}>
-          <Dated mark={cover} model={model} dates={dates} onPhoto={onPhoto} homes={homes} settled={settled} tag={after ? null : "Latest"} peeks />
+          <Dated mark={cover} model={model} dates={dates} onPhoto={onPhoto} edits={edits} homes={homes} settled={settled} tag={after ? null : "Latest"} peeks />
         </section>
       ) : null}
       {offer}

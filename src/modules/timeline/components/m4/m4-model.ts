@@ -128,6 +128,8 @@ export type M4Model = Readonly<{
   title: string;
   eyebrow: string;
   empty: boolean;
+  /** The big day itself is here, not only the last date. */
+  bigDay: boolean;
   /** Days since the wedding, once it is behind us. Null for every other day and plan. */
   daysSince: number | null;
   hero: Readonly<{ big: string; unit1: string; unit2: string; isWord: boolean; sr: string; heroDate: string }>;
@@ -574,7 +576,7 @@ export function buildM4Model(dto: AudienceTimelineDto, options: M4Options): M4Mo
   if (isOwner && bigDayHere && fin && options.bigDayPrivate) notes.push(`${cap(unitNoun)} is just for you. ${options.bigDayPrivate.instead ? `Guests count to ${options.bigDayPrivate.instead} instead.` : "Guests have no countdown."}`);
   if (counts.hidden > 0) notes.push(`${counts.hidden} ${nounN(counts.hidden)} ${counts.hidden === 1 ? "is" : "are"} just for you.`);
   if (counts.undated > 0) notes.push(`${counts.undated} ${counts.undated === 1 ? "item has" : "items have"} no date yet, so ${counts.undated === 1 ? "it isn’t" : "they aren’t"} on the line.`);
-  if (counts.passed > 0) notes.push(`${counts.passed} ${counts.passed === 1 ? `date has` : "dates have"} passed without being marked done.`);
+  if (counts.passed > 0 && !(wedding && after)) notes.push(`${counts.passed} ${counts.passed === 1 ? `date has` : "dates have"} passed without being marked done.`);
 
   // Phone: For you block
   const forYou = marks
@@ -678,6 +680,7 @@ export function buildM4Model(dto: AudienceTimelineDto, options: M4Options): M4Mo
     title: dto.label,
     eyebrow,
     empty: N === 0,
+    bigDay: N > 0 && bigDayHere,
     daysSince: theWedding && after && !during && !day.after && finT !== null ? Math.round((T - finT) / DAY) : null,
     hero: {
       big, unit1, unit2, isWord, sr: heroSr,

@@ -14,7 +14,7 @@ import { useCallback, useEffect, useImperativeHandle, useLayoutEffect, useMemo, 
 import { flushSync } from "react-dom";
 import { PrivateMark, openLabel, sayKey, type OpenDate } from "../m4/m4-rail";
 import type { M4Mark, M4Model } from "../m4/m4-model";
-import { CSS_OPS, blocksOf, lengthOf, lineOf, openAtFirst, placesOf, restOf, shiftOf, sizesOf, spotOf, type GlideBlock, type GlideRow, type SizeName } from "./glide-layout";
+import { CSS_OPS, blocksOf, lengthOf, lineOf, openAtFirst, overOf, placesOf, restOf, shiftOf, sizesOf, spotOf, type GlideBlock, type GlideRow, type SizeName } from "./glide-layout";
 import { Bars, Shots, shotsLabel } from "./glide-shots";
 import { dayOf, farOf, monthOf, subOf, thisYear, yearOf, yearsSaid } from "./glide-words";
 import { LineEngine, settle } from "./line-engine";
@@ -29,6 +29,10 @@ export type GlideDates = Readonly<{
   onPhoto(id: string, k: number): void;
   onSeeAll(): void;
   fresh?: readonly string[];
+  /** The couple can change what they open. Off on an archived plan. */
+  edits?: boolean;
+  /** Dates added on this page, by id. They are never folded away. */
+  kept?: ReadonlySet<string>;
   /** Settles on a photo of a date at once, for the large view to put it back there. `reveal`: brings it into sight too. */
   home?: Ref<GlideHome>;
 }>;
@@ -53,9 +57,9 @@ export function Tags({ mark, model }: { mark: M4Mark; model: M4Model }) {
   );
 }
 
-export function GlideLine({ model, dates, onPhoto, onSeeAll, fresh, arrive, home }: GlideDates & { model: M4Model; arrive?: boolean }) {
+export function GlideLine({ model, dates, onPhoto, onSeeAll, fresh, edits = false, kept, arrive, home }: GlideDates & { model: M4Model; arrive?: boolean }) {
   const { marks, after } = model;
-  const blocks = useMemo(() => blocksOf(marks, (mark) => Boolean(fresh?.includes(sayKey(mark)))), [fresh, marks]);
+  const blocks = useMemo(() => blocksOf(marks, (mark) => Boolean(kept?.has(mark.id))), [kept, marks]);
   const [picked, setPicked] = useState<string | null>(null);
   const openId = marks.some((mark) => mark.id === picked && mark.photos.length > 0) ? picked : openAtFirst(marks, after);
   const line = useMemo(() => lineOf(blocks, openId), [blocks, openId]);
@@ -80,6 +84,9 @@ export function GlideLine({ model, dates, onPhoto, onSeeAll, fresh, arrive, home
   const added = fresh?.length ? marks.find((mark) => fresh.includes(sayKey(mark))) : undefined;
   const sight = Math.max(0, blocks.findIndex((block) => (added ? block.marks.includes(added) : on ? block.marks.some((mark) => mark.id === on) : block === open)));
 
+  // Until somebody goes onto it, the line shows what is next as well as what is open.
+  const until = picked === null && on === null && !added ? Math.max(sight, blocks.findIndex((block) => block.marks.some((mark) => mark.isNext))) : sight;
+
   const boxRef = useRef<HTMLDivElement>(null);
   /** As wide as the line is. The box around it leaves room for a focus ring. */
   const rowRef = useRef<HTMLOListElement>(null);
@@ -101,12 +108,12 @@ export function GlideLine({ model, dates, onPhoto, onSeeAll, fresh, arrive, home
     const row = rowRef.current;
     const engine = engineRef.current;
     if (!row || !engine || row.clientWidth === 0) return;
-    const next = settle(line, after, row.getBoundingClientRect().width, window.innerHeight, sight, from);
+    const next = settle(line, after, row.getBoundingClientRect().width, window.innerHeight, sight, from, until);
     engine.sync(next, move);
     setSharp(next.sizes.W * window.devicePixelRatio > SMALL_WIDTH * 1.05);
     // Where it is moved along to is where it moves on from.
     if (Math.abs(next.shift - from) > 0.5) setFrom(next.shift);
-  }, [after, from, line, sight]);
+  }, [after, from, line, sight, until]);
 
   useIsoLayoutEffect(() => {
     const box = boxRef.current;
@@ -214,8 +221,12 @@ export function GlideLine({ model, dates, onPhoto, onSeeAll, fresh, arrive, home
     const sizes = sizesOf(CSS_OPS, line, "100cqw", "100vh");
     return Object.fromEntries(Object.entries(sizes).filter(([name]) => name !== "T").map(([name, value]) => [`--g-${name}`, value]));
   }, [line]);
-  const shift = blocks.length > 0 ? shiftOf(CSS_OPS, places, sight, `${Math.round(from)}px`, inCss) : "0px";
-  const over = lengthOf(CSS_OPS, { ...places.all, T: (places.all.T ?? 0) - 1 }, inCss);
+  const shift = blocks.length > 0 ? shiftOf(CSS_OPS, places, sight, `${Math.round(from)}px`, inCss, until) : "0px";
+  const over = blocks.length > 0 ? overOf(CSS_OPS, places, inCss) : "0px";
+  /** What is held at the far edge is moved along by all there is, whatever the rest does. */
+  const { pin } = places;
+  const held = (i: number): CSSProperties => (pin >= 0 && i >= pin ? ({ "--g-S": "var(--g-over)" } as CSSProperties) : {});
+  const heldAt = (i: number) => (pin >= 0 && i >= pin ? "" : undefined);
   const spot = (id: string) => lengthOf(CSS_OPS, spotOf(places, places.dots[id]), inCss);
   const ring = lengthOf(CSS_OPS, spotOf(places, places.ring), inCss);
   const said = useMemo(() => yearsSaid(marks), [marks]);
@@ -226,16 +237,16 @@ export function GlideLine({ model, dates, onPhoto, onSeeAll, fresh, arrive, home
   const privately = (mark: M4Mark) => Boolean(dates?.privateIds.has(mark.id));
 
   return (
-    <div className={styles.line} style={{ ...css, "--g-S": shift, "--g-over": over } as CSSProperties} data-laid={line.laid ? "" : undefined}>
+    <div className={styles.line} style={{ ...css, "--g-S": shift, "--g-over": over } as CSSProperties} data-laid={line.laid ? "" : undefined} data-pin={pin >= 0 ? "" : undefined}>
       <div ref={boxRef} className={styles.box} onKeyDown={onKeyDown} onPointerDownCapture={() => { wasOpen.current = engineRef.current?.openKey ?? null; }}>
         <ol ref={rowRef} className={styles.tiles} aria-label="Dates, in order">
           {blocks.map((block, i) => {
             const mark = block.marks[0];
             const isOpen = block === open;
-            const style = { "--x": lengthOf(CSS_OPS, places.tiles[i].x, inCss), "--w": lengthOf(CSS_OPS, places.tiles[i].w, inCss), ...(line.laid && isOpen ? { "--at": at } : {}) } as CSSProperties;
+            const style = { "--x": lengthOf(CSS_OPS, places.tiles[i].x, inCss), "--w": lengthOf(CSS_OPS, places.tiles[i].w, inCss), ...held(i), ...(line.laid && isOpen ? { "--at": at } : {}) } as CSSProperties;
             if (block.kind === "photo") {
               return (
-                <li key={block.key} data-tile={block.key} className={`${styles.tile} ${styles.photo}`} data-open={isOpen ? "" : undefined} style={style}>
+                <li key={block.key} data-tile={block.key} data-held={heldAt(i)} className={`${styles.tile} ${styles.photo}`} data-open={isOpen ? "" : undefined} style={style}>
                   <button
                     type="button"
                     data-stop="" data-key={block.key} data-glide-photo={mark.id}
@@ -263,10 +274,20 @@ export function GlideLine({ model, dates, onPhoto, onSeeAll, fresh, arrive, home
                 </li>
               );
             }
-            if (block.kind === "day") return <li key={block.key} data-tile={block.key} className={`${styles.tile} ${styles.day} ${arrive ? styles.land : ""}`} style={style}><DayCard mark={mark} model={model} dates={dates} onFocus={() => setOn(mark.id)} /></li>;
+            if (block.kind === "day") return <li key={block.key} data-tile={block.key} data-held={heldAt(i)} className={`${styles.tile} ${styles.day} ${arrive ? styles.land : ""}`} style={style}><DayCard mark={mark} model={model} dates={dates} onFocus={() => setOn(mark.id)} /></li>;
+            if (block.kind === "fold") {
+              const n = block.marks.length;
+              return (
+                <li key={block.key} data-tile={block.key} data-held={heldAt(i)} className={`${styles.tile} ${styles.quiet} ${block.coming ? styles.coming : ""}`} style={style}>
+                  <button type="button" data-stop="" className={`${styles.quietIn} ${styles.opens}`} aria-haspopup="dialog" aria-label={`${n} ${block.coming ? "more" : "earlier"} ${model.noun.many}, ${spanOf(block.marks)}. See all.`} onFocus={() => setOn(mark.id)} onClick={onSeeAll}>
+                    <span className={styles.num}>{n}</span><span className={styles.mon}>{block.coming ? "more" : "earlier"} {model.noun.many}</span>
+                  </button>
+                </li>
+              );
+            }
             if (block.kind === "quiet") {
               return (
-                <li key={block.key} data-tile={block.key} className={`${styles.tile} ${styles.quiet}`} style={style}>
+                <li key={block.key} data-tile={block.key} data-held={heldAt(i)} className={`${styles.tile} ${styles.quiet} ${block.coming ? styles.coming : ""}`} style={style}>
                   <Pressed mark={mark} dates={dates} className={styles.quietIn} onFocus={() => setOn(mark.id)}>
                     <span className={styles.num}>{dayOf(mark)}</span><span className={styles.mon}>{monthOf(mark)}</span>
                   </Pressed>
@@ -274,7 +295,7 @@ export function GlideLine({ model, dates, onPhoto, onSeeAll, fresh, arrive, home
               );
             }
             return (
-              <li key={block.key} data-tile={block.key} data-list="" className={`${styles.tile} ${styles.list} ${block.kind === "past" ? styles.past : ""}`} style={style}>
+              <li key={block.key} data-tile={block.key} data-held={heldAt(i)} data-list="" className={`${styles.tile} ${styles.list} ${block.kind === "past" ? styles.past : ""}`} style={style}>
                 <List block={block} model={model} dates={dates} fresh={fresh} onSeeAll={onSeeAll} onFocus={setOn} />
               </li>
             );
@@ -283,21 +304,25 @@ export function GlideLine({ model, dates, onPhoto, onSeeAll, fresh, arrive, home
 
         <div className={styles.track}>
           <i className={styles.rail} aria-hidden="true" />
-          <i data-line="gone" className={`${styles.gone} ${arrive ? styles.drawn : ""}`} aria-hidden="true" style={{ "--x": ring } as CSSProperties} />
+          {/* Once today is held at the far edge, all before it is behind us and the line runs right up to it. */}
+          <i data-line="gone" data-held={heldAt(places.ring.block)} className={`${styles.gone} ${arrive ? styles.drawn : ""}`} aria-hidden="true" style={{ "--x": ring, ...held(places.ring.block) } as CSSProperties} />
           {blocks.flatMap((block) => block.rows.flatMap((row) => ("mark" in row ? [row.mark] : row.more.slice(0, 1)))).map((mark) => (
-            <i key={mark.id} data-dot={mark.id} aria-hidden="true" className={styles.dot} data-gone={marks.indexOf(mark) < goneTo ? "" : undefined} style={{ "--x": spot(mark.id) } as CSSProperties} />
+            <i key={mark.id} data-dot={mark.id} data-held={heldAt(places.dots[mark.id].block)} aria-hidden="true" className={styles.dot} data-gone={marks.indexOf(mark) < goneTo ? "" : undefined} style={{ "--x": spot(mark.id), ...held(places.dots[mark.id].block) } as CSSProperties} />
           ))}
           {/* Where a date's card hangs from: in the page itself, because it is measured there and not where it is drawn. */}
-          {marks.map((mark) => <span key={mark.id} data-m4-mark={mark.id} aria-hidden="true" className={styles.anchor} style={{ "--x": spot(mark.id) } as CSSProperties} />)}
-          <span data-line="ring" aria-hidden="true" className={styles.ring} style={{ "--x": ring } as CSSProperties}><RingMark /></span>
-          {places.today ? <span data-line="today" aria-hidden="true" className={styles.today} style={{ "--x": ring } as CSSProperties}><b data-side={places.today}>Today</b></span> : null}
+          {marks.map((mark) => <span key={mark.id} data-m4-mark={mark.id} aria-hidden="true" className={styles.anchor} style={{ "--x": spot(mark.id), ...held(places.dots[mark.id].block) } as CSSProperties} />)}
+          <span data-line="ring" data-held={heldAt(places.ring.block)} aria-hidden="true" className={styles.ring} style={{ "--x": ring, ...held(places.ring.block) } as CSSProperties}><RingMark /></span>
+          {places.today ? <span data-line="today" data-held={heldAt(places.ring.block)} aria-hidden="true" className={styles.today} style={{ "--x": ring, ...held(places.ring.block) } as CSSProperties}><b data-side={places.today}>Today</b></span> : null}
         </div>
 
-        <div className={styles.names} data-none={blocks.some((block) => block.kind === "photo" || block.kind === "quiet") ? undefined : ""} aria-hidden={dates && !dates.photosOnly ? undefined : true}>
+        <div className={styles.names} data-none={blocks.some((block) => block.kind === "photo" || block.kind === "quiet" || block.kind === "fold") ? undefined : ""} aria-hidden={dates && !dates.photosOnly ? undefined : true}>
           {blocks.map((block, i) => {
-            if (block.kind !== "photo" && block.kind !== "quiet") return null;
+            if (block.kind !== "photo" && block.kind !== "quiet" && block.kind !== "fold") return null;
             const mark = block.marks[0];
             const isOpen = block === open;
+            const place = { "--x": lengthOf(CSS_OPS, places.tiles[i].x, inCss), "--w": lengthOf(CSS_OPS, places.tiles[i].w, inCss), ...held(i) } as CSSProperties;
+            // Its button has said it already.
+            if (block.kind === "fold") return <div key={block.key} data-name={block.key} data-held={heldAt(i)} aria-hidden="true" className={styles.name} style={place}><span className={`${styles.when} ${styles.span}`}>{spanOf(block.marks)}</span></div>;
             const words = (
               <>
                 <span className={styles.when}>
@@ -311,19 +336,27 @@ export function GlideLine({ model, dates, onPhoto, onSeeAll, fresh, arrive, home
               </>
             );
             return (
-              <div key={block.key} data-name={block.key} className={styles.name} data-open={isOpen ? "" : undefined} style={{ "--x": lengthOf(CSS_OPS, places.tiles[i].x, inCss), "--w": lengthOf(CSS_OPS, places.tiles[i].w, inCss) } as CSSProperties}>
+              <div key={block.key} data-name={block.key} data-held={heldAt(i)} className={styles.name} data-open={isOpen ? "" : undefined} style={place}>
                 {dates && !dates.photosOnly ? (
                   // The tile is this date's stop on the way through with the keyboard. A photo's card is also in the large view.
-                  <button type="button" tabIndex={-1} className={styles.nameBtn} data-m4-opens={mark.id} aria-haspopup="dialog" aria-expanded={dates.openId === mark.id} aria-label={`Edit ${mark.title}`} onClick={() => dates.open(mark.id)}>{words}</button>
+                  <button type="button" tabIndex={-1} className={styles.nameBtn} data-m4-opens={mark.id} aria-haspopup="dialog" aria-expanded={dates.openId === mark.id} aria-label={opensLabel(mark, privately(mark), edits)} onClick={() => dates.open(mark.id)}>{words}</button>
                 ) : <span className={styles.nameBtn}>{words}</span>}
               </div>
             );
           })}
         </div>
+        {/* Behind what is held at the far edge, and over the rest, which goes on under it. */}
+        {pin >= 0 ? <i data-line="pin" aria-hidden="true" className={styles.pin} style={{ "--x": lengthOf(CSS_OPS, places.tiles[pin].x, inCss), "--w": lengthOf(CSS_OPS, places.held, inCss), ...held(pin) } as CSSProperties} /> : null}
       </div>
     </div>
   );
 }
+
+/** What a date's button says: what it does, or, where nothing can be changed, the date itself. Never leaves out that it is the couple's alone. */
+export const opensLabel = (mark: M4Mark, isPrivate: boolean, edits: boolean) => (edits ? `Edit ${mark.title}${isPrivate ? ". Just for you." : ""}` : openLabel(mark.sr, isPrivate));
+
+/** "28 Mar to 14 Jun": the days a fold goes from and to. */
+const spanOf = (marks: readonly M4Mark[]) => `${marks[0].dateShort} to ${marks.at(-1)!.dateShort}`;
 
 /** A date in words. The owner opens it; a guest reads it. */
 export function Pressed({ mark, dates, className, onFocus, children }: { mark: M4Mark; dates?: OpenDate; className: string; onFocus?: () => void; children: React.ReactNode }) {
@@ -350,7 +383,7 @@ export function DayCard({ mark, model, dates, onFocus }: { mark: M4Mark; model: 
 function List({ block, model, dates, fresh, onSeeAll, onFocus }: { block: GlideBlock; model: M4Model; dates?: OpenDate; fresh?: readonly string[]; onSeeAll: () => void; onFocus: (id: string) => void }) {
   const year = thisYear(model.marks);
   return (
-    <ul className={styles.rows} data-many={block.rows.length > 4 ? "" : undefined}>
+    <ul className={styles.rows} data-many={block.rows.length > 4 ? "" : undefined} data-few={block.rows.length < 3 ? "" : undefined}>
       {block.rows.map((row: GlideRow, i) => {
         if ("more" in row) {
           return (

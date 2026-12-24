@@ -51,3 +51,9 @@ export function heroOf(model: M4Model): M4Model["hero"] {
   const unit1 = daysSince === 1 ? "day" : "days";
   return { ...hero, big: String(daysSince), unit1, unit2: "married", isWord: false, sr: `${daysSince} ${unit1} married.` };
 }
+
+/** The dates that were added while this page is open, by id: what pops in is let go of after a moment, and this never is. The same set when there is nothing new. */
+export function keptOf(kept: ReadonlySet<string>, marks: readonly M4Mark[], isFresh: (mark: M4Mark) => boolean): ReadonlySet<string> {
+  const added = marks.filter((mark) => !kept.has(mark.id) && isFresh(mark));
+  return added.length > 0 ? new Set([...kept, ...added.map((mark) => mark.id)]) : kept;
+}

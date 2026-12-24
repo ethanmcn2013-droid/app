@@ -5,7 +5,7 @@
  * opacity only, and all of it comes off again at rest.
  */
 
-import { GAP, NUM_OPS, lengthOf, placesOf, shiftOf, sizesOf, type Line, type Places, type SizeName, type Sizes, type Spot } from "./glide-layout";
+import { GAP, NUM_OPS, lengthOf, overOf, placesOf, shiftOf, sizesOf, type Line, type Places, type SizeName, type Sizes, type Spot } from "./glide-layout";
 import { Spring, calm, clamp, later, run } from "./motion";
 import { Hand, Reel } from "./reel";
 
@@ -18,12 +18,13 @@ export type Settled = Readonly<{
 }>;
 
 /** The settled line in pixels, for a page this wide and a window this high. `block`: the one to keep in sight. */
-export function settle(line: Line, after: boolean, width: number, height: number, block: number, from: number): Settled {
+export function settle(line: Line, after: boolean, width: number, height: number, block: number, from: number, until?: number): Settled {
   const places = placesOf(line, after);
   const sizes = sizesOf(NUM_OPS, line, width, height);
   const size = (name: SizeName) => sizes[name];
-  const shift = line.blocks.length > 0 ? shiftOf(NUM_OPS, places, clamp(block, 0, line.blocks.length - 1), from, size) : 0;
-  const tiles = places.tiles.map(({ x, w }, i) => ({ key: line.blocks[i].key, x: lengthOf(NUM_OPS, x, size) - shift, w: lengthOf(NUM_OPS, w, size) }));
+  const shift = line.blocks.length > 0 ? shiftOf(NUM_OPS, places, clamp(block, 0, line.blocks.length - 1), from, size, until === undefined ? undefined : clamp(until, 0, line.blocks.length - 1)) : 0;
+  const over = overOf(NUM_OPS, places, size);
+  const tiles = places.tiles.map(({ x, w }, i) => ({ key: line.blocks[i].key, x: lengthOf(NUM_OPS, x, size) - (places.pin >= 0 && i >= places.pin ? over : shift), w: lengthOf(NUM_OPS, w, size) }));
   return { line, places, sizes, shift, tiles };
 }
 
@@ -205,6 +206,8 @@ export class LineEngine {
     }
     const at = this.spot(places.ring);
     for (const name of ["ring", "today"]) { const el = this.one(name); if (el) el.style.transform = `translate3d(${at}px,0,0)`; }
+    const pin = this.one("pin");
+    if (pin) pin.style.transform = `translate3d(${this.springs.get(line.blocks[places.pin].key)!.x.x}px,0,0)`;
     const gone = this.one("gone");
     if (gone) gone.style.clipPath = `inset(0 ${Math.max(0, sizes.T - at)}px 0 0)`;
   }
@@ -217,7 +220,8 @@ export class LineEngine {
   // ── The hand ────────────────────────────────────────────────────────────
 
   private hit(px: number): number {
-    return this.now?.tiles.findIndex(({ x, w }) => px >= x - GAP / 2 && px < x + w + GAP / 2) ?? -1;
+    // What is held at the far edge lies over the rest.
+    return this.now?.tiles.findLastIndex(({ x, w }) => px >= x - GAP / 2 && px < x + w + GAP / 2) ?? -1;
   }
   over(event: PointerEvent): void {
     this.pace.see(event);

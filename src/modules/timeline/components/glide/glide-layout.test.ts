@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { M4Mark } from "../m4/m4-model";
-import { CSS_OPS, GAP, NUM_OPS, ROWS, blocksOf, lengthOf, lineOf, openAtFirst, placesOf, restOf, shiftOf, sizesOf, spotOf, type Line, type SizeName } from "./glide-layout";
+import { CSS_OPS, GAP, NUM_OPS, ROWS, blocksOf, lengthOf, lineOf, openAtFirst, overOf, placesOf, restOf, shiftOf, sizesOf, spotOf, type Line, type SizeName } from "./glide-layout";
+import { keptOf } from "./glide-words";
 import { settle } from "./line-engine";
 import { partAt, placeAt, sideBySide } from "./reel";
 
@@ -14,6 +15,7 @@ const plan = (...dates: readonly (readonly [days: number, photos: number])[]): M
     date: new Date(Date.UTC(2026, 6, 16 + daysUntil)).toISOString().slice(0, 10),
   }) as unknown as M4Mark);
 };
+const dayIn = (marks: readonly M4Mark[]) => marks.find((mark) => mark.isFinal)!;
 const run = (count: number, from: number, step: number, photos = 0) => Array.from({ length: count }, (_, i) => [from + i * step, photos] as const);
 
 const PLANS: Record<string, M4Mark[]> = {
@@ -27,6 +29,8 @@ const PLANS: Record<string, M4Mark[]> = {
   "thirty, no photos": plan(...run(15, -300, 19), ...run(14, 10, 20), [429, 0]),
   "thirty, photos here and there": plan(...run(8, -300, 30, 0), [-40, 3], [-20, 0], ...run(10, 10, 20), [250, 2], ...run(8, 260, 10), [429, 0]),
   "twenty, all with photos": plan(...run(19, -200, 20, 2), [429, 3]),
+  "a photo every few dates, thirty of them": plan(...Array.from({ length: 29 }, (_, i) => [-190 + i * 20 + 3, i % 4 === 0 ? 2 : 0] as const), [429, 3]),
+  "brunch the day after": plan(...run(12, -200, 20, 1), ...run(6, 45, 20), [420, 1]).concat(plan([421, 0]).map((mark) => ({ ...mark, id: "after", isFinal: false, isNext: false }))),
   "all behind us": plan([-500, 3], [-300, 0], [-200, 0], [-3, 3]),
 };
 const PAGES = [[2037, 1014], [1824, 1080], [1764, 1014], [1255, 650], [997, 650], [880, 700]] as const;
@@ -42,7 +46,7 @@ const near = (a: number, b: number, about: string) => assert.ok(Math.abs(a - b) 
 
 test("the server's styles and the engine's numbers are the same line, for every plan, width and open date", () => {
   for (const [name, marks] of Object.entries(PLANS)) for (const [T, V] of PAGES) {
-    const after = marks.at(-1)!.daysUntil < 0;
+    const after = dayIn(marks).daysUntil < 0;
     const blocks = blocksOf(marks);
     for (const open of [null, ...marks.filter((mark) => mark.photos.length > 0).map((mark) => mark.id)]) {
       const line = lineOf(blocks, open ?? openAtFirst(marks, after));
@@ -53,8 +57,9 @@ test("the server's styles and the engine's numbers are the same line, for every 
       const next = settle(line, after, T, V, sight, 0);
       const shift = read(shiftOf(CSS_OPS, places, sight, "0px", inCss), T, V, vars);
       near(shift, next.shift, `${name} ${T}: moved along`);
+      const over = read(overOf(CSS_OPS, places, inCss), T, V, vars);
       next.tiles.forEach(({ x, w }, i) => {
-        near(read(lengthOf(CSS_OPS, places.tiles[i].x, inCss), T, V, vars) - shift, x, `${name} ${T}: where ${i} is`);
+        near(read(lengthOf(CSS_OPS, places.tiles[i].x, inCss), T, V, vars) - (line.pin >= 0 && i >= line.pin ? over : shift), x, `${name} ${T}: where ${i} is`);
         near(read(lengthOf(CSS_OPS, places.tiles[i].w, inCss), T, V, vars), w, `${name} ${T}: how wide ${i} is`);
       });
     }
@@ -63,20 +68,26 @@ test("the server's styles and the engine's numbers are the same line, for every 
 
 test("the line fills the page: nothing overlaps, nothing is thinner than it can be, and the open date is all in sight", () => {
   for (const [name, marks] of Object.entries(PLANS)) for (const [T, V] of PAGES) {
-    const after = marks.at(-1)!.daysUntil < 0;
+    const after = dayIn(marks).daysUntil < 0;
     const blocks = blocksOf(marks);
     const line = lineOf(blocks, openAtFirst(marks, after));
     const { tiles, sizes, places } = settle(line, after, T, V, Math.max(0, line.open), 0);
     const about = `${name} at ${T}`;
     tiles.forEach(({ x, w }, i) => {
       assert.ok(w >= 65.9, `${about}: ${i} is ${w}`);
-      if (i > 0) near(x, tiles[i - 1].x + tiles[i - 1].w + GAP, `${about}: beside each other`);
+      // The rest goes on under what is held at the far edge.
+      const beside = i > 0 ? tiles[i - 1].x + tiles[i - 1].w + GAP : 0;
+      if (i > 0 && i === line.pin) assert.ok(x <= beside + 0.05, `${about}: the wedding day is held`);
+      else if (i > 0) near(x, beside, `${about}: beside each other`);
     });
     const { x, w } = tiles[Math.max(0, line.open)];
     assert.ok(x > -0.1 && x + w < T + 0.1, `${about}: the open one from ${x} to ${x + w}`);
     assert.ok(sizes.H >= 180 && sizes.H <= 560.1, `${about}: ${sizes.H} high`);
     // Words and photos in one row reach the far side, whatever there is of them.
     if (blocks.some((block) => block.kind === "ahead" || block.kind === "day")) assert.ok(tiles.at(-1)!.x + tiles.at(-1)!.w > T - 0.1, about);
+    // The wedding day is in sight, all of it, however long the plan is.
+    const day = tiles[blocks.findIndex((block) => block.marks.some((mark) => mark.isFinal))];
+    assert.ok(day.x > -0.1 && day.x + day.w < T + 0.1, `${about}: the wedding day from ${day.x} to ${day.x + day.w}`);
     // The dots go along with the dates.
     const at = marks.map((mark) => lengthOf(NUM_OPS, spotOf(places, places.dots[mark.id]), (size) => sizes[size]));
     at.forEach((dot, i) => assert.ok(i === 0 || dot >= at[i - 1] - 0.01, `${about}: dot ${i}`));
@@ -108,6 +119,44 @@ test("a list keeps the dates nearest today, and one just added", () => {
   const [, kept] = blocksOf(marks, (mark) => mark === added);
   assert.ok(kept.rows.some((row) => "mark" in row && row.mark === added));
   assert.equal(kept.rows.length, ROWS);
+});
+
+test("what is next can be read when the page opens, on a long plan too", () => {
+  for (const [name, marks] of Object.entries(PLANS)) for (const [T, V] of PAGES) {
+    const after = dayIn(marks).daysUntil < 0;
+    if (after) continue;
+    const line = lineOf(blocksOf(marks), openAtFirst(marks, after));
+    const next = line.blocks.findIndex((block) => block.marks.some((mark) => mark.isNext));
+    const row = line.blocks[next].rows.find((each) => "mark" in each && each.mark.isNext);
+    assert.ok(row, `${name}: next is said by name`);
+    const { tiles } = settle(line, after, T, V, Math.max(0, line.open), 0, Math.max(line.open, next));
+    const edge = line.pin > next ? tiles[line.pin].x - GAP : T;
+    // The page can be too narrow for the open photo and a whole list beside it. Its days and names still are.
+    assert.ok(tiles[next].x > -0.1 && Math.min(edge, tiles[next].x + tiles[next].w) - tiles[next].x > Math.min(200, tiles[next].w - 0.1), `${name} at ${T}: from ${tiles[next].x}, ${tiles[next].w} wide, before ${edge}`);
+  }
+});
+
+test("a long plan keeps one list, and folds the other dates without photos where they stand", () => {
+  const blocks = blocksOf(PLANS["a photo every few dates, thirty of them"]);
+  assert.equal(blocks.filter((block) => block.kind === "ahead").length, 1);
+  assert.equal(blocks.filter((block) => block.kind === "past").length, 0);
+  assert.ok(blocks.some((block) => block.kind === "fold" && block.coming) && blocks.some((block) => block.kind === "fold" && !block.coming));
+  // A date just added opens the fold it falls in.
+  const fold = blocks.findLast((block) => block.kind === "fold")!;
+  const [added] = fold.marks;
+  assert.ok(blocksOf(PLANS["a photo every few dates, thirty of them"], (mark) => mark === added).some((block) => block.rows.some((row) => "mark" in row && row.mark === added)));
+});
+
+test("a date that was added stays said after it has popped in", () => {
+  const marks = PLANS["thirty, no photos"];
+  const added = marks[27];
+  const none: ReadonlySet<string> = new Set();
+  const kept = keptOf(none, marks, (mark) => mark === added);
+  // Two seconds on nothing is fresh, and it is still kept.
+  const later = keptOf(kept, marks, () => false);
+  assert.equal(later, kept);
+  assert.ok(blocksOf(marks, (mark) => later.has(mark.id)).some((block) => block.rows.some((row) => "mark" in row && row.mark === added)));
+  assert.equal(keptOf(none, marks, () => false), none);
 });
 
 test("what stands open: next if it has photos, else the latest, and the wedding once it has been", () => {

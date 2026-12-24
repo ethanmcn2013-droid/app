@@ -97,10 +97,55 @@ test("before there is a date: the couple are asked once, and a guest is told", (
   const asked = render(wedding([]), { ...props, options: { viewer: "owner" } });
   assert.equal(asked.split("ASK-THE-DAY").length - 1, 1);
   assert.equal(asked.split("<h1").length - 1, 1);
-  const guest = render(wedding([]), props);
+  const guest = render(wedding([]), { ...props, renderFollow: () => "THE-SIGNUP" });
   assert.match(guest, /Dates will appear here soon\./);
+  // They can still sign up, once, and nowhere is it said twice.
+  assert.equal(guest.split("THE-SIGNUP").length - 1, 1);
   assert.doesNotMatch(guest, /ASK-THE-DAY|SUGGESTED-DATES|2099/);
   assert.doesNotMatch(render(wedding(all), { ...props, options: { viewer: "owner" } }), /ASK-THE-DAY/);
+});
+
+test("before there is a date the couple can add one at every width, and set the day in the panel", () => {
+  const adds = (props) => (render(wedding([]), { ...opening, options: { viewer: "owner" }, ...props }).match(/<(?:button|span)[^>]*(?:data-m4-opens="add"|class="addHead")/g) ?? []).filter((tag) => tag.startsWith("<button")).length;
+  // One is in the header, which a narrow page hides, and one is not.
+  assert.equal(adds({}), 2);
+  assert.equal(adds({ heroAction: "SET-THE-DAY" }), 2);
+  assert.equal(adds({ firstDate: "ASK-THE-DAY" }), 0);
+  assert.equal(adds({ onAddDate: null }), 0);
+  const html = render(wedding([]), { ...opening, heroAction: "SET-THE-DAY", options: { viewer: "owner" } });
+  assert.match(between(html, 'class="start"', "</section>"), /SET-THE-DAY/);
+  assert.equal(html.split("SET-THE-DAY").length - 1, 1);
+});
+
+test("a private date has its lock and its words wherever it is said again", () => {
+  const dates = [item("early", "2026-08-01"), item("two", "2026-09-05"), item("three", "2026-12-01", { note: "Bring the shoes" }), all[3]];
+  const html = render(wedding(dates), { ...opening, privateIds: new Set(["two", "three"]), options: { viewer: "owner", photos: { two: set("two") } } });
+  const coming = between(html, 'id="glide-coming"', "</section>");
+  assert.match(coming, /class="lock"/); assert.match(coming, /Just for you/);
+  const again = between(html, 'class="again"', "</button>");
+  assert.match(again, /class="lock"/); assert.match(again, /Just for you/);
+});
+
+test("an archived plan opens its dates and never says they can be edited", () => {
+  const said = (props) => render(wedding(all), { ...owner, ...props }).match(/aria-label="Edit [^"]*"/g) ?? [];
+  assert.equal(said({ onAddDate: null }).length, 0);
+  assert.ok(said({}).length > 0);
+  assert.ok(said({}).some((label) => /Date two.*Just for you/.test(label)));
+  assert.match(render(wedding(all), { ...owner, onAddDate: null }), /data-m4-opens="one"/);
+});
+
+test("a wedding that has been ends on thank you, never on a count of what was done", () => {
+  const primaryDate = { label: "The wedding day", date: "2027-03-20" };
+  const items = [...all.slice(0, 3), item("day", "2027-03-20", { final: true, place: "Beech Avenue House" })];
+  const at = (viewer, photos) => render(wedding(items, { today: "2027-03-30", primaryDate }), { ...(viewer === "owner" ? opening : {}), options: { viewer, photos } });
+  for (const viewer of ["owner", "guest"]) {
+    const html = at(viewer, { one: set("one"), day: set("day") });
+    const ending = between(html, 'class="ending"', "</section>");
+    assert.match(ending, /20 March 2027/); assert.match(ending, /Beech Avenue House/); assert.match(ending, /<button/);
+    assert.doesNotMatch(html, /\d+ of \d+ (?:dates )?(?:done|complete)|dates? passed|dates? ha(?:s|ve) passed|Ended/);
+    // Nothing to play with one date of photos.
+    assert.doesNotMatch(between(at(viewer, { one: set("one") }), 'class="ending"', "</section>"), /<button/);
+  }
 });
 
 test("a date that only went by is never said to be done, and the wedding is counted from once it has been", () => {
