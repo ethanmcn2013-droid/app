@@ -3,7 +3,7 @@ import test from "node:test";
 import { part } from "../engine.mjs";
 
 const ROOM = part("seating/room.js"), of = (name) => ROOM.match(new RegExp(`^const ${name} = .*(?:\\{\\n[\\s\\S]*?^\\};|;)$`, "m"))[0];
-const EDGES = 144, REST = 299, ALL_NAMES = 144, CLOSE = 40 + 70, ARRANGE = 187; // as in room.js. A letter is 8 wide here, so "Close" is 40
+const EDGES = 150, REST = 299, ALL_NAMES = 144, CLOSE = 40 + 70, ARRANGE = 187; // as in room.js. A letter is 8 wide here, so "Close" is 40
 
 /** The two at the left of the bar under the room, for a bar so wide in a window so wide: who is next, and the button that seats them. */
 const lead = ({ bar, window: innerWidth, name, words, waiting = [name], widest = words[0], tables = ["Oak", "Rowan"], still = "", bring = [], bare = false }) => new Function("innerWidth", "$", "S", "nowHH", "titleIn", "mates", "matesText", "keptStill", "inText", "leadW", "words", "wide", `"use strict";

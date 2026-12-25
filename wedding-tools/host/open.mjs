@@ -13,6 +13,7 @@
      changed   (name) => another tool is up. Told before the browser draws
      keys      (shown) => whether the keys that lead to the three tools stand beside their names. They do for whoever gets about with the keyboard (frame/frame.js)
      ways      where things are in the app that the tools only speak of: addresses for { date, name, money, reopen, reply }, and menu(), which brings the app's own menu on a small window
+     leaves    the leaves on Seating's tables, LEAVES in host/leaves.mjs. Without them the tables have none
      venue     { venue, door }: what the couple's venue has told them and the way to answer it, for Seating. Or null
      refused   (words) => something was pressed that can't be done in this wedding any more. words: why, as it stands on the page for as long as that holds. They don't change, so nothing would read them aloud again
      failed    (error) => a tool can't come up */
@@ -28,7 +29,7 @@ const LAST = "wt-body:focus-visible{outline:none}.app{display:block;padding:0}.p
 /* made.makeCore or a tool's make, read through by the browser now, and not on the press that opens the tool. Called with nothing they return at once (build.mjs). A tool is one long function inside another */
 export const readAhead = (make) => { make(null)?.(); };
 
-export const openTools = ({ host, made, parts, fetch, address, store, door = null, sample = null, side, theme = "dark", changed, keys, ways = {}, venue = null, refused, failed }) => {
+export const openTools = ({ host, made, parts, fetch, address, store, door = null, sample = null, side, theme = "dark", changed, keys, ways = {}, leaves = null, venue = null, refused, failed }) => {
   const page = host.ownerDocument, real = page.defaultView, el = (name, more = {}) => Object.assign(page.createElement(name), more), sheet = (css) => el("style", { textContent: css });
   const root = host.shadowRoot || host.attachShadow({ mode: "open" }), head = el("wt-head"), html = el("wt-html"), body = el("wt-body", { tabIndex: -1 }), first = sheet(""), last = sheet(""); let beside = side(), shut = false; const paper = onPaper(page, root);
   html.setAttribute("data-my-root", ""); html.dataset.theme = theme; html.append(body); head.append(first); const ground = el("wt-page"); ground.append(html); root.replaceChildren(head, ground, last);
@@ -43,6 +44,7 @@ export const openTools = ({ host, made, parts, fetch, address, store, door = nul
   const KEYS = ["keydown", "keyup", "keypress"]; for (const type of KEYS) host.addEventListener(type, hush);
 
   const CORE = made.makeCore(W, D, store, door, sample), WHOLE = made.makeWhole(W, D, address.location, { fetch: (name) => fetch(name).then(add), failed });
+  CORE.core.leaves = leaves;
   CORE.core.ways = Object.assign(CORE.core.ways || {}, ways); const hears = (v) => CORE.core.venue?.set?.(v?.venue ?? null, v?.door ?? null); hears(venue);
   /* Nothing can be changed in this wedding (Core.can). The words that say why stay, and data-my-shut makes room for them. It is told here before the tools are, so they find it when they draw. A press that can't be makes the words blink once, after the tool has drawn */
   const shuts = () => { const on = CORE.core.can?.edit === false; if (on !== html.hasAttribute("data-my-shut")) { html.toggleAttribute("data-my-shut", on); return true; } }; shuts(); let blink = null;
