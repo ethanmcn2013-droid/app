@@ -323,7 +323,7 @@ export function WorkspaceSection({
           </div>
         </SettingsRow>
         {isWeddingProject ? (
-          <SettingsRow label="Wedding day" description="Home, Calendar, Timeline and Guests all go by this date.">
+          <SettingsRow label="Wedding day" description="Home, Calendar, Timeline and the Wedding hub all go by this date.">
             <div className={weddingDaySetBy === "you" ? "sm:text-right" : "flex w-full flex-col gap-1.5 sm:w-[300px] sm:min-w-[300px]"}>
               <p className="text-[13.5px] text-[color:var(--v3-text)]">
                 {weddingDay ? `${formatLongDay(weddingDay)} ${weddingDay.slice(0, 4)}` : "No date yet"}
