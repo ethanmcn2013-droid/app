@@ -1,11 +1,12 @@
 import "server-only";
 
 import { authorizeStoredProject } from "@/server/actions/project-authz";
-import { assertProjectNotDeleting } from "@/server/projects/project-deletion-fence";
+import { assertProjectNotDeleting, ProjectDeletionInProgressError } from "@/server/projects/project-deletion-fence";
 import { db } from "@/server/db";
 import { opLog } from "@/server/operational-log";
 import { GuestListError, readWeddingProjectWith } from "@/server/wedding/guests";
 import { raiseRevisionWith } from "@/server/wedding/revision";
+import { isProjectId } from "@/lib/projects/project-ref";
 
 /**
  * Wedding tools: the one guard every wedding write goes through (19 Dec 2026).
@@ -17,6 +18,9 @@ import { raiseRevisionWith } from "@/server/wedding/revision";
  * and the Project must be a wedding. Only then does the write run, with the
  * proven Project id; every statement it makes carries that id, so an id from
  * another Project matches nothing.
+ *
+ * The proofs are asked in one tick, because the database answers those in one
+ * trip across the network, and are looked at in the order above.
  *
  * It takes the database as an argument so the contract tests can call it as
  * a member and as a stranger against a real schema.
@@ -31,6 +35,10 @@ export type WeddingWriteResult<T> =
   | Readonly<{ ok: false; reason: WeddingWriteFailure; message: string }>;
 
 export const WEDDING_UNAVAILABLE = "This wedding isn’t available.";
+export const WEDDING_BEING_DELETED = "That wasn’t saved. This wedding is being deleted.";
+
+/** Something the write needs, read in the same trip as the proofs. It is handed on only when they hold. */
+export type WeddingReadBeside<R> = (workspaceId: string, tx: WeddingTx) => Promise<R>;
 
 export async function runWeddingWrite<T>(
   database: Pick<Database, "transaction">,
@@ -38,23 +46,32 @@ export async function runWeddingWrite<T>(
   projectId: string,
   write: (workspaceId: string, tx: WeddingTx) => Promise<T>,
 ): Promise<WeddingWriteResult<T>> {
+  // Whatever it writes, a page that is open has to hear of it.
+  return provenWrite(database, actorUserId, projectId, async () => null, async (ws, tx) => (await Promise.all([write(ws, tx), raiseRevisionWith(tx, ws)]))[0]);
+}
+
+/** The same for a write that reads the wedding beside the proofs, and gives it its next revision itself. */
+export async function provenWrite<T, R>(
+  database: Pick<Database, "transaction">,
+  actorUserId: string,
+  projectId: string,
+  beside: WeddingReadBeside<R>,
+  write: (workspaceId: string, tx: WeddingTx, read: R) => Promise<T>,
+): Promise<WeddingWriteResult<T>> {
+  if (!isProjectId(projectId)) return { ok: false, reason: "not-found", message: WEDDING_UNAVAILABLE };
   try {
     const value = await database.transaction(async (tx) => {
-      const grant = await authorizeStoredProject({
-        storedProjectId: projectId,
-        capability: "createOrEditTasks",
-        actorUserId,
-        archivePolicy: "enforce",
-        executor: tx,
-      });
+      const [grant, deleting, project, read] = await Promise.all([
+        authorizeStoredProject({ storedProjectId: projectId, capability: "createOrEditTasks", actorUserId, archivePolicy: "enforce", executor: tx }),
+        assertProjectNotDeleting(tx, projectId).then(() => null, (error: unknown) => ({ error })),
+        readWeddingProjectWith(tx, projectId),
+        beside(projectId, tx),
+      ]);
       if (!grant.ok) throw new GuestListError("not-found", WEDDING_UNAVAILABLE);
-      await assertProjectNotDeleting(tx, grant.projectId);
-      const project = await readWeddingProjectWith(tx, grant.projectId);
+      // Trying again never helps here. Anything else that went wrong with the question can be the network.
+      if (deleting) throw deleting.error instanceof ProjectDeletionInProgressError ? new GuestListError("not-found", WEDDING_BEING_DELETED) : deleting.error;
       if (!project.isWedding) throw new GuestListError("not-found", WEDDING_UNAVAILABLE);
-      const value = await write(grant.projectId, tx);
-      // Whatever it wrote, a page of the new tools that is open has to hear of it.
-      await raiseRevisionWith(tx, grant.projectId);
-      return value;
+      return write(grant.projectId, tx, read);
     }, { behavior: "immediate" });
     return { ok: true, value };
   } catch (error) {

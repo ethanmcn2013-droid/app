@@ -1,0 +1,49 @@
+/* The box the wedding tools stand in, and what the shell does with them. Their
+   own styles are inside it, where none of the app's can reach (wedding-tools/). */
+
+/* It fills the page under the top bar. The shell draws a line around the page,
+   the tools drew their own inside their edge: theirs lies under the shell's.
+   The ground is theirs too, and it is there before they are, so nobody sees another colour first. */
+.box, .ground { position: absolute; inset: 0; background: #141415; }
+:global(html[data-theme="light"]) :is(.box, .ground) { background: #fff; }
+.box { overflow: clip; --wt-edge: 1px; }
+.box[hidden] { display: none; }
+@media (max-width: 899px) { .box { --wt-edge: 0px; } }
+
+/* What is the same on the ground and in the tool: its name, and on a phone the
+   button for the menu. They stand where the tool has them and look as they do
+   there, so nothing of them moves when it comes (host/widths.mjs says which
+   look belongs to a page this wide, and the ground is as wide as the page). */
+.ground { container-type: inline-size; color: #fff; font: 600 20px/24px "Wedding Geist", system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+:global(html[data-theme="light"]) .ground { color: #141414; }
+.name { --side: 47px; position: absolute; top: 37px; left: max(var(--side), (100cqw - 1840px) / 2); margin: 0; font: inherit; line-height: 24px !important; /* the app has one for every h1 on a phone */ letter-spacing: -.015em; white-space: nowrap; }
+@media (max-height: 780px) { .name { top: 29px; } }
+@container (max-width: 1182px) { .name { --side: 31px; top: 29px; } }
+@container (max-width: 1061px) { .name { --side: 19px; } }
+@container (max-width: 1037px) { .name { --side: 15px; } }
+.menu { display: none; }
+@media (max-width: 899px) {
+  .menu { position: absolute; top: calc(4px + env(safe-area-inset-top, 0px)); left: calc(4px + env(safe-area-inset-left, 0px)); display: grid; place-items: center; width: 44px; height: 44px; border-radius: 8px; color: rgba(255, 255, 255, .72); -webkit-tap-highlight-color: transparent; }
+  :global(html[data-theme="light"]) .menu { color: rgba(20, 20, 20, .72); }
+  .menu svg { width: 20px; height: 20px; }
+  .name.name { top: calc(14px + env(safe-area-inset-top, 0px)); left: calc(60px + env(safe-area-inset-left, 0px)); font-size: 17px; }
+}
+/* On its side a phone has one line less, and Seating leaves its name out. */
+@media (max-width: 899px) and (max-height: 480px) {
+  .menu { top: calc(2px + env(safe-area-inset-top, 0px)); }
+  .name.name { top: calc(12px + env(safe-area-inset-top, 0px)); }
+  .name[data-tool="seating"] { display: none; }
+}
+
+/* The old screens, until the tools have a look for every window. The browser
+   knows before the first paint whether they are for it. */
+.old { display: contents; }
+
+/* The light on its way from one row to another. Lighter wins, so it never adds
+   up with a row under the pointer, and the words stay as they are. */
+.light { position: fixed; z-index: 1; border-radius: 7px; background: #272727; mix-blend-mode: lighten; pointer-events: none; }
+:global([data-shell="v3"]) > aside[data-light-moves] nav a[aria-current="page"] { background: transparent; }
+
+/* The key that leads to a tool, beside its name in the sidebar. */
+.key { display: none; margin-left: auto; font: 400 12px/20px var(--font-geist-mono), monospace; color: rgba(255, 255, 255, .55); }
+@media (min-width: 1280px) { :global([data-shell="v3"]:not([data-collapsed])) .key { display: inline; } }

@@ -19,7 +19,8 @@
       }
     ],
     "paths": {
-      "@/*": ["./src/*"]
+      "@/*": ["./src/*"],
+      "@wedding-tools/*": ["./wedding-tools/*"]
     }
   },
   "include": [

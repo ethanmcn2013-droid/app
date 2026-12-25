@@ -169,7 +169,7 @@ test("every page under a wedding asks who is there, and sends anyone else to sig
         const address = page === "/" ? wedding : wedding + page;
         assert.ok(runsFor(address), `the proxy must run for ${address}, or the page cannot ask who is signed in`);
         const answer = await signedIn(address);
-        assert.deepEqual([answer.location, answer.seenAs, answer.checked], [null, "signed-in", "1"], address);
+        assert.deepEqual([answer.location, answer.seenAs, answer.checked], [null, "signed-in", wedding.slice(1)], address);
         assert.equal(await backFromSignIn(address), address);
       }
     });
@@ -185,7 +185,7 @@ test("a wedding's name can't open its pages", async () => {
   ] as const) {
     assert.ok(runsFor(address), address);
     assert.equal(await backFromSignIn(address), tidy);
-    assert.equal((await signedIn(address)).checked, "1", address);
+    assert.equal((await signedIn(address)).checked, address.split("/")[1], address);
   }
 });
 

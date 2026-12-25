@@ -9,6 +9,7 @@ import { compCodes, entitlements, meta, workspaces } from "./schema";
 import { authorizeStoredProject } from "@/server/actions/project-authz";
 import { hasAccountDeletionStartedWith } from "@/server/account-deletion-lifecycle";
 import { assertProjectNotDeleting } from "@/server/projects/project-deletion-fence";
+import { raiseRevisionWith } from "@/server/wedding/revision";
 import { projectTargetDateMetaKey } from "@/lib/projects/project-hub";
 import { extendedCoupleAccessExpiryMs, normaliseWeddingDateMs } from "@/lib/venue-access-term";
 import type { SponsoredWeddingDate, WeddingDateResult, WeddingDateUpdate } from "@/lib/sponsored-wedding-date";
@@ -63,6 +64,19 @@ export async function readSponsoredWeddingDate(database: Reader, input: { projec
   };
 }
 
+/**
+ * Whether this person finds something to press on the Project page, the one
+ * place where a wedding's date is set: whoever owns the wedding, and with a
+ * venue's gift, which has a form there, whoever manages it. Anybody else only
+ * reads the date there, so nothing sends them to it.
+ */
+export async function maySetWeddingDate(database: Reader, input: { projectId: string; actorUserId: string }): Promise<boolean> {
+  const gift = await readSponsoredWeddingDate(database, input);
+  if (gift) return gift.canManage;
+  const [project] = await database.select({ ownerUserId: workspaces.ownerUserId, archivedAt: workspaces.archivedAt }).from(workspaces).where(eq(workspaces.id, input.projectId)).limit(1);
+  return project !== undefined && project.ownerUserId === input.actorUserId && project.archivedAt === null;
+}
+
 /** The Project page's form. It is for a venue's gift, and refuses a date changed since the form was opened. */
 export async function updateSponsoredWeddingDate(database: CoupleAccessDb, input: WeddingDateUpdate & { actorUserId: string }, now = new Date()): Promise<WeddingDateResult> {
   if (!Number.isSafeInteger(input.expectedRevision) || input.expectedRevision < 1) return { ok: false, reason: "unavailable" };
@@ -103,6 +117,7 @@ async function saveWeddingDate(
     if (changed) await tx.update(workspaces).set({ primaryDate: weddingDate, primaryDateLabel: WEDDING_DATE_LABEL, revision: project.revision + 1 }).where(eq(workspaces.id, project.id));
     const target = { value: weddingDate ?? "", updatedAt: now };
     await tx.insert(meta).values({ key: projectTargetDateMetaKey(project.id), ...target }).onConflictDoUpdate({ target: meta.key, set: target });
+    if (changed && isWeddingWorkspace(project)) await raiseRevisionWith(tx, project.id);
     await dateWeddingSteps(tx, { projectId: project.id, previousDate: project.primaryDate, weddingDate }, now);
     const weddingDateMs = normaliseWeddingDateMs(weddingDate);
     for (const row of rows) {

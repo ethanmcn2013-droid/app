@@ -1,0 +1,66 @@
+import "server-only";
+
+import type { Step } from "@/lib/wedding/tools/door";
+import type { Wedding, WeddingDayPart } from "@/lib/wedding/tools/wedding";
+import * as engine from "./engine";
+import type { Quarter } from "./engine";
+
+/**
+ * The tools' own rules for any wedding, also one with no date, no names and no
+ * venue. The rules want a day to count to, so for them such a wedding has one a
+ * year from now. Nobody ever sees it: what comes back has its own day again.
+ */
+
+export const { alike, apply, asTyped, diff, digest, heads, onto, roomOf, G, M, PAIR, PARTS } = engine;
+export type { Known, MoneyPlan, Quarter } from "./engine";
+
+const YEAR = 366;
+export const addDays = (iso: string, days: number): string => new Date(Date.parse(`${iso}T00:00:00Z`) + days * 864e5).toISOString().slice(0, 10);
+export const isDay = (value: unknown): value is string => G.isDate(value);
+
+const forRules = new WeakMap<WeddingDayPart, WeddingDayPart>();
+function ruled(day: WeddingDayPart): WeddingDayPart {
+  let own = forRules.get(day);
+  if (!own) {
+    // They walk every day until the wedding. One in the year 9999 would never end.
+    const near = isDay(day.day) && day.day <= addDays(day.today, 12 * YEAR) ? day.day : addDays(day.today, YEAR);
+    const words = (text: string | null) => (text ? G.clean(text, 80) || null : null) as string;
+    own = { ...day, day: near, place: words(day.place), where: words(day.where), at: words(day.at), eveningAt: words(day.eveningAt) };
+    forRules.set(day, own);
+  }
+  return own;
+}
+
+/** `f` on this wedding with a day the rules can use, and its own day back on what comes out. */
+function withDay(W: Wedding, f: (W: Wedding) => Wedding): Wedding {
+  const own = { ...W, day: ruled(W.day) };
+  const out = f(own);
+  if (out === own) return W;
+  return { ...out, day: out.day === own.day ? W.day : out.day };
+}
+
+/** The money with today's count in it, for a sum. */
+export const moneyFor = (W: Wedding): engine.MoneyPlan => engine.moneyOf({ ...W, day: ruled(W.day) });
+/** What follows from a change: chairs from answers, bills from the count. */
+export const settle = (W: Wedding): Wedding => withDay(W, engine.settle);
+/** What may never be, in words. Empty: it is whole. */
+export const wrong = (W: Wedding, parts?: readonly Quarter[]): string[] => engine.wrong({ ...W, day: ruled(W.day) }, parts);
+/** A wedding put right where it isn't whole, and settled. One that is comes back as it was. */
+export const mended = (W: Wedding, was: Wedding | null = null): Wedding =>
+  withDay(W, (own) => engine.settle(engine.mend(own, was && { ...was, day: ruled(was.day) })));
+/** The steps on this wedding as it was typed, and nothing else done to it yet. What a step is about may be off the list by now: then it is changed there. */
+export const stepped = (W: Wedding, steps: readonly Step[]): Wedding => engine.apply(asTyped(W), steps, engine.elsewhere);
+/** No price below what has been paid, for the costs these steps are about: one of them can have paid while the other one lowered it. */
+export const paidUp = (W: Wedding, steps: readonly Step[]): Wedding => engine.paidUp(W, steps);
+/** The steps on this wedding, whoever changed it in between: settled, and whole. */
+export const taken = (W: Wedding, steps: readonly Step[]): Wedding => withDay(W, (own) => engine.take(own, steps));
+/** A change by its own name, as the tools make it, for example `send`. Null when there was nothing to do. */
+export function changed(W: Wedding, op: string, ...a: unknown[]): Wedding | null {
+  let said: unknown = null;
+  const out = withDay(W, (own) => {
+    const S = JSON.parse(JSON.stringify(engine.guestsOf(own))) as engine.GuestsPlan;
+    said = G.CHANGE[op]!(S, ...a);
+    return said === null ? own : engine.settle({ ...own, people: engine.peopleIn(S) });
+  });
+  return said === null ? null : out;
+}

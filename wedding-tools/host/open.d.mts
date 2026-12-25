@@ -1,0 +1,67 @@
+import type { ToolsDoor, WeddingDoc } from "@/lib/wedding/tools/door";
+import type { ToolsAddress } from "./address.mjs";
+import type { ToolsStore } from "./store.mjs";
+
+export type ToolName = "guests" | "money" | "seating";
+/** The word on a tool's row. */
+export type ToolLabel = "Guests" | "Money" | "Seating";
+export type ToolsTheme = "light" | "dark";
+
+/** One tool as the build makes it. Nobody but openTools() looks inside. */
+export type WeddingTool = Readonly<{ name: ToolName; title: string; /** The addresses of its pictures. */ pictures: readonly string[]; css: string; make: unknown }>;
+export type MakeWhole = { readonly makes: "the frame" };
+export type MakeCore = { readonly makes: "the wedding" };
+
+/**
+ * Where things are in the app that the tools only speak of. The first three are
+ * where the couple set the wedding's date, its name and its currency. `reply`
+ * stands in front of the word in a family's own link, while the server gives none.
+ */
+export type ToolWays = Readonly<{ date?: string; name?: string; money?: string; reply?: string; menu?: () => void }>;
+
+/** What Seating shows of the couple's venue, and the three things they can tell it. */
+export type ToolsVenue = Readonly<{ venue: object; door: object }>;
+
+/** One thing in a tool: a family, a cost or a table. */
+export type ToolThing = Readonly<{ part: ToolName; id: string }>;
+
+export type OpenTools = Readonly<{
+  host: HTMLElement;
+  made: Readonly<{ makeWhole: MakeWhole; makeCore: MakeCore; frameCss: string }>;
+  parts: readonly WeddingTool[];
+  fetch: (name: ToolName) => Promise<WeddingTool>;
+  address: ToolsAddress;
+  store: ToolsStore;
+  door: ToolsDoor | null;
+  /** Without a door: the wedding that opens. */
+  sample?: WeddingDoc | null;
+  side: () => number;
+  theme: ToolsTheme;
+  /** Another tool is up. Told before the browser draws. */
+  changed: (name: ToolName) => void;
+  /** Whether the keys that lead to the tools stand beside their names. */
+  keys?: (shown: boolean) => void;
+  ways?: ToolWays;
+  venue?: ToolsVenue | null;
+  /** A tool can't come up. */
+  failed: (error: unknown) => void;
+}>;
+
+export type Tools = Readonly<{
+  up: ToolName | undefined;
+  open: (label: string) => boolean;
+  enter: () => void;
+  focus: () => void;
+  show: (thing: ToolThing) => void;
+  venue: (venue: ToolsVenue | null | undefined) => void;
+  moved: () => void;
+  sidebar: () => void;
+  look: (theme: ToolsTheme) => void;
+  tell: (type: string) => void;
+  /** What isn't saved yet goes to the server now. Whether all of it is there, before so many milliseconds are over. */
+  saved: (within: number) => Promise<boolean>;
+  /** Whether the server has kept anything they did, once nothing is on its way there any more. */
+  shut: () => Promise<boolean>;
+}>;
+
+export function openTools(options: OpenTools): Tools;

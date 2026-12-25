@@ -39,6 +39,15 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* Wide enough for the longest name, so the arrows stay where they are pressed. */
+.wrap[data-mode="month"] .title {
+  min-width: 8.6em;
+}
+
+.wrap[data-mode="week"] .title {
+  min-width: 10.4em;
+}
+
 .nav > button:last-child {
   margin-left: 6px;
 }
@@ -538,43 +547,85 @@
 }
 
 /* A payment due: read-only, from Money. Dashed so it never reads as a task. */
-.chip[data-payment],
-.rowChip[data-payment],
-.agendaRow[data-payment] {
+.chip[data-entry],
+.rowChip[data-entry],
+.agendaRow[data-entry] {
   cursor: pointer;
   text-decoration: none;
   color: var(--v3-text);
 }
 
-.chip[data-payment] {
+.chip[data-entry] {
   padding: 3px 5px;
   border: 1px dashed var(--v3-border-strong);
   background: var(--v3-surface);
 }
 
-.chip[data-payment][data-late] {
+.chip[data-entry][data-late] {
   border-color: currentColor;
   background: var(--v3-danger-soft);
   color: var(--v3-danger-text);
 }
 
-.rowChip[data-payment][data-late],
-.agendaRow[data-payment][data-late] {
+.rowChip[data-entry][data-late],
+.agendaRow[data-entry][data-late] {
   color: var(--v3-danger-text);
 }
 
-.agendaRow[data-payment]:focus-visible {
+.agendaRow[data-entry]:focus-visible {
   outline: 2px solid var(--v3-accent);
   outline-offset: 1px;
 }
 
-.paymentAmount {
+.entryAside {
   flex: none;
   margin-left: auto;
   padding-left: 4px;
   color: inherit;
   font-variant-numeric: tabular-nums;
   opacity: 0.8;
+}
+
+/* "Your wedding" comes first. The venue's name stands under it on a day, and
+   beside it in a list, and only where it fits whole: what doesn't fit wraps,
+   and the line it wraps to isn't shown. */
+.rowChip[data-entry="wedding"] > .chipTitle,
+.agendaRow[data-entry="wedding"] > .agendaTitle {
+  flex: none;
+}
+
+[data-entry="wedding"] > .entryAside,
+[data-entry="wedding"] > .agendaStatus {
+  display: flex;
+  flex: 1 1 0;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  min-width: 0;
+  height: 16px;
+  overflow: hidden;
+  line-height: 16px;
+  white-space: nowrap;
+}
+
+[data-entry="wedding"] > .entryAside::before,
+[data-entry="wedding"] > .agendaStatus::before {
+  content: "";
+  height: 16px;
+}
+
+.chip[data-entry="wedding"] {
+  flex-wrap: wrap;
+  row-gap: 0;
+}
+
+.chip[data-entry="wedding"] > .chipTitle {
+  flex: 1 1 0;
+}
+
+.chip[data-entry="wedding"] > .entryAside {
+  flex: 0 0 100%;
+  justify-content: flex-start;
+  padding-left: 18px;
 }
 
 /* Two lines in a month cell, so a title reads as words, not a stub. */
@@ -1161,6 +1212,14 @@
   .chip {
     padding: 0 4px;
     font-size: 11px;
+  }
+  /* A month's day is some 50px wide here, too narrow for words. The icon says that something is there, and the day that is pressed says what. */
+  .week[data-mode="month"] .chip[data-entry] {
+    align-items: center;
+    justify-content: center;
+  }
+  .week[data-mode="month"] .chip[data-entry] > span {
+    display: none;
   }
   .agendaRow {
     min-height: 48px;

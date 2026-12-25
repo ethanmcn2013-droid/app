@@ -96,7 +96,7 @@ export const SEGMENTS: Record<PrimaryUseCase, SegmentConfig> = {
   wedding: {
     id: "wedding",
     label: "Wedding or private event",
-    description: "Vendors, timeline, guests, the day in one place",
+    description: "Suppliers, timeline, guests, the day in one place",
     accent: "var(--aud-wedding)",
     domainId: "wedding",
     templateId: "wedding-planning-workspace",
@@ -110,14 +110,14 @@ export const SEGMENTS: Record<PrimaryUseCase, SegmentConfig> = {
     ],
     starterItems: [
       "Timeline",
-      "Guest & vendor notes",
+      "Guests, money and seating",
       "Tasks",
       "Venue checklist",
       "Day-of plan",
     ],
     emptyState: {
       headline: "This is where the day comes together.",
-      body: "Vendors, run-of-show, RSVPs, every detail in one place.",
+      body: "Everything there is to do before it. Guests, money and seating have pages of their own.",
       firstTaskExample: "Confirm catering tasting menu by Friday",
     },
     workspaceTitle: "Your event",

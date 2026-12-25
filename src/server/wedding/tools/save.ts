@@ -1,0 +1,209 @@
+import "server-only";
+
+import { proveProjectCapability } from "@/server/actions/project-authz";
+import { opLog } from "@/server/operational-log";
+import { projectsBeingDeleted } from "@/server/projects/project-deletion-fence";
+import { GuestListError } from "@/server/wedding/guests";
+import { provenWrite } from "@/server/wedding/write-guard";
+import { parseProjectId } from "@/lib/projects/project-ref";
+import type { PullResult, SaveResult, ToolsDid, ToolsFirst, ToolsHas } from "@/lib/wedding/tools/door";
+import { docOf, type Household, type Wedding } from "@/lib/wedding/tools/wedding";
+import { faults, remembered, stepsOf, strangers, type Sent } from "./check";
+import { firstLinks, keptLinks, linksWanted, withLinks } from "./links";
+import { toRows, toWedding, type WeddingRows } from "./rows";
+import { alike, asTyped, digest, mended, onto, paidUp, settle, stepped, wrong } from "./rules";
+import { lastSaves, newestAnswers, pageSays, type PageSays } from "./says";
+import { doneBy, placeOf, toldTo } from "./told";
+import { isAway, projectSum, readLatest, readStored, readStoredWith, sameRows, writeHouseholdsWith, writeStoredWith, type Stored, type ToolsDatabase } from "./stored";
+import { LOOK, unsaved } from "./unsaved";
+
+/**
+ * What the wedding tools ask of the server.
+ *
+ *   openWith(database, person, project)               the wedding a page opens with
+ *   saveWith(database, person, project, steps, rev)   changes made since `rev`
+ *   pullWith(database, person, project, rev)          what is newer than `rev`
+ *
+ * Both also take `day`, the short sum of what the project says (`projectSum`):
+ * when the page has another one, it gets the whole wedding.
+ *
+ * A save is one transaction: the rows, the wedding they make, the steps on
+ * it, the rules over it, and the rows that differ. Either all of it is kept or
+ * nothing is. It takes four trips to the database, however large the wedding:
+ * the start with the first proof, the other proofs with all rows, what
+ * changed, and the end of the transaction. Opening it takes one, and so does
+ * asking whether there is anything new.
+ *
+ * Two people change one wedding. What a page sends is only what was changed
+ * there, so it goes onto whatever the other one has saved in between. Where
+ * two changes don't go together the newest press counts, and the page gets the
+ * whole wedding back.
+ */
+
+const REFUSED = "That couldn’t be saved, so it is as it was before.";
+
+/** What both sides have to agree about: the wedding without what the project says and what the day makes of it. */
+const sumOf = ({ day: { couple: _c, called: _n, host: _h, day: _d, today: _t, cur: _m, ...day }, people, money, room }: Wedding): string => digest({ day, people, money, room });
+
+/** What somebody sent can't be kept. What was wrong already, before they touched it, is not held against them. */
+function refuse(kind: "shape" | "rules" | "ids", found: readonly string[], before: () => readonly string[]): void {
+  if (!found.length) return;
+  const old = new Set(before());
+  const now = found.filter((x) => !old.has(x));
+  if (!now.length) return;
+  // How many of which kind, and not what: the words can have a name in them.
+  opLog("warn", "wedding_tools", "A change was refused", { kind, faults: now.length });
+  throw new GuestListError("invalid", REFUSED);
+}
+
+/** Each of the two let go of somebody else in it, and now nobody is left: then it goes with the last of them, as on a page. It can be anything that was sent, so nothing is taken for granted. */
+function peopled(W: Wedding): Wedding {
+  const households: unknown = W.people?.households;
+  if (!Array.isArray(households)) return W;
+  const left = households.filter((h: Household | null) => !Array.isArray(h?.people) || h.people.length);
+  return left.length === households.length ? W : { ...W, people: { ...W.people, households: left } };
+}
+
+/**
+ * The wedding with these steps in it, settled and whole, or a refusal. `merged`:
+ * somebody else has changed it since the page saw it. Then it matters how the
+ * page knew what it sends, and which of two answers is the newer one (`says.ts`).
+ */
+export function changedWedding(W: Wedding, steps: Sent["steps"], merged: boolean, says: PageSays | null = null, newest: (is: Wedding) => Wedding = (is) => is): Wedding {
+  const was = asTyped(W);
+  const sent = merged ? peopled(stepped(W, onto(W, steps, says?.known))) : stepped(W, steps);
+  if (alike(sent, was)) return W;
+  refuse("shape", faults(sent, true), () => faults(was, true));
+  const is = remembered(merged ? newest(paidUp(sent, steps)) : sent, W);
+  if (!merged) refuse("ids", strangers(is, W), () => []);
+  let N: Wedding | null = null;
+  try {
+    N = settle(is);
+  } catch (error) {
+    // Its sums can't even be done. Two changes that don't go together can come to that, one alone can't.
+    if (!merged) throw error;
+  }
+  if (!N || (merged && wrong(N).length)) N = mended(is, was);
+  refuse("rules", wrong(N), () => wrong(W));
+  // One of them can mean somebody the other has let go of. Then only what is new in it has to be theirs.
+  if (merged) refuse("ids", strangers(N, W, true), () => []);
+  refuse("shape", faults(N), () => faults(W));
+  return N;
+}
+
+/** What the columns can hold. The largest sum any of them can come to is far above every wedding, and `more` has room for far more than one ever says. */
+function fits(rows: WeddingRows): boolean {
+  const cents = [...rows.costs, ...rows.payments, ...rows.quotes].every((r) => r.amountCents <= 1e11) && rows.sources.every((r) => r.promisedCents <= 1e11 && r.arrivedCents <= 1e11);
+  const more = [rows.households, rows.guests, rows.costs, rows.payments, rows.quotes, rows.sources, rows.tables].flat().every((r) => (r.more?.length ?? 0) <= 200_000);
+  return cents && more && (rows.settings?.more?.length ?? 0) <= 2_000_000;
+}
+
+/** Every link that can be shown, by its household. "" is one that the couple turned off. */
+const linksOf = (rows: WeddingRows["households"]): Record<string, string> =>
+  ({ ...Object.fromEntries(rows.filter((r) => r.replyLinkOffAt !== null && r.replyTokenHash === null).map((r) => [r.id, ""])), ...keptLinks(rows) });
+
+const hasOf = (rows: WeddingRows): ToolsHas => lastSaves(rows.settings?.recentSaves).all();
+
+type Kept = Readonly<{ rev: number; W?: Wedding; has?: ToolsHas; did?: ToolsDid[]; day?: string; links?: Record<string, string> }>;
+/** The presses up to this one were here already, and the others have to come by themselves. */
+type Part = Readonly<{ part: number }>;
+
+async function keep(tx: Parameters<typeof writeStoredWith>[0], stored: Stored, actor: string, sent: Sent, says: PageSays, rev: number, now: number, day: unknown): Promise<Kept | Part> {
+  const W = toWedding(stored.rows, stored.context);
+  const today = projectSum(stored.context);
+  const saves = lastSaves(stored.rows.settings?.recentSaves);
+  const everything = (N: Wedding, rows: WeddingRows): Omit<Kept, "rev"> =>
+    ({ W: N, has: { ...saves.all(), ...(sent.mark !== null && { [sent.mark.slice(0, 13)]: Math.max(says.nr, saves.of(sent.mark)?.nr ?? 0) }) }, did: toldTo(actor, rev, stored.done, stored.context), day: today, links: linksOf(rows.households) });
+  const turned = typeof day === "string" && day !== today;
+  const had = sent.mark === null ? null : saves.of(sent.mark);
+  if (had && had.nr >= says.nr) {
+    // All of it has been here. Its answer was lost, or another window has sent it as well. It counts once.
+    const links = linksOf(stored.rows.households);
+    return { rev: stored.rev, ...(Object.keys(links).length && { links }), ...((turned || (sent.sum === null ? had.rev !== rev + 1 || had.rev !== stored.rev : sent.sum !== sumOf(W))) && everything(W, stored.rows)) };
+  }
+  // Another window of theirs has sent some of it. The steps are for all of it together, and only the page knows which are the others.
+  if (had && had.nr >= says.from) return { part: had.nr };
+  // It stands on something that is still on its way.
+  if (says.after && !((saves.of(says.after[0])?.nr ?? 0) >= says.after[1])) return { part: says.from - 1 };
+
+  const merged = stored.rev !== rev;
+  const N = changedWedding(W, sent.steps, merged, says, newestAnswers(stored, W, says.pressed));
+  const next = N === W && stored.rows.settings ? stored.rows : toRows(N, stored.rows, stored.context, { at: now, by: actor });
+  const other = (sum: string) => merged || turned || (sent.sum !== null && sum !== sent.sum);
+  // What was done and taken back again is written down all the same: another window may still send only the first half of it.
+  if (sent.mark === null && sameRows(stored.rows, next)) return { rev: stored.rev, ...(other(sumOf(W)) && everything(W, stored.rows)) };
+  const { rows: households, links } = firstLinks(next.households, stored.rows.households, now);
+  const rows = households === next.households ? next : { ...next, households };
+  if (!fits(rows)) throw new GuestListError("limit", REFUSED);
+
+  // What is read out of these rows is the wedding from now on. Should it ever be another one than the page has, the page gets it.
+  const back = toWedding(rows, stored.context);
+  const sum = sumOf(back);
+  if (sum !== sumOf(N)) opLog("error", "wedding_tools", "The rows say something else than what was saved", {});
+  const is = await writeStoredWith(tx, stored, rows, actor, { now, recentSaves: sent.mark === null ? undefined : saves.with(sent.mark, says.nr, stored.rev + 1), done: doneBy(actor, stored.rev + 1, now, says.did) });
+  if (!other(sum)) return { rev: is, ...(Object.keys(links).length && { links }) };
+  if (!merged && !turned) opLog("warn", "wedding_tools", "A page had another wedding than its rows", {});
+  const all = everything(back, rows);
+  return { rev: is, ...all, links: { ...all.links, ...links } };
+}
+
+const seconds = (): number => Math.floor(Date.now() / 1000);
+
+/** Changes a page made since `rev`: all of them, or none. The caller has signed the person in. Whether they may is proved here. */
+export async function saveWith(database: Pick<ToolsDatabase, "transaction">, actor: string, projectId: string, steps: unknown, rev: unknown, now = seconds(), day: unknown = null): Promise<SaveResult> {
+  const sent = Number.isInteger(rev) ? stepsOf(steps) : null;
+  if (!sent) return { ok: false, why: "refused", message: REFUSED };
+  const says = pageSays(steps, now);
+  const done = await provenWrite(database, actor, projectId, (ws, tx) => readStoredWith(tx, ws, actor, now), async (_ws, tx, stored) => {
+    if (!stored) throw new GuestListError("not-found", LOOK);
+    try {
+      return await keep(tx, stored, actor, sent, says, rev as number, now, day);
+    } catch (error) {
+      if (error instanceof GuestListError || isAway(error)) throw error;
+      // It would go wrong in the same way each time they try, and everything after it would wait for good.
+      opLog("error", "wedding_tools", "A change could not be worked out", { failureKind: error instanceof Error ? error.name : "unknown" });
+      throw new GuestListError("invalid", REFUSED);
+    }
+  });
+  if (!done.ok) return unsaved(done);
+  if ("part" in done.value) return { ok: false, why: "part", nr: done.value.part };
+  const { rev: is, W, has, did, day: today, links } = done.value;
+  return { ok: true, rev: is, ...(W && { W: docOf(W), has, day: today, ...(did?.length && { did }) }), ...(links && { links }) };
+}
+
+/** What is newer than `rev`, or null. Also null for somebody who may not see it: a page that is open learns that from its next save. */
+export async function pullWith(database: Pick<ToolsDatabase, "select" | "batch">, actor: string, projectId: string, rev: unknown, now = seconds(), day: unknown = null): Promise<PullResult> {
+  const id = parseProjectId(projectId);
+  if (id === null || !Number.isInteger(rev)) return null;
+  const [grant, at] = await Promise.all([proveProjectCapability(actor, id, "open", "defer", database as never), readLatest(database, id, actor, now)]);
+  if (!grant.ok || !at || (at.rev === rev && (typeof day !== "string" || day === at.day))) return null;
+  const stored = await readStored(database, id, actor, now);
+  if (!stored?.isWedding) return null;
+  const did = toldTo(actor, rev as number, stored.done, stored.context);
+  return { W: docOf(toWedding(stored.rows, stored.context)), rev: stored.rev, has: hasOf(stored.rows), ...(did.length && { did }), day: projectSum(stored.context), ...(grant.capabilities.createOrEditTasks && { links: linksOf(stored.rows.households) }) };
+}
+
+/** The wedding a page opens with, or null when this person may not see it or it is no wedding. One that is being deleted can still be looked at. */
+export async function openWith(database: Pick<ToolsDatabase, "select" | "batch" | "transaction">, actor: string, projectId: string, now = seconds()): Promise<ToolsFirst | null> {
+  const id = parseProjectId(projectId);
+  if (id === null) return null;
+  const [grant, first, going] = await Promise.all([proveProjectCapability(actor, id, "open", "defer", database as never), readStored(database, id, actor, now), projectsBeingDeleted(database as never, [id])]);
+  if (!grant.ok || !first?.isWedding) return null;
+  const edit = grant.capabilities.createOrEditTasks && !going.has(id);
+  let stored = first;
+  let links: Record<string, string> | null = null;
+  if (edit && linksWanted(first.rows.households)) {
+    // Once for a wedding from before, and never again. Should it not go through, the wedding opens all the same.
+    const made = await provenWrite(database, actor, id, (ws, tx) => readStoredWith(tx, ws, actor, now), async (_ws, tx, is) => {
+      if (!is) return null;
+      const linked = withLinks(is.rows.households, now);
+      if (linked.fresh.length) await writeHouseholdsWith(tx, is.rows.households, linked.rows);
+      return { stored: { ...is, rows: { ...is.rows, households: linked.rows } }, links: linked.links };
+    });
+    if (made.ok && made.value) ({ stored, links } = made.value);
+  }
+  return {
+    W: docOf(toWedding(stored.rows, stored.context)), rev: stored.rev, has: hasOf(stored.rows), day: projectSum(stored.context), name: stored.name ?? "", me: placeOf(stored.context, actor), can: { edit },
+    links: edit ? { ...linksOf(stored.rows.households), ...links } : {},
+  };
+}

@@ -193,7 +193,8 @@ export function SettingsRow({
     <div className="flex flex-col gap-3 px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:gap-[32px] md:px-5">
       {text}
       {children ? (
-        <div className="flex min-w-0 flex-wrap items-center gap-2 sm:flex-nowrap sm:justify-end">
+        // Never narrower than its field: it would run over the words beside it, which can wrap.
+        <div className="flex min-w-0 flex-wrap items-center gap-2 sm:min-w-min sm:flex-nowrap sm:justify-end">
           {children}
         </div>
       ) : null}

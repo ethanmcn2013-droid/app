@@ -1,0 +1,72 @@
+/* ===== the three tools in the app =====
+   openTools() puts them into a box of the app's page and gives back what the app needs to know of them. It holds the shadow root, their styles, the wedding under all three (core/) and the frame that shows one of them at a time (frame/).
+     host      the box. It has the size and the place of the demo's page, without its left bar and its top bar. The app draws a line around it and the demo drew its own inside, so the page may lie under that line: --wt-edge on the box says how wide it is
+     made      what the build makes: { makeWhole, makeCore, frameCss }
+     parts     the tools that are there already, above all the one in the address
+     fetch     (name) => a promise of a tool that isn't. The frame asks for it when they press it, and before that when the page is quiet
+     address   what stands for location and history, see address.mjs
+     store     what stands for localStorage, see store.mjs
+     door      the way to the server, or null when nothing is saved
+     sample    without a door: the wedding that opens
+     side      () => how wide the app's sidebar is, once it stands
+     theme     "light" or "dark"
+     changed   (name) => another tool is up. Told before the browser draws
+     keys      (shown) => whether the keys that lead to the three tools stand beside their names. They do for whoever gets about with the keyboard (frame/frame.js)
+     ways      where things are in the app that the tools only speak of: addresses for { date, name, money, reply }, and menu(), which brings the app's own menu on a small window
+     venue     { venue, door }: what the couple's venue has told them and the way to answer it, for Seating. Or null
+     failed    (error) => a tool can't come up */
+import { onPaper } from "./print.mjs";
+import { WRITES, makeWindow } from "./window.mjs";
+import { windowWidth, withSide } from "./widths.mjs";
+
+/* first in order: the elements that stand in for html, body and head begin as a page of their own does, whatever the app has set around them. --fade and --solid are asked for by two tools that don't have them, so nobody else's may turn up there */
+const FIRST = "wt-head{display:none}wt-page{display:block;position:absolute;inset:calc(-1 * var(--wt-edge,0px))}wt-html{all:initial;display:block;--fade:initial;--solid:initial}wt-body{display:block}";
+/* last in order: the window they stand in is the app's, so theirs has no edge, no bars and no room around it. --menu is what lies beside the page: what is fixed to the window begins there */
+const LAST = "wt-body:focus-visible{outline:none}.app{display:block;padding:0}.panel{height:100%;border-radius:0;box-shadow:none}";
+
+export const openTools = ({ host, made, parts, fetch, address, store, door = null, sample = null, side, theme = "dark", changed, keys, ways = {}, venue = null, failed }) => {
+  const page = host.ownerDocument, real = page.defaultView, el = (name, more = {}) => Object.assign(page.createElement(name), more), sheet = (css) => el("style", { textContent: css });
+  const root = host.shadowRoot || host.attachShadow({ mode: "open" }), head = el("wt-head"), html = el("wt-html"), body = el("wt-body", { tabIndex: -1 }), first = sheet(""), last = sheet(""); let beside = side(), shut = false; const paper = onPaper(page, root);
+  html.setAttribute("data-my-root", ""); html.dataset.theme = theme; html.append(body); head.append(first); const ground = el("wt-page"); ground.append(html); root.replaceChildren(head, ground, last);
+  const dress = () => { first.textContent = FIRST + windowWidth(beside) + withSide(made.frameCss, beside); last.textContent = `${LAST}[data-my-root]{--menu:${beside}px}`; }; dress();
+  /* the app gives the keyboard back to whoever had it, when its search or a dialog closes. It only knows the box, so the box hands it on. Before anybody else listens: the window takes away what happens to the ground */
+  let had = null; const hold = (e) => { had = e.target === body ? null : e.target; }; root.addEventListener("focusin", hold, true); host.focus = (o) => (had?.isConnected ? had : body).focus({ preventScroll: true, ...o });
+  const { W, D, tell, shut: deaf } = makeWindow({ host, root, html, body, head, address, store, side: () => beside, after: paper, real });
+
+  /* what is typed in here is not for the app: it only sees a box, and can't tell that somebody is writing in it. The same goes for a key a tool has had. Only the app's own search opens from everywhere: Ctrl or ⌘ and K, and Ctrl and the space bar while nobody writes, as everywhere in the app (src/lib/palette-shortcut.ts).
+     Heard at the box, which is after everything in it */
+  const hush = (e) => { const writes = !!e.composedPath()[0].matches?.(WRITES), search = !e.altKey && !e.shiftKey && ((e.ctrlKey || e.metaKey) && e.key?.toLowerCase() === "k" || !writes && e.ctrlKey && !e.metaKey && e.code === "Space"); if (!search && (writes || e.defaultPrevented)) e.stopPropagation(); };
+  const KEYS = ["keydown", "keyup", "keypress"]; for (const type of KEYS) host.addEventListener(type, hush);
+
+  const CORE = made.makeCore(W, D, store, door, sample), WHOLE = made.makeWhole(W, D, address.location, { fetch: (name) => fetch(name).then(add), failed });
+  CORE.core.ways = Object.assign(CORE.core.ways || {}, ways); const hears = (v) => CORE.core.venue?.set?.(v?.venue ?? null, v?.door ?? null); hears(venue);
+  const add = (t) => { if (WHOLE.tools[t.name] || shut) return; WHOLE.add(t.name, { css: withSide(t.css, beside), title: t.title }, t.make(W, CORE, store, W.getSelection)); raw[t.name] = t.css; }, raw = {};
+  const seen = new MutationObserver((l) => { const has = (name) => l.some((r) => r.attributeName === name); if (has("data-tool")) changed?.(WHOLE.up); if (has("data-my-keys")) keys?.("myKeys" in html.dataset); }); seen.observe(html, { attributes: true, attributeFilter: ["data-tool", "data-my-keys"] });
+  parts.forEach(add); CORE.on({ away: WHOLE.away }); WHOLE.start();
+
+  return {
+    W, D, root, WHOLE, CORE,
+    get up() { return WHOLE.up; },
+    /** Another tool, by the word on its row: Guests, Money or Seating. False when there is no such tool. */
+    open: (label) => WHOLE.open(label),
+    /** The row of the tool that is up already was pressed with the keyboard: it leads into the tool. */
+    enter: () => WHOLE.enter(),
+    /** The keyboard goes to the ground of the tool that is up, as it is after a press with the mouse in a page of its own. */
+    focus: () => body.focus({ preventScroll: true }),
+    /** One family, cost or table, open in its tool. Nothing happens when it isn't there any more. */
+    show: (thing) => { const { W: w } = CORE, there = { guests: () => w.people.households.some((h) => h.id === thing.id), money: () => w.money.costs.some((c) => c.id === thing.id), seating: () => w.room.tables.some((t) => t.id === thing.id) }[thing.part]?.(); if (there) WHOLE.to(thing); },
+    /** What the couple's venue has told them is something else now. */
+    venue: hears,
+    /** The app has changed the address: the tools go where it says. */
+    moved: () => address.moved?.(tell),
+    /** The sidebar was folded or opened: the same rules for another width, and everybody hears that there is more or less room. */
+    sidebar: () => { const now = side(); if (now === beside) return; beside = now; dress(); for (const [name, css] of Object.entries(raw)) WHOLE.tools[name].sheet.textContent = withSide(css, beside); tell("resize"); },
+    /** "light" or "dark", at once. */
+    look: (to) => { html.dataset.theme = to; },
+    tell,
+    /** What isn't saved yet goes to the server now. A promise: is all of it there, before so many milliseconds are over? */
+    saved: (within) => CORE.core.net?.all?.(within) ?? Promise.resolve(true),
+    /** Takes everything away again. What a tool keeps when its page is closed is kept first. A promise: whether the server has kept anything they did, once nothing is on its way there any more (core/net.js). */
+    shut: async () => { if (shut) return false; tell("pagehide"); const sent = CORE.core.net?.left?.(); shut = true; paper.afterprint(); seen.disconnect(); deaf(); root.removeEventListener("focusin", hold, true); delete host.focus; for (const type of KEYS) host.removeEventListener(type, hush); root.replaceChildren(); return (await sent) === true; },
+  };
+};

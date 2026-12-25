@@ -6,6 +6,7 @@ import { useToast } from "@/components/primitives/toast";
 import { Dialog } from "@/components/primitives/dialog";
 import { clearAllTasksAction, seedDomainAction } from "@/server/actions/seed";
 import { deleteWorkspaceAction } from "@/server/actions/settings";
+import { forgetWedding } from "@/components/app/wedding/tools/kept-here";
 import { SectionHeader } from "../settings-app";
 import { DialogBody, OptionCard, SettingsGroup, SettingsRow, cx, ui } from "../settings-ui";
 import { projectRecoveryPath } from "@/lib/projects/recovery";
@@ -13,6 +14,8 @@ import { PRODUCT_APP_PATHS } from "@/lib/product-urls";
 import { weddingUrl } from "@/lib/projects/wedding-address";
 import { DOMAINS, DOMAIN_ORDER, type DomainId } from "@/lib/domains";
 import { updateWorkspaceAction } from "@/server/actions/settings";
+import { isWeddingWorkspace } from "@/lib/wedding/is-wedding";
+import { LeavesWedding } from "./leaves-wedding";
 
 const DOMAIN_IDS = new Set<DomainId>(DOMAIN_ORDER);
 function isDomainId(value: string | null | undefined): value is DomainId {
@@ -23,7 +26,8 @@ function isDomainId(value: string | null | undefined): value is DomainId {
  * Danger zone (live QA S5, S6, 11 Dec 2026): every control here removes or
  * replaces work, so each one, and each confirm, names the Project it acts on.
  * The Starter pack switch moved here from General because it deletes every
- * task. The wedding demo is offered only on a wedding Project.
+ * task. The sample tasks are offered only on a wedding Project. On one, each
+ * text also says what becomes of its guests, money and seating.
  */
 export function DangerSection({
   myRole,
@@ -31,6 +35,8 @@ export function DangerSection({
   projectId,
   isWeddingProject = false,
   activeDomain = null,
+  contextType = null,
+  templateId = null,
 }: {
   myRole: "owner" | "member" | "none";
   workspaceName: string;
@@ -42,22 +48,28 @@ export function DangerSection({
    * rendered (ADR 0001 §9).
    */
   projectId: string | null;
-  /** Only a wedding Project is offered the wedding demo. */
+  /** Guests, Money and Seating belong to a wedding Project and to no other. */
   isWeddingProject?: boolean;
   /** The Project's starter pack, for the Starter pack switch. */
   activeDomain?: string | null;
+  /** The other two things a wedding is known by: a switch may leave it without any. */
+  contextType?: string | null;
+  templateId?: string | null;
 }) {
   const { toast } = useToast();
   const router = useWaitingRouter();
   const [pending, startTransition] = useTransition();
   const [clearOpen, setClearOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
-  const [weddingOpen, setWeddingOpen] = useState(false);
+  const [samplesOpen, setSamplesOpen] = useState(false);
   const [confirmText, setConfirmText] = useState("");
   const [packConfirm, setPackConfirm] = useState<DomainId | null>(null);
   const [reseeding, setReseeding] = useState<DomainId | null>(null);
   const isOwner = myRole === "owner";
   const name = workspaceName;
+  /** Everybody's first question here: what of ours does this leave alone? */
+  const stays = isWeddingProject ? "Guests, money, seating, members and billing" : "Members and billing";
+  const leavesWedding = isWeddingProject && packConfirm !== null && !isWeddingWorkspace({ contextType, activeDomain: packConfirm, templateId });
 
   function applyPack(next: DomainId) {
     setPackConfirm(null);
@@ -81,18 +93,18 @@ export function DangerSection({
     });
   }
 
-  function loadWeddingDemo() {
-    setWeddingOpen(false);
+  function loadSampleTasks() {
+    setSamplesOpen(false);
     startTransition(async () => {
       try {
         await seedDomainAction("wedding", projectId ?? undefined);
-        toast("Wedding demo loaded", {
+        toast("Sample tasks loaded", {
           tone: "success",
-          body: `${name} now holds the wedding sample tasks.`,
+          body: `${name} now has a sample set of tasks.`,
         });
         router.refresh();
       } catch (e) {
-        toast("Couldn’t load the demo", {
+        toast("Couldn’t load the sample tasks", {
           tone: "error",
           body: (e as Error).message,
         });
@@ -107,7 +119,7 @@ export function DangerSection({
         await clearAllTasksAction(projectId ?? undefined);
         toast(`Every task in ${name} is cleared`, {
           tone: "success",
-          body: "Members and billing are untouched.",
+          body: `${stays} are as they were.`,
         });
       } catch (e) {
         toast("Couldn’t clear", {
@@ -125,6 +137,7 @@ export function DangerSection({
     startTransition(async () => {
       try {
         await deleteWorkspaceAction(projectId ?? undefined);
+        if (projectId) forgetWedding(projectId);
         toast(`${name} is deleted`, { tone: "success" });
         // This address has gone. The bare one opens another wedding, or
         // setup when there is none.
@@ -153,26 +166,27 @@ export function DangerSection({
       ) : null}
 
       <SettingsGroup tone="danger">
-        {/* Load the wedding demo: wedding Projects only (live QA S5) */}
+        {/* Sample tasks: wedding Projects only (live QA S5). Tasks and nothing
+            else, so that nobody's guest list is ever filled with invented people. */}
         {isWeddingProject ? (
         <SettingsRow
-          label="Load the wedding demo"
+          label="Load sample tasks"
           description={
             <>
-              Replaces the tasks in {name} with the wedding sample set (venue,
-              vendors, run-of-show). Handy for demos. It clears the current
-              tasks first, so treat it like a reset.
+              Replaces the tasks in {name} with a sample set for a wedding.
+              Your own tasks are deleted first, so treat it like a reset.
+              Guests, money and seating stay as they are.
               {!isOwner ? <GateNote /> : null}
             </>
           }
         >
           <button
             type="button"
-            onClick={() => setWeddingOpen(true)}
+            onClick={() => setSamplesOpen(true)}
             disabled={pending || !isOwner}
             className={ui.button}
           >
-            Load wedding demo
+            Load sample tasks
           </button>
         </SettingsRow>
         ) : null}
@@ -182,7 +196,8 @@ export function DangerSection({
           label={<>Clear every task in {name}</>}
           description={
             <>
-              Deletes every task, comment and activity in it. Members, billing
+              Deletes every task, comment and activity in it.{" "}
+              {isWeddingProject ? "Guests, money, seating, members" : "Members"}, billing
               and the project itself stay, with an empty board to start from.
               {!isOwner ? <GateNote /> : null}
             </>
@@ -203,7 +218,9 @@ export function DangerSection({
           <SettingsRow
             label={<>Delete {name}</>}
             labelTone="danger"
-            description="Erases the project and everything in it: tasks, files, comments, members, timeline and photos. Any shared link stops working. There is no undo."
+            description={isWeddingProject
+              ? "Erases the project and everything in it: guests, money, seating, tasks, files, comments, members, timeline and photos. Shared links and your guests’ reply links stop working. There is no undo."
+              : "Erases the project and everything in it: tasks, files, comments, members, timeline and photos. Any shared link stops working. There is no undo."}
           >
             <button
               type="button"
@@ -275,43 +292,44 @@ export function DangerSection({
           }
         >
           This deletes every task, comment and activity in {name} and adds the
-          new starter pack. Members and billing are not affected.
+          new starter pack. {leavesWedding ? "Members and billing" : stays} are not affected.
+          {leavesWedding ? <LeavesWedding /> : null}
         </DialogBody>
       </Dialog>
 
-      {/* Load-wedding-demo confirmation */}
+      {/* Load-sample-tasks confirmation */}
       <Dialog
-        open={weddingOpen}
-        onClose={() => setWeddingOpen(false)}
-        labelledBy="wedding-demo-title"
+        open={samplesOpen}
+        onClose={() => setSamplesOpen(false)}
+        labelledBy="sample-tasks-title"
         width={440}
       >
         <DialogBody
-          titleId="wedding-demo-title"
+          titleId="sample-tasks-title"
           tone="warning"
-          title={<>Load the wedding demo into {name}?</>}
+          title={<>Load sample tasks into {name}?</>}
           actions={
             <>
               <button
                 type="button"
-                onClick={() => setWeddingOpen(false)}
+                onClick={() => setSamplesOpen(false)}
                 className={ui.button}
               >
                 Never mind
               </button>
               <button
                 type="button"
-                onClick={loadWeddingDemo}
+                onClick={loadSampleTasks}
                 disabled={pending}
                 className={ui.primary}
               >
-                {pending ? "Loading…" : <>Clear {name} and load</>}
+                {pending ? "Loading…" : "Delete tasks and load"}
               </button>
             </>
           }
         >
-          This clears the current tasks and adds the wedding sample set
-          (venue, vendors, run-of-show). Members and billing are not affected.
+          This deletes every task, comment and activity in {name} and adds a
+          sample set for a wedding. {stays} are not affected.
         </DialogBody>
       </Dialog>
 
@@ -341,14 +359,13 @@ export function DangerSection({
                 disabled={pending}
                 className={ui.dangerSolid}
               >
-                {pending ? "Clearing…" : <>Clear {name}</>}
+                {pending ? "Clearing…" : "Clear every task"}
               </button>
             </>
           }
         >
-          All tasks, comments and activity in {name} are deleted.
-          Members and billing are not affected. The project stays open, with an
-          empty board.
+          All tasks, comments and activity in {name} are deleted. {stays} are
+          not affected. The project stays open, with an empty board.
         </DialogBody>
       </Dialog>
 
@@ -390,8 +407,10 @@ export function DangerSection({
           }
         >
           <p>
-            This deletes the project and everything inside it, including its
-            timeline and photos. Any shared link stops working. Type{" "}
+            {isWeddingProject
+              ? "This deletes the project and everything inside it, with its guests, money, seating, timeline and photos. Shared links and your guests’ reply links stop working."
+              : "This deletes the project and everything inside it, including its timeline and photos. Any shared link stops working."}{" "}
+            Type{" "}
             <span className={ui.code}>{workspaceName}</span>{" "}
             to confirm.
           </p>

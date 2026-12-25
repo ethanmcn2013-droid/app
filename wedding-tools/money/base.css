@@ -1,0 +1,89 @@
+/* ===== colours, letters, and the pieces every screen uses =====
+   Every colour has its name here and nowhere else. The sizes are the ones brand/DESIGN.md allows. */
+@font-face { font-family: "Geist"; src: url("fonts/Geist-Variable.woff2") format("woff2"); font-weight: 100 900; font-display: block; }
+@font-face { font-family: "Geist Mono"; src: url("fonts/GeistMono-Variable.woff2") format("woff2"); font-weight: 100 900; font-display: block; }
+:root {
+  color-scheme: dark; --slow: 1;
+  --canvas: #0f0f10; --panel: #141415; --raise: #18181a; --over: #202023;
+  --fg: #fff; --fg2: rgba(255,255,255,.72); --fg3: rgba(255,255,255,.60); --faint: rgba(255,255,255,.36); --on-fg: #111;
+  --rule: rgba(255,255,255,.16); --rule-soft: rgba(255,255,255,.09); --rule2: rgba(255,255,255,.36);
+  --wash: rgba(255,255,255,.04); --fill: rgba(255,255,255,.08); --chosen: rgba(255,255,255,.14); --point: rgba(255,255,255,.06); --key: rgba(17,17,17,.14);
+  --sel: rgb(139 140 248 / .35); --on-sel: #fff; --edge: #414142; --lit: rgba(255,255,255,.12); --lit-on: color-mix(in srgb, #fff 12%, var(--panel)); --cheer: #6f68ee #6f68ee #8b8cf8; --cheer-back: #fff #c9c9ff #fff #8b8cf8;
+  --indigo: #8b8cf8; --indigo-hover: #9a9bfa; --indigo-mark: #6f68ee; --on-indigo: #111;
+  --paper: #fff; --emerald: #146b51; --deep: #0d4a38;
+  --done: #10b981; --flight: #f59e0b; --needs: #ef4444;
+  --ring: inset 0 0 0 1px var(--rule); --ring-soft: inset 0 0 0 1px var(--rule-soft); --ring-field: inset 0 0 0 1px var(--rule2); --ring-on: inset 0 0 0 2px var(--fg); --on-top: var(--ring); --btn: var(--wash); --sheet: none; --field: transparent; --field-on: var(--wash);
+  --dashed: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8'%3E%3Ccircle cx='4' cy='4' r='3.5' fill='none' stroke='%23fff' stroke-opacity='.72' stroke-dasharray='1.6 1.15'/%3E%3C/svg%3E");
+  --ticked: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='m5.5 10.3 3 3 6-6.6' fill='none' stroke='%23111' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  --ease: cubic-bezier(.23,1,.32,1); --travel: cubic-bezier(.77,0,.175,1);
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; background: var(--canvas); color: var(--fg); font: 400 15px/20px "Geist", system-ui, sans-serif; -webkit-font-smoothing: antialiased; overflow: hidden; -webkit-text-size-adjust: 100%; }
+body { overscroll-behavior: none; }
+#root { height: 100%; }
+#ghosts { position: fixed; inset: 0; pointer-events: none; z-index: 40; overflow: hidden; }
+[data-shell] { display: contents !important; } [data-shell]::before, [data-shell]::after { content: none !important; } [data-shell] > [hidden] { display: none !important; }
+button, input, textarea, select { font: inherit; color: inherit; letter-spacing: inherit; background: none; border: 0; border-radius: 0; }
+button { cursor: pointer; -webkit-tap-highlight-color: transparent; touch-action: manipulation; text-align: inherit; }
+button:disabled { cursor: default; }
+ul { list-style: none; }
+b { font-weight: 600; }
+h1, h2, h3, p, li, bdi { overflow-wrap: anywhere; }
+:focus { outline: none; }
+:focus-visible { outline: 2px solid var(--fg); outline-offset: 3px; }
+::selection { background: var(--sel); color: var(--on-sel); }
+.num { font-variant-numeric: tabular-nums; }
+.ico { width: 16px; height: 16px; flex: none; }
+/* read aloud, not shown */
+.vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* how something stands: a dot or a ring, never the colour of its words */
+.dot { width: 8px; height: 8px; border-radius: 999px; flex: none; display: inline-block; }
+.dot.done { background: var(--done); } .dot.off { background: var(--faint); } .dot.flight { background: var(--flight); } .dot.needs { background: var(--needs); }
+.dot.free { box-shadow: inset 0 0 0 1px var(--fg2); } .dot.soon { background: var(--dashed); }
+
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 44px; padding: 4px 18px; border-radius: 8px; font-weight: 600; text-align: center; background: var(--btn); box-shadow: var(--ring); }
+.btn > span { white-space: nowrap; }
+.btn.pri { background: var(--indigo); color: var(--on-indigo); box-shadow: none; }
+.btn:disabled { color: var(--fg3); background: var(--fill); box-shadow: none; pointer-events: none; }
+.btn kbd { font: 400 12px/22px "Geist Mono", monospace; padding: 0 8px; border-radius: 4px; background: var(--key); }
+:where(:root:not([data-hush])) .btn:not(:disabled):hover { background: var(--fill); } :where(:root:not([data-hush])) .btn.pri:not(:disabled):hover { background: var(--indigo-hover); }
+.anim .btn { transition: transform calc(120ms * var(--slow)) var(--ease); } .anim .btn:not(:disabled):active { transform: scale(.985); }
+
+/* one of a few */
+/* one edge round all of them and a line between. The one that is chosen is filled and white, the same as in Guests and Seating (LOOK.md) */
+.seg { display: flex; border-radius: 8px; box-shadow: var(--ring); }
+.seg button { display: flex; align-items: center; justify-content: center; flex: 1 1 0; min-height: 40px; padding: 4px 24px; white-space: nowrap; color: var(--fg2); }
+.seg button:first-child { border-radius: 8px 0 0 8px; } .seg button:last-child { border-radius: 0 8px 8px 0; } .seg button + button { box-shadow: inset 1px 0 0 var(--rule); }
+.seg button[aria-pressed="true"], .seg button:active { color: var(--fg); background: var(--chosen); } .seg button > span { position: relative; } .seg .ico { position: absolute; right: 100%; top: 50%; width: 16px; height: 16px; margin: -8px 4px 0 0; } /* the tick stands beside the word, out of the flow: the word never moves */
+.seg button[aria-pressed="false"]:hover { color: var(--fg); background: var(--point); } .seg button:focus-visible { z-index: 1; }
+.phone .seg button { min-height: 44px; }
+
+/* fields */
+.form { display: flex; flex-direction: column; gap: 16px; }
+.fld { display: block; }
+.lab { display: block; min-height: 18px; margin-bottom: 6px; font-size: 13px; line-height: 18px; color: var(--fg2); }
+.err { display: flex; gap: 8px; align-items: baseline; color: var(--fg); } .err::before { content: ""; flex: none; width: 8px; height: 8px; border-radius: 999px; background: var(--needs); }
+.fld input, .fld textarea { display: block; width: 100%; min-height: 48px; padding: 13px 14px; border-radius: 8px; background: var(--btn); box-shadow: var(--ring-field); font-size: 16px; line-height: 22px; }
+.fld textarea { resize: none; field-sizing: content; overflow: hidden auto; max-height: 114px; scrollbar-width: none; overflow-wrap: anywhere; }
+.fld input::placeholder, .fld textarea::placeholder { color: var(--fg3); opacity: 1; }
+.fld input::-webkit-search-cancel-button { display: none; }
+.fld :is(input, textarea):focus { outline: none; box-shadow: var(--ring-on); }
+.fld [aria-invalid] { box-shadow: inset 0 0 0 2px var(--needs); }
+.tick { display: flex; align-items: center; gap: 12px; min-height: 44px; cursor: pointer; }
+.tick input { appearance: none; -webkit-appearance: none; flex: none; width: 20px; height: 20px; border-radius: 4px; box-shadow: inset 0 0 0 1px var(--fg2); cursor: pointer; }
+.tick input:checked { background: var(--fg) var(--ticked); box-shadow: none; }
+.low .fld :is(input, textarea) { min-height: 44px; padding-top: 11px; padding-bottom: 11px; }
+
+/* A page: words that scroll, and buttons that stay. The fade says that there is more, and is only there when there is */
+.pg { display: flex; flex-direction: column; height: 100%; min-height: 0; }
+.sc { flex: 0 1 auto; min-height: 0; overflow: hidden auto; overscroll-behavior: contain; scroll-padding: 12px 0 52px; scrollbar-width: thin; scrollbar-color: var(--rule2) transparent; }
+[data-more] > .sc { -webkit-mask: var(--solid) top / 100% calc(100% - 39px) no-repeat, var(--fade) bottom / 100% 40px no-repeat; mask: var(--solid) top / 100% calc(100% - 39px) no-repeat, var(--fade) bottom / 100% 40px no-repeat; }
+/* when Tab stops at them: the ring goes inside, because outside it would be cut off, and it is whole */
+.sc:focus-visible { outline-offset: -2px; -webkit-mask: none; mask: none; }
+.acts { flex: none; display: flex; flex-wrap: wrap; gap: 10px; padding-top: 20px; }
+.acts .btn { flex: 1 1 auto; min-height: 48px; }
+.phone .pg > .sc { flex: 1 1 auto; scrollbar-width: none; }
+.phone .acts { flex-direction: column; margin: 0 -16px; padding: 12px 16px calc(12px + env(safe-area-inset-bottom)); } .phone .acts .btn { flex: none; min-height: 48px; } .phone .acts .pri { min-height: 52px; font-size: 16px; }
+/* the fade can fall in a gap, where there is nothing to fade. On a phone, which shows no scroll bar, a line says it as well */
+.phone [data-more] > .acts { box-shadow: 0 -1px 0 var(--rule); }

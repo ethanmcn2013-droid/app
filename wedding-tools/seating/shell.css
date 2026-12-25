@@ -1,0 +1,355 @@
+@font-face { font-family: "Geist"; src: url("fonts/Geist-Variable.woff2") format("woff2"); font-weight: 100 900; font-display: block; }
+@font-face { font-family: "Geist Mono"; src: url("fonts/GeistMono-Variable.woff2") format("woff2"); font-weight: 100 900; font-display: block; }
+
+:root {
+  /* surfaces are solid because things pass under them; every other grey is white at an alpha. They are the greys of Guests and Money (LOOK.md) */
+  --canvas: #0f0f10; --panel: #141415; --card: #1d1d1f; --raise: #202023; --ink: #111111;
+  --fg: #fff; --fg-2: rgba(255, 255, 255, .72); --fg-3: rgba(255, 255, 255, .6);
+  --rule: rgba(255, 255, 255, .16); --rule-soft: rgba(255, 255, 255, .09); --rule-2: rgba(255, 255, 255, .36); --wash: rgba(255, 255, 255, .04); --fill: rgba(255, 255, 255, .08); --chosen: rgba(255, 255, 255, .14); --point: rgba(255, 255, 255, .06); --tile: rgba(255, 255, 255, .12);
+  --accent: #8b8cf8; --accent-hi: #9a9bfa; --accent-text: #abacfa; --accent-soft: rgba(139, 140, 248, .16);
+  --done: #10b981; --wait: #f59e0b; --need: #ef4444;
+  --key: rgba(17, 17, 17, .14); --sel: rgb(139 140 248 / .35); --on-sel: #fff; --edge: #414142; --rim: var(--rule); --drop: 0 16px 40px rgba(0, 0, 0, .5); --drop-far: 0 24px 60px rgba(0, 0, 0, .5); --scrim: rgba(15, 15, 16, .5);
+  /* the room and what stands in it: the floor, and the same while a table is open. A table, the large one on the card and that one under the pointer, one in the room under the pointer and one in the hand. Its edge, and that of one that can be moved. Somebody on a chair, somebody who hasn't said, and the ring of the two */
+  --floor: #1b1b1d; --floor-low: var(--floor); --table: #323235; --table-card: #29292b; --table-card-point: var(--table); --table-point: #3c3c40; --table-hand: #46464a; --table-aim: #46464a; --table-edge: var(--rule); --table-loose: rgba(255, 255, 255, .3); --seat: #fff; --seat-none: rgba(255, 255, 255, .72); --two: rgba(255, 255, 255, .66); --tie: rgba(255, 255, 255, .36); --rule-no: rgba(255, 255, 255, .26);
+  --window: rgba(255, 255, 255, .66); --board: rgba(255, 255, 255, .03); --board-line: rgba(255, 255, 255, .08); --grid: rgba(255, 255, 255, .2); --drop-in: rgba(255, 255, 255, .06); --said: rgba(255, 255, 255, .66); --mark: rgba(16, 185, 129, .9); --tip: #111111; --on-tip: var(--fg); --btn: var(--wash); --away: .26; --up: .36; --sheet: 1; --hand: none; --hand-table: none;
+  --well: var(--canvas); --pencil: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23fff' stroke-opacity='.6' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m3.2 12.8.6-2.6 6.9-6.9a1.1 1.1 0 0 1 1.6 0l.4.4a1.1 1.1 0 0 1 0 1.6l-6.9 6.9z'/%3E%3C/svg%3E");
+  --written: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23fff' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m3.5 8.3 2.8 2.7 6.2-6.3'/%3E%3C/svg%3E");
+  --ring: inset 0 0 0 1px var(--rule); --ring-soft: inset 0 0 0 1px var(--rule-soft); --ring-field: inset 0 0 0 1px var(--rule-2); --ring-on: inset 0 0 0 2px var(--fg);
+  --ease: cubic-bezier(0.23, 1, 0.32, 1); --travel: cubic-bezier(0.32, 0.72, 0, 1);
+  /* every line that is read is 15 in white at .72. 13 is for the words in the drawing of the room and for what stands under a person's name, 12 for the key on a button. A phone keeps its own */
+  --read: 15px;
+  /* the names the others have for the same things: what is letter for letter theirs reads them */
+  --fg2: var(--fg-2); --fg3: var(--fg-3); --on-fg: var(--ink);
+}
+@media (max-width: 900px) { :root { --read: 13px; } }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; background: var(--canvas); color: var(--fg); font-family: "Geist", system-ui, sans-serif; -webkit-font-smoothing: antialiased; overflow: hidden; font-size: 15px; line-height: 1.4; -webkit-text-size-adjust: 100%; }
+button, input { font: inherit; color: inherit; letter-spacing: inherit; }
+button { border: 0; background: none; cursor: pointer; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+button[disabled] { cursor: default; }
+b, h1, h2, h4, h5 { font-weight: 600; }
+i { font-style: normal; }
+svg { overflow: visible; display: block; }
+kbd { font-family: "Geist Mono", monospace; font-size: 12px; font-weight: 400; }
+.num { font-variant-numeric: tabular-nums; }
+.vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.ico, .bico { width: 16px; height: 16px; flex: none; }
+.mk { width: 9px; height: 9px; flex: none; fill: var(--need); }
+::selection { background: var(--sel); color: var(--on-sel); } /* as in the other two. Full purple is for buttons */
+:focus { outline: none; }
+:focus-visible { outline: 2px solid var(--fg); outline-offset: 3px; }
+html:not(.anim) *, html:not(.anim) *::before, html:not(.anim) *::after { transition: none !important; animation: none !important; }
+
+/* ===== the frame's lengths: letter for letter the same in Guests, Money and Seating (LOOK.md) =====
+   --menu the app's own menu, --m what the page keeps free left and right, --head what stands over the title row and --under what stands under it, --side the column on the right, --g what lies between it and the one on the left, --add the button that adds */
+:root { --menu: 248px; --m: 48px; --head: 28px; --under: 16px; --side: clamp(368px, calc(100vw - 1404px), 544px); --g: clamp(36px, calc((100vw - 1440px) * .15 + 36px), 96px); --add: 144px; }
+@media (max-width: 1400px) { :root { --menu: 208px; --m: 32px; --head: 20px; --under: 12px; --side: 336px; --g: 64px; } }
+@media (max-width: 1360px) { :root { --g: 44px; } }
+@media (max-height: 780px) { :root { --head: 20px; --under: 12px; } }
+@media (max-width: 1279px) { :root { --menu: 56px; --m: 20px; --side: clamp(348px, calc(100vw - 803px), 384px); --g: 28px; } }
+@media (max-width: 1095px) { :root { --menu: 48px; --m: 16px; --side: 336px; --g: 24px; } }
+@media (min-width: 1772px) and (min-height: 760px) { :root { --side: clamp(504px, calc(100vw - 1549px), 584px); --g: 112px; } }
+
+/* ===== the window: the same lines in Guests and Money ===== */
+#root { height: 100%; }
+.app { display: grid; grid-template-columns: var(--menu) minmax(0,1fr); height: 100%; padding: 8px 8px 8px 0; }
+.sb { padding: 8px 10px 4px; display: flex; flex-direction: column; min-height: 0; }
+.brand { display: flex; align-items: center; gap: 10px; height: 26px; padding: 0 6px; font-weight: 600; letter-spacing: -.01em; flex: none; }
+.sb nav { margin-top: 18px; display: flex; flex-direction: column; gap: 1px; }
+.sec { margin: 26px 8px -8px; font-size: 13px; color: var(--fg3); }
+.nv { display: flex; align-items: center; gap: 10px; min-height: 32px; padding: 0 8px; border-radius: 6px; color: var(--fg2); width: 100%; }
+.nv[aria-current] { background: var(--fill); color: var(--fg); } .nv:hover { color: var(--fg); }
+.sb-foot { margin-top: auto; padding-top: 6px; box-shadow: 0 -1px 0 var(--rule-soft); position: relative; } .sb-foot .nv { min-height: 40px; }
+.panel { position: relative; background: var(--panel); box-shadow: var(--ring-soft); border-radius: 12px; overflow: hidden; display: flex; flex-direction: column; min-height: 0; }
+.tb { flex: none; height: 48px; box-shadow: inset 0 -1px 0 var(--rule-soft); display: flex; align-items: center; justify-content: space-between; padding: 0 12px 0 16px; }
+.crumb { display: flex; gap: 8px; font-size: 13px; color: var(--fg3); } .crumb i { font-style: normal; } .crumb .cur { color: var(--fg); }
+.tb-r { display: flex; align-items: center; gap: 10px; color: var(--fg2); }
+.find-all { width: 240px; height: 30px; box-shadow: var(--ring-soft); border-radius: 8px; display: flex; align-items: center; gap: 8px; padding: 0 10px; font-size: 13px; color: var(--fg3); }
+.apps { width: 30px; height: 30px; margin: 0 -7px; display: grid; place-items: center; border-radius: 8px; } .apps:hover { color: var(--fg); } .find-all:hover, .newtask:hover { background: var(--wash); }
+.newtask { display: flex; align-items: center; gap: 6px; height: 30px; padding: 0 12px 0 10px; border-radius: 8px; box-shadow: var(--ring); font-size: 13px; font-weight: 600; color: var(--fg); }
+.me:not(.det-lab) { flex: none; border-radius: 50%; display: grid; place-items: center; } .av { width: 30px; height: 30px; flex: none; } .av circle { fill: var(--fg); } .av text { fill: var(--on-fg); font: 600 13px "Geist", sans-serif; }
+/* Seating's own: one row, letters that are not 1.4 high here, the mark in its own purple, and the letters in the corner are a button */
+.app { grid-template-rows: minmax(0, 1fr); } .sb, .tb { line-height: 20px; } .brand { --accent: #6f68ee; } .nv { text-align: left; }
+@media (max-width: 1400px) { .find-all { width: 170px; } }
+/* a narrow window, such as the pane in which the Claude app shows a page: the app's own menu keeps only its signs, and the tool gets the room */
+@media (max-width: 1279px) { .find-all, .newtask { display: none; } .sb { padding: 8px 8px 4px; } .brand, :where(.sb) .nv { justify-content: center; padding: 0; }
+  .sb .wd { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } :where(.sb) .sec { height: 1px; margin: 14px 10px -5px; background: var(--rule-soft); } }
+@media (max-width: 1095px) { .sb { padding: 8px 4px 4px; } }
+@media (max-width: 1279px) { .sb .nv > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } } /* the frame writes the last word in there itself */
+@media (max-height: 700px) { .sec { margin-top: 18px; } .sb nav { margin-top: 14px; } }
+
+/* ===== the title row: the same lines in Guests and Money ===== */
+.tl { display: flex; align-items: center; gap: 12px; min-width: 0; } .who { flex: none; display: flex; align-items: baseline; gap: 12px; white-space: nowrap; } .who h1 { font-size: 20px; line-height: 24px; font-weight: 600; letter-spacing: -.015em; } .who .meta { font-size: 15px; line-height: 20px; color: var(--fg2); font-variant-numeric: tabular-nums; } .who .meta b { font-weight: 400; }
+.said { flex: 1 1 0; min-width: 0; height: 44px; padding: 4px 0 0 12px; display: flex; align-items: center; justify-content: flex-end; font-size: 15px; line-height: 20px; text-align: right; text-wrap: balance; } .said s { color: var(--fg3); text-decoration-color: var(--fg2); }
+.undo1 { flex: none; height: 44px; padding: 4px 12px 0; margin-right: -12px; display: flex; align-items: center; gap: 8px; border-radius: 8px; color: var(--fg); } .undo1 b { font-weight: 400; } .undo1:hover { background: var(--wash); }
+.tr { display: flex; align-items: center; gap: 12px; min-width: 0; } .add1 { flex: none; width: var(--add); padding: 4px 0; }
+@media (max-width: 1400px) { .undo1 { padding: 4px 9px 0; margin-right: -9px; gap: 6px; } }
+@media (max-width: 1150px) { .who .meta { display: none; } }
+/* a link into the app, to where the day and the names are set (Couple.undated) */ .meta .way { position: relative; color: inherit; text-decoration: underline; text-decoration-color: var(--rule-2); text-underline-offset: 3px; } .meta .way::after { content: ""; position: absolute; inset: -12px -8px; } .meta .way:hover { color: var(--fg); text-decoration-color: currentColor; } .way:focus-visible { border-radius: 4px; }
+
+/* ---------- the rows above every screen ---------- */
+/* The first stands on the edges of the title row in Guests and Money. The second says which screen this is and how far they are, and its words stand on the first line of theirs */
+.head { position: relative; z-index: 20; flex: none; margin: var(--head) max(var(--m), (100% - 1840px) / 2) 0; display: grid; grid-template-columns: auto minmax(0, 1fr) calc(var(--g) + var(--side)); grid-template-areas: "who tools tr" "tabs aside aside"; grid-template-rows: 44px 52px; align-items: center; line-height: 20px; box-shadow: inset 0 -1px var(--rule-soft); }
+/* a venue with a long name (Couple.headEl): where there is no room for all of it the name gets shorter, and never the days behind it. What has just happened keeps room of its own beside it */
+@media (min-width: 901px) and (min-height: 781px) { .who:has(.far1) { flex: 0 1 auto; min-width: 0; } .who :has(> .far1) { display: flex; min-width: 0; } .far1 { min-width: 0; overflow: hidden; text-overflow: ellipsis; } .head:has(.far1) { grid-template-columns: fit-content(calc(100% - var(--g) - var(--side) - 330px)) minmax(0, 1fr) calc(var(--g) + var(--side)); } .head:has(.far1):has(.said.long) { grid-template-columns: fit-content(calc(100% - var(--g) - var(--side) - 490px)) minmax(0, 1fr) calc(var(--g) + var(--side)); } }
+.menu { display: none; }
+.head > .who { grid-area: who; } .head > .tr { grid-area: tr; padding-left: var(--g); }
+.tools { grid-area: tools; display: flex; align-items: center; justify-content: flex-end; gap: 12px; min-width: 0; padding-left: 12px; }
+.said:empty, .undo1[hidden] { display: none; } @media (min-width: 901px) { #undoB[hidden] { display: flex; visibility: hidden; } } /* its place stays empty: Redo never moves into it, so a second press can't bring back what was just undone */
+.said > span { max-width: 640px; } @media (min-width: 1600px) { .said > span { max-width: none; } } /* a sentence stays on one line where there is room for it, in all three tools */ .said .bit { display: inline-block; max-width: 100%; text-decoration: inherit; } .said .lnk { position: relative; text-align: inherit; text-decoration: underline; text-decoration-color: var(--rule-2); text-underline-offset: 3px; } .said .lnk:hover { text-decoration-color: currentColor; } .said .lnk::after { content: ""; position: absolute; inset: -6px -2px; } .said .old { opacity: .72; } .anim .said > span { transition: opacity 120ms var(--ease); }
+/* what would take three lines takes smaller letters */
+.said.small { font-size: 13px; line-height: 16px; padding-top: 2px; }
+@media (min-width: 901px) and (max-width: 1599px) { .head:has(.said.long) .meta { display: none; } }
+.tabs { grid-area: tabs; display: flex; gap: 24px; }
+.tab { position: relative; height: 52px; color: var(--fg-3); }
+.tab::before { content: ""; position: absolute; inset: 0 -12px; }
+.tab::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 2px; background: var(--fg); transform: scaleX(0); transform-origin: 0 50%; }
+.tab:hover { color: var(--fg); }
+.tab[aria-selected="true"] { color: var(--fg); font-weight: 600; }
+.tab[aria-selected="true"]::after { transform: none; }
+/* a tab is as wide as its name in bold, chosen or not */
+.tab span { display: inline-grid; } .tab span::after { content: attr(data-l); height: 0; overflow: hidden; visibility: hidden; font-weight: 600; }
+.aside { grid-area: aside; display: flex; align-items: center; justify-content: flex-end; gap: 20px; min-width: 0; padding-left: 32px; font-size: 15px; color: var(--fg-2); white-space: nowrap; }
+@media (min-width: 901px) { .aside .hint { font-size: inherit; color: inherit; } }
+.aside b { color: var(--fg); } .gl-n > wbr { display: none; }
+.find-b { display: none; }
+.find, .fg { position: relative; z-index: 5; flex: 1; min-width: 0; height: 44px; padding: 0 4px 0 12px; display: flex; align-items: center; gap: 10px; border-radius: 8px; box-shadow: inset 0 0 0 1px var(--edge); color: var(--fg-2); } .find:hover { box-shadow: var(--ring-field); }
+.fg { cursor: text; white-space: nowrap; color: var(--fg-3); } .fg .ico { color: var(--fg-2); } .tr:not(:has(> .find.near)) .fg { display: none; }
+.find:focus-within { box-shadow: var(--ring-on); }
+.find input { flex: 1; min-width: 0; height: 100%; border: 0; background: none; outline: none; color: var(--fg); }
+.find input::placeholder { color: var(--fg-3); }
+.find .x { visibility: hidden; border-radius: 6px; color: var(--fg-2); }
+.find .x:hover { background: var(--wash); color: var(--fg); }
+.find.has .x { visibility: visible; }
+.found { position: absolute; top: 52px; left: 0; width: var(--side); max-height: min(420px, 60vh); overflow: auto; padding: 6px; border-radius: 12px; background: var(--raise); box-shadow: 0 0 0 1px var(--rim), var(--drop); }
+.found[hidden] { display: none; } @media (min-width: 1772px) and (min-height: 760px) { .found { width: 100%; } } /* it ends where the column ends, and under a Find that is wide enough where Find ends */
+/* asked for from a button or a chair, the box comes to it, and its own place is kept */
+.find.near { position: fixed; z-index: 60; background: var(--raise); box-shadow: var(--ring-on), var(--drop); }
+.find.near .found { top: calc(100% + 8px); width: 100%; max-height: var(--fh, none); } .find.near.up .found { top: auto; bottom: calc(100% + 8px); }
+.fd-row { width: 100%; min-height: 44px; padding: 6px 12px; border-radius: 8px; display: flex; align-items: center; gap: 8px; text-align: left; font-size: 15px; color: var(--fg); white-space: nowrap; }
+.fd-row b { overflow: hidden; text-overflow: ellipsis; }
+.fd-row span { font-size: var(--read); color: var(--fg-2); }
+.fd-row .wh { order: 2; margin-left: auto; } .fd-row .nb { order: 3; }
+/* Enter takes the lit line, and says so behind the name, as in Guests and Money. Nothing else moves for it */
+@media (min-width: 901px) { .find:has(input:focus) .fd-row[aria-selected="true"]:not(.nokey)::after { order: 1; content: "Enter"; content: "Enter" / ""; flex: none; margin-left: 4px; padding: 0 8px; border-radius: 4px; font: 400 12px/22px "Geist Mono", monospace; color: var(--fg-2); background: var(--fill); } }
+.fd-row:has(.nb) { flex-wrap: wrap; row-gap: 0; align-content: center; }
+.fd-row .nb { flex: 0 0 100%; white-space: normal; }
+.fd-more b { color: var(--fg); }
+.gl-k { display: flex; gap: 2px 14px; }
+.gl-k > span:not(.vh) { display: inline-flex; align-items: center; gap: 5px; color: var(--fg-2); }
+.fd-row .ico { color: var(--fg-2); }
+.fd-row[aria-selected="true"], .fd-row:focus-visible { background: var(--fill); }
+.fd-row:focus-visible { outline-offset: -2px; }
+.fd-more { padding: 10px 12px; font-size: var(--read); color: var(--fg-2); }
+
+.views { flex: 1; min-height: 0; position: relative; margin: 0 max(var(--m), (100% - 1840px) / 2); }
+.view { position: absolute; inset: 0; display: none; z-index: 2; pointer-events: none; }
+.view.on, .view.bye { display: flex; }
+.view.bye { z-index: 3; }
+.view.bye, .view.bye * { pointer-events: none !important; }
+.view > * { pointer-events: auto; }
+
+/* ---------- buttons ---------- */
+/* the edge, the letters and the corners are those of Guests and Money (LOOK.md) */
+.btn { position: relative; flex: none; display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 36px; padding: 0 14px; border-radius: 8px; font-size: 15px; line-height: 20px; color: var(--fg); background: var(--btn); box-shadow: var(--ring); white-space: nowrap; transition: transform 120ms var(--ease); }
+.btn::before { content: ""; position: absolute; inset: -4px 0; }
+.btn:not([disabled]):hover { background: var(--fill); }
+.btn:not([disabled]):active { transform: scale(.985); }
+.btn[disabled], .btn[aria-disabled="true"] { color: var(--fg-3); background: var(--fill); box-shadow: none; }
+.btn[aria-pressed="true"] { background: var(--fill); }
+.btn.pri { background: var(--accent); color: var(--ink); font-weight: 600; box-shadow: none; }
+.btn.pri:hover { background: var(--accent-hi); }
+.btn.pri kbd { background: var(--key) !important; color: inherit !important; }
+.btn.pri[disabled], .btn.pri[disabled]:hover { color: var(--fg-3); background: var(--fill); }
+.btn kbd { padding: 0 6px; line-height: 20px; border-radius: 4px; background: var(--fill); color: var(--fg-2); }
+.btn.add1 { height: 44px; gap: 10px; padding: 4px 0; font-weight: 600; } .btn.add1::before { content: none; }
+.link { position: relative; color: var(--fg-2); font-size: var(--read); text-decoration: underline; text-decoration-color: var(--rule-2); text-underline-offset: 3px; white-space: nowrap; }
+.link::before { content: ""; position: absolute; inset: -13px -8px; }
+.link:hover { color: var(--fg); text-decoration-color: var(--fg); }
+/* what can be said about somebody: a small button in the line that says what is true about them. The line stays as high as it is */
+.tell { position: relative; flex: none; height: 28px; margin: -4px 0; padding: 0 10px; border-radius: 6px; box-shadow: var(--ring); color: var(--fg); font-size: 13px; line-height: 20px; white-space: nowrap; }
+.hh-sub .tell { margin-bottom: -5px; } .tell::before { content: ""; position: absolute; inset: -8px -4px; }
+.tell:hover { background: var(--fill); }
+.x { position: relative; flex: none; width: 36px; height: 36px; border-radius: 8px; display: grid; place-items: center; color: var(--fg-3); }
+.x::before { content: ""; position: absolute; inset: -4px; }
+.x:hover { background: var(--fill); color: var(--fg); }
+/* one of a few: one edge round all of them and a line between. The one that is chosen is filled, much more than what is under the pointer, and has a tick. The tick stands beside the word, out of the flow, so neither the word nor any width changes */
+.seg { display: inline-grid; grid-auto-flow: column; grid-auto-columns: 1fr; border-radius: 8px; box-shadow: var(--ring); }
+.seg { --in: 12px; } .seg button { position: relative; display: flex; align-items: center; justify-content: center; height: 36px; padding: 0 calc(var(--in) + 12px); font-size: 15px; white-space: nowrap; color: var(--fg-2); } .seg button > span { position: relative; } .seg .ico { position: absolute; right: 100%; top: 50%; width: 16px; height: 16px; margin: -8px 4px 0 0; }
+.seg button:first-child { border-radius: 8px 0 0 8px; } .seg button:last-child { border-radius: 0 8px 8px 0; } .seg button + button { box-shadow: inset 1px 0 0 var(--rule); }
+.seg button:hover { color: var(--fg); background: var(--point); }
+.seg button[aria-pressed="true"] { background: var(--chosen); color: var(--fg); }
+.seg button:focus-visible { z-index: 1; }
+.eyebrow { font-size: var(--read); color: var(--fg-2); display: inline-flex; align-items: center; gap: 8px; }
+.eyebrow::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); }
+.eyebrow.look::before { background: none; box-shadow: inset 0 0 0 1.5px var(--fg-2); }
+.eyebrow.done::before { display: none; }
+.eyebrow.done .ico { color: var(--done); }
+.hint { font-size: var(--read); color: var(--fg-2); }
+.hint.need { display: flex; gap: 10px; white-space: nowrap; } .hint.need b { color: var(--fg); font-weight: 600; }
+@media (max-width: 900px) { .hint.first { display: none; } }
+.warn { display: inline-flex; align-items: center; gap: 8px; color: var(--fg); }
+.warn i { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--wait); }
+.legend { display: flex; align-items: center; gap: 18px; font-size: var(--read); line-height: 20px; color: var(--fg-2); white-space: nowrap; }
+.legend span, .legend button { position: relative; display: inline-flex; align-items: center; gap: 8px; }
+.legend button::before { content: ""; position: absolute; inset: -14px -9px; }
+.legend u { text-decoration-color: var(--rule-2); text-underline-offset: 3px; }
+.legend button:hover, .legend button[aria-pressed="true"] { color: var(--fg); }
+.legend button:hover u { text-decoration-color: var(--fg); } .legend button[aria-pressed="true"] u { text-decoration: none; }
+.legend button[aria-pressed="true"]::after { content: ""; position: absolute; left: 22px; right: 0; bottom: -4px; height: 2px; border-radius: 2px; background: var(--fg); }
+
+/* ---------- the sheet ---------- */
+/* It lies over the page and not over the app: the left bar and the top bar stay as they are, and can be pressed */
+#sheet { position: fixed; inset: 0; z-index: 60; pointer-events: none; } #sheet > * { pointer-events: auto; }
+.scrim { position: absolute; inset: 0; background: var(--scrim); }
+@media (min-width: 901px) { .scrim { inset: 56px 9px 9px calc(var(--menu) + 1px); border-radius: 0 0 11px 11px; } }
+.bs { position: absolute; display: flex; flex-direction: column; border-radius: 12px; background: var(--raise); box-shadow: inset 0 0 0 1px var(--rim), var(--drop-far); overflow: hidden; }
+/* its ground is there in the first frame, so nothing of what lies under it is read through it */
+.anim #sheet:not(.again) .scrim { animation: fade 120ms var(--ease); }
+.anim #sheet:not(.again) .bs > *, .anim #sheet.again :is(.bs-h > div, .bs-list) { animation: rise1 120ms var(--ease); }
+@keyframes fade { from { opacity: 0; } }
+@keyframes rise1 { from { opacity: .6; } }
+@keyframes sheetIn { from { transform: translateY(100%); } }
+.bs-h { flex: none; display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 20px 16px 12px 24px; }
+.bs-h .x { margin-top: -6px; } @media (min-width: 901px) { .bs-h { padding-right: 14px; } .bs-h .x { width: 32px; height: 32px; margin-top: -4px; color: var(--fg-2); } .bs-h .x::before { inset: -6px; } .bs-h .x .ico { width: 22px; height: 22px; } } /* the cross of an opened family: 12, on the edge of the words under it */
+.bs-h h4 { font-size: 20px; line-height: 1.2; letter-spacing: -.015em; }
+.bs-h p { margin-top: 4px; font-size: 15px; color: var(--fg-2); }
+/* the thin scroll bar of Guests and Money: it comes up softly while the pointer is over the list. What is in the list isn't told about it, or all of it would be worked out again in every frame */
+@property --wt-thumb { syntax: "<color>"; inherits: true; initial-value: transparent; }
+:is(.bs-list, .rd-l, .found)::-webkit-scrollbar { width: 8px; } :is(.bs-list, .rd-l, .found)::-webkit-scrollbar-thumb { background: var(--wt-thumb); border-radius: 99px; } .anim :is(.bs-list, .rd-l, .found:not(.rt)) { transition: --wt-thumb 160ms linear; } /* a table somebody is found at is .found too, and moves by its own clock */ :is(.bs-list, .rd-l, .found):hover { --wt-thumb: var(--rule); } :is(.bs-list, .rd-l, .found) > * { --wt-thumb: transparent; }
+.bs-list { flex: 1; min-height: 0; overflow: hidden scroll; overscroll-behavior: contain; padding: 0 4px 16px 12px; }
+.bs-list.more { -webkit-mask: linear-gradient(#000 0 0) top / 100% calc(100% - 170px) no-repeat, var(--fade) bottom / 100% 171px no-repeat; mask: linear-gradient(#000 0 0) top / 100% calc(100% - 170px) no-repeat, var(--fade) bottom / 100% 171px no-repeat; } /* the picture fades over a seventh of its height: 24 px, as in Guests and Money */
+.bs-list h5 { display: flex; align-items: baseline; gap: 12px; padding: 20px 12px 4px; font-size: 17px; line-height: 24px; letter-spacing: -.01em; } .bs-list h5:first-child { padding-top: 4px; } .bs-list h5 span { font-size: 15px; font-weight: 400; letter-spacing: 0; color: var(--fg-2); }
+.bs-foot { flex: none; display: flex; gap: 8px; padding: 12px 16px 16px; }
+.bs-foot .btn { flex: 1; min-width: 0; height: 44px; padding: 0 8px; } @media (min-width: 901px) { .bs-foot { padding: 12px 24px 24px; } }
+.bs-foot .btn.pri { flex: 1.8; }
+.bs-row.wrap b { white-space: normal; text-wrap: pretty; }
+.bs-none { padding: 6px 12px; font-size: 15px; color: var(--fg-2); }
+/* its lines are those of Guests: the name large and not bold, what is to be said about it beside it, or under it where there is no room, the table at the right, and a line between two of them */
+.bs-row { --row: 48px; position: relative; width: 100%; min-height: var(--row); padding: 6px 12px; border-radius: 8px; display: flex; flex-wrap: wrap; align-content: center; align-items: baseline; gap: 0 16px; text-align: left; font-size: 15px; line-height: 20px; } .bs-row > :is(.pic, svg) { align-self: center; } /* what stands at the right stands on the line of the name, also when more is said under it */
+.bs-row + .bs-row::before { content: ""; position: absolute; inset: 0 12px auto; height: 1px; background: var(--rule-soft); } .bs-row:not([disabled], .flat):hover::before, .bs-row:not([disabled], .flat):hover + .bs-row::before { opacity: 0; }
+.bs-row:not([disabled], .flat):hover { background: var(--fill); }
+.bs-row:focus-visible { outline-offset: -2px; }
+.bs-row .pic { flex: none; width: 54px; display: grid; place-items: center; }
+.bs-row .tx { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 12px; }
+.bs-row b { min-width: 0; font-size: 17px; line-height: 24px; font-weight: 400; letter-spacing: -.006em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bs-row .tx span { color: var(--fg-2); }
+.rt-tx { flex: none; color: var(--fg-2); }
+@media (max-width: 1400px) { .bs-row { --row: 44px; } } @media (min-width: 901px) and (max-width: 1400px) { .bs-row b { font-size: 16px; line-height: 22px; } }
+@media (min-width: 1772px) and (min-height: 760px) { .bs-row { --row: 52px; } .bs-row b { font-size: 20px; line-height: 28px; letter-spacing: -.01em; } .bs-h h4 { font-size: 28px; line-height: 36px; letter-spacing: -.02em; } .bs-h .x { margin-top: 2px; } .bs-list h5 { font-size: 20px; line-height: 28px; letter-spacing: -.015em; } } /* a heading is never smaller than what it heads */
+.rt-tx.go { color: var(--fg); text-decoration: underline; text-decoration-color: var(--rule-2); text-underline-offset: 3px; }
+.now .rt-tx { color: var(--accent-text); }
+.menu-nav { padding: 0 4px; }
+.menu-nav .nv { height: 44px; }
+
+/* ---------- fingers on a wide screen ---------- */
+@media (min-width: 901px) and (pointer: coarse) {
+  .btn, .seg button { height: 44px; } .x, .find .x { width: 44px; height: 44px; } .find .x { margin-right: -4px; } .find input { font-size: 16px; }
+  .lob, .stepper, .stepper button, .nm-in { height: 44px; } .nv, .sb-foot .nv { min-height: 44px; } .find-all, .newtask, .apps, .me { height: 44px; }
+  .lm-n::before { inset: -10px -14px; } .lm-s button { width: 36px; height: 36px; } .lm-s button::before { inset: -8px -3px -8px -8px; } .lm-s button:last-child::before { inset: -8px -8px -8px -3px; }
+}
+
+/* how they stand is always said, and always in the same place. How the room works stands in front of it the first time, and goes where there is no room for both */
+@media (min-width: 901px) { .aside:has(> .hint.first) { height: 52px; flex-flow: row-reverse wrap; justify-content: flex-start; overflow: hidden; line-height: 52px; } .aside > .hint.first { order: 1; } }
+
+/* ---------- windows that are not very tall: the title and the tabs share one row ---------- */
+@media (min-width: 901px) and (max-height: 780px) {
+  .head { grid-template-columns: auto auto minmax(0, 1fr) calc(var(--g) + var(--side)); grid-template-areas: "who tabs tools tr"; grid-template-rows: 44px; box-shadow: none; }
+  .head .meta { display: none; }
+  /* without a day the way to it stands here as well, by itself */ @media (min-width: 1151px) { :root:not([data-arr]) .head .meta:has(> .way) { display: block; font-size: 0; line-height: 0; } .head .meta > .way { font-size: 15px; line-height: 20px; } .head .meta:has(> .way) > span { display: none; } }
+  .tabs { margin-left: 24px; gap: 20px; } .tab { height: 44px; padding-top: 4px; } .tab::before { inset: 0 -10px; } .tab::after { bottom: 4px; }
+  /* how many there are, or how it works, stands behind the tabs until there is something to say there. Somebody who types a need sees the answer first */
+  .aside { grid-area: tools; justify-content: flex-start; margin-right: calc(24px - var(--g)); padding: 4px 0 0 20px; } .aside .prog { display: none; } .aside:has(> .hint.first) { height: 44px; flex-direction: row; line-height: 40px; }
+  /* what there is no room for before Find is left out whole, from the end, and isn't cut through a word. <wbr>: only here may it run over */
+  .aside > .gl-n { height: 1lh; overflow: hidden; white-space: normal; } .aside > .gl-n > wbr { display: inline; } :where(.aside > .gl-n) > .tail { white-space: nowrap; }
+  .head:has(#note:not(:empty)) .aside:not(:has(.need)) { display: none; } .head:has(.aside .need) .tools > * { visibility: hidden; }
+  /* a low window has one place for words, and what Undo would take back stays in it. Only while they arrange the room, and when it is wide enough, both stand there: the tip is short then */
+  @media (min-width: 1340px) { [data-arr] .head:has(#note:not(:empty)) .aside { display: flex; pointer-events: none; } [data-arr] .head:has(#note:not(:empty)) .aside .tail { display: none; } [data-arr] .head .said { padding-left: 238px; } [data-arr] .head:has(.aside .tail) .said { padding-left: 126px; } }
+}
+@media (min-width: 901px) and (max-width: 1060px) and (max-height: 780px) { .aside { font-size: 13px; } }
+@media (min-width: 901px) and (max-width: 1000px) and (max-height: 780px) { .aside .tail { display: none; } .aside .gl-n { font-size: 0; } .aside .gl-n > b { font-size: 13px; } } /* there is no room for the whole sentence, so it says how many are coming, and no half of the rest */
+
+/* ---------- a phone, or a tablet held upright ---------- */
+@media (max-width: 900px) {
+  :root { --m: 16px; }
+  .app { display: block; padding: 0; }
+  .sb, .tb { display: none; }
+  .panel { height: 100%; border-radius: 0; box-shadow: none; padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) 0 env(safe-area-inset-left, 0px); }
+  .head { margin: 0; padding: 0 var(--m); grid-template-columns: 44px minmax(0, 1fr) auto; grid-template-areas: "menu who tools" "tabs tabs tabs" "aside aside aside"; grid-template-rows: 52px 44px 44px; align-items: stretch; box-shadow: none; }
+  .menu { grid-area: menu; display: grid; place-items: center; width: 44px; height: 44px; margin: 4px 0 0 -12px; color: var(--fg-2); }
+  .menu .ico { width: 20px; height: 20px; }
+  .head > .who { align-self: center; min-width: 0; overflow: hidden; } .who h1 { font-size: 17px; }
+  .who .meta { display: block; min-width: 0; font-size: 13px; color: var(--fg-3); overflow: hidden; text-overflow: ellipsis; } .meta > span { display: none; }
+  .tools { gap: 0; margin-right: -12px; padding: 0; }
+  .undo1, .find-b { width: 44px; height: 44px; margin: 0; padding: 0; display: flex; align-items: center; justify-content: center; border-radius: 8px; color: var(--fg-2); }
+  .undo1 { color: var(--fg); } .undo1 b { display: none; }
+  .undo1 .ico, .find-b .ico { width: 20px; height: 20px; }
+  .head > .tr { display: contents; } .btn.add1 { display: none; }
+  .find { display: none; }
+  .finding .find { display: flex; position: absolute; z-index: 5; inset: 4px var(--m) auto; width: auto; height: 44px; margin: 0; background: var(--raise); }
+  .head.finding:has(.found:not([hidden])) .aside { visibility: hidden; } /* the list lies over that row, and may not leave slices of it */
+  .finding .find .x { visibility: visible; width: 44px; height: 44px; margin-right: -4px; }
+  .find input { font-size: 16px; }
+  .found { left: 0; right: 0; width: auto; top: 50px; }
+  .tabs { gap: 0; padding: 2px; border-radius: 10px; background: var(--wash); }
+  .tab { flex: 1; height: 40px; border-radius: 8px; }
+  .tab::before { inset: -2px 0; }
+  .tab::after { display: none; }
+  .tab[aria-selected="true"] { background: var(--tile); }
+  .aside { justify-content: space-between; padding: 0; }
+ @media (max-width: 345px) { .aside .tail { display: none; } }
+  .said { position: absolute; left: 0; right: 0; bottom: 0; height: 44px; padding: 0 var(--m); display: flex; align-items: center; justify-content: flex-start; text-align: left; line-height: 1.3; color: var(--fg); background: var(--panel); opacity: 0; pointer-events: none; transition: opacity 220ms var(--ease); }
+  .said.on { opacity: 1; } .said.once { color: var(--fg-2); }
+  .head:has(.said.on) .prog p, .head:has(.said.on) .gl-n, .head:has(.said.on) .hint { visibility: hidden; }
+  /* arranging takes the place of the three screens until it is done */
+  [data-arr] .tabs { display: none; }
+  [data-arr] .aside { grid-area: 2 / 1 / 4 / -1; display: grid; grid-template: 44px 44px / minmax(0, 1fr) auto; gap: 0 12px; align-items: center; }
+  .arr-t { font-size: 17px; letter-spacing: -.01em; } [data-arr] .aside .hint { grid-area: 2 / 1 / 3 / -1; font-size: 15px; } [data-arr] .aside .btn { height: 40px; } [data-arr] .aside .btn::before { inset: -2px 0; }
+  /* in Seat it stands in for the words only, so the line of households is seen filling */
+  [data-view="seat"] .said:not(.long) { bottom: 14px; height: 28px; }
+  .said.long { top: 96px; bottom: auto; height: auto; min-height: 44px; padding-top: 2px; padding-bottom: 2px; }
+  .head:has(.aside [data-act="closer"]) .said { right: 82px; } .head:has(.aside [data-act="closer"]) .said.long { font-size: 13px; }
+  .said:not(.on) .vh { display: none; }
+  .btn { height: 44px; }
+  .btn::before { inset: 0; }
+  .btn.sq { width: 44px; padding: 0; }
+  .x { width: 44px; height: 44px; }
+  .x::before { inset: 0; }
+  .seg button { height: 40px; }
+  .seg button::before { content: ""; position: absolute; inset: -2px 0; }
+  .bs { left: 0; right: 0; bottom: 0; max-height: 84%; border-radius: 16px 16px 0 0; padding: 0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+  html { -webkit-tap-highlight-color: transparent; } [data-my-thumb] :focus-visible:not(input, textarea) { outline: none; }
+  /* the words of a sheet begin 16 from the edge, and its cross ends there, as in Guests, in Money and in the menu */
+  .bs-h { touch-action: none; padding: 24px 4px 12px 16px; } .bs-list { padding-left: 4px; }
+  .bs-list h5 { flex-wrap: wrap; row-gap: 0; white-space: nowrap; } /* what doesn't fit beside the heading stands under it, each of them on one line */
+  /* the four signs on one line. One that doesn't fit goes under it, out of sight, as in the key at a computer: it was cut in half */
+  .gl-k { flex-wrap: wrap; height: 20px; overflow: hidden; font-size: var(--read); }
+  .ph-tells { flex: 1; display: flex; justify-content: space-between; gap: 24px; } .ph-tells .link { min-height: 44px; font-size: 15px; } .ph-tells .link::before { inset: 0 -8px; } .head:has(.said.on) .ph-tells { visibility: hidden; }
+  .bs-h::before { content: ""; position: absolute; top: 8px; left: 50%; width: 36px; height: 4px; margin-left: -18px; border-radius: 2px; background: var(--rule-2); }
+  .anim #sheet:not(.again) .bs { animation: sheetIn 320ms var(--travel); }
+  .bs-row { min-height: 52px; }
+}
+/* a phone on its side: everything above the screen goes on one line */
+@media (max-width: 900px) and (max-height: 480px) {
+  .head { grid-template-columns: 44px 210px minmax(0, 1fr) auto; grid-template-areas: "menu tabs aside tools"; grid-template-rows: 48px; column-gap: 12px; align-items: center; }
+  .head > .who { display: none; }
+  .menu { margin-top: 0; }
+  .tabs { height: 40px; }
+  .tab { height: 36px; }
+  .tab::before { inset: -4px 0; }
+  .said, .said.long { top: auto; bottom: 0; left: 294px; right: 150px; height: 48px; padding: 0; font-size: 13px; } .head:has(.aside [data-act="closer"]) .said { right: 232px; }
+  [data-arr] .aside { grid-area: 1 / 2 / 2 / 4; grid-template: 48px / auto minmax(0, 1fr) auto; } [data-arr] .aside .hint { grid-area: 1 / 2; font-size: 13px; } [data-arr] .said { left: 204px; right: 190px; }
+}
+/* Windows contrast themes take every shadow away, and here every edge is one. There they are real lines */
+@media (forced-colors: active) { .panel, .btn, .seg, .find-all, .newtask, .find, .found, .lob, .stepper, .nm-in, .rd-i, .hh, .bs, .btn-keep, .btn-2 { border: 1px solid !important; } .nv[aria-current] { outline: 1px solid; outline-offset: -1px; } .tab::after { forced-color-adjust: none; background: CanvasText; } .btn-keep, .lob[aria-pressed="true"], .seg :is([aria-pressed="true"], [aria-checked="true"], [aria-selected="true"]) { forced-color-adjust: none; background: Highlight !important; color: HighlightText !important; }
+  /* paper stays paper, a drawing keeps its dark ground, and the line of households takes the theme's own colours */
+  .paper, .hero-box, #lens, .lob svg, .legend svg, .segs i { forced-color-adjust: none; } .hero-box, .lob svg, .legend svg { background: #18181a; border-radius: 8px; color: #fff; } #stage #ground.on { opacity: 1; } .segs i { background: GrayText; } .segs .sd { background: CanvasText; } .segs .sp { background: Highlight; } }
+/* without a day the way to it stands beside the title in a narrow window as well, by itself. Where the tabs are in the same row it makes room for what has just happened */
+@media (min-width: 901px) and (max-width: 1150px) { :root:not([data-arr]) .head:not(:has(.said.long)) .meta:has(> .way) { display: block; font-size: 0; line-height: 0; } .head .meta > .way { font-size: 15px; line-height: 20px; } }
+@media (min-width: 901px) and (max-width: 1150px) and (max-height: 780px) { :root:not([data-arr]) .head.head:has(.said:not(:empty)) .meta:has(> .way) { display: none; } }
+/* what lies dark beside a sheet: without the hand Safari on a phone or a tablet makes no click of a press there, and the sheet stays */
+@media (max-width: 900px), (any-pointer: coarse) { .scrim { cursor: pointer; } }
+@media (min-width: 901px) and (max-width: 960px) and (max-height: 780px) { :root:not([data-arr]) .head:has(.meta > .way) .aside:has(.gl-n):not(:has(.need)) { display: none; } }
+@media (min-width: 961px) and (max-width: 1365px) and (max-height: 780px) { :root:not([data-arr]) .head:has(.meta > .way) .aside .gl-n { font-size: 0; } :root:not([data-arr]) .head:has(.meta > .way) .aside .gl-n > b { font-size: 15px; } }
+@media (min-width: 961px) and (max-width: 1060px) and (max-height: 780px) { :root:not([data-arr]) .head:has(.meta > .way) .aside .gl-n > b { font-size: 13px; } }
+/* a large window: what lies on the card has its edges, and in the key the sign of the two of them has the room of its ring */ @media (min-width: 1772px) and (min-height: 760px) { .bs-h { padding-left: 28px; padding-right: 18px; } .bs-list { padding: 0 8px 16px 16px; } .bs-foot { padding: 12px 28px 28px; } .legend > span:not([class]) > .lg { margin: 0 4px; } }

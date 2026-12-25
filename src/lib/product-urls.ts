@@ -95,6 +95,8 @@ export const HOME_APP_URL = `${APP_ORIGIN}${BARE_HOME}`;
 export const PROJECT_APP_PATH = "/projects";
 /** The wedding's own page: its day, its people and its facts. */
 export const PROJECT_PAGE_PATH = "/overview";
+/** The one place a wedding's date is set, whichever page leads there. A venue's wedding has a form for it, any other a picker. */
+export const WEDDING_DATE_PAGE = `${PROJECT_PAGE_PATH}?set=target#wedding-date`;
 /** What was finished in this wedding, kept for good. */
 export const PROJECT_SUMMARY_PATH = "/summary";
 /** The list's archived section. The sidebar and the archive toast link here. */
@@ -180,6 +182,8 @@ export function automationPath(automationId: string): string {
 export const WEDDING_GUESTS_APP_PATH = "/guests";
 export const WEDDING_MONEY_APP_PATH = "/money";
 export const WEDDING_SEATING_APP_PATH = "/seating";
+/** In front of the word in a family's own link: the page where they answer. */
+export const WEDDING_REPLY_PATH = "/reply";
 /** Every app and tool, in one list. */
 export const TOOLS_APP_PATH = "/tools";
 /** The list of the reader's weddings, each opening its guest list. */

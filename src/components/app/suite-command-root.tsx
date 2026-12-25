@@ -4,7 +4,10 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import { useWaitingRouter } from "@/lib/connection/navigation-wait";
 import { useWeddingUrl } from "@/components/app/use-wedding-url";
+import { openPage } from "@/components/app/wedding/tools/shown-page";
+import { toolIn } from "@/components/app/wedding/tools/tools-address";
 import { chatEnabled } from "@/components/shell/app-shell";
+import { useHubPages } from "@/components/shell/hub-pages";
 import { ShellIcon, type ShellIconName } from "@/components/shell/shell-icons";
 import { STUDIO_PALETTE_EVENT } from "@/components/studio-bar/studio-chrome-context";
 import { isPaletteShortcut } from "@/lib/palette-shortcut";
@@ -28,13 +31,16 @@ type SuiteDestination = Readonly<{
   /** Its page, on the open wedding. */
   page: string;
   icon: ShellIconName;
+  /** Its whole address, where that isn't the page on the open wedding. */
+  href?: string;
   /** Listed only where the sidebar lists Chat. */
   requiresChat?: boolean;
 }>;
 
 /**
  * The places the sidebar and Home's tabs name, then My tasks, which has no row
- * of its own, then Settings. Search here and the sidebar agree on what exists.
+ * of its own, then Settings. Search here and the sidebar agree on what exists:
+ * the Wedding hub's pages come from the sidebar and stand after Timeline.
  */
 const DESTINATIONS: readonly SuiteDestination[] = Object.freeze([
   {
@@ -104,11 +110,16 @@ const DESTINATIONS: readonly SuiteDestination[] = Object.freeze([
   },
 ]);
 
-/** The destination a page belongs to; the most specific one wins. */
-function currentDestinationId(page: string): string | null {
+const AFTER_TIMELINE = DESTINATIONS.findIndex((destination) => destination.id === "timeline") + 1;
+
+/** The destination an address belongs to; the most specific one wins. */
+function currentDestinationId(destinations: readonly SuiteDestination[], pathname: string): string | null {
+  const { page } = splitWeddingPath(pathname);
   let best: SuiteDestination | null = null;
-  for (const destination of DESTINATIONS) {
-    const owns = page === destination.page || page.startsWith(`${destination.page}/`);
+  for (const destination of destinations) {
+    const owns = destination.href
+      ? pathname === destination.href
+      : page === destination.page || page.startsWith(`${destination.page}/`);
     if (owns && (!best || destination.page.length > best.page.length)) best = destination;
   }
   return best?.id ?? null;
@@ -137,9 +148,19 @@ export function SuiteCommandRoot() {
   const { page } = splitWeddingPath(pathname);
   const activeProduct = suiteSurfaceFromAppPath(pathname);
   // Home has no product runtime of its own, so the suite switcher owns
-  // the command field there, exactly as on the sibling canvases.
-  const ownsCommand = activeProduct !== "tasks";
-  const currentId = currentDestinationId(page);
+  // the command field there, exactly as on the sibling canvases. Guests, Money
+  // and Seating have none either, though they count as pages of Tasks.
+  const ownsCommand = activeProduct !== "tasks" || toolIn({ pathname }) !== null;
+  const hubPages = useHubPages();
+  const destinations = useMemo<readonly SuiteDestination[]>(
+    () => [
+      ...DESTINATIONS.slice(0, AFTER_TIMELINE),
+      ...hubPages.map((hub) => ({ ...hub, name: hub.label })),
+      ...DESTINATIONS.slice(AFTER_TIMELINE),
+    ],
+    [hubPages],
+  );
+  const currentId = currentDestinationId(destinations, pathname);
   const [open, setOpen] = useState(false);
   // Read when the palette opens: Chat is offered only where the sidebar offers it.
   const [chat, setChat] = useState(false);
@@ -152,10 +173,10 @@ export function SuiteCommandRoot() {
 
   const results = useMemo(
     () =>
-      DESTINATIONS.filter(
+      destinations.filter(
         (destination) => (!destination.requiresChat || chat) && matches(destination, query),
       ),
-    [chat, query],
+    [chat, destinations, query],
   );
 
   const close = useCallback(() => {
@@ -177,13 +198,13 @@ export function SuiteCommandRoot() {
   const navigate = useCallback(
     (destination: SuiteDestination) => {
       setOpen(false);
-      if (page === destination.page) {
+      if (destination.href ? pathname === destination.href : page === destination.page) {
         window.setTimeout(() => returnFocusRef.current?.focus(), 0);
         return;
       }
-      router.push(to(destination.page));
+      openPage(router, destination.href ?? to(destination.page));
     },
-    [page, router, to],
+    [page, pathname, router, to],
   );
 
   useEffect(() => {
@@ -352,7 +373,7 @@ export function SuiteCommandRoot() {
         </p>
 
         <ul
-          className="max-h-[min(56vh,435px)] overflow-y-auto px-2 pb-2"
+          className="thin-scroll max-h-[min(56vh,435px)] overflow-y-auto px-2 pb-2"
           id="suite-command-results"
           role="listbox"
         >

@@ -17,7 +17,10 @@ import {
 import { createRetainedSubmission } from "@/lib/onboarding/retained-submission";
 import type { UpdateSegmentInput } from "@/server/actions/onboarding";
 import { updateSegmentAction } from "@/server/actions/onboarding";
-import { SETTINGS_CURRENCY_ANCHOR, TASKS_PUBLIC_DOMAIN } from "@/lib/product-urls";
+import { SETTINGS_CURRENCY_ANCHOR, TASKS_PUBLIC_DOMAIN, WEDDING_DATE_PAGE, WEDDING_MONEY_APP_PATH } from "@/lib/product-urls";
+import { formatLongDay } from "@/lib/home/home-words";
+import { isWeddingWorkspace } from "@/lib/wedding/is-wedding";
+import { WeddingLink } from "@/components/app/wedding-link";
 import { SectionHeader } from "../settings-app";
 import {
   COUPLE_CURRENCIES,
@@ -33,6 +36,7 @@ import {
   setProjectCurrencyAction,
 } from "@/server/actions/settings";
 import type { SettingsWorkspace } from "../settings-app";
+import { LeavesWedding } from "./leaves-wedding";
 import {
   Badge,
   Callout,
@@ -61,12 +65,24 @@ function fmtDate(iso: string | null, serverSnapshot = false): string {
   });
 }
 
+/** Who sets the wedding's date: the person reading this, only the owner, or nobody while the wedding is archived. */
+export type WeddingDaySetBy = "you" | "owner" | "nobody";
+
 export function WorkspaceSection({
   workspace,
   myRole,
+  isWeddingProject = false,
+  weddingDay = null,
+  weddingDaySetBy = "owner",
 }: {
   workspace: SettingsWorkspace | null;
   myRole: "owner" | "member" | "none";
+  /** A wedding keeps its budget in Money, so there is none to set here. */
+  isWeddingProject?: boolean;
+  /** Shown here and set in one place, where every page leads. */
+  weddingDay?: string | null;
+  /** The way there is shown to nobody who finds nothing to press. */
+  weddingDaySetBy?: WeddingDaySetBy;
 }) {
   // Both server rendering and the first hydration pass use the same locale
   // and timezone. Afterwards the client snapshot honours the viewer's locale.
@@ -199,12 +215,14 @@ export function WorkspaceSection({
     submitSegment({ workspaceId: workspace.id, primaryUseCase: next, secondaryContext: workspace.secondaryContext ?? null, reseed });
   }
 
+  const about = `Name, ${isWeddingProject ? "date, currency" : "money"} and what this project is for.`;
+
   if (!workspace) {
     return (
       <div>
         <SectionHeader
           title="General"
-          description="Name, money and what this project is for."
+          description={about}
         />
         <Callout>This project could not be loaded. Refresh the page to try again.</Callout>
       </div>
@@ -230,11 +248,50 @@ export function WorkspaceSection({
         ? "Blank means no budget line."
         : "Only the owner can change this.";
 
+  // Chosen here and nowhere else, for Tasks and the Wedding hub alike.
+  const currencyRow = (
+    <SettingsRow
+      label="Currency"
+      htmlFor={SETTINGS_CURRENCY_ANCHOR}
+      description={isWeddingProject
+        ? <>For every amount in Tasks and Money. Your budget is in <WeddingLink page={WEDDING_MONEY_APP_PATH} className={ui.link}>Money</WeddingLink>.</>
+        : "For every amount in Tasks."}
+    >
+      <div className="flex w-full flex-col gap-1.5 sm:w-[300px]">
+        <Select
+          id={SETTINGS_CURRENCY_ANCHOR}
+          aria-describedby={`${SETTINGS_CURRENCY_ANCHOR}-status`}
+          data-saves-itself=""
+          wrapperClassName="w-full"
+          disabled={!canEdit || moneyPending}
+          onChange={(event) => commitCurrency(event.target.value)}
+          value={currencyValue}
+        >
+          {COUPLE_CURRENCIES.map((code) => (
+            <option key={code} value={code}>{currencyLabel(code)}</option>
+          ))}
+          {/* An older choice keeps its place until someone changes it. */}
+          {isCoupleCurrency(currencyValue) ? null : (
+            <option value={currencyValue}>{currencyLabel(currencyValue)}</option>
+          )}
+        </Select>
+        <Hint id={`${SETTINGS_CURRENCY_ANCHOR}-status`}>{currencyStatus}</Hint>
+      </div>
+    </SettingsRow>
+  );
+
+  // What a change of type takes from a wedding: it is one by its type, and
+  // without that Guests, Money, Seating and the guests' own links are gone.
+  const segment = segmentConfirm ? SEGMENTS[segmentConfirm] : null;
+  const leavesWedding = (templateId: string | null) => Boolean(isWeddingProject && segment
+    && !isWeddingWorkspace({ contextType: workspace.contextType, activeDomain: segment.domainId, templateId }));
+  const leaving = leavesWedding(workspace.templateId) ? "Either way" : segment && leavesWedding(segment.templateId) ? "If you re-seed" : null;
+
   return (
     <div>
       <SectionHeader
         title="General"
-        description="Name, money and what this project is for."
+        description={about}
       />
 
       <SettingsGroup>
@@ -243,7 +300,7 @@ export function WorkspaceSection({
           htmlFor={nameId}
           description="Shown to your guests, in the sidebar, on share links and in the daily digest."
         >
-          <div className="flex w-full flex-col gap-1.5 sm:w-[300px]">
+          <div className="flex w-full flex-col gap-1.5 sm:w-[300px] sm:min-w-[300px]">
             <input
               id={nameId}
               ref={inputRef}
@@ -265,39 +322,27 @@ export function WorkspaceSection({
             <Hint id={`${nameId}-status`}>{nameStatus}</Hint>
           </div>
         </SettingsRow>
+        {isWeddingProject ? (
+          <SettingsRow label="Wedding day" description="Home, Calendar, Timeline and Guests all go by this date.">
+            <div className={weddingDaySetBy === "you" ? "sm:text-right" : "flex w-full flex-col gap-1.5 sm:w-[300px] sm:min-w-[300px]"}>
+              <p className="text-[13.5px] text-[color:var(--v3-text)]">
+                {weddingDay ? `${formatLongDay(weddingDay)} ${weddingDay.slice(0, 4)}` : "No date yet"}
+                {weddingDaySetBy === "you" ? (
+                  <WeddingLink page={WEDDING_DATE_PAGE} className={`${ui.link} ml-3`} aria-label={weddingDay ? "Change the wedding day" : "Set the wedding day"}>{weddingDay ? "Change" : "Set it"}</WeddingLink>
+                ) : null}
+              </p>
+              {weddingDaySetBy === "owner" ? <Hint>Only the owner can change this.</Hint> : null}
+            </div>
+          </SettingsRow>
+        ) : null}
+        {isWeddingProject ? currencyRow : null}
       </SettingsGroup>
 
       {/* Money, narrowly (T·124): one currency and one operator budget.
-          The currency is chosen here and nowhere else, for Tasks and the
-          wedding tools alike. Neither is ever on share, print, embed or the
-          public page. */}
-      <SettingsGroup title="Money">
-        <SettingsRow
-          label="Currency"
-          htmlFor={SETTINGS_CURRENCY_ANCHOR}
-          description="For every amount in Tasks and Money."
-        >
-          <div className="flex w-full flex-col gap-1.5 sm:w-[300px]">
-            <Select
-              id={SETTINGS_CURRENCY_ANCHOR}
-              aria-describedby={`${SETTINGS_CURRENCY_ANCHOR}-status`}
-              data-saves-itself=""
-              wrapperClassName="w-full"
-              disabled={!canEdit || moneyPending}
-              onChange={(event) => commitCurrency(event.target.value)}
-              value={currencyValue}
-            >
-              {COUPLE_CURRENCIES.map((code) => (
-                <option key={code} value={code}>{currencyLabel(code)}</option>
-              ))}
-              {/* An older choice keeps its place until someone changes it. */}
-              {isCoupleCurrency(currencyValue) ? null : (
-                <option value={currencyValue}>{currencyLabel(currencyValue)}</option>
-              )}
-            </Select>
-            <Hint id={`${SETTINGS_CURRENCY_ANCHOR}-status`}>{currencyStatus}</Hint>
-          </div>
-        </SettingsRow>
+          Neither is ever on share, print, embed or the public page. A wedding
+          has one budget, the one in Money, so it is never asked for a second. */}
+      {isWeddingProject ? null : <SettingsGroup title="Money">
+        {currencyRow}
         <SettingsRow
           label="Budget"
           htmlFor={budgetId}
@@ -333,7 +378,7 @@ export function WorkspaceSection({
             <Hint id={`${budgetId}-status`}>{budgetStatus}</Hint>
           </div>
         </SettingsRow>
-      </SettingsGroup>
+      </SettingsGroup>}
 
       {segmentLocked && failedSegment ? (
         <div className="mt-[32px]">
@@ -441,9 +486,10 @@ export function WorkspaceSection({
             </>
           }
         >
-          Update only changes copy and examples. {segmentConfirm && SEGMENTS[segmentConfirm].templateId
+          Update only changes copy and examples. {segment?.templateId
             ? "Re-seed adds another set of starter tasks and keeps your existing tasks."
             : "Re-seed replaces tasks with new starters for this coordination type."}
+          {leaving ? <LeavesWedding when={leaving} /> : null}
         </DialogBody>
       </Dialog>
 

@@ -18,8 +18,10 @@ import { ActiveProjectProvider } from "@/components/app/active-project-provider"
 import { ConversationSessionRuntime } from "@/components/app/conversation-session-runtime";
 import { ToastRoot } from "@/components/primitives/toast";
 import { SignedOutGate } from "@/components/system/signed-out-sheet";
+import { KeptOnlyMineOf } from "@/server/wedding/tools/kept-only-mine-of";
 import { isActiveProjectV3Enabled } from "@/lib/projects/flags";
 import { readActiveProjectCookies } from "@/server/projects/active-project-cookie";
+import { readSidebarFirst } from "@/server/projects/sidebar-first";
 import { APP_BAR_DARK } from "@/lib/document-paper";
 import type { Viewport } from "next";
 
@@ -70,7 +72,9 @@ async function SharedAppGate({ children }: { children: React.ReactNode }) {
  * query runs to render chrome: the bootstrap is a bare-entry preference, and
  * the provider's projection is written so it can never be painted as a Project
  * name. The authoritative Project arrives per route, from the server, through
- * `ActiveProjectRouteSync`.
+ * `ActiveProjectRouteSync`. What the sidebar shows of the wedding in the
+ * address before that comes behind the shell, which never waits for it, and is
+ * proved as the page proves it (`sidebar-first.ts`).
  *
  * The legacy `tasks_active_ws` value is accepted as the bootstrap when the
  * unified cookie is absent — the migration read that ADR 0001 §4 step 3
@@ -123,7 +127,8 @@ export default async function AppLayout({
 }) {
   // The wedding's folder catches any first word at the root. One the gate
   // never checked is not an address of ours.
-  if (!(await headers()).has(SIGNED_IN_PAGE_HEADER)) notFound();
+  const segment = (await headers()).get(SIGNED_IN_PAGE_HEADER);
+  if (!segment) notFound();
   const shell = (
     <ToastRoot>
     <StudioChromeProvider>
@@ -140,14 +145,18 @@ export default async function AppLayout({
               chrome-free routes, exactly as the old gate did. */}
           <AppShell
             sidebar={
-              <AppSidebar />
+              // Not awaited: the chrome never waits for a query.
+              <AppSidebar first={readSidebarFirst(segment)} />
             }
           >
             <Suspense fallback={<SuiteLoading />}>
               <SharedAppGate>
                 <ConversationSessionRuntime>
                   <ProductWorkspaceShell>{children}</ProductWorkspaceShell>
-                  {overlay}
+                  {/* Back closes Settings, and after a change there the router asks the
+                      server for the empty page that stands in its place. That one waits
+                      for itself, or the whole app would be taken away for as long. */}
+                  <Suspense fallback={null}>{overlay}</Suspense>
                 </ConversationSessionRuntime>
               </SharedAppGate>
             </Suspense>
@@ -157,6 +166,10 @@ export default async function AppLayout({
           </SuiteChromeGate>
           <Suspense fallback={null}>
             <SignedOutGate clerk={!isDemoMode()} />
+          </Suspense>
+          {/* On a computer that several people use: the wedding tools' copies of the others go. */}
+          <Suspense fallback={null}>
+            <KeptOnlyMineOf />
           </Suspense>
         </SuiteScrollFrame>
       </ActiveProjectRuntime>

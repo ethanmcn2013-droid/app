@@ -1,0 +1,55 @@
+/* ===== the frame's lengths: letter for letter the same in Guests, Money and Seating (LOOK.md) =====
+   --menu the app's own menu, --m what the page keeps free left and right, --head what stands over the title row and --under what stands under it, --side the column on the right, --g what lies between it and the one on the left, --add the button that adds */
+:root { --menu: 248px; --m: 48px; --head: 28px; --under: 16px; --side: clamp(368px, calc(100vw - 1404px), 544px); --g: clamp(36px, calc((100vw - 1440px) * .15 + 36px), 96px); --add: 144px; }
+@media (max-width: 1400px) { :root { --menu: 208px; --m: 32px; --head: 20px; --under: 12px; --side: 336px; --g: 64px; } }
+@media (max-width: 1360px) { :root { --g: 44px; } }
+@media (max-height: 780px) { :root { --head: 20px; --under: 12px; } }
+@media (max-width: 1279px) { :root { --menu: 56px; --m: 20px; --side: clamp(348px, calc(100vw - 803px), 384px); --g: 28px; } }
+@media (max-width: 1095px) { :root { --menu: 48px; --m: 16px; --side: 336px; --g: 24px; } }
+@media (min-width: 1772px) and (min-height: 760px) { :root { --side: clamp(504px, calc(100vw - 1549px), 584px); --g: 112px; } }
+
+/* ===== the window: the same one Guests and Seating have ===== */
+.app { display: grid; grid-template-columns: var(--menu) minmax(0,1fr); height: 100%; padding: 8px 8px 8px 0; }
+.sb { padding: 8px 10px 4px; display: flex; flex-direction: column; min-height: 0; }
+.brand { display: flex; align-items: center; gap: 10px; height: 26px; padding: 0 6px; font-weight: 600; letter-spacing: -.01em; flex: none; }
+.sb nav { margin-top: 18px; display: flex; flex-direction: column; gap: 1px; }
+.sec { margin: 26px 8px -8px; font-size: 13px; color: var(--fg3); }
+.nv { display: flex; align-items: center; gap: 10px; min-height: 32px; padding: 0 8px; border-radius: 6px; color: var(--fg2); width: 100%; }
+.nv[aria-current] { background: var(--fill); color: var(--fg); } .nv:hover { color: var(--fg); }
+.sb-foot { margin-top: auto; padding-top: 6px; box-shadow: 0 -1px 0 var(--rule-soft); position: relative; } .sb-foot .nv { min-height: 40px; }
+.panel { position: relative; background: var(--panel); box-shadow: var(--ring-soft); border-radius: 12px; overflow: hidden; display: flex; flex-direction: column; min-height: 0; }
+.tb { flex: none; height: 48px; box-shadow: inset 0 -1px 0 var(--rule-soft); display: flex; align-items: center; justify-content: space-between; padding: 0 12px 0 16px; }
+.crumb { display: flex; gap: 8px; font-size: 13px; color: var(--fg3); } .crumb i { font-style: normal; } .crumb .cur { color: var(--fg); }
+.tb-r { display: flex; align-items: center; gap: 10px; color: var(--fg2); }
+.find-all { width: 240px; height: 30px; box-shadow: var(--ring-soft); border-radius: 8px; display: flex; align-items: center; gap: 8px; padding: 0 10px; font-size: 13px; color: var(--fg3); }
+.apps { width: 30px; height: 30px; margin: 0 -7px; display: grid; place-items: center; border-radius: 8px; } .apps:hover { color: var(--fg); } .find-all:hover, .newtask:hover { background: var(--wash); }
+.newtask { display: flex; align-items: center; gap: 6px; height: 30px; padding: 0 12px 0 10px; border-radius: 8px; box-shadow: var(--ring); font-size: 13px; font-weight: 600; color: var(--fg); }
+.me { flex: none; border-radius: 50%; display: grid; place-items: center; } .av { width: 30px; height: 30px; flex: none; } .av circle { fill: var(--fg); } .av text { fill: var(--on-fg); font: 600 13px "Geist", sans-serif; }
+.content { flex: 1; min-height: 0; display: flex; flex-direction: column; padding: var(--head) var(--m) 0; position: relative; } #body:focus-visible { outline: none; }
+.lnk { text-decoration: underline; text-decoration-color: var(--rule2); text-underline-offset: 3px; } .lnk:hover { text-decoration-color: currentColor; }
+/* a link into the app, to where the day is set (Couple.undated) */ .way { position: relative; color: var(--fg2); font-size: 15px; line-height: 20px; text-decoration: underline; text-decoration-color: var(--rule2); text-underline-offset: 3px; } .way::after { content: ""; position: absolute; inset: -12px -8px; } .way:hover { color: var(--fg); text-decoration-color: currentColor; } .way:focus-visible { border-radius: 4px; } .meta > .way { font-size: inherit; }
+
+/* ===== the title row: the same lines in Guests, and Seating's stands on the same edges (LOOK.md) =====
+   The title, and in grey where and when. What has just happened, white for eight seconds and quieter after that, and Undo, which ends where the list ends. Its words stand on the line of the title.
+   Over the column on the right what finds, and what adds. A long sentence takes a second line, and nothing under it moves. Where there is no room for both it goes before the place and the days */
+.titlerow { flex: none; display: grid; grid-template-columns: minmax(0, 1fr) var(--side); column-gap: var(--g); align-items: center; width: 100%; max-width: 1840px; min-height: 44px; margin-inline: auto; }
+.tl { display: flex; align-items: center; gap: 12px; min-width: 0; } .who { flex: none; display: flex; align-items: baseline; gap: 12px; white-space: nowrap; } .who h1 { font-size: 20px; line-height: 24px; font-weight: 600; letter-spacing: -.015em; } .who .meta { font-size: 15px; line-height: 20px; color: var(--fg2); font-variant-numeric: tabular-nums; } .who .meta b { font-weight: 400; }
+.said { flex: 1 1 0; min-width: 0; height: 44px; padding: 4px 0 0 12px; display: flex; align-items: center; justify-content: flex-end; font-size: 15px; line-height: 20px; text-align: right; text-wrap: balance; } .said s { color: var(--fg3); text-decoration-color: var(--fg2); }
+.said p .lnk { position: relative; min-height: 0; margin: 0; color: inherit; text-align: inherit; } .said .lnk::after { content: ""; position: absolute; inset: -6px -2px; }
+.undo1 { flex: none; height: 44px; padding: 4px 12px 0; margin-right: -12px; display: flex; align-items: center; gap: 8px; border-radius: 8px; color: var(--fg); } .undo1 b { font-weight: 400; } .undo1:hover { background: var(--wash); }
+.tr { display: flex; align-items: center; gap: 12px; min-width: 0; } .add1 { flex: none; width: var(--add); padding: 4px 0; }
+@media (max-width: 1599px) { .tl:has(.said.long) .meta { display: none; } }
+@media (max-width: 1400px) { .undo1 { padding: 4px 9px 0; margin-right: -9px; gap: 6px; } }
+/* a venue with a long name (Couple.headEl): where there is no room for all of it the name gets shorter, and never the days behind it. What has just happened keeps room of its own beside it */
+@media (min-width: 901px) { .who:has(.far1) { flex: 0 1 auto; min-width: 0; } .who :has(> .far1) { display: flex; min-width: 0; } .far1 { min-width: 0; overflow: hidden; text-overflow: ellipsis; } .tl:has(.far1) > .said:has(> :not(:empty)) { min-width: 240px; } .tl:has(.far1) > .said.long { min-width: 400px; } }
+@media (max-width: 1150px) { .who .meta { display: none; } } @media (max-width: 900px) { .titlerow .tl .who .meta:has(> .way) { overflow: visible; } }
+.said p { max-width: 640px; color: var(--fg); } @media (min-width: 1600px) { .said p { max-width: none; } } /* there is room for one line there */ .said .old { opacity: .72; } .anim .said p > span { transition: opacity calc(120ms * var(--slow)) var(--ease); } s { color: var(--fg3); text-decoration-color: var(--fg2); } .bit { display: inline-block; max-width: 100%; text-decoration: inherit; }
+.menu { position: absolute; z-index: 30; left: 0; bottom: 52px; width: 368px; padding: 8px; display: grid; grid-template-columns: 1fr 1fr; gap: 0 4px; border-radius: 12px; background: var(--over); box-shadow: var(--on-top); }
+.menu p { grid-column: 1 / -1; font-size: 13px; line-height: 18px; color: var(--fg2); padding: 8px 10px 10px; }
+.menu button { min-height: 40px; padding: 0 10px; border-radius: 6px; color: var(--fg2); } .menu button:hover { background: var(--wash); color: var(--fg); } .menu button[aria-current] { background: var(--fill); color: var(--fg); }
+@media (max-width: 1400px) { .find-all { width: 170px; } }
+/* a narrow window, such as the pane in which the Claude app shows a page: the app's own menu keeps only its signs, and the tool gets the room */
+@media (max-width: 1279px) { .find-all, .newtask { display: none; } .sb { padding: 8px 8px 4px; } .brand, .nv { justify-content: center; padding: 0; }
+  .sb .wd { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } .sec { height: 1px; margin: 14px 10px -5px; background: var(--rule-soft); } }
+@media (max-width: 1095px) { .sb { padding: 8px 4px 4px; } }
+@media (max-height: 700px) { .sec { margin-top: 18px; } .sb nav { margin-top: 14px; } }

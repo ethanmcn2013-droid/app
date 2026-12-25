@@ -40,6 +40,8 @@ function readFieldValue(field: SettingsField): SettingsFieldValue {
 
 /** A link to a wedding's Settings. A bare `/settings` is the person's own account. */
 function opensSettings(link: HTMLAnchorElement): boolean {
+  // One within the page has the page's own address, and by now that is Settings.
+  if (link.getAttribute("href")?.startsWith("#")) return false;
   const { wedding, page } = splitWeddingPath(link.pathname);
   return wedding !== null && page === SETTINGS_APP_PATH;
 }
@@ -96,8 +98,12 @@ export function SettingsOverlay({ children }: { children: ReactNode }) {
     const activeLink = activeElement?.closest<HTMLAnchorElement>("a[href]");
     const settingsLink = activeLink && opensSettings(activeLink)
       ? activeLink
-      : [...document.querySelectorAll<HTMLAnchorElement>("a[href]")].find(opensSettings) ?? null;
-    previousFocusRef.current = settingsLink ?? activeElement;
+      // Not the other weddings in the closed switcher: by now they lead to their own Settings.
+      : [...document.querySelectorAll<HTMLAnchorElement>("a[href]")].find((link) => opensSettings(link) && link.getClientRects().length > 0) ?? null;
+    // The wedding tools have a page of their own inside, and know what in it had
+    // the keyboard.
+    const inTools = activeElement?.hasAttribute("data-wedding-tools");
+    previousFocusRef.current = inTools ? activeElement : settingsLink ?? activeElement;
 
     // Capture the rendered controls before a mouse or keyboard action can
     // change them. Later tabs and async sections capture on focus instead.

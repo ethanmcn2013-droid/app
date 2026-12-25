@@ -30,6 +30,7 @@ import { useWeddingUrl } from "@/components/app/use-wedding-url";
 import { HOME_APP_PATH, MY_WORK_APP_PATH, PRODUCT_APP_PATHS, isFloorPath } from "@/lib/product-urls";
 import { splitWeddingPath, weddingUrl } from "@/lib/projects/wedding-address";
 import { selectWorkspaceAction } from "@/server/actions/cross-workspace";
+import { forgetWedding } from "@/components/app/wedding/tools/kept-here";
 import {
   archiveProjectAction,
   createProjectAction,
@@ -369,7 +370,7 @@ function ProjectRowMenu({
           {confirmingDelete ? (
             <button
               disabled={pending}
-              onClick={() => run(() => deleteProjectAction(workspaceId))}
+              onClick={() => run(async () => { await deleteProjectAction(workspaceId); forgetWedding(workspaceId); })}
               role="menuitem"
               style={{ ...itemStyle, color: "var(--x-task-danger)" }}
               type="button"
@@ -404,7 +405,7 @@ function ProjectRowMenu({
                 margin: "2px 6px 4px",
               }}
             >
-              Deletes {name} with its tasks, files, timeline and photos. Any shared link stops working. This can’t be undone.
+              Deletes {name} and everything in it. Any shared link stops working. This can’t be undone.
             </p>
           ) : null}
         </motion.div>

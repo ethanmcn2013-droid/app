@@ -20,6 +20,8 @@ import { useTasksState } from "@/lib/tasks/tasks-context";
 import { useTaskPanel } from "@/lib/tasks/use-task-panel";
 import { AvatarStack } from "@/components/showcase/avatar";
 import { useWeddingUrl } from "@/components/app/use-wedding-url";
+import { openPage } from "@/components/app/wedding/tools/shown-page";
+import { useHubPages } from "@/components/shell/hub-pages";
 import {
   ANALYTICS_APP_PATH,
   FILES_APP_PATH,
@@ -322,12 +324,12 @@ function Palette({
   );
   // Places to jump to share the list with tasks: tasks first, then places,
   // so one search and one Enter reach either.
+  const jumps = useSuiteJumps();
   const places = useMemo(
-    () => (pending || chips.length > 0 ? [] : matchJumps(query)),
-    [pending, chips.length, query],
+    () => (pending || chips.length > 0 ? [] : matchJumps(jumps, query)),
+    [jumps, pending, chips.length, query],
   );
   const router = useRouter();
-  const to = useWeddingUrl();
 
   // In facet mode the list is options; otherwise tasks, then places. One
   // active index serves all; it resets to the top whenever the visible
@@ -353,18 +355,18 @@ function Palette({
   );
 
   const jump = useCallback(
-    (path: string) => {
+    (place: SuiteJump) => {
       onDismiss();
-      router.push(to(path));
+      openPage(router, place.href);
     },
-    [onDismiss, router, to],
+    [onDismiss, router],
   );
 
   const commit = useCallback(
     (taskId?: string) => {
       if (!taskId && activeIdx >= results.length) {
         const place = places[activeIdx - results.length];
-        if (place) jump(place.path);
+        if (place) jump(place);
         return;
       }
       const id = taskId ?? results[activeIdx]?.id;
@@ -573,7 +575,7 @@ function Palette({
                           query={query}
                           active={idx === activeIdx}
                           onHover={() => onActiveChange(idx)}
-                          onClick={() => jump(place.path)}
+                          onClick={() => jump(place)}
                         />
                       );
                     })
@@ -723,7 +725,7 @@ const FACET_LEGEND: ScopeFacet[] = [
  * Pages a search can jump to, named as the sidebar names them (live QA G1:
  * "settings" found nothing, and the list read "home·" and "timeline·").
  */
-const SUITE_JUMPS: { word: string; tagline: string; path: string; terms: string }[] = [
+const SUITE_PAGES: readonly { word: string; tagline: string; path: string; terms: string }[] = [
   { word: "Home", tagline: "Your next big day and your week", path: HOME_APP_PATH, terms: "start overview" },
   { word: "Projects", tagline: "Every project you are part of", path: PROJECT_APP_PATH, terms: "project archive" },
   { word: "Timeline", tagline: "Milestones and what comes next", path: PRODUCT_APP_PATHS.timeline, terms: "milestones plan dates" },
@@ -733,11 +735,26 @@ const SUITE_JUMPS: { word: string; tagline: string; path: string; terms: string 
   { word: "Settings", tagline: "Account, appearance and connections", path: SETTINGS_APP_PATH, terms: "preferences profile theme billing members" },
 ];
 
+const AFTER_TIMELINE = SUITE_PAGES.findIndex((page) => page.word === "Timeline") + 1;
+
+type SuiteJump = { word: string; tagline: string; terms: string; href: string };
+
+/** Those pages on the open wedding, and the Wedding hub's as the sidebar has them. */
+function useSuiteJumps(): readonly SuiteJump[] {
+  const to = useWeddingUrl();
+  const hubPages = useHubPages();
+  return useMemo(() => {
+    const pages = SUITE_PAGES.map(({ path, ...page }) => ({ ...page, href: to(path) }));
+    const hub = hubPages.map(({ label, promise, searchTerms, href }) => ({ word: label, tagline: promise.replace(/\.$/, ""), terms: searchTerms, href }));
+    return [...pages.slice(0, AFTER_TIMELINE), ...hub, ...pages.slice(AFTER_TIMELINE)];
+  }, [hubPages, to]);
+}
+
 /** Places whose name or terms start with what was typed. */
-function matchJumps(query: string): typeof SUITE_JUMPS {
+function matchJumps(jumps: readonly SuiteJump[], query: string): readonly SuiteJump[] {
   const needle = query.trim().toLowerCase();
   if (!needle) return [];
-  return SUITE_JUMPS.filter((j) =>
+  return jumps.filter((j) =>
     `${j.word} ${j.terms}`.toLowerCase().split(/\s+/).some((word) => word.startsWith(needle)) ||
     j.word.toLowerCase().startsWith(needle),
   );
@@ -763,7 +780,7 @@ function PlaceRow({
   onClick,
 }: {
   id: string;
-  place: (typeof SUITE_JUMPS)[number];
+  place: SuiteJump;
   query: string;
   active: boolean;
   onHover: () => void;
@@ -807,11 +824,8 @@ function PlaceRow({
 }
 
 /** With nothing typed, the two places people jump to most. */
-const DEFAULT_JUMPS = SUITE_JUMPS.filter((j) => j.word === "Home" || j.word === "Timeline");
-
-function SuiteJumps({ only }: { only?: typeof SUITE_JUMPS }) {
-  const items = only ?? DEFAULT_JUMPS;
-  const to = useWeddingUrl();
+function SuiteJumps() {
+  const items = useSuiteJumps().filter((j) => j.word === "Home" || j.word === "Timeline");
   return (
     <div className="mt-4 border-t border-line-soft/70 pt-2">
       <div className="px-4 pb-1 text-[10.5px] font-semibold uppercase tracking-[0.14em] text-ink-quiet">
@@ -821,7 +835,7 @@ function SuiteJumps({ only }: { only?: typeof SUITE_JUMPS }) {
         {items.map((j) => (
           <li key={j.word}>
             <a
-              href={to(j.path)}
+              href={j.href}
               className="flex items-center justify-between gap-3 rounded-md px-3 py-2 no-underline transition-colors hover:bg-bg-sunken/50"
             >
               <div>

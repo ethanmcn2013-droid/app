@@ -1,20 +1,21 @@
 import "server-only";
 
-import { db } from "@/server/db";
 import { isDemoMode } from "@/lib/access-mode";
-import { REVIEW_SUITE_FIXTURE } from "@/lib/review-suite-fixture";
-import { DEMO_GUEST_LIST } from "@/server/wedding/guests-demo";
-import { daysBetween, readHomeWeddingWith, weddingSteps, type HomeWedding } from "@/server/wedding/home";
+import { REVIEW_PRIMARY_PROJECT } from "@/lib/review-suite-fixture";
+import { db } from "@/server/db";
+import { maySetWeddingDate } from "@/server/db/sponsored-wedding-date";
+import type { OpenWedding } from "@/server/projects/wedding-route";
+import { readFiguresWith, sampleFigures } from "./figures";
+import { homeWedding, type HomeWedding } from "./home";
 
-/** The Home wedding card for the open Project: the sample in demo and review, the real wedding otherwise. */
-export async function loadHomeWedding(workspaceId: string, projectName: string): Promise<HomeWedding | null> {
-  if (isDemoMode()) {
-    const today = REVIEW_SUITE_FIXTURE.reviewToday;
-    const date = REVIEW_SUITE_FIXTURE.primaryDate.date;
-    return {
-      projectId: workspaceId, projectName, date, daysToGo: daysBetween(today, date),
-      steps: weddingSteps({ wedding: { id: workspaceId, name: projectName }, today, households: DEMO_GUEST_LIST.households, currency: "EUR", seated: null, payment: { label: "Balance", cost: "The Orchard", amountCents: 450_000, due: "2026-08-01" } }),
-    };
-  }
-  return readHomeWeddingWith(db, workspaceId, projectName, new Date().toISOString().slice(0, 10));
+/** Home's wedding card for the project the page has opened, or null when it is no wedding. */
+export async function loadHomeWedding({ actorUserId, workspaceId, name }: Pick<OpenWedding, "actorUserId" | "workspaceId" | "name">): Promise<HomeWedding | null> {
+  const project = { id: workspaceId, name };
+  // The demo's tools hold one wedding, whichever project is open, and the card says whose it is.
+  if (isDemoMode()) return { ...homeWedding(await sampleFigures(), project, { setDate: true }), projectName: REVIEW_PRIMARY_PROJECT.name };
+  const figures = await readFiguresWith(db, workspaceId, actorUserId);
+  if (!figures) return null;
+  // Only a wedding without a date asks for one, and only somebody who can set it.
+  const setDate = figures.day === null && await maySetWeddingDate(db, { projectId: workspaceId, actorUserId });
+  return homeWedding(figures, project, { setDate });
 }

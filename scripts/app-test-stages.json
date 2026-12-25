@@ -5,6 +5,7 @@
     "scripts/check-module-boundaries.test.mjs",
     "src/server/instrumentation-call-site-contract.test.mjs",
     "scripts/db/waiting-migration.test.mjs",
+    "scripts/db/wedding-tools-saved-migration.test.mjs",
     "scripts/db/backup-restore.test.mjs",
     "scripts/db/production-backup-custody.test.mjs",
     "scripts/db/integrity-check.test.mjs",
@@ -174,6 +175,7 @@
     "src/server/account-unified-export.test.ts",
     "src/app/api/account/export/route.test.ts",
     "src/server/db/tenant.test.ts",
+    "src/server/db/memory-test-db.test.ts",
     "src/server/db/retry.test.ts",
     "src/server/db/outbox.test.ts",
     "src/server/db/planning-period-migration.test.ts",
@@ -359,8 +361,10 @@
     "src/server/projects/project-files.test.ts",
     "src/server/files-sources-shelf-gate.test.ts",
     "src/components/app/files-shelf/shelf-model.test.ts",
-    "src/server/wedding/guests.test.ts", "src/components/shell/shell-nav.test.ts",
-    "src/server/wedding/wedding-guard.contract.test.ts", "src/server/projects/project-currency.contract.test.ts", "src/server/wedding/calendar.contract.test.ts", "src/server/wedding/seating.contract.test.ts", "src/server/wedding/reply.contract.test.ts",
+    "src/server/wedding/guests.test.ts", "src/components/shell/shell-nav.test.ts", "src/components/shell/hub-pages.test.ts",
+    "src/server/wedding/wedding-guard.contract.test.ts", "src/server/projects/project-currency.contract.test.ts", "src/server/wedding/figures.test.ts", "src/server/wedding/home.test.ts", "src/server/wedding/calendar.contract.test.ts", "src/server/wedding/around.contract.test.ts", "src/server/wedding/seating.contract.test.ts", "src/server/wedding/reply.contract.test.ts",
+    "src/server/wedding/tools/engine.test.ts", "src/server/wedding/tools/rows.test.ts", "src/server/wedding/tools/answer.test.ts",
+    "src/server/wedding/tools/check.test.ts", "src/server/wedding/tools/save.test.ts", "src/server/wedding/tools/says.test.ts", "src/server/wedding/tools/http.test.ts", "src/server/wedding/tools/net.test.ts", "src/server/wedding/tools/windows.test.ts", "src/server/wedding/tools/told.test.ts", "src/server/wedding/tools/release.test.ts", "src/server/wedding/tools/send-kept.test.ts", "src/server/wedding/tools/readable.test.ts", "scripts/example-wedding.test.ts", "src/server/wedding/tools/links.test.ts", "src/server/wedding/tools/older.test.ts", "src/components/app/wedding/tools/kept-here.test.ts",
     "src/server/venue-console/venue-console.contract.test.ts", "src/lib/venue-console/to-seating.test.ts",
     "src/lib/wedding/couple.test.ts", "src/lib/wedding/guests.test.ts", "src/lib/wedding/budget.test.ts", "src/lib/wedding/seating-rebase.test.ts",
     "src/server/projects/project-analytics-portfolio.test.ts",
@@ -370,6 +374,20 @@
     "src/app/api/calendar/calendar-file.test.ts",
     "src/lib/error-reference.test.ts",
     "src/server/home/home-bento-read.test.ts"
+  ],
+  [
+    "node",
+    "--import",
+    "tsx",
+    "--import",
+    "./src/test/register-server-only.mjs",
+    "--import",
+    "./wedding-tools/reply/ready.mjs",
+    "--test",
+    "src/server/wedding/tools/reply-page.test.ts",
+    "src/server/wedding/tools/reply-way.test.ts",
+    "src/server/wedding/tools/reply-route.test.ts",
+    "src/server/wedding/tools/reply.contract.test.ts"
   ],
   [
     "pnpm",
@@ -382,7 +400,9 @@
   [
     "node",
     "--test",
-    "scripts/run-app-tests.test.mjs"
+    "scripts/run-app-tests.test.mjs",
+    "wedding-tools/build/build.test.mjs",
+    "wedding-tools/host/host.test.mjs"
   ],
   [
     "node",

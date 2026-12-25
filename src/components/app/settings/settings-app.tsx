@@ -5,7 +5,7 @@ import type { EntitlementTier } from "@/lib/data";
 import type { MemberCapacity } from "@/server/db/membership";
 import type { ThemeMode } from "@/server/db/preferences";
 import { CONTEXT_TERMINOLOGY } from "@/lib/planning/context";
-import { WorkspaceSection } from "./sections/workspace";
+import { WorkspaceSection, type WeddingDaySetBy } from "./sections/workspace";
 import { MembersSection } from "./sections/members";
 import { BillingSection } from "./sections/billing";
 import type { InvoiceListItem } from "@/lib/invoices/model";
@@ -40,10 +40,13 @@ export type SettingsWorkspace = {
   slug: string;
   name: string;
   activeDomain: string | null;
+  /** With `activeDomain`, what makes it a wedding (`isWeddingWorkspace`). */
+  contextType: string | null;
+  templateId: string | null;
   primaryUseCase: string | null;
   secondaryContext: string | null;
   /** The project's one currency, and the operator budget in cents
-   *  (null = unset). */
+   *  (null = unset). A wedding's budget is kept in Money, not here. */
   currency: ProjectCurrency;
   budgetCents: number | null;
   createdAt: string | null;
@@ -252,6 +255,8 @@ export function SettingsApp({
   invoices = [],
   readOnly = false,
   isWeddingProject = false,
+  weddingDay = null,
+  weddingDaySetBy = "owner",
 }: {
   currentUserId: string;
   currentUserEmail: string;
@@ -301,8 +306,12 @@ export function SettingsApp({
    * is not a mutation; it stays alive in every mode.
    */
   readOnly?: boolean;
-  /** A wedding Project: only these are offered the wedding demo. */
+  /** A wedding Project has Guests, Money and Seating, and Settings says so. */
   isWeddingProject?: boolean;
+  /** The wedding's one date, `YYYY-MM-DD`, or null when it has none yet. */
+  weddingDay?: string | null;
+  /** Whether this person can set that date on the Project page (`maySetWeddingDate`). Nobody can while the wedding is archived. */
+  weddingDaySetBy?: WeddingDaySetBy;
 }) {
   const driveEnabled = projectDriveUiEnabled();
   const [tab, setTab] = useState<Tab>(driveEnabled && isDemoMode() ? "storage" : "workspace");
@@ -397,7 +406,7 @@ export function SettingsApp({
           {/* Keyed so each section arrives with the suite rise, motion-safe only. */}
           <div key={tab} className="motion-safe:animate-[suite-content-arrive_240ms_var(--v3-ease)_both]">
           {tab === "workspace" ? (
-            <WorkspaceSection workspace={workspace} myRole={myRole} />
+            <WorkspaceSection workspace={workspace} myRole={myRole} isWeddingProject={isWeddingProject} weddingDay={weddingDay} weddingDaySetBy={weddingDaySetBy} />
           ) : null}
           {tab === "members" ? (
             <MembersSection
@@ -443,6 +452,8 @@ export function SettingsApp({
               projectId={workspace?.id ?? null}
               isWeddingProject={isWeddingProject}
               activeDomain={workspace?.activeDomain ?? null}
+              contextType={workspace?.contextType ?? null}
+              templateId={workspace?.templateId ?? null}
             />
           ) : null}
           </div>

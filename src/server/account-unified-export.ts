@@ -44,6 +44,8 @@ async function exportModule(clerkId: string, name: string, exporter: NotesExport
  *   - Tasks `attachments.storedPath` (private disk/blob locator, not content)
  *   - Tasks Google Drive credential/storage ids, dedupe hashes, leases and
  *     provider web links (the export carries plain-language activity instead)
+ *   - Wedding guests' reply links: their code, its sealed copy and the code
+ *     before it, wherever they are kept (`wedding/exported.ts`)
  */
 export async function exportUnifiedAccountDataWith(
   database: ExportDb,

@@ -1,0 +1,154 @@
+/* ===== Seat ===== */
+.seat.on, .seat.bye { display: grid; grid-template-columns: clamp(400px, 31vw, 500px) minmax(0, 1fr); gap: 48px; padding: var(--under) 0 20px; }
+.seat .left { min-height: 0; display: flex; flex-direction: column; }
+.hh { position: relative; flex: 1 1 720px; max-height: 920px; min-height: 0; display: flex; flex-direction: column; border-radius: 12px; background: var(--card); box-shadow: inset 0 0 0 1px var(--rule); padding: 24px 28px 28px; overflow: hidden; }
+.hh:focus-visible { outline-offset: -2px; }
+.page { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.page.ghost { position: absolute; inset: 24px 28px auto; pointer-events: none; }
+/* the sign: the size of a stamp on the corner of the card, and the whole of its middle at the end. --sh how high it is, --st and --sr where. While it is small it is in the background, until the pointer or the keyboard is on it, and it says under itself what it is */
+.hh { --sh: 88px; --st: 24px; --sr: 28px; }
+.sign-spot { position: absolute; top: var(--st); right: var(--sr); height: var(--sh); aspect-ratio: 594 / 841; visibility: hidden; pointer-events: none; }
+.tsign { position: absolute; z-index: 3; left: 0; top: 0; transform-origin: 0 0; transition: translate 120ms var(--ease), opacity 120ms var(--ease); }
+.tsign[hidden] { display: none; }
+.hh:not(.fin) .tsign:not(:hover, :focus-visible, :has(+ .sign-cap:hover)) { opacity: .45; }
+.sign-cap { position: absolute; z-index: 3; top: calc(var(--st) + var(--sh)); right: var(--sr); width: calc(var(--sh) * .7063); height: 24px; padding-top: 4px; display: flex; justify-content: center; font-size: 13px; line-height: 18px; color: var(--fg-2); white-space: nowrap; cursor: pointer; } .tsign:is([hidden], :empty) + .sign-cap, .fin .sign-cap { display: none; }
+/* on its way between the card and Print it is in one place only, over everything */
+.view:is(.gave, .sent) :is(.tsign, .sign-cap, .deck .doc.cur) { visibility: hidden; }
+.fly-sign { position: absolute; left: 0; top: 0; transform-origin: 0 0; } .fly-sign .paper + .paper { position: absolute; inset: 0 auto auto 0; }
+.tsign:hover { translate: 0 -2px; }
+:is(.head.finding ~ .views, [data-at] .views) :is(.btn, .btn-keep, .btn-2) > kbd { opacity: .35; } /* Enter and Escape are the box's while the cursor is in it: the signs on the buttons are faint then, and the words never move */
+[data-own] :is(.btn-keep, #roomFoot .btn.pri):not(:focus-visible) > kbd { opacity: .35; } /* and those of the button that has the keyboard, if another one has it */
+.head.finding:has(.find.near) ~ .views .why { visibility: hidden; } /* the box lies over them, and they would show between it and its list */
+.tsign:focus-visible { outline-width: calc(2px / var(--z, 1)); outline-offset: calc(3px / var(--z, 1)); }
+.tsign .paper { position: relative; }
+.tsign .paper + .paper { position: absolute; inset: 0 auto auto 0; }
+@media (min-width: 901px) { .hh:not(.fin) :is(.hh-top, .hh-name, .hh-sub) { padding-right: calc(var(--sh) * .71 + 16px); } }
+.hh-top { flex: none; display: flex; justify-content: space-between; align-items: center; height: 20px; font-size: var(--read); line-height: 20px; color: var(--fg-2); }
+.hh-name { flex: none; margin-top: 8px; font-size: 28px; line-height: 36px; letter-spacing: -.02em; text-wrap: balance; overflow-wrap: anywhere; } /* the title of a card, as in Guests and Money: 28 on 36, and 20 on 26 in low windows */
+/* names are picked up here, so a drag never paints the words blue */
+.hh { user-select: none; -webkit-user-select: none; }
+.of { margin: 0 auto 0 10px; padding-left: 11px; box-shadow: inset 1px 0 var(--rule-2); color: var(--fg-2); white-space: nowrap; }
+@media (min-width: 901px) { .hh-name.long { font-size: 20px; line-height: 36px; } } @media (min-width: 901px) and (max-height: 780px) { .hh-name.long { font-size: 17px; line-height: 26px; } }
+.hh-sub { position: relative; z-index: 2; flex: none; margin-top: 4px; font-size: 15px; color: var(--fg-2); text-wrap: pretty; }
+.link > svg { display: inline-block; vertical-align: -3px; margin-right: 5px; }
+.hh-sub:has(> :is(.link, .tell)) { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; } .hh-sub:has(> .tell) > span { margin-right: 8px; } .hh-sub > .tell + .link { margin-left: 4px; }
+.hh-sub > span:empty { display: none; } .hh-sub > span > * { margin-right: 10px; } .hh-sub > span > :is(:empty, :last-child) { margin-right: 0; } /* a margin behind the last word counts too when the browser looks for a place to break */
+.hero-box { position: relative; flex: 1; min-height: 0; margin-top: 16px; display: flex; flex-direction: column; }
+.lead { color: var(--accent-text); }
+.hero { position: relative; flex: 1; min-height: 0; }
+.hero-in { position: absolute; width: 0; height: 0; }
+.hero-ring { position: absolute; transform: translate(-50%, -50%); }
+.hero .rt-body { fill: var(--table-card); }
+.mid { position: absolute; transform: translate(-50%, -50%); display: flex; flex-direction: column; align-items: center; text-align: center; line-height: 1.25; white-space: nowrap; pointer-events: none; }
+.mid.out { transform: translate(-100%, -50%); align-items: flex-end; text-align: right; }
+.mid.row { flex-direction: row; gap: 8px; } .mid.row b { max-width: none; }
+.mid b { letter-spacing: -.015em; }
+.mid .leaf { margin: -4px 0 5px; } .mid.row .leaf { margin: 0; }
+.mid .num { font-size: 13px; color: var(--fg-2); }
+.mid-l { position: absolute; left: 0; top: 0; white-space: nowrap; }
+.mid-l.num { font-size: 13px; color: var(--fg-2); }
+/* always two lines high, so the table over it keeps its place whatever is said here. When everybody has a seat the sign is there instead, and it may have the room */
+.why { flex: none; margin-top: 12px; min-height: 42px; font-size: 15px; line-height: 21px; color: var(--fg-2); text-align: center; text-wrap: balance; }
+.why b { color: var(--fg); }
+.fin .why { min-height: 0; }
+.no-t { position: absolute; inset: 0; display: grid; place-items: center; }
+.acts.ghost { position: absolute; inset: 0; margin: 0; pointer-events: none; }
+.acts { position: relative; flex: none; margin-top: 20px; display: flex; flex-direction: column; gap: 8px; }
+.btn-keep { position: relative; height: 44px; border-radius: 8px; background: var(--accent); color: var(--ink); font-size: 15px; line-height: 20px; font-weight: 600; display: flex; align-items: center; justify-content: center; gap: 10px; padding: 0 16px; transition: transform 120ms var(--ease); }
+.btn-keep:hover { background: var(--accent-hi); }
+/* only seating somebody is indigo. Going back is not */
+.btn-keep.quiet { background: var(--btn); box-shadow: var(--ring); color: var(--fg); }
+.btn-keep.quiet:hover { background: var(--fill); }
+.btn-keep.quiet kbd { background: var(--fill); color: var(--fg-2); }
+.btn-keep:active, .btn-2:active { transform: scale(.985); }
+.btn-keep .lb { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* in a button as wide as the card the words stand alone in the middle and the sign at the right end: it comes and goes, and nothing moves */
+:is(.btn-keep:not(.near), .btn-2) kbd { position: absolute; right: 12px; top: 50%; translate: 0 -50%; }
+.btn-keep kbd { flex: none; padding: 0 8px; line-height: 22px; border-radius: 4px; background: var(--key); } .btn-keep.nokey kbd { display: none; }
+.acts-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.acts-2.one { grid-template-columns: 1fr; }
+.btn-2 { position: relative; height: 44px; border-radius: 8px; background: var(--btn); box-shadow: var(--ring); font-size: 15px; line-height: 20px; font-weight: 600; display: flex; align-items: center; justify-content: center; gap: 10px; transition: transform 120ms var(--ease); }
+.btn-2:hover { background: var(--fill); }
+.btn-2 kbd { padding: 0 8px; line-height: 22px; border-radius: 4px; background: var(--fill); color: var(--fg-2); }
+.foot { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 16px; height: 40px; margin: 5px 0 4px; font-size: var(--read); line-height: 20px; color: var(--fg-2); }
+/* two who sit badly may have two lines */
+.foot p { flex: 1; min-width: 0; height: 20px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.foot p:has(.warn) { height: auto; } .foot .warn { align-items: flex-start; line-height: 20px; white-space: normal; text-wrap: pretty; } .foot .warn i { margin-top: 6px; }
+.foot b { font-weight: 400; color: var(--fg); }
+/* who comes after them is a button. A name that is too long ends inside it, so the ring round it is whole, and it keeps off the comma */
+#seatFoot p:has(> .link) { display: flex; gap: 4px; overflow: visible; } #seatFoot p > .link { min-width: 0; outline-offset: 2px; } #seatFoot p > .link > span { display: block; overflow: hidden; text-overflow: ellipsis; }
+.inked { position: absolute; z-index: 1; border-radius: 24px; background: var(--mark); pointer-events: none; } /* it lies on the sign at .45, so what is seen of it is .4 */
+/* room to spare: a wider card, and a bigger table on it */
+@media (min-width: 1700px) and (min-height: 980px) { .seat:is(.on, .bye) { grid-template-columns: 560px minmax(0, 1fr); } .hh { --sh: 112px; } }
+
+/* the tables lie under this half, so only what can be pressed takes a press */
+.seat .right { min-width: 0; min-height: 0; display: flex; flex-direction: column; pointer-events: none; }
+.seat .right button { pointer-events: auto; }
+.right { container-type: inline-size; }
+.lk2 { display: flex; gap: 20px; }
+/* off: no fill. On: a tick and a fill nobody can take for the pointer's. One width, so nothing beside it moves */
+.every { min-width: 124px; } .every[aria-pressed="true"] { background: var(--chosen) !important; }
+/* what a press on a table does is said as a whole or not at all: where it finds no room beside the numbers it falls on a second line, which nobody sees */
+@media (min-width: 1280px) { .seat .r-head .hint:not(.need) { flex: 1 1 0; min-width: 0; height: 20px; overflow: hidden; display: flex; flex-wrap: wrap; justify-content: flex-end; } .seat .r-head .hint:not(.need)::before { content: ""; height: 20px; } }
+@container (max-width: 420px) { .r-head .gl-n .tail { display: none; } }
+@container (max-width: 560px) { .seat .legend { gap: 14px; } .legend .lg-s { display: none; } }
+.r-head > .hint:first-child { justify-content: flex-start !important; } /* with the count at the end of the tabs, what a press does has the line for itself */
+.r-head { flex: none; display: flex; justify-content: space-between; align-items: center; gap: 20px; height: 20px; margin-top: 4px; font-size: var(--read); line-height: 20px; color: var(--fg-2); white-space: nowrap; }
+:is(.gl-n, .fin-cap) b { color: var(--fg); }
+.grid-area { flex: 1; min-height: 0; margin: 12px 0; }
+.seat .legend { justify-content: center; height: 32px; padding: 6px 0; margin: -6px 0 8px; flex-wrap: wrap; overflow: hidden; }
+.prog { display: flex; align-items: center; gap: 16px; min-width: 0; }
+.prog p { white-space: nowrap; }
+
+.segs { display: flex; gap: 2px; width: 200px; }
+.segs i { flex: 1; height: 4px; border-radius: 2px; background: var(--tile); }
+.segs .sd { background: var(--said); }
+.segs .sp { background: var(--accent); }
+.segs.one i { flex: 0 1 0px; min-width: 0; }
+.segs.one .sp { flex: none; width: 6px; }
+
+@media (max-height: 900px) { .hh { --sh: 70px; --st: 20px; padding: 20px 28px 24px; } .page.ghost { inset: 20px 28px auto; } }
+@media (min-width: 901px) and (max-height: 780px) {
+  .seat:is(.on, .bye) { padding-bottom: 8px; }
+  .hh { --sh: 56px; --st: 16px; --sr: 24px; padding: 16px 24px 20px; } .page.ghost { inset: 16px 24px auto; }
+  .hh-name { margin-top: 4px; font-size: 20px; line-height: 26px; letter-spacing: -.015em; } .hh-sub { margin-top: 1px; }
+  .hero-box { margin-top: 10px; } .why { margin-top: 8px; } .why .calm { display: none; } .acts { margin-top: 12px; }
+  .foot { height: 36px; margin: 7px 0 0; }
+  .segs { display: none; }
+  .seat .legend { margin-bottom: 2px; }
+}
+/* a laptop with every bar showing: the three buttons share one line, so the drawing keeps its size */
+@media (min-width: 901px) and (max-height: 660px) {
+  .seat:is(.on, .bye) { grid-template-columns: minmax(420px, 34vw) minmax(0, 1fr); gap: 32px; }
+  .acts { flex-direction: row; gap: 6px; } .acts > .btn-keep { flex: 1; min-width: 0; } .btn-keep { padding: 0 12px; } .btn-keep kbd { padding: 0 5px; line-height: 20px; } .acts .btn-2 kbd { display: none; } .sign-cap { justify-content: flex-end; }
+  .acts-2, .acts-2.one { flex: none; grid-template-columns: none; grid-auto-flow: column; gap: 6px; } .btn-2 { padding: 0 10px; } #acts .btn-keep .bico, .acts-2:not(.one) [data-act="lookroom"] { display: none; }
+}
+@media (min-width: 901px) and (max-width: 1020px) { .acts .btn-2 kbd { display: none; } } /* it lay over the last letter of Another table */
+@media (min-width: 901px) and (max-width: 1279px) { .seat:is(.on, .bye) { grid-template-columns: minmax(340px, 42%) minmax(0, 1fr); gap: 28px; } .btn-keep kbd { display: none; } .r-head .hint { display: none; } }
+
+@media (max-width: 900px) {
+  .seat:is(.on, .bye) { display: flex; padding: 4px 0 max(12px, env(safe-area-inset-bottom)); }
+  .seat .left { flex: 1; min-width: 0; }
+  .seat .right, .seat .foot { display: none; }
+  .hh { --sh: 74px; --st: 14px; --sr: 16px; flex: 1; padding: 14px 16px 16px; } .page.ghost { inset: 14px 16px auto; } .sign-cap { display: none; }
+  .hh.fin :is(.hh-top, .hh-name, .hh-sub) { padding-right: calc(var(--sh) * .71 + 16px); }
+  .hh-name { margin-top: 6px; font-size: 20px; line-height: 1.15; } .hh-sub { margin-top: 2px; }
+  .hero-box { margin-top: 10px; } .why { margin-top: 8px; } .why .calm { display: none; } .acts { margin-top: 12px; }
+  .hh-top .link::before { inset: -14px -12px; }
+  .btn-keep { height: 52px; }
+  .fin-room { flex: 1; min-height: 0; margin: 14px 0 6px; }
+  .prog { width: 100%; flex-direction: column; align-items: stretch; gap: 6px; }
+  .prog p { display: flex; gap: 5px; }
+  .segs { width: auto; }
+  /* the finished room is drawn inside the card */
+  #stage.m-mini { z-index: 3; }
+}
+@media (max-width: 900px) and (min-height: 800px) { .hh-name { font-size: 28px; } .hh { --sh: 96px; --st: 18px; --sr: 20px; padding: 18px 20px 20px; } .page.ghost { inset: 18px 20px auto; } .why .calm { display: inline; } }
+@media (max-width: 900px) and (max-height: 480px) {
+  .hh { display: grid; grid-template-rows: minmax(0, 1fr) auto; }
+  .page { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); grid-template-rows: auto auto auto minmax(0, 1fr); column-gap: 24px; grid-row: 1 / 3; grid-column: 1; }
+  .hero-box { grid-column: 2; grid-row: 1 / 5; margin: 0; } .page > :not(.hero-box) { grid-column: 1; } .why { min-height: 0; text-align: left; font-size: 13px; line-height: 1.4; }
+  .acts { grid-row: 2; grid-column: 1; width: calc(47.6% - 12px); } .btn-keep { height: 44px; padding: 0 12px; }
+  .fin-room { grid-column: 2; grid-row: 1 / 5; margin: 0; } .page > .fin-room { grid-column: 2; }
+  .prog { flex-direction: row; align-items: center; } .segs { display: none; }
+}

@@ -1,0 +1,13 @@
+/* ---------- after guests/reply.css ---------- */
+/* four in two rows, and one under the other as soon as a word doesn't fit: on a narrow phone, or with large letters */
+.gbs.two { display: flex; flex-wrap: wrap; gap: 0; margin: 19px -5px -5px; } .gbs.one + .gbs.two { margin-top: 5px; } .gbs.two .gb { flex: 1 1 calc(50% - 10px); margin: 5px; }
+.g2 { flex-wrap: wrap; } /* Coming and Can't come, with large letters on a narrow phone */
+/* one under the other, with the space between them that an old phone knows as well */
+@media (max-width: 520px) { .gf, .gbs { display: grid; } .gbs.two { display: flex; } }
+/* the line at the foot. It lies over the page, so nothing moves for it, and the page can be scrolled that much further */
+.net { position: fixed; right: 0; bottom: 0; left: 0; z-index: 3; padding: 14px 24px; padding-bottom: calc(14px + env(safe-area-inset-bottom)); background: #111; color: #fff; text-align: center; visibility: hidden; opacity: 0; transform: translateY(12px); }
+.net span { display: block; max-width: 512px; margin: 0 auto; } .anim .net { transition: opacity 220ms var(--ease), transform 220ms var(--ease), visibility 0s 220ms; } .says .net { visibility: visible; opacity: 1; transform: none; } .says.anim .net { transition-delay: 0s; } .says .gc { padding-bottom: 176px; }
+/* where nothing can be pressed: who, where and when stay, and a sentence says what to do instead */
+.ns { display: none; margin-top: 32px; padding-top: 32px; box-shadow: 0 -1px 0 rgba(17,17,17,.12); font-size: 17px; line-height: 26px; } .dead .ns { display: block; } .dead .gs-all { display: none; } .wait #root { visibility: hidden; }
+@media (forced-colors: active) { .gb, .gf input, .gf textarea { border: 1px solid; } .gb.bare { border: 0; } .gb[aria-pressed="true"] { border: 3px solid Highlight; } .net { border-top: 1px solid; } }
+@media print { html, body, #root, main.gp { height: auto; overflow: visible; } .net, #ghosts { display: none; } }

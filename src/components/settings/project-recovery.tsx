@@ -3,6 +3,7 @@
 import { useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { forgetWedding } from "@/components/app/wedding/tools/kept-here";
 import { DataPrivacy } from "./profile/data-privacy";
 import { recoveryCreationTime } from "./recovery-creation-time";
 import { projectRecoveryPath, type ProjectRecovery, type RecoveryActionResult, type RecoveryCursor } from "@/lib/projects/recovery";
@@ -35,7 +36,7 @@ export function ProjectRecoveryPanel({ recovery, cursor = {}, action, preview = 
     try {
       const result = await action(form);
       if (!result.ok) { setError(true); setMessage(result.message); return; }
-      if (result.deleted) { setDeleted(true); setMessage("Project deleted."); router.refresh(); }
+      if (result.deleted) { forgetWedding(projectId); setDeleted(true); setMessage("Project deleted."); router.refresh(); }
       else { setMessage("Access withdrawn. The controls are refreshing."); router.refresh(); }
     } catch { setError(true); setMessage("That change could not be completed. Try again."); }
     finally { busy.current = false; setPending(false); }
@@ -109,7 +110,7 @@ export function ProjectRecoveryPanel({ recovery, cursor = {}, action, preview = 
     </section> : null}
     {!deleted && tasks.kind === "ready" && tasks.canDelete ? <section className={card}>
       <h2 className="text-[15px] font-semibold text-ink">Delete this project</h2>
-      <p className="mt-2 text-[13px] text-ink-quiet">Only the primary owner can permanently remove it. Its timeline and photos go too, and any shared link stops working. Download what you need first. If removal cannot finish, the project is not reported as deleted; return here to retry.</p>
+      <p className="mt-2 text-[13px] text-ink-quiet">Only the primary owner can permanently remove it. Everything in it goes too, with its timeline and photos and, for a wedding, its guests, money and seating. Any shared link stops working, and so do guests’ reply links. Download what you need first. If removal cannot finish, the project is not reported as deleted; return here to retry.</p>
       <label className="mt-4 block text-[13px] text-ink" htmlFor="recovery-confirmation">Type “{tasks.project.name}” to confirm</label>
       <input id="recovery-confirmation" className="mt-2 block min-h-[44px] w-full rounded-md border border-line bg-bg-elevated px-3 text-[14px] text-ink" value={confirmation} onChange={event => setConfirmation(event.target.value)} disabled={pending} autoComplete="off" />
       <button className={`${control} mt-3`} disabled={pending || confirmation !== tasks.project.name} onClick={() => perform("delete-project", { confirmation })}>{tasks.deletionPending ? "Retry project removal" : "Delete project"}</button>

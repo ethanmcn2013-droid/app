@@ -5,8 +5,9 @@
   "packageManager": "pnpm@11.9.0",
   "scripts": {
     "brand:icons": "node --import tsx scripts/brand/generate-favicon-ico.mjs",
-    "dev": "next dev",
-    "build": "next build && node scripts/check-v3-tokens.mjs --built",
+    "dev": "pnpm wedding-tools && next dev",
+    "build": "pnpm wedding-tools && next build && node scripts/check-v3-tokens.mjs --built",
+    "wedding-tools": "node wedding-tools/build.mjs && node wedding-tools/reply/build.mjs",
     "start": "next start",
     "lint": "eslint",
     "typecheck": "tsc --noEmit --incremental false",

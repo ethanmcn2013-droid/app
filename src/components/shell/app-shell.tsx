@@ -48,16 +48,22 @@ import {
 } from "@/lib/theme-mode";
 import { updateUserPreferencesAction } from "@/server/actions/preferences";
 import { useWeddingUrl } from "@/components/app/use-wedding-url";
+import { useGroundMenu, useShownPathname, useToolsHere } from "@/components/app/wedding/tools/shown-page";
+import { OPEN_FROM } from "@wedding-tools/host/widths.mjs";
 import { ShellIcon } from "./shell-icons";
 import { crumbsForPath } from "./shell-nav";
 import { ConnectionLine, TopbarLockup } from "@/components/system/connection-status";
 import { TOPBAR_SLOT_ATTRIBUTE, isTasksFloorPath } from "./topbar-slots";
 import styles from "./shell.module.css";
 
+/**
+ * What the shell shares with what is in it. Whether the drawer is open is not
+ * part of it: a page whose code is still on its way would hold the change up
+ * until it is there, and the drawer has to open before that.
+ */
 type ShellState = {
   collapsed: boolean;
   toggleCollapsed: () => void;
-  mobileOpen: boolean;
   setMobileOpen: (open: boolean) => void;
 };
 
@@ -66,7 +72,7 @@ const ShellContext = createContext<ShellState | null>(null);
 export function useShell(): ShellState {
   const value = useContext(ShellContext);
   if (!value) {
-    return { collapsed: false, toggleCollapsed: () => {}, mobileOpen: false, setMobileOpen: () => {} };
+    return { collapsed: false, toggleCollapsed: () => {}, setMobileOpen: () => {} };
   }
   return value;
 }
@@ -95,14 +101,21 @@ function subscribeCollapsed(onChange: () => void) {
  * Below 900px the sidebar is a drawer, and a drawer is always the full
  * sidebar: a rail saved on a wide window must not hide the drawer's labels.
  */
-const DRAWER_QUERY = "(max-width: 899px)";
-function readDrawer(): boolean {
-  return window.matchMedia(DRAWER_QUERY).matches;
-}
-function subscribeDrawer(onChange: () => void) {
-  const query = window.matchMedia(DRAWER_QUERY);
-  query.addEventListener("change", onChange);
-  return () => query.removeEventListener("change", onChange);
+const DRAWER = windowIs("(max-width: 899px)");
+/**
+ * Guests, Money and Seating need the room an open sidebar takes in a window up
+ * to this wide. It is folded there while they are up, and has no button for it.
+ */
+const TIGHT = windowIs(`(min-width: 900px) and (max-width: ${OPEN_FROM - 1}px)`);
+function windowIs(query: string) {
+  return {
+    read: () => window.matchMedia(query).matches,
+    subscribe: (onChange: () => void) => {
+      const list = window.matchMedia(query);
+      list.addEventListener("change", onChange);
+      return () => list.removeEventListener("change", onChange);
+    },
+  };
 }
 
 /** ⌘K on a Mac, Ctrl K everywhere else. The server and first paint say ⌘K. */
@@ -140,8 +153,10 @@ export function AppShell({
   const bare = isBareChromePath(pathname);
   // Saved per browser; the server and first paint render expanded.
   const savedCollapsed = useSyncExternalStore(subscribeCollapsed, readCollapsed, () => false);
-  const drawer = useSyncExternalStore(subscribeDrawer, readDrawer, () => false);
-  const collapsed = savedCollapsed && !drawer;
+  const drawer = useSyncExternalStore(DRAWER.subscribe, DRAWER.read, () => false);
+  const small = useSyncExternalStore(TIGHT.subscribe, TIGHT.read, () => false);
+  const tight = useToolsHere() && small;
+  const collapsed = (savedCollapsed || tight) && !drawer;
   const [mobileOpen, setMobileOpen] = useState(false);
   // Navigating closes the mobile drawer (adjusted during render, not in an effect).
   const [drawerPath, setDrawerPath] = useState(pathname);
@@ -149,6 +164,9 @@ export function AppShell({
     setDrawerPath(pathname);
     setMobileOpen(false);
   }
+
+  // The three have a line of their own on a phone, with the drawer's button in it.
+  useGroundMenu(useCallback(() => setMobileOpen(true), []));
 
   useEffect(() => {
     if (!mobileOpen) return;
@@ -169,8 +187,8 @@ export function AppShell({
   }, []);
 
   const state = useMemo(
-    () => ({ collapsed, toggleCollapsed, mobileOpen, setMobileOpen }),
-    [collapsed, toggleCollapsed, mobileOpen],
+    () => ({ collapsed, toggleCollapsed, setMobileOpen }),
+    [collapsed, toggleCollapsed],
   );
 
   if (bare) return <>{children}</>;
@@ -183,6 +201,7 @@ export function AppShell({
           className={`${styles.shell} v3-focus`}
           data-shell="v3"
           data-collapsed={collapsed ? "" : undefined}
+          data-tight={tight ? "" : undefined}
           data-mobile-open={mobileOpen ? "" : undefined}
         >
           {sidebar}
@@ -220,7 +239,7 @@ function useDismiss(open: boolean, close: () => void) {
 }
 
 function Topbar() {
-  const pathname = usePathname() ?? "";
+  const pathname = useShownPathname();
   const { setMobileOpen } = useShell();
   const to = useWeddingUrl();
   const crumbs = crumbsForPath(pathname);

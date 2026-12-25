@@ -1,4 +1,5 @@
-import { mkdtempSync, readFileSync, readdirSync, rmSync } from "node:fs";
+import { spawn } from "node:child_process";
+import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, dirname } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -66,18 +67,51 @@ export async function freshMemoryDb(options: MemoryTestDbOptions = {}) {
   return { client, db: drizzle(client, { schema }) };
 }
 
+let ours: string | null = null;
+let folders = 0;
+/** Tries for twenty seconds, and takes nothing but the one folder it is told. */
+const AFTERWARDS = `
+const { rmSync } = require("node:fs");
+for (let i = 0; i < 100; i++) {
+  try { rmSync(process.argv[1], { recursive: true, force: true }); break; }
+  catch { Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 200); }
+}`;
+
+/**
+ * A new folder for a database that a test needs on the disk. All of them lie in
+ * one, and that one goes when the tests of this file are over.
+ *
+ * Windows lets nobody delete a database that a process has opened, not even
+ * after closing it. So there a small process of its own does it, as soon as
+ * this one is gone.
+ */
+export function testFolder(): string {
+  if (ours === null) {
+    const all = (ours = mkdtempSync(join(tmpdir(), "signal-file-db-")));
+    process.once("exit", () => {
+      try {
+        rmSync(all, { recursive: true, force: true });
+      } catch {
+        spawn(process.execPath, ["-e", AFTERWARDS, all], { detached: true, stdio: "ignore", windowsHide: true }).unref();
+      }
+    });
+  }
+  const folder = join(ours, String(++folders));
+  mkdirSync(folder);
+  return folder;
+}
+
 /**
  * Transaction-capable sibling for integration tests. libSQL reconnects after
  * an interactive transaction against `:memory:`, which destroys that isolated
- * database; an owned temporary file keeps the same schema and is removed by
- * the returned cleanup function.
+ * database; an owned temporary file keeps the same schema. The returned cleanup
+ * function closes it, and it is gone when the tests of this file are over.
  */
 export async function freshFileDb() {
   const here = dirname(fileURLToPath(import.meta.url));
   const drizzleDir = join(here, "..", "..", "..", "drizzle");
-  const directory = mkdtempSync(join(tmpdir(), "signal-file-db-"));
   const client = createClient({
-    url: pathToFileURL(join(directory, "test.db")).href,
+    url: pathToFileURL(join(testFolder(), "test.db")).href,
   });
   await client.execute("PRAGMA foreign_keys = OFF");
   const runtimeFiles = readdirSync(drizzleDir)
@@ -89,13 +123,6 @@ export async function freshFileDb() {
   return {
     client,
     db: drizzle(client, { schema }),
-    cleanup: () => {
-      client.close();
-      try {
-        rmSync(directory, { recursive: true, force: true });
-      } catch {
-        // Windows may briefly retain the disposable libSQL handle.
-      }
-    },
+    cleanup: () => client.close(),
   };
 }
