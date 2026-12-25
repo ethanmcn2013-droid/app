@@ -166,7 +166,8 @@ addEventListener("keydown", (e) => {
   if (key === "escape" && UI.menu) { UI.menu = false; draw({ plain: true }); return; }
   if (field) return; for (const f of KEYS) if (f(e, key)) { e.preventDefault(); return; }
 });
-let sizeT = 0; addEventListener("resize", () => { cancelAnimationFrame(sizeT); sizeT = requestAnimationFrame(() => { land(); draw({ plain: true }); }); });
+/* in another window the list stays where it stands. The words beside a name are measured anew, and a line that is one line again took everybody under it 8 px along (the browser holds on to what is in sight), unless another tool was up meanwhile */
+let sizeT = 0; addEventListener("resize", () => { cancelAnimationFrame(sizeT); sizeT = requestAnimationFrame(() => { const l = field("lst"), y = l?.scrollTop; land(); draw({ plain: true }); if (l?.isConnected && l.scrollTop !== y) l.scrollTop = y; }); });
 let had = null; AT_START0.push(() => { had = Store.S; const t = !Store.canRedo && Store.canUndo, at = doneAt(); if (t && Date.now() - at < LIT) say(t, true, false, null, at); }); // the first time they come here it may have been done a moment ago in another tool
 Store.on((S, why) => {
   const P = had; had = S; if (why.away) afresh(); BEFORE.forEach((f) => f(S, why)); if (!drawn) return; if (why.away) return anew(); if (why.kind !== "other") return; // away: another wedding, picked in Money or in Seating
