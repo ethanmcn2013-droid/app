@@ -12,8 +12,10 @@ const roomNow = () => ({ tables: S.tables.map(({ grew, ...t }) => t), queue: S.q
 const snap = () => JSON.stringify(roomNow());
 const restore = (s) => {
   const o = JSON.parse(s);
-  S.tables = o.tables; S.queue = o.queue; S.offer = o.offer; S.mine = o.mine; S.did = o.did; S.dance = o.dance; S.layout = o.layout; S.print = o.print;
+  const up = S.offer; S.tables = o.tables; S.queue = o.queue; S.offer = o.offer; S.mine = o.mine; S.did = o.did; S.dance = o.dance; S.layout = o.layout; S.print = o.print;
   RW = o.w || RW0; RH = o.h || RH0; S.house = o.house || null; S.passed = !!o.passed;
+  /* nextBest goes with it: a table on the card that they didn't go on to themselves is the one that was suggested to them. S.mine is true for one they have tried, false for one they have leafed to, and not there for this one */
+  for (const h of [...nextBest.keys()]) if (S.offer[h] !== up[h]) nextBest.delete(h); for (const h in S.offer) if (!(h in S.mine)) nextBest.set(h, S.offer[h]);
   S.carry = S.going = S.pick = S.had = S.want = null; S.hi = null; S.renaming = false; S.show = "";
   if (S.look && !T(S.look)) S.look = null;
   if (S.open && !T(S.open)) S.open = null;

@@ -423,7 +423,7 @@ const split = (first) => {
   if (!S.queue.length || settling()) return;
   const h = S.queue[0], w = HH[h].whole, t = offerTable(), i = t && P[first] ? offerSeats(t)[HH[h].people.indexOf(first)] : null; hold300(); S.look = S.hi = null;
   if (w) { remember(`${cap1(HH[w].short)} together`); S.queue = [w, ...S.queue.filter((q) => HH[q].whole !== w)]; S.note = { text: `${andList(names(HH[w].people))} are together again.` }; return drawAll(); }
-  remember(`${cap1(HH[h].short)} separately`); const k = partsOf(h).sort((a, b) => HH[b].people.includes(first) - HH[a].people.includes(first)); S.queue.splice(0, 1, ...k); if (S.offer[h]) S.offer[k[0]] = S.offer[h];
+  remember(`${cap1(HH[h].short)} separately`); const k = partsOf(h).sort((a, b) => HH[b].people.includes(first) - HH[a].people.includes(first)); S.queue.splice(0, 1, ...k); if (S.offer[h]) { S.offer[k[0]] = S.offer[h]; if (h in S.mine) S.mine[k[0]] = false; else nextBest.set(k[0], S.offer[h]); }
   if (i != null) S.pick = { h: k[0], id: t.id, i };
   // the next one of them is offered another table, since they are being seated apart
   const mine = offerTable(k[0]); if (k[1]) { const o = choicesFor(k[1]).find((t) => t !== mine); if (o) { S.offer[k[1]] = o.id; nextBest.set(k[1], o.id); } }
@@ -435,7 +435,7 @@ const withMore = (t, s) => {
   const grew = (S.note.first || S.note.text).replace(cap1(inText(t)), "It"); S.offer[h] = t.id; S.mine[h] = false; const r = commitKeep(), e = history.pop(), one = history[history.length - 1]; one.label = e.label; if (s) one.s = s; S.note.text += " " + grew; S.note.step = one; /* the head has seen this step already, with the words about the chairs */ return r;
 };
 /* a round table for people who have nowhere to go */
-const addFor = () => { const n = nowHH().people.length, h = S.queue[0]; const t = addTable("round", Math.min(14, Math.max(8, n)), `A table for ${them()}`); if (t) { S.offer[h] = t.id; S.look = null; S.note = { text: `Added ${t.name}, with ${plural(t.cap, "chair")}.` }; drawAll(); } };
+const addFor = () => { const n = nowHH().people.length, h = S.queue[0]; const t = addTable("round", Math.min(14, Math.max(8, n)), `A table for ${them()}`); if (t) { S.offer[h] = t.id; S.mine[h] ??= false; S.look = null; S.note = { text: `Added ${t.name}, with ${plural(t.cap, "chair")}.` }; drawAll(); } };
 /* phone: the tables in a list, with who they would sit beside */
 const tableSheet = () => {
   const hh = nowHH(), h = S.queue[0], cur = offerTable(), can = S.tables.filter((t) => fits(t)), l = [...new Set([cur, ...choicesFor(h), ...can])].filter(Boolean), no = S.tables.filter((t) => !fits(t));
