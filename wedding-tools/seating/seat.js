@@ -131,13 +131,13 @@ const drawSign = (back = false) => {
 const trying = () => { const h = S.queue[0]; return !!S.mine[h] && S.offer[h] === upTable()?.id; };
 const penText = () => { const t = firstUp(), first = !!t && isUp(t); return trying() && !(first && S.pick?.h !== S.queue[0]) ? "Trying this one" : first ? "Suggested" : "Also free"; };
 const firstFor = (h = S.queue[0]) => choicesFor(h)[0];
-/* why this table: who is there already, and what they are to the ones who are going */
+/* Why this table: who is there already, and what they are to the ones who are going. Never the name of anybody who stands beside it already, on the card or in the bar */
 const crowdText = (t, ids, card = false) => {
   const g = crowd(ids), k = kindOf(t), here = t.seats.filter(Boolean), same = g ? here.filter((id) => P[id].of === g) : [], T0 = cap1(inText(t));
   if (!g && !k) return "";
-  if (card) return !here.length ? "nobody is here yet" : k && k.g === g ? `${k.all ? "all" : "mostly"} ${g}, like ${ids.length > 1 ? "them" : P[ids[0]].n}` : same.length ? `${same.length < 3 ? `${andList(names(same))} ${same.length > 1 ? "are" : "is"}` : `${same.length} people here are`} also ${g}` : k ? `${k.all ? "all" : "mostly"} ${k.g}` : "";
+  if (card) return !here.length ? "nobody is here yet" : k && k.g === g ? `${k.all ? "all" : "mostly"} ${g}` : same.length ? `${same.length < 3 ? `${andList(names(same))} ${same.length > 1 ? "are" : "is"}` : `${same.length} people here are`} also ${g}` : k ? `${k.all ? "all" : "mostly"} ${k.g}` : "";
   if (!here.length) return `Nobody is at ${inText(t)} yet`;
-  if (k && k.g === g) return `${T0} is ${k.all ? "all" : "mostly"} ${g}, like ${ids.length > 1 ? "them" : P[ids[0]].n}`;
+  if (k && k.g === g) return `${T0} is ${k.all ? "all" : "mostly"} ${g}${ids.length > 1 ? ", like them" : ""}`;
   if (same.length) return `${T0} has ${same.length < 3 ? andList(names(same)) : `${same.length} people`}, also ${g}`;
   return k ? `${T0} is ${k.all ? "all" : "mostly"} ${k.g}` : "";
 };
@@ -170,11 +170,6 @@ const whyText = () => {
   const tw = others(S.queue[0]).map((id) => [P[id].n, tableOf(id)]).find((q) => q[1]), g0 = crowd(hh.people), full0 = penText() === "Suggested" && g0 && kindOf(t)?.g !== g0 && S.tables.find((x) => x !== t && kindOf(x)?.g === g0 && free(x) < n), kin = door || (full0 ? `${inText(full0)} is full, and this has ${most && t.id !== "top" ? "the most room" : plural(free(t), "free chair")}` : crowdText(t, hh.people, true));
   return `<span class="lead">${penText()}:</span> ${kin ? apart && near ? `<span class="kn">${esc(kin)}. </span>${esc(near)}` : `${esc(kin)}${near ? `<span class="nb">. ${esc(near)}</span>` : ""}` : `${room}${near ? apart ? `, but ${esc(near)}` : `<span class="nb">, and ${esc(near)}</span>` : ""}`}.${tw && tw[1] !== t ? `<span class="tw"> ${esc(tw[0])} is at ${esc(inText(tw[1]))}.</span>` : ""} <span class="calm">${free(t) > n ? `${press1()} another chair if you like it better.` : n > 1 ? `These are the last ${["", "", "two", "three", "four", "five", "six", "seven", "eight"][n] || n} chairs here.` : "This is the last chair here."}</span>`;
 };
-/* who said yes. Without their names, which stand over it in large letters, where only that brings it onto one line: a second line would push the table down */
-const saidText = (h) => {
-  const all = subText(h), short = all.replace(/^[^.]* (both|all) said yes\./, (_, w) => `${cap1(w)} said yes.`), b = splitBtn().replace(/<[^>]+>/g, ""), w = besideSign(), wide = (s) => textW(s.trim(), 15) + (b ? 10 + textW(b, 15) : 0);
-  return wide(all) > w && wide(short) <= w ? short : all;
-};
 /* what the sign in the corner leaves for the words beside it */
 const besideSign = () => { const hh = $("#hh"); return ($("#page")?.clientWidth || 320) - (isPhone() || !hh ? 0 : parseFloat(getComputedStyle(hh).getPropertyValue("--sh")) * .71 + 16); };
 /* a name too long for one line at its full size is smaller, and the table stays where it is */
@@ -201,7 +196,7 @@ const pageHTML = () => {
   const [eye, name, plain1, told] = c ? ["Moving", full ? `Who swaps with ${c.m}?` : `Where should ${c.m} sit?`, full ? one(`${cap1(inText(at))} is full. Whoever you choose goes to ${c.s} chair at ${inText(tableOf(c.id))}.`, `${cap1(inText(at))} is full. They go to ${c.s} chair at ${inText(tableOf(c.id))}.`, `They go to ${c.s} chair at ${inText(tableOf(c.id))}.`) : one(`At ${inText(tableOf(c.id))} now${by ? `, ${by}` : ""}.`, `At ${inText(tableOf(c.id))} now.`), own && about([`At ${inText(tableOf(c.id))} now.`, c.needs && `${needSaid(c)}.`], [c.needs ? `${needSaid(c)}.` : `At ${inText(tableOf(c.id))} now.`])]
     : p ? [S.just === p.id ? "Moved" : "Having a look", all ? `${andList(names(two))} are at ${inText(l)}` : `${p.n} is at ${inText(l)}`, join(says, !all && by && cap1(by) + ".", needs(two)), own && about([says, needs(two)], [!all && p.needs ? `${needSaid(p)}.` : says])]
     : l ? ["Having a look", `${cap1(inText(l))} ${free(l) ? `has ${plural(free(l), "free chair")}` : "is full"}`, hh && free(l) && !fits(l) ? one(`Not enough for ${them()}.`) : join(`${plural(taken(l), "person", "people")} here.`)]
-    : [movedFrom() ? "Moving" : S.queue.length > 1 ? "Next up" : `The last ${["", "one", "two", "three"][hh.people.length] || "ones"}`, titleOf(hh), `${esc(saidText(S.queue[0]))}</span> ${splitBtn()}<span>`];
+    : [movedFrom() ? "Moving" : S.queue.length > 1 ? "Next up" : `The last ${["", "one", "two", "three"][hh.people.length] || "ones"}`, titleOf(hh), `${esc(subText(S.queue[0]))}</span> ${splitBtn()}<span>`];
   const of = c ? c.of : p ? p.of : l ? kindOf(l)?.g : crowd(hh.people);
   return `<div class="hh-top"><span class="eyebrow${c || l ? " look" : ""}">${eye}</span>${of ? `<span class="of">${esc(cap1(of))}</span>` : ""}${ph ? `<button class="link" data-act="list">Whole list</button>` : ""}</div>
     <h2 class="hh-name${longName(name) ? " long" : ""}">${glued(esc(name))}</h2>

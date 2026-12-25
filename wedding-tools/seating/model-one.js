@@ -126,9 +126,11 @@ const needs = (ids) => {
 const lookedAt = () => !S.hi ? [] : S.two?.length > 1 && S.two[0] === S.hi && S.two.every((id) => P[id] && tableOf(id) && tableOf(id) === tableOf(S.hi)) ? S.two : [S.hi], houseOf = (pid) => Object.keys(HH).find((h) => !HH[h].whole && HH[h].people.includes(pid));
 /* a finger taps, a mouse clicks */
 const press1 = () => isPhone() || matchMedia("(pointer: coarse)").matches ? "Tap" : "Click";
+/* What they said: "Said yes.", "Both said yes.", "All said yes." Their names stand right over it, so they are only said again where one has answered and another hasn't */
 const subText = (h) => {
-  const kin = kinOf(h), ids = HH[h].people, yes = ids.filter((id) => !P[id].nr), no = ids.filter((id) => P[id].nr), said = (l, one, more) => ids.length === 1 ? cap1(one) : `${andList(names(l))} ${l.length === 1 ? one : more(l)}`;
-  return (kin.length ? `With ${kin.length > 3 ? `${P[kin[0]].n} and ${kin.length - 1} others` : andList(names(kin))}. ` : "") + [yes.length && said(yes, "has said yes", (l) => `${l.length === 2 ? "both" : "all"} said yes`), no.length && (yes.length ? said(no, "hasn't replied yet", () => "haven't replied yet") : no.every((id) => P[id].un) ? "Not invited yet" : "No reply yet")].filter(Boolean).join(". ") + ". " + needs(ids);
+  const kin = kinOf(h), ids = HH[h].people, yes = ids.filter((id) => !P[id].nr), no = ids.filter((id) => P[id].nr);
+  const said = !no.length ? `${{ 1: "Said", 2: "Both said" }[ids.length] || "All said"} yes` : yes.length ? `${andList(names(yes))} said yes. ${andList(names(no))} ${no.length > 1 ? "haven't" : "hasn't"} replied yet` : no.every((id) => P[id].un) ? "Not invited yet" : "No reply yet";
+  return `${kin.length ? `With ${kin.length > 3 ? `${P[kin[0]].n} and ${kin.length - 1} others` : andList(names(kin))}. ` : ""}${said}. ${needs(ids)}`;
 };
 
 /* ===== the room, in its own units ===== */
