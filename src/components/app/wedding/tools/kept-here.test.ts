@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
+import fs from "node:fs";
 import { test } from "node:test";
+import { hasUnsent } from "@/lib/wedding/tools/send-kept";
 import { cameIn, forgetKept, forgetWedding, goesWithClerk, keptFor, savedKept, tellUnsaved } from "./kept-here";
 
 /** A browser's own store, as far as it is asked here: its keys are its own properties. */
@@ -138,4 +140,59 @@ test("a deleted wedding goes from this browser, and a tab that still has it open
   try { cameIn("mara00000001"); } finally { Date.now = day; }
   assert.equal(real.getItem("signal-wedding-tools:gone"), null);
   assert.deepEqual(kept(), left);
+});
+
+/** The names under which the tools keep something, out of their own files. */
+const wordsOfTheTools = (): string[] => {
+  const TOOLS = new URL("../../../../../wedding-tools/", import.meta.url), found = new Set<string>();
+  for (const dir of ["core", "frame", "guests", "money", "seating", "run"]) {
+    const all = fs.readdirSync(new URL(`${dir}/`, TOOLS)).filter((file) => file.endsWith(".js")).map((file) => fs.readFileSync(new URL(`${dir}/${file}`, TOOLS), "utf8")).join("\n");
+    // How often a tool failed in this tab is only a number, and it goes with the tab.
+    assert.doesNotMatch(all.replace(/sessionStorage\.[gs]etItem\("signal-wedding-net"/g, ""), /sessionStorage|indexedDB|document\.cookie/, `${dir} keeps something where nobody takes it away`);
+    for (const [, name] of all.matchAll(/localStorage\.\w+Item\(([\w"-]+)/g)) {
+      const word = name!.startsWith('"') ? name!.slice(1, -1) : new RegExp(`\\b${name} = "([^"]+)"`).exec(all)?.[1];
+      assert.ok(word, `${dir} keeps something under ${name}, and this can't see what that is`);
+      found.add(word);
+    }
+  }
+  return [...found].sort();
+};
+
+test("all that the tools keep is apart for each wedding, goes with it, and only what isn't saved yet is ever sent", async () => {
+  for (const key of Object.keys(real)) real.removeItem(key);
+  const words = wordsOfTheTools(), copy = "signal-wedding-1", papers = "signal-wedding-papers";
+  assert.deepEqual(words, ["guests-v2-mine-1", "guests-v2-ring", copy, papers, "signal-wedding-part", "signal-wedding-unread"], "the tools keep something new. It is taken away like the others: see that it may be, and write it here");
+  const says = (word: string, project: string) => (word === copy ? waiting(project, 0) : word === papers ? '{"venue":false,"sign":true}' : `${word} of ${project}`), under = (keep: string) => words.map((word) => `signal-wedding-tools:${keep}:${word}`).sort();
+  const fill = (store: ReturnType<typeof keptFor>, project: string) => { for (const word of words) store.setItem(word, says(word, project)); };
+  await new Promise((ok) => setTimeout(ok, 5));
+  const [one, two] = [keptFor("mara00000001-w1"), keptFor("mara00000001-w2")];
+  fill(one, "p1");
+  for (const word of words) assert.equal(two.getItem(word), null, `${word} of one wedding is not there in another`);
+  fill(two, "p2");
+  for (const word of words) assert.deepEqual([one.getItem(word), two.getItem(word)], [says(word, "p1"), says(word, "p2")], word);
+
+  // Nothing in it waits to be saved. When something does, that alone is sent, and the papers lie as they lay.
+  const sent = saves({ ok: true, rev: 4 });
+  assert.deepEqual(kept().filter((key) => hasUnsent(real, key)), []);
+  assert.deepEqual([await savedKept(), sent.length], [true, 0]);
+  one.setItem(copy, waiting("p1"));
+  assert.deepEqual(kept().filter((key) => hasUnsent(real, key)), [`signal-wedding-tools:mara00000001-w1:${copy}`]);
+  assert.deepEqual([await savedKept(), sent.map((s) => s.project), one.getItem(papers)], [true, ["p1"], says(papers, "p1")]);
+
+  // One of the two is deleted. Whatever a tab that still has it open writes down after that, not even how a paper lies stays.
+  one.setItem(copy, waiting("p1", 0));
+  forgetWedding("p1");
+  assert.deepEqual(kept(), under("mara00000001-w2"));
+  for (const word of words) { one.setItem(word, says(word, "p1")); assert.deepEqual(kept(), under("mara00000001-w2"), `${word}, by a tab that still has the wedding`); }
+
+  // Somebody else comes in, and then they log out themselves: nothing of it stays.
+  cameIn("finn00000002");
+  assert.deepEqual(kept(), []);
+  await new Promise((ok) => setTimeout(ok, 5));
+  const his = keptFor("finn00000002-w2");
+  fill(his, "p2");
+  assert.deepEqual(kept(), under("finn00000002-w2"));
+  forgetKept();
+  fill(his, "p2");
+  assert.deepEqual(kept(), []);
 });

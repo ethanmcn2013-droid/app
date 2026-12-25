@@ -7,7 +7,8 @@ import { whenLettersAreIn } from "./letters";
 const FETCH: Readonly<Record<ToolName, () => Promise<{ tool: WeddingTool }>>> = {
   guests: () => import("@wedding-tools/made/guests"),
   money: () => import("@wedding-tools/made/money"),
-  run: () => import("@wedding-tools/made/run"),
+  // The paper it shows behind the phone is set in the letters of Seating's.
+  run: () => Promise.all([import("@wedding-tools/made/run"), import("./print-letters")]).then(([made]) => made),
   // Its signs and cards are set in letters the app has nowhere else, and its tables carry leaves.
   seating: () => {
     void fetchLeaves();
