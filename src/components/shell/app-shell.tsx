@@ -267,6 +267,7 @@ function Topbar({ mac }: { mac: boolean }) {
   const to = useWeddingUrl();
   const crumbs = crumbsForPath(pathname);
   const shortcut = useShortcutLabel(mac);
+  const tools = useToolsHere();
   // On the Tasks floor the field gives its place to the project's progress
   // and actions; Ctrl K, Ctrl Space and / still open the same palette.
   const tasksFloor = isTasksFloorPath(pathname);
@@ -317,7 +318,8 @@ function Topbar({ mac }: { mac: boolean }) {
           </button>
         )}
         <div className={styles.pageActions} {...{ [TOPBAR_SLOT_ATTRIBUTE]: "actions" }} />
-        <NewMenu />
+        {/* A new one for the tools: it is quiet there from the first frame, and doesn't fade from one to the other. */}
+        <NewMenu key={tools ? "quiet" : "loud"} />
         <AccountMenu />
       </div>
     </header>

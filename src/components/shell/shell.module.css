@@ -896,6 +896,14 @@
 .newMore:focus-visible { outline: 2px solid var(--v3-accent); outline-offset: 2px; }
 .newSplit .newButton:focus-visible { position: relative; z-index: 1; }
 @media (prefers-reduced-motion: reduce) { .newMore { transition: none; } }
+/* While Guests, Money or Seating is open the purple button is the tool's own,
+   so this one steps back: no fill, an edge, its words in the colour of the
+   text. It keeps its place and its size, for the edge lies inside it. */
+.shell[data-tools] .newSplit { --quiet: rgba(255, 255, 255, 0.16); border-radius: var(--v3-radius); box-shadow: inset 0 0 0 1px var(--quiet); }
+:global(html[data-theme="light"]) .shell[data-tools] .newSplit { --quiet: rgba(0, 0, 0, 0.2); }
+.shell[data-tools] :is(.newButton, .newMore) { background: transparent; color: var(--v3-text); }
+.shell[data-tools] .newMore { border-left-color: var(--quiet); }
+.shell[data-tools] :is(.newButton:hover, .newMore:hover, .newMore[aria-expanded="true"]) { background: color-mix(in srgb, var(--v3-text) 8%, transparent); }
 
 /* ── Account menu (item 10) ───────────────────────────────────────── */
 .account { position: relative; flex: none; }
