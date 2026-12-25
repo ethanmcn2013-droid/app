@@ -291,6 +291,8 @@ html:not(.anim) *, html:not(.anim) *::before, html:not(.anim) *::after { transit
   .undo1 .ico, .find-b .ico { width: 20px; height: 20px; }
   .head > .tr { display: contents; } .btn.add1 { display: none; }
   .find { display: none; }
+  /* + stands at the right of Find, a sign without words, on the same pixels as in Guests and Money (frame/phone.css) */
+  .tools { margin-right: 32px; } .btn.add1 { display: flex; } .add1 { position: absolute; top: 4px; right: 4px; width: 44px; background: none; box-shadow: none; color: var(--fg-2); } .add1 > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } .add1 .ico { width: 20px; height: 20px; } .add1:focus-visible { outline-offset: -2px; } .finding .add1 { visibility: hidden; }
   .finding .find { display: flex; position: absolute; z-index: 5; inset: 4px var(--m) auto; width: auto; height: 44px; margin: 0; background: var(--raise); }
   .head.finding:has(.found:not([hidden])) .aside { visibility: hidden; } /* the list lies over that row, and may not leave slices of it */
   .finding .find .x { visibility: visible; width: 44px; height: 44px; margin-right: -4px; }
@@ -338,7 +340,7 @@ html:not(.anim) *, html:not(.anim) *::before, html:not(.anim) *::after { transit
 @media (max-width: 900px) and (max-height: 480px) {
   .head { grid-template-columns: 44px 210px minmax(0, 1fr) auto; grid-template-areas: "menu tabs aside tools"; grid-template-rows: 48px; column-gap: 12px; align-items: center; }
   .head > .who { display: none; }
-  .menu { margin-top: 0; }
+  .menu { margin-top: 0; } .add1 { top: 2px; }
   .tabs { height: 40px; }
   .tab { height: 36px; }
   .tab::before { inset: -4px 0; }
