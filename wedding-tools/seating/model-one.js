@@ -22,7 +22,7 @@ const setCalm = () => { calm = mq.matches; document.documentElement.classList.to
 setCalm(); mq.addEventListener("change", setCalm);
 /* one clock for all three tools. new: what is new in its place. gone: what leaves an empty place. way: one thing that goes somewhere.
    far: the whole room, a sheet of paper, a chair at the other end of it. lit: a light that says here */
-const EASE = "cubic-bezier(0.23,1,0.32,1)", TRAVEL = "cubic-bezier(0.32,0.72,0,1)", MS = { new: 120, gone: 70, way: 240, far: 320, lit: 600 };
+const EASE = "cubic-bezier(0.23,1,0.32,1)", TRAVEL = "cubic-bezier(0.32,0.72,0,1)", MS = { new: 120, gone: 70, way: 240, far: 320, lit: 600, lean: 620, home: 340 };
 const anim = (el, frames, o) => el && !calm && el.animate ? el.animate(frames, { easing: EASE, fill: "backwards", ...o }) : null;
 /* what is new is there in the first frame, and in its full light a moment later. 0: nothing stood in its place before */
 const comeUp = (e, from = .6) => anim(e, [{ opacity: from }, {}], { duration: MS.new });

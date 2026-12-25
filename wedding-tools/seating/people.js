@@ -249,7 +249,7 @@ const bringThem = () => {
   for (const q of moves) { const x = tableOf(q.pid); x.seats[x.seats.indexOf(q.pid)] = null; } for (const q of moves) T(q.id).seats[q.seat] = q.pid;
   const at1 = (g, x) => `${andList(names(g))} ${g.length > 1 ? "are" : "is"} at ${inText(x)}`, by = l.length === 1 && besideNow(l[0]); S.note = { text: l.length ? `${at1(l, t)} too${by && !back?.length ? `, ${by}` : ""}${back?.length ? `, and ${at1(back, u)}` : ""}.` : `${at1(back, u)} too.` };
   if (!vis) return drawAll();
-  const hold = [t, u].filter(Boolean).map((x) => ({ id: x.id, seats: moves.filter((q) => q.id === x.id).map((q) => q.seat) })); drawAll({ hold }); fly(moves.map((q, k) => [a[k], at(T(q.id), q.seat)]), 0, () => sat(), moves.map((q) => [T(q.id), q.seat]));
+  const hold = [t, u].filter(Boolean).map((x) => ({ id: x.id, seats: moves.filter((q) => q.id === x.id).map((q) => q.seat), soft: true })); drawAll({ hold }); fly(moves.map((q, k) => [a[k], at(T(q.id), q.seat)]), 0, () => sat(), moves.map((q) => [T(q.id), q.seat]));
 };
 
 /* ===== moving a guest =====
@@ -278,6 +278,7 @@ const chipGo = () => { const c = chip(); if (rests && !rests.gone && liftAt) { l
 /* and goes from the hand to its place beside a chair, where it turns back into the name that belongs there. When that is no further than the chair they
    have just pressed, it is that name in the first frame. Where the floor shows no names it goes into the chair. card: the table is the one on the card */
 const setDown = (t, i, { card = false, done } = {}) => {
+  if (held?.how === "up") return letDown(t, i, { card, done });
   const c = chip(), pid = t.seats[i], a = pose.at.get(t.id), e = card ? $(`#hero .det-lab[data-pid="${CSS.escape(pid)}"]`) : S.view === "room" ? S.open === t.id ? $(`#lens .det-lab[data-pid="${CSS.escape(pid)}"]`) : nameTag(pid) : null; if (calm || (!e && !a)) return done?.();
   const from = c.style.transform; c.innerHTML = `<b>${esc(P[pid].n)}</b>`; const w = c.offsetWidth, h = c.offsetHeight, b = $(".views").getBoundingClientRect(), q = !card && e?._q, d = !e && chairXY(t, i), mine = parseFloat(getComputedStyle(c).fontSize), to = q ? { x: q.x + q.w / 2 + b.left, y: q.y + q.h / 2 + b.top } : e ? midOf($(".nmx", e) || e) : { x: d.x + b.left, y: d.y + b.top };
   const m = new DOMMatrix(from), way = Math.hypot(to.x - m.e - w / 2, to.y - m.f - h / 2); if (e && way < 90) { card ? here([[t, i]]) : sitDown(t, i); return done?.(); }
@@ -292,12 +293,12 @@ const pickUp = (pid) => {
   if (S.view === "seat" && isPhone()) return moveSheet(pid);
   // picked up in the whole room, they are put down in the whole room
   S.rest = S.view === "room" && !S.open; if (S.rest) opened = true;
-  chipGo(); const own = !keys && mouseAt && ((S.view === "room" ? $(`#lens .det-lab[data-pid="${CSS.escape(pid)}"] .nmx`) || nameTag(pid) : $(`#hero .det-lab[data-pid="${CSS.escape(pid)}"] .nmx`))); liftAt = own ? midOf(own) : null;
+  chipGo(); const own = !keys && mouseAt && ((S.view === "room" ? $(`#lens .det-lab[data-pid="${CSS.escape(pid)}"] .nmx`) || nameTag(pid) : $(`#hero .det-lab[data-pid="${CSS.escape(pid)}"] .nmx`))); liftAt = own ? midOf(own) : null; const seat = t.seats.indexOf(pid), lift = handy() ? S.view === "seat" && hero?.t === t && pressedOn?.closest?.("#hero") ? cardAt(t, seat) : onStage(t, seat) : null, nm0 = liftAt;
   S.seen = S.hi === pid; S.carry = pid; S.hi = null; S.from = t.id; S.note = null; S.show = ""; // seen: they were being looked at already. Called off, they are looked at again
-  // a press brings the whole room back. Dragged, an open table stays as it is until they are taken away from it
-  if (S.view === "room") { if (!(hold0?.on && hold0.mouse && hold0.b)) S.open = null; S.renaming = false; }
+  // an open table stays as it is with somebody in the hand. From the keyboard and with a finger the whole room comes back
+  if (S.view === "room") { keepName(); S.note = null; if (!lift) S.open = null; S.renaming = false; }
   chip().innerHTML = `<b>${esc(P[pid].n)}</b>`; const mine = own && getComputedStyle(own).fontSize;
-  drawAll(); if (own) { chip().classList.add("on"); if (hold0?.on) { chipAt(mouseAt.clientX, mouseAt.clientY); chipUp(); } else {
+  drawAll(); if (lift) { liftAt = null; return takeUp(pid, lift, nm0); } if (own) { chip().classList.add("on"); if (hold0?.on) { chipAt(mouseAt.clientX, mouseAt.clientY); chipUp(); } else {
       const there = S.view === "seat" && $(`#hero .det-lab[data-pid="${CSS.escape(pid)}"] .nmx`), n = S.view === "room" && !S.open && nameTag(pid), v = n && $(".views").getBoundingClientRect(), a = liftAt; if (there) liftAt = midOf(there); /* the card has moved up under it */
       // their table closes: the name goes with their chair to its place on the floor, where the others go as well, and lies exactly on it
       if (n) liftAt = { x: n._q.x + n.offsetWidth / 2 + v.x, y: n._q.y + n.offsetHeight / 2 + v.y }; chipRest(n ? getComputedStyle(n).fontSize : mine);
@@ -315,14 +316,14 @@ const aimAt = (el) => {
   if (hold0?.hh && !S.carry) { chip().innerHTML = `<b>${esc(andList(names(nowHH().people)))}</b>${!t || said || t === offerTable() ? "" : fits(t) ? ` to ${esc(inText(t))}` : `. ${free(t) ? `Only ${free(t)} free` : "It is full"}`}`; return; }
   if (who) chip().innerHTML = `<b>${esc(P[who].n)}</b>${told ? ` ${esc(told)}` : t && overSay ? ` ${esc(overSay)}` : !t || said || t.seats.includes(who) ? "" : free(t) ? ` to ${esc(inText(t))}` : " swaps with…"}`;
 };
-const dropCarry = () => { const f = S.from, rest = S.rest, pid = S.seen ? S.carry : null, at = S.view === "room" ? S.open : S.look, stay = !!at && S.hi && tableOf(S.hi)?.id === at; /* whoever was looked up meanwhile is still being looked at */ S.seen = false; S.carry = aimed = null; S.rest = false; chip().classList.remove("on"); if (stay) return drawAll(); S.hi = null; if (S.view === "room" && T(f) && !S.arrange && !rest) S.open = f; S.look = S.look === f || !S.queue.length ? S.look : null; if (pid && (S.view === "room" ? S.open : S.look) === f && tableOf(pid)?.id === f) S.hi = pid; drawAll(); };
+const dropCarry = (hold = null) => { const o = hold ? { hold } : {}, f = S.from, rest = S.rest, pid = S.seen ? S.carry : null, at = S.view === "room" ? S.open : S.look, stay = !!at && S.hi && tableOf(S.hi)?.id === at; /* whoever was looked up meanwhile is still being looked at */ S.seen = false; S.carry = aimed = null; S.rest = false; chip().classList.remove("on"); if (stay) return drawAll(o); S.hi = null; if (S.view === "room" && T(f) && !S.arrange && !rest) S.open = f; S.look = S.look === f || !S.queue.length ? S.look : null; if (pid && (S.view === "room" ? S.open : S.look) === f && tableOf(pid)?.id === f) S.hi = pid; drawAll(o); };
 /* put back where it was taken from: Escape, the bare floor, the same name again. They never left their chair, so nothing travels: the
    name in the hand is gone in the first frame, since their own name stands there again, and a light says where they are */
-const goHome = (drop) => { const pid = S.carry, t = pid && tableOf(pid), up = t && !calm && (drop || chip().classList.contains("on")); dropCarry(); if (!up) return; here([[t, t.seats.indexOf(pid)]]); };
+const goHome = (drop) => { if (held?.how === "up") return bringHome(); const pid = S.carry, t = pid && tableOf(pid), up = t && !calm && (drop || chip().classList.contains("on")); dropCarry(); if (!up) return; here([[t, t.seats.indexOf(pid)]]); };
 /* drop: it was dragged there. Whatever is in the hand goes to its chair from the hand, not from the old chair */
 const moveTo = (toId, i, drop = false) => {
   const pid = S.carry, to = T(toId), from = tableOf(pid); if (!pid) return; if (!to || !from) return dropCarry();
-  const a = from.seats.indexOf(pid), hand = !calm && (drop || chip().classList.contains("on")), card = S.view === "seat" && hero?.t === from;
+  const a = from.seats.indexOf(pid), up1 = held?.how === "up" ? held : null, hand = !calm && (drop || !!up1 || chip().classList.contains("on")), card = S.view === "seat" && hero?.t === from;
   const rest = S.rest && S.view === "room"; if (rest && drop && to === from && (i == null || i === a)) return goHome(drop);
   // the table they sit at already: in Seat they stay there. In the room it opens, for another chair at it
   if (i == null && to === from) { if (S.view === "seat") { goHome(drop); S.note = { text: `${P[pid].n} stays at ${inText(to)}.` }; return drawHead(); } S.open = toId; S.note = { text: `Pick a chair for ${P[pid].m}, or somebody to swap with.`, hush: true }; chipAway(); return drawAll(); }
@@ -332,20 +333,23 @@ const moveTo = (toId, i, drop = false) => {
   const other = to.seats[i], A = P[pid].n, B = other && P[other].m;
   remember(other ? `${A} and ${B} swapping chairs` : from === to ? `${A} moving round ${inText(to)}` : `${A} to ${inText(to)}`);
   const vis = S.view !== "print" && pose.mode !== "none" && !(S.view === "seat" && isPhone()), p0 = vis && [chairXY(from, a), chairXY(to, i)];
-  const spots = from === to ? labSpots() : null; to.seats[i] = pid; from.seats[a] = other;
+  const spots = from === to ? labSpots() : null, open1 = S.view === "room" ? S.open : null, lands = !!up1 && !rest && from !== to && !!open1 && open1 !== toId; // lands: another table is open. They sit down first, and then one leans over theirs
+  const stood = other && up1 && vis && [spotOf(to, i), nameSpotOf(other)]; if (up1) up1.lands = lands; if (up1 && !lands) { looksUp = false; up1.away = false; } to.seats[i] = pid; from.seats[a] = other;
   const by = besideNow(pid), stay = other && from !== to ? [[leftAt(pid, from), from], [leftAt(other, to), to]].filter((q) => q[0].length) : []; S.swap = stay.length ? { a: pid, b: other } : null;
   // the ones they came with, when there is no room to bring them along: it is said, since nothing offers it
   const alone = !other && from !== to ? leftAt(pid, from) : [], stays = alone.length && free(to) < alone.length ? ` ${andList(names(alone))} ${alone.length > 1 ? "are" : "is"} still at ${inText(from)}.` : "";
-  S.note = { text: other ? `${A} and ${B} swapped chairs.${stay.length ? ` ${stay.map(([l, t], k) => `${l.length > 2 && stay.length > 1 ? `${P[l[0]].n} and ${l.length - 1} more` : andList(names(l))} ${k ? "" : l.length > 1 ? "are still " : "is still "}at ${inText(t)}`).join(", and ")}.` : ""}` : from === to ? (by ? `${A} is ${by} now.` : `${A} moved round the table.`) : `${A} is at ${inText(to)}${by ? `, ${by}` : " now"}.${stays}` };
+  const both = other && from !== to && `${A} is at ${inText(to)} now, and ${B} has ${P[pid].s} chair at ${inText(from)}.`;
+  S.note = { text: both ? both : other ? `${A} and ${B} swapped chairs.${stay.length ? ` ${stay.map(([l, t], k) => `${l.length > 2 && stay.length > 1 ? `${P[l[0]].n} and ${l.length - 1} more` : andList(names(l))} ${k ? "" : l.length > 1 ? "are still " : "is still "}at ${inText(t)}`).join(", and ")}.` : ""}` : from === to ? (by ? `${A} is ${by} now.` : `${A} moved round the table.`) : `${A} is at ${inText(to)}${by ? `, ${by}` : " now"}.${stays}` };
   // the card, or the room, shows them where they are now
-  S.carry = aimed = null; S.rest = false; chip().classList.remove("on"); S.just = pid; S.hi = rest ? null : pid; S.look = S.view === "seat" && (S.queue.length || !isPhone()) ? toId : null; if (S.view === "room") S.open = rest ? null : toId;
+  S.carry = aimed = null; S.rest = false; chip().classList.remove("on"); S.just = pid; S.hi = lands || rest && !(up1 && open1 === toId) ? null : pid; S.look = S.view === "seat" && (S.queue.length || !isPhone()) ? toId : null; if (S.view === "room") S.open = rest ? up1 && open1 === toId ? toId : null : lands ? open1 : toId;
   if (from === to) {
-    drawAll(hand && !card ? { hold: { id: toId, seats: [i] } } : {}); if (!hand) return glide(to, [[a, i]], { swap: !!other, was: spots });
+    const air = other && !card && held?.how === "up" && vis, two = [onStage(to, i), onStage(to, a)]; drawAll(hand && !card ? { hold: { id: toId, seats: air ? [i, a] : [i], soft: !!up1 } } : {}); if (air) { let left = 2; const done = () => { if (!--left) sat(); }; crossTo(to, a, stood[0] || two[0], stood[1], true, done); return setDown(to, i, { done }); } if (!hand) return glide(to, [[a, i]], { swap: !!other, was: spots });
     if (other) glide(to, [[i, a]], { was: spots }); return setDown(to, i, { card, done: sat });
   }
-  if (!vis || calm) return drawAll();
-  const hold = [{ id: to.id, seats: [i] }, ...(other ? [{ id: from.id, seats: [a] }] : [])], b = $(".views").getBoundingClientRect(), at = (c) => ({ x: c.x + b.left, y: c.y + b.top, r: Math.max(3.5, U.dr * c.s * dotScale(c.s)) });
-  drawAll({ hold }); let left = hand ? 2 : 1; const done = () => { if (!--left) sat(); }, go = [...(hand ? [] : [[[at(p0[0]), at(p0[1])], [to, i]]]), ...(other ? [[[at(p0[1]), at(p0[0])], [from, a]]] : [])];
+  if (!vis || calm) { landed(); return drawAll(); }
+  const hold = [{ id: to.id, seats: [i], soft: !!up1 }, ...(other ? [{ id: from.id, seats: [a], soft: !!up1 }] : [])], b = $(".views").getBoundingClientRect(), at = (c) => ({ x: c.x + b.left, y: c.y + b.top, r: Math.max(3.5, U.dr * c.s * dotScale(c.s)) });
+  drawAll({ hold }); const p1 = [chairXY(from, a), chairXY(to, i)]; if (up1) { let n = other ? 2 : 1; const end = () => { if (!--n) lands ? leanNext(toId, open1, up1.last) : sat(); }; if (other) crossTo(from, a, stood[0] || at(p0[1]), stood[1], false, end); return setDown(to, i, { done: end }); }
+  let left = hand ? 2 : 1; const done = () => { if (!--left) sat(); }, go = [...(hand ? [] : [[[at(p0[0]), at(p1[1])], [to, i]]]), ...(other ? [[[at(p0[1]), at(p1[0]), "arc"], [from, a]]] : [])];
   if (hand) setDown(to, i, { done }); fly(go.map((q) => q[0]), 0, done, go.map((q) => q[1]));
 };
 /* on a phone the tables come up in a list, each with who they would sit beside */
@@ -398,7 +402,9 @@ const swapSheet = (id) => { const pid = $("#sheet").dataset.pid, t = T(id); shee
    household that is waiting can be dragged too, all of them together, and the table they are let go on is the one suggested */
 let hold0 = null;
 document.addEventListener("pointerdown", (e) => {
-  const b = e.target.closest?.(".det-lab[data-pid]"), mouse = !b && !e.button && !S.carry && !isPhone() && e.pointerType !== "touch", s = !mouse ? null : e.target.closest?.("#hero .det-lab.s, #lens .det-lab.s") ? { sug: true } : e.target.closest?.("#stage") ? guestAt(e) : null, at = { x: e.clientX, y: e.clientY };
+  byMouse = e.pointerType !== "touch"; pressedOn = e.target; if (byMouse) mouseAt = e; if (held?.how === "up") { hold0 = null; return; } // somebody is in the hand already: this press says where they go
+  setTimeout(() => { if (hold0?.pid && !hold0.ph && !hold0.on && hold0.mouse !== false && !held && !sameSpot(e)) { liftUp(hold0.pid); if (S.view === "room" && !S.open) nameOver(tableOf(hold0.pid)?.id); /* the press took the focus, and the names with it */ } else if (held?.how === "up" && S.view === "room" && !S.open && held.beside) nameOver(held.beside.id); });
+  const b = e.target.closest?.(".det-lab[data-pid]"), mouse = !b && !e.button && !S.carry && !isPhone() && e.pointerType !== "touch", s = !mouse ? null : e.target.closest?.("#hero .det-lab.s, #lens .det-lab.s") ? { sug: true } : e.target.closest?.("#stage") ? guestAt(e) : null, at = { x: e.clientX, y: e.clientY, when: e.timeStamp };
   hold0 = hold0 ? endHold() : b && !e.button ? { pid: b.dataset.pid, ...at, b, ph: isPhone(), mouse: e.pointerType !== "touch" } : s ? { pid: s.sug ? null : s.id, hh: !!s.sug, ...at, b: null, ph: false } : null;
 });
 const heldHH = () => !!(hold0?.hh && hold0.on);
@@ -406,7 +412,7 @@ const heldHH = () => !!(hold0?.hh && hold0.on);
 const openZone = () => { const t = T(S.open), a = pose.at.get(t.id), b = $(".views").getBoundingClientRect(), [w, h] = half(t, a.turns).map((v) => v * a.s), X = a.x + b.left, Y = a.y + b.top; return { X, Y, r: t.shape === "round" ? w : 0, l: [...(t.shape === "round" ? [] : [[X - w, Y - h, X + w, Y + h]]), ...$$("#lens :is(.nmx, .det-dot)").map((e) => { const q = e.getBoundingClientRect(); return [q.left, q.top, q.right, q.bottom]; })] }; };
 const inZone = (z, x, y, m = 28) => (z.r && Math.hypot(x - z.X, y - z.Y) < z.r + m) || z.l.some((q) => x > q[0] - m && x < q[2] + m && y > q[1] - m && y < q[3] + m);
 /* whether somebody is being dragged about inside the table they sit at, open. The tables behind it are not there to be let go on */
-const inOpen = () => !!(hold0?.on && hold0.mouse && S.carry && S.view === "room" && S.open && S.open === S.from);
+const inOpen = () => held?.how === "up" ? S.view === "room" && !!S.open && !held.away : !!(hold0?.on && hold0.mouse && S.carry && S.view === "room" && S.open && S.open === S.from && !hold0.away);
 /* Escape while the button is still down: letting go of it afterwards does nothing */
 const letGo = () => { if (hold0?.on && !hold0.ph) { hold0 = { dead: true, on: true }; document.documentElement.classList.remove("holding"); } };
 const dropHH = () => { hold0 = null; aimed = null; chip().classList.remove("on"); document.documentElement.classList.remove("holding", "hh-up"); $$("#tables .rt.aim").forEach((q) => q.classList.remove("aim")); };
@@ -414,13 +420,14 @@ const dropHH = () => { hold0 = null; aimed = null; chip().classList.remove("on")
    open table goes back to its size, so the whole room is there to drop it in. What the thumb went down on stays in the page, unseen,
    until it is let go: without it the browser stops telling us where the thumb is */
 const endHold = () => { if (hold0?.ph && hold0.on) { document.documentElement.classList.remove("lifting"); const L = $("#lens"); if (L.classList.contains("lifted")) { L.innerHTML = ""; delete L.dataset.id; L.classList.remove("lifted"); } aimed = null; hold0.b.classList.remove("up-now"); chip().classList.remove("on"); } return null; };
-document.addEventListener("pointercancel", () => { const up = hold0?.ph && hold0.on && S.carry; hold0 = endHold(); if (up) dropCarry(); });
+document.addEventListener("pointercancel", () => { const up = hold0?.ph && hold0.on && S.carry; hold0 = endHold(); if (up) dropCarry(); else if (held?.how === "up") goHome(); });
 document.addEventListener("pointermove", (e) => {
+  if (e.pointerType === "mouse") mouseAt = e;
   if (hold0 && !hold0.on && Math.hypot(e.clientX - hold0.x, e.clientY - hold0.y) > 7) {
-    hold0.on = true; if (!hold0.ph) document.documentElement.classList.add("holding"); if (hold0.hh) { peek(null); document.documentElement.classList.add("hh-up"); chip().innerHTML = `<b>${esc(andList(names(nowHH().people)))}</b>`; } else if (hold0.ph) { document.documentElement.classList.add("lifting"); hold0.b.classList.add("up-now"); chip().innerHTML = `<b>${esc(P[hold0.pid].n)}</b>`; if (S.view === "room") { S.carry = hold0.pid; S.from = S.open; S.open = S.hi = null; S.note = null; $("#lens").classList.add("lifted"); drawRoomChrome(); drawStage(); drawHead(); } } else if (S.carry !== hold0.pid) pickUp(hold0.pid);
+    hold0.on = true; if (!hold0.ph) document.documentElement.classList.add("holding"); if (hold0.hh) { peek(null); document.documentElement.classList.add("hh-up"); chip().innerHTML = `<b>${esc(andList(names(nowHH().people)))}</b>`; } else if (hold0.ph) { document.documentElement.classList.add("lifting"); hold0.b.classList.add("up-now"); chip().innerHTML = `<b>${esc(P[hold0.pid].n)}</b>`; if (S.view === "room") { keepName(); S.carry = hold0.pid; S.from = S.open; S.open = S.hi = null; S.note = null; $("#lens").classList.add("lifted"); drawRoomChrome(); drawStage(); drawHead(); } } else if (S.carry !== hold0.pid) pickUp(hold0.pid);
   }
-  if (inOpen()) { hold0.zone ||= openZone(); if (!inZone(hold0.zone, e.clientX, e.clientY)) { S.open = aimed = null; drawAll(); } }
-  if (e.pointerType === "mouse") mouseAt = e; if (hold0) hold0.at = e; if (hold0?.ph ? hold0.on : (S.carry || heldHH()) && e.pointerType !== "touch") aimAt(hold0?.ph ? document.elementFromPoint(e.clientX, e.clientY) : e.target);
+  if (held?.how !== "up" && inOpen()) { hold0.zone ||= openZone(); if (!inZone(hold0.zone, e.clientX, e.clientY)) { S.open = aimed = null; drawAll(); } }
+  if (hold0) hold0.at = e; if (held?.how === "up" && e.pointerType !== "touch") return takeAlong(e); if (hold0?.ph ? hold0.on : (S.carry || heldHH()) && e.pointerType !== "touch") aimAt(hold0?.ph ? document.elementFromPoint(e.clientX, e.clientY) : e.target);
   const c = chip(); if (hold0?.ph && hold0.on) { c.classList.add("on"); c.style.transform = `translate(${clamp(e.clientX - c.offsetWidth / 2, 8, window.realWidth - c.offsetWidth - 8)}px,${e.clientY - 60}px)`; }
   // the name stays off the search box, which is where somebody to sit beside is typed
   else if ((S.carry || heldHH()) && e.pointerType !== "touch") {
@@ -430,10 +437,10 @@ document.addEventListener("pointermove", (e) => {
 });
 document.documentElement.addEventListener("pointerleave", () => { if ((S.carry || heldHH()) && !hold0?.ph) chipShow(false); });
 document.addEventListener("pointerup", (e) => {
-  const h = hold0, inside = inOpen(); endHold(); hold0 = null; document.documentElement.classList.remove("holding");
+  if (held?.how !== "up") liftUp(); const h = hold0, inside = inOpen(); endHold(); hold0 = null; document.documentElement.classList.remove("holding");
   // the click that follows a drop is part of the drop
   const eat = (x) => { x.stopPropagation(); x.preventDefault(); }, eaten = () => { addEventListener("click", eat, { capture: true, once: true }); setTimeout(() => removeEventListener("click", eat, true), 30); };
-  if (h?.dead) return eaten(); if (!h?.on || (!S.carry && !h.ph && !h.hh)) return; if (h.ph) S.carry = h.pid;
+  if (h?.dead) return eaten(); if (!h?.on || (!S.carry && !h.ph && !h.hh)) return; if (h.ph) S.carry = h.pid; if (held?.how === "up") { eaten(); return handLets(h, e); }
   const el = document.elementFromPoint(e.clientX, e.clientY), g = el?.closest(".rt[data-id]"), nm = !g && el?.id === "stage" ? nameUnder(e) : null, n = el?.closest("[data-seat]"), d = el?.closest(".dot");
   eaten();
   if (h.hh) {

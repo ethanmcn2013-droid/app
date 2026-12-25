@@ -11,7 +11,16 @@ const gapOf = (t) => t.gap || (t.sides === 1 ? U.gap : 48);
    gradient a graphics card is given stops everything for a third of a second, and those were the first Keep and the first opening
    of the room. A little noise in the light keeps it from showing rings */
 const picture = (w, h, rgb, a) => { const c = document.createElement("canvas"); c.width = w; c.height = h; const x = c.getContext("2d", { willReadFrequently: true }), d = x.createImageData(w, h); for (let i = 0; i < w * h; i++) d.data.set([...rgb, a(i % w + .5, Math.floor(i / w) + .5)], 4 * i); x.putImageData(d, 0, 0); return c.toDataURL(); };
-const GLOW = inBoth((day) => picture(256, 256, [255, 255, 255], (x, y) => { const r = Math.hypot(x - 128, y - 128) / 128, st = day ? [[0, 1], [.45, .85], [.75, .25], [1, 0]] : [[0, .2], [.45, .1], [.75, .03], [1, 0]], k = st.findIndex((q) => q[0] >= r); if (k < 1) return 0; const [a, b] = [st[k - 1], st[k]], v = a[1] + (b[1] - a[1]) * (r - a[0]) / (b[0] - a[0]); return v > .002 ? Math.max(0, v * 255 + Math.random() - .5) : 0; }));
+let lightPic = ""; const GLOW = { toString: () => lightPic ||= picture(256, 256, [255, 255, 255], (x, y) => { const r = Math.hypot(x - 128, y - 128) / 128, st = [[0, .2], [.45, .1], [.75, .03], [1, 0]], k = st.findIndex((q) => q[0] >= r); if (k < 1) return 0; const [a, b] = [st[k - 1], st[k]], v = a[1] + (b[1] - a[1]) * (r - a[0]) / (b[0] - a[0]); return v > .002 ? Math.max(0, v * 255 + Math.random() - .5) : 0; }) };
+/* By day a table has a shadow where it has its light by night: white, it floats over a white floor. A wide soft one that has slipped down a little, and a narrow one where it touches. Both are a breath of the green on their printed cards, never a grey.
+   Made once for each size of table, in the box the light has: AROUND the chairs. body: how wide, how high and how round the table is. X and Y: half of that box */
+const AROUND = 62, SHADES = new Map(), soften = (d, s) => { const z = d / s, t = 1 / (1 + .3275911 * Math.abs(z)), e = 1 - (((((1.061405429 * t - 1.453152027) * t) + 1.421413741) * t - .284496736) * t + .254829592) * t * Math.exp(-z * z); return .5 - .5 * Math.sign(z) * e; };
+const shadeOf = ([w, h, r], X, Y) => {
+  const key = [w, h, r, X, Y].map(Math.round).join(); if (SHADES.has(key)) return SHADES.get(key);
+  const z = Math.min(1, 130 / Math.max(X, Y)), far = (x, y, by) => { const a = Math.abs(x) - w / 2 + r + by, b = Math.abs(y) - h / 2 + r + by; return Math.hypot(Math.max(a, 0), Math.max(b, 0)) + Math.min(0, Math.max(a, b)) - r; }, edge = (x, y) => clamp(Math.min(X - Math.abs(x), Y - Math.abs(y)) / 14, 0, 1);
+  const url = picture(Math.round(2 * X * z), Math.round(2 * Y * z), [88, 138, 108], (px, py) => { const x = px / z - X, y = py / z - Y, v = (.2 * soften(far(x, y - 12, 5), 16) + .2 * soften(far(x, y - 2.5, 1), 4)) * edge(x, y); return v > .002 ? Math.max(0, v * 255 + Math.random() - .5) : 0; });
+  SHADES.set(key, url); return url;
+};
 /* the light behind a chair: here. Full as far as the edge of the dot, and gone ten pixels further out. It has no line: a ring round a chair is the sign of the two who are getting married. By day it is purple, and over what is seen of it as strong as the light on a line in Guests and Money: .12 */
 const LIGHT = inBoth((day) => picture(64, 64, day ? [79, 70, 229] : [255, 255, 255], (x, y) => { const k = clamp((Math.hypot(x - 32, y - 32) / 32 - .4) / .6, 0, 1); return 255 * (day ? .3 : .35) * (1 - k) ** 2 * (1 + 2 * k); }));
 const [TRAIL_R, TRAIL_L] = [1, 0].map((right) => inBoth((day) => picture(260, 40, day ? [79, 70, 229] : [139, 140, 248], (x, y) => { const k = right ? x / 260 : 1 - x / 260; return 255 * k * clamp(k * 20 - Math.abs(y - 20) + .5, 0, 1); })));
@@ -19,7 +28,7 @@ const [TRAIL_R, TRAIL_L] = [1, 0].map((right) => inBoth((day) => picture(260, 40
 document.documentElement.style.setProperty("--fade", `url(${picture(1, 100, [0, 0, 0], (x, y) => 255 * clamp((98 - y) / 14, 0, 1))})`);
 /* anything else a graphics card has to work out the first time, the edge of a sheet or the boards of the dance floor, is asked of
    it here, too faint to see, while nobody is pressing anything */
-const warmUp = () => { if (document.hidden) return void setTimeout(warmUp, 600); const w = document.createElement("div"); w.id = "warm"; w.setAttribute("aria-hidden", "true"); w.inert = true; /* its boxes scroll, and Tab stopped at one */ w.innerHTML = `<i><u><b>.</b></u></i><i class="z"></i><svg width="300" height="150"><image href="${GLOW}" width="150" height="150"/>${groundHTML(floorView({ x: 0, y: 0, w: 300, h: 150 })).replace(/ id="[^"]*"/g, "").replace(/<text.*?<\/text>/g, "")}${tableSVG(S.tables[0] || { shape: "round", seats: [], cap: 8 }, { s: .4 })}</svg>`; document.body.append(w); setTimeout(() => w.remove(), 400); };
+const warmUp = () => { if (document.hidden) return void setTimeout(warmUp, 600); const w = document.createElement("div"); w.id = "warm"; w.setAttribute("aria-hidden", "true"); w.inert = true; /* its boxes scroll, and Tab stopped at one */ w.innerHTML = `<i><u><b>.</b></u></i><i class="z"></i><svg width="300" height="150"><image href="${inLight() ? shadeOf([2 * U.R, 2 * U.R, U.R], 144, 144) : String(GLOW)}" width="150" height="150"/>${groundHTML(floorView({ x: 0, y: 0, w: 300, h: 150 })).replace(/ id="[^"]*"/g, "").replace(/<text.*?<\/text>/g, "")}${tableSVG(S.tables[0] || { shape: "round", seats: [], cap: 8 }, { s: .4 })}</svg>`; document.body.append(w); setTimeout(() => w.remove(), 400); };
 let pose = { mode: "none", at: new Map(), V: null, s: 1 };
 
 /* a phone held upright gets the same room turned a quarter, clockwise, so it is never a mirror image */
@@ -100,7 +109,8 @@ const fitWords = (t, s, turns, room, lines, out) => {
   const two = (n, c, fs = fs0) => ({ fs, cs, name: { txt: t.name, ...n }, cnt: { txt: cnt, ...c }, low: 0 });
   const under = () => {
     const fs = fs0, nw = textW(t.name, fs, 600), wood = t.shape === "long" && t.sides === 1 && turns % 4 === 0, gap = S.arrange === true ? Math.max(3, (wood ? 6 : 8) * s + 4 - .28 * fs) : 3, y = (wood ? U.D / 2 : hy) * s + fs + gap, tot = nw + 6 + cw;
-    if (t.shape === "round" && lines > 0 && 2 * Math.sqrt(Math.max(0, (U.R * s - 1) ** 2 - (cs / 2) ** 2)) >= Math.max(cw, textW("10 of 10", cs)) + 4) { const [a, b] = nw > room && lines > 1 ? halves(t.name, fs) : [t.name], lh = fs + 3; return { fs, cs, name: { txt: cut(a, fs, 600, room), ...(b ? { more: cut(b, fs, 600, room), lh } : {}), x: 0, y }, cnt: { txt: cnt, x: 0, y: .36 * cs }, low: fs + 2 + gap + (b ? lh : 0), out: true, mid: true }; }
+    const wide1 = 2 * Math.sqrt(Math.max(0, (U.R * s - 1) ** 2 - (cs / 2) ** 2)), in1 = wide1 >= Math.max(cw, textW("10 of 10", cs)) + 4 ? cnt : / of /.test(cnt) && wide1 >= Math.max(textW(cnt.replace(" of ", "/"), cs), textW("10/10", cs)) + 3 ? cnt.replace(" of ", "/") : "";
+    if (t.shape === "round" && lines > 0 && in1) { const [a, b] = nw > room && lines > 1 ? halves(t.name, fs) : [t.name], lh = fs + 3; return { fs, cs, name: { txt: cut(a, fs, 600, room), ...(b ? { more: cut(b, fs, 600, room), lh } : {}), x: 0, y }, cnt: { txt: in1, x: 0, y: .36 * cs }, low: fs + 2 + gap + (b ? lh : 0), out: true, mid: true }; }
     if (lines > 0 && tot <= room) return { ...two({ x: -tot / 2 + nw / 2, y }, { x: tot / 2 - cw / 2, y }), low: fs + 2 + gap, out: true };
     const txt = cut(t.name, fs, 600, room);
     return { fs, cs, name: { txt, x: 0, y }, cnt: { txt: lines > 1 ? cnt : "", x: 0, y: y + cs + 4 }, low: (lines > 1 ? fs + cs + 6 : fs + 2) + gap, out: true };
@@ -164,7 +174,7 @@ const gridPose = (R) => {
   return { mode: "grid", at, V: null, s: best.s, R };
 };
 const floorPose = (R, mode) => {
-  const seat = mode === "grid", V = floorView(R, seat), at = new Map(), stay = S.arrange ? S.sel : null; let s = V.up ? 0 : V.kx, sp = null, own = null, crowds = null;
+  const seat = mode === "grid", V0 = floorView(R, seat), V1 = mode === "floor" ? leansOver(V0) : V0, at = new Map(), stay = S.arrange ? S.sel : null; let V = V0, s = V.up ? 0 : V.kx, sp = null, own = null, crowds = null;
   if (seat) {
     // in half the width the tables step a little closer together, as big as leaves every name inside. Too many for that, and they stand in rows instead
     const inside = (z) => { const l = new Map(S.tables.map((t) => [t.id, labelOf(t, z, turnsOf(t))])); return [...l.values()].every((q) => !q.out && !q.low) && l; }, far = (z) => 40 + (1.2 - z) * 130;
@@ -204,7 +214,7 @@ const floorPose = (R, mode) => {
   // on a crowded phone, and with more than thirty tables, it is names only, for every table or for none
   if ((V.up || S.tables.length > 30) && !own && S.tables.some((t) => !at.get(t.id).lab.cnt.txt)) for (const t of S.tables) { const a = at.get(t.id); a.lab = labelOf(t, s, a.turns, space(t, a.x, a.y, half(t, a.turns)[1])[0], 0); }
   if (mode !== "mini") upright(at, V, s);
-  const o = mode === "floor" && S.open && T(S.open), B = { x: V.ox, y: V.oy, w: (V.up ? RH : RW) * V.kx, h: (V.up ? RW : RH) * V.ky };
+  const o = mode === "floor" && S.open && T(S.open), B0 = { x: V.ox, y: V.oy, w: (V.up ? RH : RW) * V.kx, h: (V.up ? RW : RH) * V.ky }; let B = B0, Bo = B0;
   // where a big wedding has the names under its tables, those of the last row would lie on the wall. These tables stand as much higher as that takes, when the ones around them leave the room
   if (mode === "floor" && !V.up && !S.arrange) for (const t of S.tables) {
     const a = at.get(t.id), [hx, hy] = half(t, a.turns), over = a.lab.out ? a.y + hy * s + a.lab.low - (B.y + B.h - 4) : 0; if (over <= 0 || over > 30) continue;
@@ -235,22 +245,27 @@ const floorPose = (R, mode) => {
     const good = clear || S.tables.every((t) => { const b = box(t); return b[0] > B.x + 4 && b[2] < B.x + B.w - 4 && b[3] < B.y + B.h - 4 && solid.every(([q, r]) => q === t || !hits4(b, r)) && S.tables.every((q) => q === t || !hits4(b, box(q))); });
     if (good) for (const t of S.tables) Object.assign(at.get(t.id), { bare: false, lab: (clear ? lab : by).get(t.id) });
   }
+  // somebody leans over one of them: the room comes closer and goes to it, inside its walls. All that is written on the others and stands round them stays as it is, and the whole of each is drawn a little larger (k), so it is one thing that moves and not thirty.
+  // With somebody in the hand they are all there as a whole. In a room with too many for that, one looks up again
+  let near = B0; if (V1 !== V) {
+    let l = driftOut(at, o?.id, V, V1, B0, true); if (!l.all && !looksUp) l = driftOut(at, o?.id, V, V1, B0, false); if (!looksUp || l.all) { const q = V1.kx / V.kx, a = o && at.get(o.id); if (a) Object.assign(a, { x: V1.ox + (a.x - V.ox) * q, y: V1.oy + (a.y - V.oy) * q }); l.put(); V1.all = l.all; V = V1; Bo = within(B0); near = looksUp ? B0 : { x: B0.x - 46, y: B0.y - 34, w: B0.w + 92, h: B0.h + 68 }; }
+  }
   if (o) {
     // the open table grows where it stands, always whole inside the room, and the others step back from it
     const a = at.get(o.id); a.turns = whole(a.turns); /* one that stands at an angle straightens up, so that everybody's name has a line */ const flat = o.shape === "long" && a.turns % 2 === 0, [hx, hy] = half(o, a.turns), ph = isPhone(); let l1 = 0, r1 = 0, w1 = 0;
     const tall = o.shape === "long" && !flat, [l, r] = flat ? [30, 30] : sidesOf(o, a.turns, ph ? 84 : 150), lid = flat ? o.sides === 2 && ph ? 60 : 48 : o.shape === "round" ? 46 : tall && o.sides === 2 ? 50 : 12, side = Math.max(l, r); if (tall && o.sides === 1) { w1 = Math.max(ph ? 0 : 76, textW(o.name, 17, 600)) + 30; if (a.turns % 4 === 1) l1 = Math.max(l, w1); else r1 = Math.max(r, w1); }
-    const L2 = Math.max(l, l1), R2 = Math.max(r, r1), big = Math.min(o.shape === "round" ? (ph ? 1.25 : 1.7) : flat ? o.sides === 1 ? o.gap ? 96 / o.gap : 1.46 : 2 : 1.2, (B.w - L2 - R2) / (2 * hx), (B.h - (tall ? lid + 14 : 2 * lid)) / (2 * hy));
+    const L2 = Math.max(l, l1), R2 = Math.max(r, r1), big = Math.min(o.shape === "round" ? (ph ? 1.25 : 1.7) : flat ? o.sides === 1 ? o.gap ? 96 / o.gap : 1.46 : 2 : 1.2, (Bo.w - L2 - R2) / (2 * hx), (Bo.h - (tall ? lid + 14 : 2 * lid)) / (2 * hy));
     // on a computer it is a little smaller when that saves the others a long way
     const grown = (less) => { const S2 = Math.max(big * less, .5);
-    const x = clamp(a.x, B.x + L2 + hx * S2, B.x + B.w - R2 - hx * S2), y = clamp(a.y, B.y + lid + hy * S2, B.y + B.h - (tall ? 14 : lid) - hy * S2);
+    const x = clamp(a.x, Bo.x + L2 + hx * S2, Bo.x + Bo.w - R2 - hx * S2), y = clamp(a.y, Bo.y + lid + hy * S2, Bo.y + Bo.h - (tall ? 14 : lid) - hy * S2);
     const who = offerTable() === o && !S.carry ? nowHH().people : [], bx = ([x0, y0, x1, y1]) => ({ x: x + (x0 + x1) / 2, y: y + (y0 + y1) / 2, hw: (x1 - x0) / 2, hh: (y1 - y0) / 2 }), q1 = o.shape === "long" && o.sides === 1 ? (U.off + U.dr - U.D / 2) / 2 * S2 : 0, [ox, oy] = quarter([0, -q1, 0], a.turns);
     const firm = [o.shape === "round" ? { x, y, r: hx * S2, hw: hx * S2, hh: hx * S2 } : { x: x + ox, y: y + oy, hw: hx * S2 - Math.abs(ox), hh: hy * S2 - Math.abs(oy) }, ...nameBoxes(o, S2, a.turns, who.length ? offerSeats(o) : [], who, ph && o.shape === "round" ? [x - B.x, B.x + B.w - x] : null).map(bx), ...(!tall ? [] : [bx(o.sides === 2 ? [-108, -hy * S2 - 44, 108, -hy * S2 - 6] : a.turns % 4 === 1 ? [-U.D / 2 * S2 - w1 - 10, -34, -U.D / 2 * S2, 46] : [U.D / 2 * S2, -34, U.D / 2 * S2 + w1 + 10, 46])])];
     return { S2, x, y, firm }; };
-    let g = grown(1); const way = ph ? null : giveWay(at, o, V, B, grown);
-    if (ph) g = furtherOff(at, o, s, V, B, grown); else if (way) { g = grown(way.less); for (const [id, x, y] of way.put) Object.assign(at.get(id), { x, y }); } else stepBack(at, o, s, B, g.firm, 90);
+    let g = grown(1); const way = ph ? null : giveWay(at, o, V, near, grown);
+    if (ph) g = furtherOff(at, o, s, V, B, grown); else if (way) { g = grown(way.less); for (const [id, x, y] of way.put) Object.assign(at.get(id), { x, y }); } else stepBack(at, o, s, near, g.firm, 90);
     const { S2, x, y } = g; Object.assign(a, { x, y, s: S2, open: true, w: 2 * hx * S2, h: 2 * hy * S2 }); a.lab = tall ? { fs: a.lab.fs, cs: a.lab.cs, ...headLab(o, a.turns, S2, a.lab.fs, a.lab.cs), low: 0, out: true, leaf: midLeaf(S2) } : labelOf(o, S2, a.turns, 200);
   }
-  return { mode, at, V, s, R, B };
+  return { mode, at, V, s, R, B, Bo, B0 };
 };
 /* what a venue has standing in its room, as boxes on the screen. Nothing without one */
 const firmAt = (V, some = () => true) => !S.house ? [] : fixed().filter(some).map((o) => { const [x, y] = pt(o.x, o.y, V), w = o.r || o.w / 2, h = o.r || o.h / 2; return { x, y, hw: (V.up ? h : w) * V.kx, hh: (V.up ? w : h) * V.ky }; });
@@ -478,10 +493,10 @@ const groundHTML = (V, mode) => {
   const c = (x, y) => `${f2(rx)} ${f2(rx)} 0 0 1 ${q(x, y)}`, rr = rx / V.kx, ry = rx / V.ky, [ax, ay] = V.up ? [ry, rr] : [rr, ry];
   g += `<path class="fl-wall" d="M${q(mid - D, RH)}L${q(ax, RH)}A${c(0, RH - ay)}L${q(0, ay)}A${c(ax, 0)}L${q(RW - ax, 0)}A${c(RW, ay)}L${q(RW, RH - ay)}A${c(RW - ax, RH)}L${q(mid + D, RH)}"/>`;
   let w = ""; for (const y of [.237, .5, .763].map((f) => f * RH)) for (const x of [0, RW]) w += `M${q(x, y - 46)}L${q(x, y + 46)}`;
-  g += `<path class="fl-win" d="${w}"/>`;
+  g += `<path class="fl-win" d="${w}"/><path class="fl-win in" d="${w}"/>`;
   // a double door, opening in
   const arc = (x, y, s) => `${f2(D * (V.up ? V.kx : V.kx))} ${f2(D * V.ky)} 0 0 ${s} ${q(x, y)}`;
-  g += `<path class="fl-door" d="M${q(mid - D, RH)}L${q(mid - D, RH - D)}M${q(mid + D, RH)}L${q(mid + D, RH - D)}"/><path class="fl-door arc" d="M${q(mid - D, RH - D)}A${arc(mid, RH, 1)}M${q(mid + D, RH - D)}A${arc(mid, RH, 0)}"/>`;
+  g += `<path class="fl-in" d="M${q(mid - D, RH)}L${q(mid - D, RH - D)}A${arc(mid, RH, 1)}M${q(mid + D, RH)}L${q(mid + D, RH - D)}A${arc(mid, RH, 0)}"/><path class="fl-door" d="M${q(mid - D, RH)}L${q(mid - D, RH - D)}M${q(mid + D, RH)}L${q(mid + D, RH - D)}"/><path class="fl-door arc" d="M${q(mid - D, RH - D)}A${arc(mid, RH, 1)}M${q(mid + D, RH - D)}A${arc(mid, RH, 0)}"/>`;
   const cap = (x, y, t, r = 0) => `<text class="fl-cap" data-at="${f2(x)} ${f2(y)} ${r}" transform="translate(${f2(x)} ${f2(y)})${r ? ` rotate(${r})` : ""}">${t}</text>`;
   if (V.up ? 104 * V.ky > (mode === "mini" ? 28 : 20) : V.kx > .5) {
     const [dx, dy] = pt(mid, RH - D - (V.up ? 18 : 14), V), [ax, ay] = pt(0, RH / 2, V), [bx, by] = pt(RW, RH / 2, V);
@@ -490,7 +505,7 @@ const groundHTML = (V, mode) => {
   return g + `<g id="dance" class="dance"></g><g class="guides" id="guides"></g>`;
 };
 const drawDance = (still = true) => {
-  const el = $("#dance"), V = pose.V; if (!el || !V) return;
+  const el = $("#dance"), V = groundV(); if (!el || !V) return;
   const d = S.dance; el.classList.toggle("off", !d.on);
   const on = S.arrange && S.sel === "dance"; el.classList.toggle("sel", on);
   if (S.arrange && d.on && !S.house) { el.setAttribute("tabindex", "0"); el.setAttribute("role", "button"); el.setAttribute("aria-label", on ? "Dance floor, chosen. Arrow keys move it" : "Dance floor. Enter chooses it"); } else { el.removeAttribute("tabindex"); el.removeAttribute("role"); }
@@ -507,7 +522,7 @@ const drawDance = (still = true) => {
     for (const k of [1, 2]) a += (i + j) % 2 ? `M${f2(X + cw * k / 3)} ${f2(Y)}v${f2(ch)}` : `M${f2(X)} ${f2(Y + ch * k / 3)}h${f2(cw)}`;
   }
   const lt = textW("Dance floor", 13), lw = Math.min(lt + 26, Math.max(lt + 8, w - 14));
-  el.innerHTML = `<rect class="df-foc" x="${f2(-w / 2 - 7)}" y="${f2(-h / 2 - 7)}" width="${f2(w + 14)}" height="${f2(h + 14)}" rx="12"/><rect class="df" x="${f2(-w / 2)}" y="${f2(-h / 2)}" width="${f2(w)}" height="${f2(h)}" rx="6"/><path class="df-b" d="${b}"/><path class="df-ln" d="${a}"/><rect class="df-pl" x="${f2(-lw / 2)}" y="-14" width="${f2(lw)}" height="28" rx="14"/><text class="df-lab" y="4.5">Dance floor</text>`;
+  el.innerHTML = `<rect class="df-foc" x="${f2(-w / 2 - 7)}" y="${f2(-h / 2 - 7)}" width="${f2(w + 14)}" height="${f2(h + 14)}" rx="12"/><rect class="df" x="${f2(-w / 2)}" y="${f2(-h / 2)}" width="${f2(w)}" height="${f2(h)}" rx="6"/><path class="df-b" d="${b}"/><path class="df-ln" d="${a}"/><rect class="df-pl" x="${f2(-lw / 2)}" y="-14" width="${f2(lw)}" height="28" rx="14"/>${danceDay(w, h)}<text class="df-lab" y="4.5">Dance floor</text>`;
 };
 
 /* ----- the tables ----- */
@@ -561,7 +576,7 @@ const leafHTML = (t, w) => { const k = treeFor(t), u = leafPic(k); return `<img 
 /* Undo has put it somewhere else, or made it another shape: it is there in the first frame, and comes up from a little less than the light it has */
 const isBack = (e) => { const o = e && !calm && +getComputedStyle(e).opacity; if (o) anim(e, [{ opacity: o * .6 }, {}], { duration: MS.new }); };
 /* the clock of the map: a table that opens or grows, or the whole room laid out anew */
-const pace = () => ({ duration: $("#stage").dataset.how === "travel" ? MS.far : MS.way, easing: TRAVEL });
+const pace = () => ({ duration: ({ travel: MS.far, lean: MS.lean, home: MS.home })[$("#stage").dataset.how] || MS.way, easing: TRAVEL });
 /* something goes from one place on the screen to where it is now: straight there, or round c, the middle of its table */
 const rideTo = (e, from, to, c) => {
   const [dx, dy] = [from[0] - to[0], from[1] - to[1]]; if (Math.hypot(dx, dy) < 1) return;
@@ -616,7 +631,7 @@ const glide = (t, moves, { swap = false, was = new Map() } = {}) => {
 const rim = ([w, h, r], d) => { const a = w / 2 - r, b = h / 2 - r, q = r + d; return { a, b, q, c: Math.PI * q / 2, all: 4 * (a + b) + 2 * Math.PI * q }; };
 /* a point on it, by its share of the way: clockwise from the middle of the top. The second half is the first one turned round */
 const rimAt = ({ a, b, q, c, all }, u) => {
-  const v = u - Math.floor(u), k = v < .5 ? 1 : -1, bend = (x, y, g) => [k * (x + q * Math.cos(g)), k * (y + q * Math.sin(g))]; let s = v % .5 * all;
+  const v = (u - Math.floor(u)) % 1 /* a hair before the top is 1 after rounding, and that isn't the foot */, k = v < .5 ? 1 : -1, bend = (x, y, g) => [k * (x + q * Math.cos(g)), k * (y + q * Math.sin(g))]; let s = v % .5 * all;
   if (s <= a) return [k * s, -k * (b + q)]; s -= a; if (s <= c) return bend(a, -b, s / q - Math.PI / 2); s -= c; if (s <= 2 * b) return [k * (a + q), k * (s - b)]; s -= 2 * b;
   return s <= c ? bend(a, b, s / q) : [k * (a - s + c), k * (b + q)];
 };
@@ -649,21 +664,23 @@ const reshape = (g, A, B, had) => {
   const [glow, face, dots, ties] = $(".rt-ring", g).children, { q, at } = setOff(A, B), o = pace(), r = { A, B, q }, lin = { ...o, easing: "linear" }, box = ([w, h, r, dx, dy]) => ({ x: `${f2(-w / 2 + (dx || 0))}px`, y: `${f2(-h / 2 + (dy || 0))}px`, width: `${f2(w)}px`, height: `${f2(h)}px`, rx: `${f2(r)}px`, ry: `${f2(r)}px` });
   const far = Math.max(...q.map((v, j) => Math.abs(B.u[j] - v))) * Math.max(...[A, B].map((f) => rim(f.body, f.d).all)), way = stepsFor(clamp(Math.ceil(far / 14), 8, 40)).map((offset) => { const s = midway(r, travelled(offset)); return Object.assign(s, { offset, m: rim(s.body, s.d) }); });
   // drawn again as it goes, not squeezed: a corner is always a corner
-  if (A.body.join() !== B.body.join() || A.ring.join() !== B.ring.join()) { for (const e of face.children) { const k = e.classList.contains("rt-body") ? "body" : "ring"; anim(e, [box(A[k]), box(B[k])], o); } anim(glow, [{ transform: `scale(${(A.body[0] + 150) / (B.body[0] + 150)},${(A.body[1] + 150) / (B.body[1] + 150)})` }, { transform: "none" }], o); }
+  if (A.body.join() !== B.body.join() || A.ring.join() !== B.ring.join()) { for (const e of face.children) { if (e.matches(".rt-shade")) continue; const k = e.classList.contains("rt-body") ? "body" : "ring"; anim(e, [box(A[k]), box(B[k])], o); } anim(glow, [{ transform: `scale(${(A.body[0] + 150) / (B.body[0] + 150)},${(A.body[1] + 150) / (B.body[1] + 150)})` }, { transform: "none" }], o); }
   [...dots.children].forEach((d, j) => { const f = anim(d, way.map(({ offset, m, z, u }) => { const [x, y] = rimAt(m, u[j]); return { offset, transform: `translate(${f2(x)}px,${f2(y)}px) scale(${z.toFixed(3)})` }; }), lin); r.a ||= f; if (at[j] < 0) comeUp(d, 0); });
   for (const e of ties.children) { const [i, j] = e.dataset.c.split(" ").map(Number); if (BENDS) { const n = clamp(Math.ceil(Math.max(...way.map((s) => { const [a, b] = tieEnds(s, i, j); return (b - a) * s.m.all; })) / 9), 3, 16); anim(e, way.map((s) => ({ offset: s.offset, d: tieAt(s, i, j, n) })), lin); } else anim(e, [{ opacity: 0 }, { opacity: 0, offset: .6 }, {}], lin); if (BENDS && !had.has(at[i] + " " + at[j])) comeUp(e, 0); }
   return r;
 };
 
+/* its light, or by day its shadow */
+const under1 = (glow) => { const [t, turns, X, Y] = glow._of, u = inLight() ? shadeOf(outline(t, turns)[0], X, Y) : String(GLOW); if (glow.getAttribute("href") !== u) glow.setAttribute("href", u); };
 /* the light stops at the walls */
 const lightIn = (glow, t, a, V) => {
-  const tilt = t.shape === "round" ? 0 : slant(a.turns), [gx, gy] = half(t, a.turns - tilt), X = gx + 62, Y = gy + 62, B = V && pose.B, m = (v) => f2(Math.max(0, v)) + "px";
+  const tilt = t.shape === "round" ? 0 : slant(a.turns), [gx, gy] = half(t, a.turns - tilt), X = gx + AROUND, Y = gy + AROUND, B = V && pose.B, m = (v) => f2(Math.max(0, v)) + "px"; glow._of = [t, a.turns - tilt, X, Y]; under1(glow);
   glow.setAttribute("x", f2(-X)); glow.setAttribute("y", f2(-Y)); glow.setAttribute("width", f2(2 * X)); glow.setAttribute("height", f2(2 * Y));
   if (B && tilt) { const back = (x, y) => quarter([(x - a.x) / a.s, (y - a.y) / a.s, 0], (4 - tilt) % 4), at = [[B.x, B.y], [B.x + B.w, B.y], [B.x + B.w, B.y + B.h], [B.x, B.y + B.h]].map(([x, y]) => back(x, y)); glow.style.clipPath = `polygon(${at.map(([x, y]) => `${f2(x + X)}px ${f2(y + Y)}px`).join()})`; return; }
   glow.style.clipPath = B ? `inset(${m(Y - (a.y - B.y) / a.s)} ${m(X - (B.x + B.w - a.x) / a.s)} ${m(Y - (B.y + B.h - a.y) / a.s)} ${m(X - (a.x - B.x) / a.s)})` : "";
 };
 const el = (n, cls) => { const e = document.createElementNS(NS, n); if (cls) e.setAttribute("class", cls); return e; };
-const put = (e, a) => { const v = `translate(${f2(a.x)}px,${f2(a.y)}px)${a.r ? ` rotate(${a.r}deg)` : ""}`; if (e.style.transform !== v) e.style.transform = v; };
+const put = (e, a) => { const v = `translate(${f2(a.x)}px,${f2(a.y)}px)${a.r ? ` rotate(${a.r}deg)` : ""}${a.k ? ` scale(${a.k})` : ""}`; if (e.style.transform !== v) e.style.transform = v; };
 const stageLabel = (t, ot, kin, first) => {
   const c = `${t.name}, ${taken(t)} of ${t.cap}`, hh = nowHH(), more = t === kin ? ", with more chairs" : "";
   if (S.carry) return `${c}. ${free(t) ? `Move ${P[S.carry].m} here` : `Full. Swap ${P[S.carry].m} with somebody here`}`;
@@ -682,7 +699,7 @@ const wordClear = (c, x, y) => {
 const hideWords = () => { for (const c of $$("#ground .fl-cap")) { const [x, y] = c.dataset.at.split(" ").map(Number); c.classList.toggle("off", !wordClear(c, x, y)); } };
 /* as near the middle of its wall as there is a clear place. The door's stays at the door */
 const placeWords = (still) => {
-  const V = pose.V, wall = (V.up ? RH * V.kx : RH * V.ky) / 2 - 44;
+  if (leaning()) return askedFor(); const V = pose.V, wall = (V.up ? RH * V.kx : RH * V.ky) / 2 - 44;
   for (const c of $$("#ground .fl-cap")) {
     const [x, y, r] = c.dataset.at.split(" ").map(Number), [mx, my] = pt(0, RH / 2, V); let to = null;
     if (c.textContent === "Door" || c.dataset.own) to = wordClear(c, x, y) ? [x, y] : null;
@@ -695,7 +712,7 @@ const placeWords = (still) => {
 /* With a table open the words on the floor step back. What somebody there asks for keeps its own: whoever wants to be near the door is seen together with the word "Door". Unless a name at that table lies on it */
 const askedFor = () => {
   const t = S.view === "room" && T(S.open), a = t && pose.at.get(t.id), l = a ? t.seats.filter(Boolean).map((id) => P[id].needs || "").filter(Boolean) : [], who = l.length && offerTable() === t && !S.carry ? nowHH().people : [], put = l.length ? nameBoxes(t, a.s, a.turns, who.length ? offerSeats(t) : [], who) : [];
-  for (const c of $$("#ground .fl-cap")) { const [x, y, r] = c.dataset.at.split(" ").map(Number), w = textW(c.textContent, 13) / 2 + 5, b = r ? [x - 14, y - w, x + 14, y + w] : [x - w, y - 13, x + w, y + 4], own = new RegExp(`\\b${c.textContent.replace(/s$/, "")}s?\\b`, "i"); c.classList.toggle("ask", l.some((s) => own.test(s)) && !put.some(([x0, y0, x1, y1]) => hits4([a.x + x0, a.y + y0, a.x + x1, a.y + y1], b))); }
+  for (const c of $$("#ground .fl-cap")) { const [x0, y0, r] = c.dataset.at.split(" ").map(Number), moves = c.dataset.own && !/^(Door|Windows?|Fireplace)$/.test(c.textContent), [x, y] = moves ? seenAt([x0, y0]) : [x0, y0], w = textW(c.textContent, 13) / 2 + 5, b = r ? [x - 14, y - w, x + 14, y + w] : [x - w, y - 13, x + w, y + 4], own = new RegExp(`\\b${c.textContent.replace(/s$/, "")}s?\\b`, "i"); c.style.translate = moves && leaning() ? `${f2(x - x0)}px ${f2(y - y0)}px` : ""; /* the word for the bar goes with the bar */ c.classList.toggle("ask", l.some((s) => own.test(s)) && !put.some(([x0, y0, x1, y1]) => hits4([a.x + x0, a.y + y0, a.x + x1, a.y + y1], b))); }
 };
 /* a table gives off more light the more people sit at it. Long ones stand close, so each gives a little less */
 const glowOf = (t) => taken(t) / t.cap * (t.shape === "long" && t.sides === 2 ? .7 : 1);
@@ -746,24 +763,28 @@ const routeFor = (from, next) => {
 const underway = new Set(); // those in the air: whatever is drawn meanwhile, such as the next family, their chairs are filled when they get there
 const drawStage = ({ still = false, how = "", hold = null, pop = null } = {}) => {
   if (underway.size && how !== "back") hold = [...[].concat(hold || []), ...[...underway].filter((q) => !/finished|idle/.test(q.a.playState))];
-  const svg = $("#stage"), root = $("#tables"), next = poseNow(); if (!svg) return; $("#who").classList.remove("on");
-  svg.setAttribute("class", [next ? "m-" + next.mode : "off", next?.V && !isPhone() ? "edge" : "", asked() || S.hi && S.view !== "seat" ? "finding" : "", S.carry ? "carrying" : "", S.going ? "clearing" : "", S.view === "room" && S.open ? "open" : "", S.arrange ? "arr" : "", S.queue.length ? "" : "lit", svg.classList.contains("named") ? "named" : "", svg.classList.contains("still") ? "still" : ""].filter(Boolean).join(" "));
+  const svg = $("#stage"), root = $("#tables"), next = poseNow(); if (!svg) return;
+  // somebody leans over a table, over another one, or stands up again: that has its own clock, whichever press it came from. was1: how large those two are at this moment, looked at before anything is written, or the whole room would be worked out twice in that frame
+  const from = pose, lens1 = next?.mode === "floor" && from.mode === "floor" && !how && !next.V.up && [from, next].map((p) => S.tables.find((t) => p.at.get(t.id)?.open)?.id || ""), leans = lens1 && (lens1[0] !== lens1[1] || leaning(from) !== leaning(next)); if (leans) airClear(); if (leans) how = lens1[1] && leaning(next) || lens1[1] && lens1[0] !== lens1[1] ? "lean" : "home"; const was1 = leans && !calm && lens1[0] !== lens1[1] ? lens1.map((id) => { const g = id && root.querySelector(`[data-id="${CSS.escape(id)}"]`), m = g && new DOMMatrix(getComputedStyle($(".rt-ring", g)).transform), q = g && new DOMMatrix(getComputedStyle(g).transform); return g ? { g, id, x: q.e, y: q.f, z: Math.hypot(m.a, m.b) * Math.hypot(q.a, q.b), ...stillOn(g) } : null; }) : null;
+  $("#who").classList.remove("on");
+  svg.setAttribute("class", [next ? "m-" + next.mode : "off", next?.V && !isPhone() ? "edge" : "", asked() || S.hi && S.view !== "seat" ? "finding" : "", S.carry ? "carrying" : "", S.going ? "clearing" : "", S.view === "room" && S.open && !held?.away ? "open" : "", held?.away ? "aloft" : "", S.arrange ? "arr" : "", S.queue.length ? "" : "lit", svg.classList.contains("named") ? "named" : "", svg.classList.contains("still") ? "still" : ""].filter(Boolean).join(" "));
   if (!next) {
     lastMode = "none"; drawTags(); return drawNames();
   }
-  const from = pose; pose = next; drewAt = performance.now();
+  pose = next; drewAt = performance.now();
   // from one page to the next the tables are simply where they stand there. Only when the last chair is taken do they go to it, and on a phone
   // back: Undo and Redo. Nothing goes anywhere, all of it stands where it belongs
   const back = how === "back", turn = lastMode !== next.mode && lastMode !== "none", plain = turn && (back || (!how && !isPhone())); if (plain) comeUp(svg);
   still ||= lastMode === "none" || plain || back; svg.classList.toggle("still", still); svg.dataset.how = back ? "" : how || (turn && !plain ? "travel" : "");
   // the ground is only there when the tables stand in the room
   let grew = false;
-  const ground = $("#ground"), vk = next.V ? Object.values(next.V).map((v) => (+v).toFixed(4)).join() /* a hundredth of its scale is 16 px of wall, so the room stopped short of where it belongs after the left bar had folded */ + (S.house ? `|${S.house.id}.${S.house.version}` : "") : "";
+  const ground = $("#ground"), gV = groundV(), vk = next.V ? Object.values(gV).map((v) => (+v).toFixed(4)).join() /* a hundredth of its scale is 16 px of wall, so the room stopped short of where it belongs after the left bar had folded */ + (S.house ? `|${S.house.id}.${S.house.version}` : "") : "";
   if (next.V && ground.dataset.v !== vk) {
-    ground.innerHTML = groundHTML(next.V, next.mode); ground.dataset.v = vk; if (back && !plain) isBack(ground);
+    ground.innerHTML = groundHTML(gV, next.mode); onFloor(ground); ground.dataset.v = vk; if (back && !plain) isBack(ground);
     // when the room grows its walls start where they were, and move out in step with the tables, never behind them
-    if (!still && from.V) { const a = from.B, b = next.B, sx = a.w / b.w, sy = a.h / b.h; grew = [1 / sx, 1 / sy]; anim(ground, [{ transform: `translate(${f2(a.x - b.x * sx)}px,${f2(a.y - b.y * sy)}px) scale(${sx.toFixed(4)},${sy.toFixed(4)})` }, { transform: "none" }], pace()); }
+    if (!still && from.V) { const a = from.B0 || from.B, b = next.B0 || next.B, sx = a.w / b.w, sy = a.h / b.h; grew = [1 / sx, 1 / sy]; anim(ground, [{ transform: `translate(${f2(a.x - b.x * sx)}px,${f2(a.y - b.y * sy)}px) scale(${sx.toFixed(4)},${sy.toFixed(4)})` }, { transform: "none" }], pace()); }
   }
+  if (next.V) { const cam = cameraOf(next), e = $("#nearer"); if (e.style.transform !== cam) e.style.transform = cam; } framed(next);
   // the walls come up at their own size
   const opening = !still && !!next.V && from.mode === "grid" && !from.V; if (opening) comeUp(ground, 0);
   ground.classList.toggle("on", !!next.V); if (next.V) { const e = $("#dance"), as = () => [e.style.transform, e.dataset.key, e.classList.contains("off")].join(), was = as(); drawDance(still || opening); if (back && !plain && was !== as()) isBack(e); placeWords(still || opening); }
@@ -772,35 +793,35 @@ const drawStage = ({ still = false, how = "", hold = null, pop = null } = {}) =>
   const seen = new Set(), ot = S.arrange || S.going ? null : offerTable(), kin = S.arrange || S.going ? null : kinTable(), up = kin && moreTable() ? kin : ot, first = up && !isPhone() ? passedBy() : null, off = ot ? offerSeats(ot) : [], two = lookedAt(), hits = S.hi && !S.show ? new Set(two) : asked() ? new Set([...findGuests(asked()).map((o) => o.p.id), ...(S.hi ? [S.hi] : [])]) : null;
   S.tables.forEach((t) => {
     seen.add(t.id);
-    const a = next.at.get(t.id), sl = t.shape === "round" ? 0 : slant(a.turns), tn = a.turns - sl, ln = sl ? ` rotate(${f2(sl * 90)}deg)` : "", my = S.going ? S.going.moves.filter((m) => m.id === t.id).map((m) => m.seat) : t === ot && S.carry == null ? off : [];
+    const a = next.at.get(t.id), ak = a.k || 1, as = a.s / ak, sl = t.shape === "round" ? 0 : slant(a.turns), tn = a.turns - sl, ln = sl ? ` rotate(${f2(sl * 90)}deg)` : "", my = S.going ? S.going.moves.filter((m) => m.id === t.id).map((m) => m.seat) : t === ot && S.carry == null ? off : [];
     let g = root.querySelector(`[data-id="${CSS.escape(t.id)}"]`), fresh = !g;
-    if (fresh) { g = el("g", "rt"); g.dataset.id = t.id; g.setAttribute("tabindex", "0"); g.setAttribute("role", "button"); g.innerHTML = `<rect class="rt-hit" rx="12"/><g class="rt-ring"><image class="rt-glow" href="${GLOW}" preserveAspectRatio="none"/><g class="rt-face"></g><g class="rt-dots"></g><g class="rt-ties"></g></g><text class="rt-name"></text><text class="rt-cnt"></text><text class="rt-sub"></text><image class="rt-leaf" x="-32" y="${f2(-32 * LEAF[1] / LEAF[0])}" width="64" height="${f2(64 * LEAF[1] / LEAF[0])}"/><rect class="rt-hit rt-word" rx="8"/>`; }
+    if (fresh) { g = el("g", "rt"); g.dataset.id = t.id; g.setAttribute("tabindex", "0"); g.setAttribute("role", "button"); g.innerHTML = `<rect class="rt-hit" rx="12"/><g class="rt-ring"><image class="rt-glow" preserveAspectRatio="none"/><g class="rt-face"></g><g class="rt-dots"></g><g class="rt-ties"></g></g><text class="rt-name"></text><text class="rt-cnt"></text><text class="rt-sub"></text><image class="rt-leaf" x="-32" y="${f2(-32 * LEAF[1] / LEAF[0])}" width="64" height="${f2(64 * LEAF[1] / LEAF[0])}"/><rect class="rt-hit rt-word" rx="8"/>`; }
     const [hit, ring, name, cnt, sub, leaf, word] = g.children, [glow, face, dots, ties] = ring.children, wb = a.lab.out && !a.open && a.lab.box;
     for (const [k, v] of Object.entries(wb ? { x: wb[0] - 4, y: (wb[1] + wb[3]) / 2 - Math.max(22, (wb[3] - wb[1]) / 2 + 4), width: wb[2] - wb[0] + 8, height: Math.max(44, wb[3] - wb[1] + 8) } : { width: 0, height: 0 })) word.setAttribute(k, f2(v));
     let spun = false, other = false, quarters = 0, tilt = 0, leaf0 = null; const fk = [t.shape, t.cap, t.sides, tn, ...(t.gap ? [t.gap] : [])].join(); if (g._ln !== ln) { if (g._ln != null && !still && !fresh) other = true; g._ln = ln; } if (face.dataset.k !== fk) {
       const ways = face.dataset.k?.split(","), swung = ways && t.shape === "long" && [t.shape, t.cap, t.sides].join() === ways.slice(0, 3).join() ? ((tn - ways[3] + 6) % 4 - 2) * 90 : 0;
-      face.innerHTML = faceHTML(t, tn); face.dataset.k = fk; quarters = swung / 90;
-      if (swung && !still && !fresh) { const z = `scale(${a.s.toFixed(4)})${ln}`; spun = true; setTimeout(() => { g.classList.remove("spun"); }, 60); const inHand = g.classList.contains("drag"); other = !inHand && aloft !== t.id; tilt = f2((g._spin ? g._spin.tilt * (1 - gone01(g._spin.a)) : 0) - swung); if (other && leaf.classList.contains("on")) leaf0 = new DOMMatrix(getComputedStyle(leaf).transform); /* in the hand it turns at once, before it has gone through the wall */ g._spin = { tilt, a: anim(ring, [{ transform: `rotate(${tilt}deg) ${z}` }, { transform: `rotate(0deg) ${z}` }], inHand ? { duration: MS.far } : pace()) }; if (aloft === t.id) anim(ring, soft((u) => ({ transform: `rotate(${f2(-swung * (1 - u))}deg) ${z}` }), 24, gently), { duration: CARRY, easing: "linear" });
+      face.innerHTML = shadeHTML(t, tn) + faceHTML(t, tn); face.dataset.k = fk; quarters = swung / 90;
+      if (swung && !still && !fresh) { const z = `scale(${as.toFixed(4)})${ln}`; spun = true; setTimeout(() => { g.classList.remove("spun"); }, 60); const inHand = g.classList.contains("drag"); other = !inHand && aloft !== t.id; tilt = f2((g._spin ? g._spin.tilt * (1 - gone01(g._spin.a)) : 0) - swung); if (other && leaf.classList.contains("on")) leaf0 = new DOMMatrix(getComputedStyle(leaf).transform); /* in the hand it turns at once, before it has gone through the wall */ g._spin = { tilt, a: anim(ring, [{ transform: `rotate(${tilt}deg) ${z}` }, { transform: `rotate(0deg) ${z}` }], inHand ? { duration: MS.far } : pace()) }; if (aloft === t.id) anim(ring, soft((u) => ({ transform: `rotate(${f2(-swung * (1 - u))}deg) ${z}` }), 24, gently), { duration: CARRY, easing: "linear" });
         // the table turns under its words: they stay the right way up, and go to their new places on it
         if (aloft === t.id) for (const e of [name, cnt, leaf]) if (e.style.transform) anim(e, [{ transform: e.style.transform }, {}], { duration: CARRY, easing: "cubic-bezier(0.4, 0, 0.6, 1)" }); } else if (ways && !still && !fresh) other = ways[0] !== t.shape || ways[2] !== String(t.sides ?? "");
     }
-    const [hw, hh] = sl ? half(t, tn).map((v) => Math.max(44, 2 * v * a.s + 10)) : [a.w, a.h]; if (sl) hit.setAttribute("transform", `rotate(${f2(sl * 90)})`); else if (hit.hasAttribute("transform")) hit.removeAttribute("transform");
-    hit.setAttribute("x", f2(-hw / 2)); hit.setAttribute("y", f2(-hh / 2 + a.dy)); hit.setAttribute("width", f2(hw)); hit.setAttribute("height", f2(hh)); hit.setAttribute("rx", t.shape === "round" ? f2(Math.min(a.w, a.h) / 2) : 12);
-    lightIn(glow, t, a, next.V); glow.style.opacity = next.V ? f2(glowOf(t) * (next.mode === "grid" ? .5 : 1)) : 0;
-    const ds = f2(a.ds || dotScale(a.s)), old = [...dots.children], sm = U.dr * a.s * ds < 6 ? " sm" : ""; dots.style.setProperty("--z", f2(a.s * (a.ds || dotScale(a.s)))); /* ds: one that is further off is the same table, smaller, down to its chairs */
+    const [hw, hh] = sl ? half(t, tn).map((v) => Math.max(44, 2 * v * as + 10)) : [a.w / ak, a.h / ak]; if (sl) hit.setAttribute("transform", `rotate(${f2(sl * 90)})`); else if (hit.hasAttribute("transform")) hit.removeAttribute("transform");
+    const hk = [hw, hh, a.dy / ak, t.shape].join(); if (hit._k !== hk) { hit._k = hk; hit.setAttribute("x", f2(-hw / 2)); hit.setAttribute("y", f2(-hh / 2 + a.dy / ak)); hit.setAttribute("width", f2(hw)); hit.setAttribute("height", f2(hh)); hit.setAttribute("rx", t.shape === "round" ? f2(Math.min(hw, hh) / 2) : 12); }
+    lightIn(glow, t, a, next.V); glow.style.opacity = next.V ? f2(glowOf(t) * (next.mode === "grid" ? .5 : 1)) : 0; glow.style.setProperty("--day", next.V ? 1 : 0);
+    const ds = f2(a.ds || dotScale(as)), old = [...dots.children], sm = U.dr * as * ds < 6 ? " sm" : ""; dots.style.setProperty("--z", f2(as * (a.ds || dotScale(as)))); /* ds: one that is further off is the same table, smaller, down to its chairs */
     chairs(t, tn).forEach(([x, y], i) => {
       const held = inSet(hold, t.id, i), p = held ? null : P[t.seats[i]];
-      const st = held ? "s" : seatState(t, i, my);
+      const st = held ? [].concat(hold).some((q) => q.soft && q.id === t.id && q.seats.includes(i)) ? "w" : "s" : seatState(t, i, my);
       let d = old[i]; const at = `translate(${f2(x)}px,${f2(y)}px) scale(${ds})`;
-      if (!d) { d = el("g"); d.style.transform = at; dots.append(d); } else if (d.style.transform !== at) d.style.transform = at;
+      if (!d) { d = el("g"); d.style.transform = at; dots.append(d); } else if (d._at !== at) d.style.transform = at; d._at = at;
       const k = dotKey(st, p); if (d.dataset.k !== k) { d.dataset.k = k; d.innerHTML = dotHTML(st, p); }
-      d.setAttribute("class", `dot ${st}${sm}${p && hits?.has(p.id) ? " hit" : ""}${p && (p.id === S.carry || !S.carry && two.includes(p.id)) ? " me" : ""}`);
+      const cl = `dot ${st}${sm}${p && hits?.has(p.id) ? " hit" : ""}${p && (p.id === S.carry || !S.carry && two.includes(p.id)) ? " me" : ""}`; if (d.getAttribute("class") !== cl) d.setAttribute("class", cl);
       if (inSet(pop, t.id, i)) queueMicrotask(() => glowOn(d));
     });
     old.slice(t.cap).forEach((d) => d.remove());
     // how the table looks at this moment, and how it will: what lies between is one run
-    const pk = fk + "|" + ds, anew = g._pk !== pk, ran = anew && !still && !fresh && !calm && g._fig && [figNow(g), new Set([...ties.children].map((e) => e.dataset.c))]; g._pk = pk;
-    const th = threads(t, tn, a.s, my, (i) => inSet(hold, t.id, i)); if (ties._k !== th) { const was = ties._k != null && !still && !spun && !ran && new Set([...ties.children].map((e) => e.getAttribute("d"))); ties._k = ties.innerHTML = th; if (was) for (const e of ties.children) if (!was.has(e.getAttribute("d"))) comeUp(e, 0); } // one that was there as a suggestion only takes the colour of the others
+    const pk = fk + "|" + ds, anew = g._pk !== pk && !(leans && g._pk?.startsWith(fk + "|")) /* shut or open it is the same table: that is one run of its own, see leanTable */, ran = anew && !still && !fresh && !calm && g._fig && [figNow(g), new Set([...ties.children].map((e) => e.dataset.c))]; g._pk = pk;
+    const th = threads(t, tn, as, my, (i) => inSet(hold, t.id, i)); if (ties._k !== th) { const was = ties._k != null && !still && !spun && !ran && new Set([...ties.children].map((e) => e.dataset.c)); ties._k = ties.innerHTML = th; if (was) for (const e of ties.children) if (!was.has(e.dataset.c)) drawTie(e, t); } // one that was there as a suggestion only takes the colour of the others
     const fig = figure(t, tn, ds); if (ran) { const A = quarters ? quarterFig(ran[0], quarters) : ran[0]; if (quarters && gone01(g._run?.a) === 1) g._run = null; else g._run = reshape(g, A, fig, ran[1]); } else if (still || calm) { dropRun(g); g._spin?.a?.cancel(); g._spin = null; } g._fig = fig;
     const { txt, more, lh } = a.lab.name, nk = more ? [txt, more, lh].join("|") : txt; if (name._k !== nk) { name._k = nk; if (more) name.innerHTML = `<tspan x="0">${esc(txt)}</tspan><tspan x="0" dy="${lh}">${esc(more)}</tspan>`; else name.textContent = txt; }
     const newCnt = !still && !fresh && !cnt.textContent && !!a.lab.cnt.txt; clearTimeout(cnt.late); if (cnt.textContent !== a.lab.cnt.txt) { const say = () => { cnt.textContent = a.lab.cnt.txt; }; if (!still && !fresh && !calm && !a.open && cnt.textContent.includes("/") && !a.lab.cnt.txt.includes("/")) cnt.late = setTimeout(say, pace().duration - 40); /* the short one stays until the table is large again */ else say(); } // whoever is still on the way has the chair already
@@ -809,7 +830,7 @@ const drawStage = ({ still = false, how = "", hold = null, pop = null } = {}) =>
     const w1 = from.at.get(t.id), faint = !still && !fresh && !calm && !a.open && (w1?.gone || w1?.far) && !a.gone && !a.far ? +getComputedStyle(g).opacity : null; if (faint != null) queueMicrotask(() => anim(g, [{ opacity: faint }, {}], { duration: MS.new, delay: 50 }));
     // on a phone one that makes way for the open table has a name of it over its own words for two frames. So those come up once it is on clear floor
     if (w1 && isPhone() && next.mode === "floor" && S.open && !from.at.get(S.open)?.open && !still && !fresh && !calm && !a.open && !w1.open && Math.hypot(w1.x - a.x, w1.y - a.y) > 12) queueMicrotask(() => { for (const e of [name, cnt]) anim(e, [{ opacity: 0 }, {}], { duration: MS.new, delay: 50 }); });
-    const found = hits && t.seats.some((s) => hits.has(s)), can = S.carry && free(t) && !t.seats.includes(S.carry);
+    if (g._full === false && !free(t) && !still && !back) { lastSoon(t.id); fullSoon(t.id); } g._full = !free(t); const found = hits && t.seats.some((s) => hits.has(s)), can = S.carry && free(t) && !t.seats.includes(S.carry);
     g.setAttribute("class", ["rt", spun ? "spun" : "", g.classList.contains("drag") ? "drag" : "", t === up && !S.carry && !S.look ? "sug" : t === first ? "first" : "", S.sel === t.id && S.arrange ? "sel" : "", a.open ? a.lab.out && a.lab.leaf ? "open bareleaf" : "open" : "", a.under ? "under" : "", a.gone ? "gone" : a.far ? "far" : "", a.lab.out && !a.open ? "low" : "", a.bare ? "bare" : "", S.look === t.id && S.view === "seat" ? "looked" : "", found ? "found" : "", can ? "can" : "", S.carry && t.seats.includes(S.carry) ? "from" : "", S.renaming && a.open ? "renaming" : "", S.going?.id === t.id ? "leaving" : "", S.going?.moves.some((m) => m.id === t.id) ? "takes" : "", S.view === "seat" && S.queue.length && !S.carry && !fits(t) && t !== kin ? "cant" : ""].filter(Boolean).join(" "));
     g.setAttribute("aria-label", stageLabel(t, up, kin, first)); const opens = S.view === "room" && !S.arrange && !S.carry && !S.going; opens ? g.setAttribute("aria-expanded", S.open === t.id) : g.removeAttribute("aria-expanded");
     g.setAttribute("tabindex", S.view === "room" && S.open && S.open !== t.id && !S.carry ? "-1" : "0"); // the arrows go from an open table to the next one, and Tab goes on to its first name
@@ -819,7 +840,7 @@ const drawStage = ({ still = false, how = "", hold = null, pop = null } = {}) =>
     // words that are still on their way from the press before are done with that, or they would lie in the old place until they had got there
     if (!calm && (other || a.open)) for (const e of [name, cnt, leaf]) for (const x of e.getAnimations()) x.cancel();
     standLeaf(leaf, t, a.lab.leaf, still || fresh || (other && !a.lab.out));
-    put(g, a); put(name, a.lab.name); put(cnt, a.lab.cnt); if (a.lab.sub) { const up = !still && !fresh && !subWas; sub.style.transition = up ? "none" : ""; put(sub, a.lab.sub); if (up) anim(sub, [{ opacity: 0 }, {}], { duration: MS.new, delay: from.at.get(t.id)?.open ? pace().duration / 2 : faint != null ? 50 : 0 }); } const sc = /* under a table that closes there are chairs until it is shut */ `scale(${a.s.toFixed(4)})${ln}`; if (ring.style.transform !== sc) ring.style.transform = sc;
+    put(g, a); put(name, a.lab.name); put(cnt, a.lab.cnt); if (a.lab.sub) { const up = !still && !fresh && !subWas; sub.style.transition = up ? "none" : ""; put(sub, a.lab.sub); if (up) anim(sub, [{ opacity: 0 }, {}], { duration: MS.new, delay: from.at.get(t.id)?.open ? pace().duration / 2 : faint != null ? 50 : 0 }); } const sc = /* under a table that closes there are chairs until it is shut */ `scale(${as.toFixed(4)})${ln}`; if (ring.style.transform !== sc) ring.style.transform = sc;
     // turned, or in another shape: on their way its words would lie on its edge and on its chairs, so they are at their new place from the first frame. On a table that turns they are painted on it and come
     // round with it. A leaf whose words go over the head of the table stays with it, and goes along it to its middle
     if (other && !calm) {
@@ -827,13 +848,14 @@ const drawStage = ({ still = false, how = "", hold = null, pop = null } = {}) =>
       if (flat && a.lab.out && q && leaf0) { const rot = ([x, y], d) => { const c = Math.cos(d * Math.PI / 180), n = Math.sin(d * Math.PI / 180); return [x * c - y * n, x * n + y * c]; }, [x0, y0] = rot([leaf0.e, leaf0.f], -tilt), z0 = Math.hypot(leaf0.a, leaf0.b); anim(leaf, soft((u) => { const [x, y] = rot([x0 + (q.x - x0) * u, y0 + (q.y - y0) * u], tilt * (1 - u)); return { transform: `translate(${f2(x)}px,${f2(y)}px) scale(${(z0 + (q.w / 64 - z0) * u).toFixed(4)})` }; }, 16), { ...pace(), easing: "linear" }); }
     }
     // a new table is in its place before anything is drawn, so it can only ever grow where it stands
-    if (fresh) { root.append(g); if (!still) comeUp(g, 0), anim(ring, [{ transform: `scale(${(a.s * .96).toFixed(4)})${ln}` }, { transform: sc }], { duration: MS.new }); }
+    if (fresh) { root.append(g); if (!still) comeUp(g, 0), anim(ring, [{ transform: `scale(${(as * .96).toFixed(4)})${ln}` }, { transform: sc }], { duration: MS.new }); }
     if (back && !plain) { const w = from.at.get(t.id); if (fresh || !w) comeUp(g, 0); else if (anew || Math.hypot(w.x - a.x, w.y - a.y) > 1) isBack(g); }
   });
+  if (was1 && !still) { const [off1, on1] = was1; if (off1 && T(off1.id)) leanTable(off1.g, T(off1.id), off1, next.at.get(off1.id), false); if (on1) leanTable(on1.g, T(on1.id), on1, next.at.get(on1.id), true); }
   // the keyboard goes through the tables in the order they are listed
   let prev = null; for (const t of S.tables) { const g = root.querySelector(`[data-id="${CSS.escape(t.id)}"]`); if (!dragging && !aloft) { const back = g.previousElementSibling !== prev; if (back) { const f = document.activeElement === g; root.insertBefore(g, prev ? prev.nextSibling : root.firstChild); if (f) g.focus({ preventScroll: true }); } if ((back || g._down) && !still && from.at.has(t.id)) comeDown(g, from.at.get(t.id), next.at.get(t.id), svg.dataset.how === "travel"); g._down = false; } prev = g; }
   for (const g of [...root.children]) if (g.dataset.id && !seen.has(g.dataset.id)) { delete g.dataset.id; g.removeAttribute("tabindex"); g.style.pointerEvents = "none"; const a = anim(g, [{ opacity: 1 }, { opacity: 0 }], { duration: MS.gone, fill: "forwards" }); a ? a.finished.then(() => g.remove(), () => g.remove()) : g.remove(); }
-  lastMode = next.mode; drawTags(still ? null : from); drawNames(hold, still ? 0 : pace().duration, back);
+  if (inPlace && S.open !== inPlace.id) inPlace = null; wakeAgain(); lastMode = next.mode; drawTags(still ? null : from); drawNames(hold, still ? 0 : pace().duration, back); BLOOM.follow(); GARLAND.sync();
   // one after the other, as while the sidebar folds: it comes off once they are over. Off and on again in every frame, it would have the whole room take its style twice
   if (still) { void svg.getBoundingClientRect(); clearTimeout(stillTo); stillTo = setTimeout(() => svg.classList.remove("still"), 50); }
 };
@@ -870,7 +892,7 @@ const drawTags = (from) => {
   // no tag over the names round the open table, and none under the list of Find: half of one sticking out from there reads as a fault
   const fd = $("#found"), vb = !fd.hidden && $(".views").getBoundingClientRect(), fb = vb && fd.getBoundingClientRect(), under = vb && [fb.left - vb.left - 6, fb.top - vb.top - 6, fb.right - vb.left + 6, fb.bottom - vb.top + 6];
   const zones = [top && namesZone(T(S.open), top), under].filter(Boolean);
-  const same = l.length > 1 && l.every((o) => o.why === l[0].why), put = [], W = $(".views").clientWidth, H = $(".views").clientHeight, R = !ph && pose.B, X0 = R ? Math.max(4, R.x + 5) : 4, X1 = R ? Math.min(W - 4, R.x + R.w - 5) : W - 4, Y0 = R ? Math.max(0, R.y + 3) : 0, Y1 = R ? Math.min(H, R.y + R.h - 3) : H, far = (q, X, Y) => Math.hypot(Math.max(q.x - X, 0, X - q.x - q.w), Math.max(q.y - Y, 0, Y - q.y - 26));
+  const same = l.length > 1 && l.every((o) => o.why === l[0].why), put = [], W = $(".views").clientWidth, H = $(".views").clientHeight, R = !ph && (leaning() ? pose.B0 : pose.B), X0 = R ? Math.max(4, R.x + 5) : 4, X1 = R ? Math.min(W - 4, R.x + R.w - 5) : W - 4, Y0 = R ? Math.max(0, R.y + 3) : 0, Y1 = R ? Math.min(H, R.y + R.h - 3) : H, far = (q, X, Y) => Math.hypot(Math.max(q.x - X, 0, X - q.x - q.w), Math.max(q.y - Y, 0, Y - q.y - 26));
   if (l.length > (g ? 16 : 12)) l.length = 0; drawTags.at = []; drawTags.has = new Set(); if (!l.length) { box.textContent = ""; return; }
   const lean = (o) => Math.abs(Math.cos(chairXY(o.t, o.i).a)), box4 = S.tables.map((t) => { const a = pose.at.get(t.id), [x, y] = half(t, a.turns); return { t, x: a.x, y: a.y, w: x * a.s, h: y * a.s }; });
   /* where the name and the count of a table stand, and what it costs to lie on them: on another table's most of all */
@@ -1041,7 +1063,7 @@ const peek = (t, i = null) => {
 let overSay = "";
 const unmark = (h) => { const e = document.createElement("i"); e.innerHTML = h; return e.textContent; };
 /* what letting go of somebody on this chair would do, in a few words */
-const sayIn = (t, i, who) => { const x = t.seats[i], by = x ? "" : besideText(t, [i], [who]); return x ? x === who ? "" : `swaps with ${P[x].m}` : by.startsWith("Beside") ? unmark(by).replace("Beside", "beside") : t.seats.includes(who) ? "to this chair" : ""; };
+const sayIn = (t, i, who) => { const x = t.seats[i], by = x ? "" : besideText({ ...t, seats: t.seats.map((s) => s === who ? null : s) } /* nobody sits beside the chair they are leaving */, [i], [who]); return x ? x === who ? "" : `swaps with ${P[x].m}` : by.startsWith("Beside") ? unmark(by).replace("Beside", "beside") : t.seats.includes(who) ? "to this chair" : ""; };
 /* where a name is there already, the tag opens on top of it: the same name in the same place, saying a little more */
 const underTag = (id, t) => { const box = $("#names"), q = id && S.view === "room" && box?.classList.contains("on") ? (box._l || []).find((z) => z.o.id === id && z.o.t === t) : null; if (box) for (const e of $$(".nm", box)) e.classList.toggle("tagged", !!q && e.dataset.p === id); return q; };
 const showWho = (e) => {
@@ -1116,7 +1138,7 @@ const sitDown = (t, i) => {
 /* a soft light behind a chair, that lets go: here. Somebody has just sat down on it, or it is what Undo has put back. Ten pixels round the dot at every size, and never over a name: those are drawn on top of it */
 const glowOn = (d) => {
   if (calm || !d) return; $(".wave", d)?.remove(); const w = el("image", "wave"), a = pose.at.get(d.closest(".rt")?.dataset.id), z = a ? a.s * dotScale(a.s) : hero ? hero.plan.s * (hero.plan.ds || dotScale(hero.plan.s)) : 1, r = U.dr + 10 / z;
-  for (const [k, v] of Object.entries({ x: -r, y: -r, width: 2 * r, height: 2 * r })) w.setAttribute(k, f2(v)); w.setAttribute("href", LIGHT); d.prepend(w); const f = anim(w, [{ opacity: 1 }, { opacity: 1, offset: .4 }, { opacity: 0 }], { duration: MS.lit, easing: "linear" }); f?.finished.then(() => w.remove(), () => w.remove()); };
+  for (const [k, v] of Object.entries({ x: -r, y: -r, width: 2 * r, height: 2 * r })) w.setAttribute(k, f2(v)); w.setAttribute("href", LIGHT); d.prepend(w); const f = anim(w, [{ opacity: 0, scale: ".45", easing: "ease-out" }, { opacity: 1, scale: "1", offset: .24 }, { opacity: 1, scale: "1", offset: .45 }, { opacity: 0, scale: "1.06" }], { duration: MS.lit, easing: "linear" }); f?.finished.then(() => w.remove(), () => w.remove()); };
 const here = (l) => { for (const [t, i] of l) if (t) for (const d of [$$(`#tables [data-id="${CSS.escape(t.id)}"] .rt-dots > .dot`)[i], hero?.t === t && $(`#hero .tsvg .dot[data-i="${i}"]`)]) glowOn(d); };
 /* somebody crossing to a chair: from and to are points on the screen. A dot runs over everything in the room, so it is in sight all the way, also where a table stands between. Only the card and the bar lie
    over it: it comes out from under whatever it sets off behind. It goes the long way first, or up first, and down onto the chair. each: the chair every one of them is going to. over: a phone with the card
@@ -1126,9 +1148,9 @@ const fly = (pairs, ms0, done, each = [], over = false) => {
   let n = pairs.length, home = over ? el("svg", "fly-over") : $("#fliers"); const v = over ? { left: 0, top: 0 } : $(".views").getBoundingClientRect(), on = ({ x, y, ...q }) => ({ ...q, x: x - v.left, y: y - v.top });
   if (over) $("#fly").append(home); else if (!home) { home = el("g"); home.id = "fliers"; $("#tables").after(home); }
   /* who goes together goes one way: when one of them has to go round the table the others go straight, and not round a corner of their own */
-  const ways = pairs.map(([a, b], i) => !over && each[i] ? roundTable(on(a), on(b), each[i][0]) : null); if (ways.some(Boolean)) pairs.forEach(([a0, b0], i) => { const a = on(a0), b = on(b0), g = Math.atan2(b.y - a.y, b.x - a.x) * 180 / Math.PI; ways[i] ||= { long: Math.hypot(b.x - a.x, b.y - a.y), at: (u) => [a.x + (b.x - a.x) * u, a.y + (b.y - a.y) * u, g] }; });
+  const ways = pairs.map(([a, b], i) => !over && each[i] ? roundTable(on(a), on(b), each[i][0]) || (pairs[i][2] ? arcWay(on(a), on(b)) : null) : null); if (ways.some(Boolean)) pairs.forEach(([a0, b0], i) => { const a = on(a0), b = on(b0), g = Math.atan2(b.y - a.y, b.x - a.x) * 180 / Math.PI; ways[i] ||= { long: Math.hypot(b.x - a.x, b.y - a.y), at: (u) => [a.x + (b.x - a.x) * u, a.y + (b.y - a.y) * u, g] }; });
   pairs.forEach(([a0, b0], i) => {
-    const a = on(a0), b = on(b0), way = ways[i], ms = ms0 || flightMs(a, b, way), x = el("g", "fly"), y = el("g", "fly-y"), z = el("image", "fly-z"), dot = el("circle"); y.append(z, dot); x.append(y); home.append(x); dot.setAttribute("r", f2(b.r));
+    const a = on(a0), b = on(b0), way = ways[i], ms = ms0 || flightMs(a, b, way) * (pairs[i][2] ? 1.3 : 1), x = el("g", "fly"), y = el("g", "fly-y"), z = el("image", "fly-z"), dot = el("circle"); y.append(z, dot); x.append(y); home.append(x); dot.setAttribute("r", f2(b.r));
     const o = { duration: ms, delay: Math.min(i, 3) * 40, fill: "both" }, right = way || b.x > a.x, e = each[i] && nameTag(each[i][0].seats[each[i][1]]), by = e?._from;
     const lag = Math.round(ms / 7), wide = way || !a.up && Math.abs(b.x - a.x) >= Math.abs(b.y - a.y), first = { ...o, duration: ms - lag, easing: FLIGHT }, then = { ...first, delay: o.delay + lag };
     // the tail is the way of the last 25 ms: none at the start, longest in the middle, none when they sit down

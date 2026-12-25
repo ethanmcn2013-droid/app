@@ -1,0 +1,53 @@
+/* ===== what comes alive (alive.js) ===== */
+:root { --spring: cubic-bezier(.34, 1.36, .5, 1); }
+@supports (transition-timing-function: linear(0, 1)) { :root { --spring: linear(0, .023 2.2%, .092 4.7%, .387 11.6%, .702 18.9%, .848 22.9%, .955 26.9%, 1.028 31.2%, 1.066 35.9%, 1.075 41.4%, 1.062 47.3%, 1.01 62.9%, .998 71.6%, .995 80.5%, 1); } }
+/* leaning over a table: the floor, every table on it and the light on them go together, and the walls stand still round them */
+#nearer { transform-origin: 0 0; transition: transform 240ms var(--travel); }
+#stage[data-framed] :is(#tables, #drift, #fliers, #threads, .fl-near) { clip-path: url(#walls); } :is(#tables, #hero) .dot.n.hit.me .o { fill: var(--accent); } #lens button.det-lab::before { background-clip: padding-box !important; border: 0 solid transparent; } #lens button.det-lab.r::before { border-left-width: 7px; border-radius: 13px 6px 6px 13px / 6px; } #lens button.det-lab.l::before { border-right-width: 7px; border-radius: 6px 13px 13px 6px / 6px; } #lens button.det-lab.up::before { border-bottom-width: 6px; border-radius: 6px / 6px 6px 12px 12px; } #lens button.det-lab.dn::before { border-top-width: 6px; border-radius: 6px / 12px 12px 6px 6px; } .fl-door { transition: opacity 160ms var(--ease); } .fl-wall ~ .fl-in { transition: opacity 160ms var(--ease); } #stage[data-doored] :is(.fl-door, .fl-wall ~ .fl-in) { opacity: 0; }
+#stage[data-how="lean"] :is(#nearer, .rt, .rt-ring, .rt-name, .rt-cnt, .rt-sub, .rt-leaf, .dot) { transition: transform 680ms var(--travel), opacity 320ms var(--ease); }
+#stage[data-how="home"] :is(#nearer, .rt, .rt-ring, .rt-name, .rt-cnt, .rt-sub, .rt-leaf, .dot) { transition: transform 340ms var(--travel), opacity 200ms var(--ease); }
+#stage.still #nearer { transition: none !important; }
+.m-floor.open .dance { opacity: .42; } [data-theme="light"] .m-floor.open .dance { opacity: .5; } /* one sees by the floor that the room comes closer */ .dd-say { transition: opacity 160ms var(--ease); } .m-floor.open .dd-say { opacity: 0; }
+.rt-shade { opacity: 0; pointer-events: none; transform: translateY(2px) scale(.94); transition: opacity 260ms var(--ease), transform 420ms var(--ease); }
+.rt.open .rt-shade { opacity: 1; transform: translateY(6px) scale(1); }
+/* somebody in the hand */
+.inhand { position: fixed; left: 0; top: 0; z-index: 56; width: 0; height: 0; pointer-events: none; visibility: hidden; } .inhand.on { visibility: visible; } .inhand.other { z-index: 54; } .inhand.off { opacity: 0; } .inhand.on:not(.down) { transition: opacity 100ms var(--ease); }
+.inhand > * { position: absolute; transform-origin: 0 0; will-change: transform, opacity; }
+.hd-dot { left: 0; top: 0; } .hd-dot::before { content: ""; position: absolute; left: -13px; top: -13px; width: 26px; height: 26px; border-radius: 50%; background: var(--accent); box-shadow: inset 0 1px 0 color-mix(in srgb, var(--panel) 26%, transparent), 0 0 0 1.5px var(--panel); }
+.inhand.al .hd-dot::after { content: ""; position: absolute; left: -4px; top: -4px; width: 8px; height: 8px; border-radius: 50%; background: var(--need); }
+.hd-sh::before { content: ""; position: absolute; left: -20px; top: -20px; width: 40px; height: 40px; border-radius: 50%; background: radial-gradient(closest-side, color-mix(in srgb, var(--tip) 62%, transparent), color-mix(in srgb, var(--tip) 26%, transparent) 55%, transparent); }
+.hd-tail::before { content: ""; position: absolute; left: 0; top: -11px; width: 64px; height: 22px; border-radius: 0 11px 11px 0; background: linear-gradient(90deg, var(--accent-half), transparent); clip-path: polygon(0 0, 100% 42%, 100% 58%, 0 100%); }
+/* the line to the ones they came with lies on the floor, under the tables, and the names stand clear of it */
+#threads { pointer-events: none; } #threads line { stroke: var(--tie); stroke-width: 1.5; stroke-linecap: round; opacity: 0; } html:not(.handing) #threads { visibility: hidden; }
+.handing :is(.nm, .det-lab) { text-shadow: 0 0 3px var(--panel), 0 0 3px var(--panel), 0 0 3px var(--panel), 0 0 6px var(--panel); }
+.hd-nm { left: 0; top: 0; display: flex; flex-direction: column; padding: 3px 9px 4px; border-radius: 9px; white-space: nowrap; font-size: 15px; line-height: 19px; color: var(--fg); }
+.hd-nm::before { content: ""; position: absolute; inset: 0; border-radius: inherit; background: var(--raise); box-shadow: inset 0 0 0 1px var(--rule), 0 8px 20px -6px color-mix(in srgb, var(--tip) 50%, transparent); opacity: .96; transition: opacity 140ms var(--ease); }
+.hd-nm > * { position: relative; } .hd-nm b { font-weight: 600; } .hd-nm em { font-style: normal; font-size: 13px; line-height: 17px; color: var(--fg-2); } .hd-nm em:empty { display: none; }
+.inhand.down .hd-nm::before, .inhand.other .hd-nm::before { opacity: 0; } .inhand.down .hd-nm b { font-weight: 400; } .inhand.other .hd-nm b { font-weight: 400; }
+/* the one who goes the other way keeps their own colour */
+.inhand.other .hd-dot::before { background: var(--seat); box-shadow: 0 3px 8px -2px color-mix(in srgb, var(--tip) 40%, transparent); } .inhand.other.nr .hd-dot::before { background: var(--panel); box-shadow: inset 0 0 0 2px var(--seat-none); }
+.handing #chip { display: none; }
+.handing #who { visibility: hidden; }
+.handing #views { cursor: grabbing; }
+#lens .lm-q { position: relative; } #lens .lm-q > span { transition: opacity 140ms var(--ease); } #lens .lm-q > .lm-c { position: absolute; left: 0; right: 0; top: 0; opacity: 0; } #lens .flat .lm-q > .lm-c { right: auto; } #stage.aloft ~ #lens .lm-q > :first-child { opacity: 0; } #lens .lm-q.later > :first-child { opacity: 0; } #lens .lm-q.later > .lm-c { opacity: 1; } #stage.aloft ~ #lens .lm-q > .lm-c { opacity: 1; } /* away from their table it asks nothing any more */
+/* a press lifts them a little, in the first frame */
+:is(#tables, #hero) .dot.lift .o { fill: var(--accent); opacity: 1; stroke: none; scale: 1.3; transition: scale 90ms var(--ease); } #tables .rt.open .dot.lift .o { scale: 1.04; } /* at an open table the pointer has made them larger already */ #hero .dot.lift .o { transform-box: fill-box; transform-origin: center; }
+/* the chair they left, and one that somebody is on the way to: an empty ring */
+.handing :is(#tables .rt.from, #hero) .dot.me .o, #tables .dot.w .o { fill: var(--accent-soft); stroke: var(--accent-half); opacity: 1; } .handing :is(#tables .rt.from, #hero) .dot.me > :is(.i, .al, .us, .wave) { opacity: 0; }
+.handing:not(.hh-up) :is(#lens, #hero) .det-lab.me, .handing .nm.up { opacity: 0; transition: none; }
+/* the table gives under the finger, in the first frame, and comes back up as it opens */
+#stage:not(.open) .rt:active:not(:has(.dot.lift)) .rt-ring { scale: .972; transition: transform 240ms var(--travel), opacity 120ms var(--ease), scale 70ms var(--ease); }
+/* the ring round a table is for whoever goes about with Tab or the arrow keys */
+:root:not([data-nav]) .rt:focus-visible .rt-foc { opacity: 0; }
+/* the table they come near */
+#stage .rt-ring { transition: transform 240ms var(--travel), opacity 120ms var(--ease), scale 420ms var(--spring); }
+#stage .dot { transition: transform 240ms var(--travel), translate 260ms var(--ease); } #hero .tsvg .dot { transition: translate 260ms var(--ease); }
+#stage .rt.wake:not(.open) .rt-ring { scale: 1.05; }
+.dot .o { transition: transform 120ms var(--ease), opacity 120ms var(--ease), scale 340ms var(--spring), fill 120ms var(--ease); }
+.dot.bud .o { scale: 1.22; transition-delay: 0s, 0s, var(--d, 0s), 0s; } .dot.take .o { scale: 1.62; fill: var(--accent-half); stroke: var(--accent); transition-delay: 0s; } .dot.yield .o { scale: .86; opacity: .8; }
+.det-lab.yield, .nm.yield { opacity: 0; transition: opacity 120ms var(--ease); }
+.handing button.det-lab::before { background: none !important; } .handing .det-dot::after { opacity: 0 !important; }
+:is(.carrying, .holding) #tables .rt.wake:not(.open) .rt-leaf.on { opacity: 1; }
+.m-floor.aloft .rt-sub { opacity: 0; } .m-floor.aloft .rt.gone:not(.wake) { opacity: 0; } .m-floor.aloft .rt.wake { opacity: 1; }
+/* they sit; only their name is still held there, until one leans over their table */
+.inhand.stay > :not(.hd-nm) { opacity: 0 !important; }

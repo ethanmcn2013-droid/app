@@ -22,7 +22,8 @@
 .tsign:focus-visible { outline-width: calc(2px / var(--z, 1)); outline-offset: calc(3px / var(--z, 1)); }
 .tsign .paper { position: relative; }
 .tsign .paper + .paper { position: absolute; inset: 0 auto auto 0; }
-@media (min-width: 901px) { .hh:not(.fin) :is(.hh-top, .hh-name, .hh-sub) { padding-right: calc(var(--sh) * .71 + 16px); } }
+@media (min-width: 901px) { .hh:not(.fin) :is(.hh-top, .hh-name, .hh-sub) { padding-right: calc(var(--sh) * .71 + 16px); } .hh.flat:not(.fin) :is(.hh-top, .hh-name, .hh-sub) { padding-right: calc(var(--sh) * .92 + 16px); } }
+.hh.flat .sign-cap { width: calc(var(--sh) * .92); }
 .hh-top { flex: none; display: flex; justify-content: space-between; align-items: center; height: 20px; font-size: var(--read); line-height: 20px; color: var(--fg-2); }
 .hh-name { flex: none; margin-top: 8px; font-size: 28px; line-height: 36px; letter-spacing: -.02em; text-wrap: balance; overflow-wrap: anywhere; } /* the title of a card, as in Guests and Money: 28 on 36, and 20 on 26 in low windows */
 /* names are picked up here, so a drag never paints the words blue */

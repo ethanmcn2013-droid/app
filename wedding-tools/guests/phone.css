@@ -1,16 +1,16 @@
 /* ===== Guests on a phone =====
-   1  The first screen answers one question: how many are coming. The number, and under it the ring with its three words.
-   2  Then who hasn't said yet. They stand first, and the list begins on the first screen.
-   3  The thumb does one thing most, Coming or Can't come. So both stand in the line itself, under the name, as wide as the screen, 44 high and 8 apart.
+   1  The first screen answers one question: how many are coming. The ring is the answer, with the number in it, and nothing else is as large.
+   2  Under it who hasn't said yet, who is coming and who can't: one part of the list at a time, and the tabs stay at the edge while it is scrolled. The ring stands small in the line on top then.
+   3  The thumb does one thing most, Coming or Can't come. So both stand in the line itself, beside the name, 44 high and 8 apart, always in the same place.
    4  A name opens the family as a page of its own, from the right. Back is at the top left and in the phone's own Back, and the list stands where it was.
-   5  What is rare is one press away: what is new, the note to the venue, adding, finding.
+   5  What is rare is one press away: what is new, the number for the venue, adding, finding.
    6  One heading stays at the top with its figures. None wait at the foot: that is where the thumb is.
    7  What has just happened, and what followed from it, stands at the foot of the screen with Undo beside it, on every page.
    8  A message leaves from here: WhatsApp or the texts open with the words in them, and no code is shown.
    9  Letters in a field are 16 or more, what is pressed is 44, and nothing waits for a pointer.
    10 The same words in the same order as at a computer, one thing at a time. */
 @media (max-width: 900px) {
-  :root { --cp: 0px; --lr: 16px; --hh: 48px; --row: 56px; --ht: 26px; --h2: 34px; --h3: 24px; --rg: 112px; --ra: 0px; --ru: 0px; --rl: 44px; --mid: 0px; }
+  :root { --cp: 0px; --lr: 16px; --hh: 48px; --row: 56px; --ht: 26px; --h2: 34px; --h3: 24px; --rg: 112px; --ra: 0px; --ru: 0px; --rl: 44px; --mid: 0px; --ring1: 250px; }
   .content { padding-bottom: var(--bar, 0px); }
   .two-c { display: flex; margin: 0; max-width: none; } .left { flex: 1; min-width: 0; padding: 0; }
   .lst { margin: 0; padding: 0 16px calc(24px + var(--foot)); overflow: hidden auto; } :is(.lst, .col)::-webkit-scrollbar { display: none; }
@@ -20,6 +20,16 @@
   .stand { margin: 0; padding: 20px 0 8px; grid-template-columns: var(--rg) minmax(0, 1fr); column-gap: 24px; align-items: center; } .rps { height: auto; } .rof { height: 36px; } .rof, .rof.long { font-size: 15px; line-height: 20px; } .rof > span { line-height: 16px; }
   .stand:has(.rof.long) { column-gap: 16px; }
   .ph-side { display: flex; gap: 8px; padding: 8px 0 12px; } .make + .ph-side { padding: 0 0 12px; } .ph-side .btn { flex: 1 1 0; min-width: 0; padding: 4px 8px; font-weight: 400; } .ph-side .btn > span { overflow-wrap: anywhere; text-wrap: balance; }
+
+  /* the ring, and one line under it */
+  .ph-top { padding: 12px 0 2px; } .ph-top .mring { margin: 0 auto; } .ph-top .mnum { font-size: calc(var(--ring1) * .29); margin-top: -.05em; } .ph-top .msay { margin-top: 5px; font-size: 15px; line-height: 20px; } .ph-top .mmore { max-width: 112%; margin-top: 1px; min-height: 18px; font-size: 13px; line-height: 18px; text-wrap: balance; } .ph-top .mwho b { font-size: 17px; line-height: 22px; } .ph-one { display: flex; align-items: baseline; gap: 8px; padding: 10px 0 0; font-size: 18px; line-height: 26px; letter-spacing: -.012em; } .ph-one b { font-size: 16px; font-weight: 400; color: var(--fg2); } .ph-one + .make { padding-top: 10px; }
+
+  /* a line under a tab: the name, and both answers beside it, in columns that stand at the same place in every line */
+  .r.ph1 { flex-wrap: nowrap; gap: 12px; min-height: 60px; padding: 0; } .r.ph1 > .nb { flex: 1 1 0; min-height: 60px; padding: 8px 0; row-gap: 0; } .r.ph1 .n { font-size: 16px; line-height: 22px; letter-spacing: -.008em; overflow-wrap: anywhere; } .r.ph1 .f { font-size: 14px; line-height: 19px; } .rows.no .n { color: var(--fg); } /* on a family's page each of them has the same two buttons, and what they answered is full, with its tick */
+  .ph-page .pr > .q { display: grid; grid-template-columns: 100px 114px; justify-content: end; gap: 8px; } .ph-page .pr > .q > button { position: relative; min-width: 0; height: 44px; min-height: 44px; padding: 0 4px; border-radius: 10px; font-size: 15px; line-height: 20px; font-weight: 500; text-align: center; background: none; box-shadow: inset 0 0 0 1px var(--rule2); color: var(--fg2); } .ph-page .pr > .q > [data-k="yes"] { background: var(--a1p); box-shadow: none; color: var(--a1pt); } .ph-page .pr > .q > button[aria-pressed="true"] { font-weight: 600; } .ph-page .pr > .q > [data-k="yes"][aria-pressed="true"] { background: var(--indigo); color: var(--on-indigo); } .ph-page .pr > .q > [data-k="no"][aria-pressed="true"] { box-shadow: inset 0 0 0 1.5px var(--fg); color: var(--fg); }
+  .ph-page .pr > .q > button > span { display: inline-flex; align-items: center; justify-content: center; } .ph-page .pr > .q > button > span > .ico { position: static; flex: none; width: 16px; height: 16px; margin: 0 4px 0 0; stroke-width: 1.9; } .anim .ph-page .pr > .q > button > span > .ico { animation: ph-draw calc(240ms * var(--slow)) var(--ease) backwards; } .anim .ph-page .pr > .q > button { transition: transform calc(120ms * var(--slow)) var(--ease); } .ph-page .pr > .q > button:active { transform: scale(.96); } @keyframes ph-draw { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0); } }
+  .r.ph1:not(:has(> .ans)), .r.ph1:not(:has(> .ans)) > .nb { min-height: 52px; } .r:not(.ph1), .r:not(.ph1) > .nb { min-height: 52px; } .r.ph1 > .opn { margin-left: 0; } .ph-rows .rows:last-of-type { padding-bottom: 0; } .r:not(.ph1) .n { font-size: 16px; line-height: 22px; } .r:not(.ph1) .f { font-size: 14px; line-height: 19px; } .mix1 { flex: none; max-width: 190px; font-size: 14px; line-height: 20px; color: var(--fg2); }
+  .ans.inv { grid-template-columns: 104px 92px; } .tail { padding: 4px 0 20px; font-size: 15px; } .ph-rows + .rest { margin-top: 12px; }
 
   /* a heading */
   .hd { bottom: auto; margin: 0 -16px; padding: 0 16px; } .edge::before { inset: 0 0 auto; } .edge::after { background: linear-gradient(var(--rule), var(--rule)) 0 0 / 100% 1px no-repeat, linear-gradient(var(--panel), transparent); } .rows + .hd { margin-top: 12px; }
@@ -64,8 +74,9 @@
   .look main.gp { flex: 1; width: 100%; border-radius: 16px 16px 0 0; box-shadow: none; }
 }
 /* a narrow phone: the ring gives way, so that its words stand in one line, and so do the ones beside the answers */
+@media (max-width: 380px) { .ph-page .pr > .q { grid-template-columns: 92px 106px; } .ph-page .pr > .q > button { font-size: 14px; } }
 @media (max-width: 389px) {
-  :root { --rg: 96px; } .stand, .stand:has(.rof.long) { column-gap: 12px; } .rof { padding-left: 18px; } .rof.long { letter-spacing: -.02em; } .hb { column-gap: 8px; } .hn { letter-spacing: -.01em; }
+  :root { --rg: 96px; --ring1: 232px; } .stand, .stand:has(.rof.long) { column-gap: 12px; } .rof { padding-left: 18px; } .rof.long { letter-spacing: -.02em; } .hb { column-gap: 8px; } .hn { letter-spacing: -.01em; }
   .pr > .q { grid-template-columns: 86px 110px; gap: 6px; width: 202px; } .ln { grid-template-columns: 72px minmax(0, 1fr) auto; column-gap: 8px; }
 }
 /* a phone on its side: the number and the ring keep the left, and the list moves beside them. A page is no wider than its lines can be read */
@@ -81,7 +92,7 @@
 /* a tablet held upright: a small computer that is pressed with a finger. The list, and beside it the ring and what is opened */
 @media (min-width: 701px) and (max-width: 900px) and (min-height: 601px) {
   :root { --cp: 20px; }
-  .two-c { display: grid; grid-template-columns: minmax(0, 1fr) 372px; column-gap: 0; } .left > .top { padding: 8px 16px 12px; } .left > .make { padding: 4px 16px 16px; }
+  .two-c:not(:has(.ph-tl, .ph-page)) { display: grid; grid-template-columns: minmax(0, 1fr) 372px; column-gap: 0; } .left:has(.ph-tl) { max-width: 560px; margin-inline: auto; } .left > .top { padding: 8px 16px 12px; } .left > .make { padding: 4px 16px 16px; }
   .rt { margin: 0; } .rt > .stand { margin: 0 16px 0 20px; padding: 8px 0 12px; column-gap: 16px; } .rof.long { font-size: 13px; } .new button { min-height: 44px; } .rt > .col { padding: 6px 16px calc(24px + var(--foot)) 20px; } .rt > .stand + .col { padding-top: 12px; }
   .back1 { margin: 12px 0 4px; } .back1 > .btn { flex: none; }
   .card h2, .rt .rest h3 { font-size: 20px; line-height: 26px; letter-spacing: -.015em; } .card header .x { width: 44px; height: 44px; margin: -9px -12px -9px 0; } .card header .x::before { display: none; } .card header .x .ico { width: 20px; height: 20px; }

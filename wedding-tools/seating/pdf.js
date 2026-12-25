@@ -13,25 +13,25 @@ const paintRows = async (cv, pg, k, top, pics) => {
   const c = cv.getContext("2d", { willReadFrequently: true }), y0 = top / k, y1 = (top + cv.height) / k; let t = performance.now(), n = 0;
   const rest = async (heavy) => { if (!heavy && ++n % 12) return; c.getImageData(0, 0, 1, 1); if (performance.now() - t > 14) { await breathe(); t = performance.now(); } };
   c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 1; c.fillStyle = "#fff"; c.fillRect(0, 0, cv.width, cv.height); c.setTransform(k, 0, 0, k, 0, -top); c.imageSmoothingEnabled = true; c.imageSmoothingQuality = "high";
+  const line = (q) => { const p = new Path2D(q.d); if (q.fill && q.fill !== "none") { c.fillStyle = q.fill; c.fill(p); }
+      if (q.stroke) { c.strokeStyle = q.stroke; c.lineWidth = q.sw; c.lineJoin = "miter"; c.miterLimit = 4; c.lineCap = q.cap || "butt"; c.setLineDash(q.dash ? q.dash.split(" ").map(Number) : []); c.stroke(p); } };
+  for (const q of pg.it) if (q.low) line(q); // the ground under the painting
   for (const q of pg.it) if (q.art) {
     const a = Math.max(0, Math.floor(q.y * k - top)), z = Math.min(cv.height, Math.ceil((q.y + q.h) * k - top)), n = Math.max(1, Math.round((z - a) * q.w * k / 1.2e6));
-    for (let i = 0; i < n; i++) { const u = Math.round(a + (z - a) * i / n), v = Math.round(a + (z - a) * (i + 1) / n); if (v <= u) continue; c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.beginPath(); c.rect(0, u, cv.width, v - u); c.clip(); c.setTransform(k, 0, 0, k, 0, -top); c.drawImage(pics[q.art], q.x, q.y, q.w, q.h); c.restore(); await rest(true); }
+    for (let i = 0; i < n; i++) { const u = Math.round(a + (z - a) * i / n), v = Math.round(a + (z - a) * (i + 1) / n); if (v <= u) continue; c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.beginPath(); c.rect(0, u, cv.width, v - u); c.clip(); c.setTransform(k, 0, 0, k, 0, -top); if (q.over) c.globalCompositeOperation = "multiply"; c.drawImage(pics[q.art], q.x, q.y, q.w, q.h); c.restore(); await rest(true); }
   }
   for (const q of pg.it) {
     if (q.leaf) {
-      if (q.y > y1 || q.y + q.h < y0) continue; c.save(); c.translate(q.x, q.y); c.scale(q.s, q.s); paintLeaf(c, leafArt(q.leaf, q.mini)); c.restore(); await rest(!q.mini);
-    } else if (q.d) {
-      const p = new Path2D(q.d); if (q.fill && q.fill !== "none") { c.fillStyle = q.fill; c.fill(p); }
-      if (q.stroke) { c.strokeStyle = q.stroke; c.lineWidth = q.sw; c.lineJoin = "miter"; c.miterLimit = 4; c.lineCap = q.cap || "butt"; c.setLineDash(q.dash ? q.dash.split(" ").map(Number) : []); c.stroke(p); }
-    }
+      if (q.y > y1 || q.y + q.h < y0) continue; c.save(); if (q.r) { c.translate(q.x + q.w / 2, q.y + q.h / 2); c.rotate(q.r * Math.PI / 180); c.translate(-q.w / 2, -q.h / 2); } else c.translate(q.x, q.y); c.scale(q.s, q.s); paintLeaf(c, leafArt(q.leaf, q.mini)); c.restore(); await rest(!q.mini);
+    } else if (q.d && !q.low) line(q);
   }
   // words are set at their true number of dots, so every letter is as sharp as the paper allows
   c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 1; c.textBaseline = "alphabetic"; c.textAlign = "left"; if ("textRendering" in c) c.textRendering = "geometricPrecision";
   for (const q of pg.it) if (q.t != null && !q.say && q.y - 1.4 * q.z < y1 && q.y + .6 * q.z > y0) {
-    c.font = fontAt(q.f, q.z * k); c.fillStyle = q.c; const x = q.x * k, y = q.y * k - top;
+    c.font = fontAt(q.f, q.z * k); c.fillStyle = q.c; const x = q.x * k, y = q.y * k - top; if (q.r) { c.save(); c.translate(q.rx * k, q.ry * k - top); c.rotate(q.r * Math.PI / 180); c.translate(-q.rx * k, top - q.ry * k); }
     // a letter on its own is given a space after it: one browser engine draws a single letter without looking at the kind of figures asked for
     if (!q.ls) c.fillText(q.t.length > 1 ? q.t : q.t + " ", x, y); else { let s = "", n = 0; for (const ch of q.t) { c.fillText(ch, x + c.measureText(s).width + n++ * q.ls * q.z * k, y); s += ch; } }
-    await rest();
+    if (q.r) c.restore(); await rest();
   }
 };
 const jpeg = (cv, q) => new Promise((ok, no) => cv.toBlob((b) => b ? b.arrayBuffer().then((a) => ok(new Uint8Array(a)), no) : no(new Error("no picture")), "image/jpeg", q));
@@ -66,7 +66,8 @@ const write = (pages, shots, title) => {
     let c = shots[i].map((s, j) => `q ${s.cut ? edge(s.cut) : ""}${n2(w)} 0 0 ${n2(h * s.part)} 0 ${n2(h * s.y)} cm /I${j} Do Q`).join("\n") + "\nBT 3 Tr\n";
     for (const q of pg.it) if (q.t != null && !q.say && q.t.trim()) {
       let l = [...q.t]; if (RIGHT.test(q.t)) l = l.reverse(); const l2 = l.map(idOf), own = l2.reduce((n, id) => n + wide[id - 1], 0) / 1000 * q.z; if (!own) continue;
-      c += `/F ${n2(q.z * UNIT)} Tf ${n2(100 * q.w / own)} Tz 1 0 0 1 ${n2(q.x * UNIT)} ${n2(h - q.y * UNIT)} Tm <${l2.map(hex4).join("")}> Tj\n`;
+      const a = (q.r || 0) * Math.PI / 180, cs = Math.cos(a), sn = Math.sin(a), dx = q.x - (q.rx || 0), dy = q.y - (q.ry || 0), [X, Y] = q.r ? [q.rx + dx * cs - dy * sn, q.ry + dx * sn + dy * cs] : [q.x, q.y]; // words that lean with their table
+      c += `/F ${n2(q.z * UNIT)} Tf ${n2(100 * q.w / own)} Tz ${q.r ? [cs, -sn, sn, cs].map(n2).join(" ") : "1 0 0 1"} ${n2(X * UNIT)} ${n2(h - Y * UNIT)} Tm <${l2.map(hex4).join("")}> Tj\n`;
     }
     obj(text, "", c + "ET"); obj(me, `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${n2(w)} ${n2(h)}] /TrimBox [0 0 ${n2(w)} ${n2(h)}] /Resources << /XObject << ${ims.map((n, j) => `/I${j} ${n} 0 R`).join(" ")} >> /Font << /F 4 0 R >> >> /Contents ${text} 0 R >>`); return me;
   });

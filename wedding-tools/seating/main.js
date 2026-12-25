@@ -72,7 +72,7 @@ const sayMoved = () => {
   const h = S.queue[0], id = h && upTable()?.id, was = offered; offered = { h, id, o: S.offer[h] };
   if (id && was.id && was.h === h && was.id !== id && was.o === S.offer[h] && S.view !== "print" && S.note?.text && !S.note.once) S.note = { ...S.note, first: S.note.first || S.note.text, text: `${S.note.text} ${cap1(HH[h].short)} ${are()} suggested at ${inText(T(id))} now.` };
 };
-const drawView = (o = {}) => { stillHeld(); if (!S.hi && !S.carry) S.two = null; sayMoved(); drawHead(); if (S.view === "seat") drawSeat(o); else if (S.view === "room") drawRoom(o); else { drawStage(); drawPrint(o); } if (S.view !== "room") drawLens(); drawVenue(o); };
+const drawView = (o = {}) => { stillHeld(); if (!S.hi && !S.carry) S.two = null; sayMoved(); drawHead(); if (S.view === "seat") drawSeat(o); else if (S.view === "room") drawRoom(o); else { drawStage(); drawPrint(o); } if (S.view !== "room") drawLens(); drawVenue(o); airAgain(); };
 const drawAll = drawView;
 /* on a phone, Back closes what is open before it leaves the screen: a list, a table, the arranging, a sheet looked at closely. One step
    of history stands for all of them. When what it stood for was closed some other way, Back goes on through it */
@@ -104,13 +104,13 @@ WORDS.print = `${WORDS.left}, #pDeck .spot > span, #pDeck .doc.cur > .paper > :i
 /* the only way from one screen to another */
 const go = (v, o = {}) => {
   const was = S.view, first = document.documentElement.dataset.view == null; closeSheet(false); const sign = first ? null : signFrom(was, v), words = !first && was !== v && WORDS[v] + (v === "seat" && (was === "print" || !low()) ? ", #rHead" : ""); /* the line that says how they stand is there already: at the end of the tabs, and in a low window between Seat and Room */ if (was !== v) $$(".view.sent").forEach((e) => e.classList.remove("sent"));
-  if (was === "room" && v !== "room") { S.arrange = false; S.sel = S.open = S.going = null; S.renaming = false; }
+  if (was === "room" && v !== "room") { keepName(); S.arrange = false; S.sel = S.open = S.going = null; S.renaming = false; }
   if (was !== v && !first) { S.carry = null; if (v === "print") S.show = ""; chip().classList.remove("on"); if (was === "seat") S.look = null; if (v !== "print" && !S.open) S.hi = null; if (!o.keep) S.note = null; }
   S.view = v; document.documentElement.dataset.view = v; if (S.find) endFind();
   if (v === "room" && isPhone() && !opened && !S.open && !S.arrange && !S.note && !CORE.shut().length) S.note = { text: restHint(), once: true };
   $$(".view").forEach((e) => { const on = e.id === "v-" + v, came = on && !first && !e.classList.contains("on"); e.classList.toggle("gave", !!sign && e.id === "v-" + was); e.classList.toggle("on", on); if (came && !words) comeUp(e); }); // the next page is there in the first frame, like the next tool
   const ph = isPhone() && !first && !calm && was !== v, c0 = ph && was === "seat" && v === "room" ? cardXY() : null, r0 = ph && was === "room" && v === "seat" && pose.mode === "floor" ? new Map(pose.at) : null;
-  drawView({ ...o, come: was !== v }); if (sign) signTo(sign, v); if (words) $$(words).forEach((e) => comeUp(e));
+  const wall = v === "print" && was !== v && !first && !isPhone(); drawView({ ...o, come: was !== v }); if (sign && !wall) signTo(sign, v); if (words) $$(words).forEach((e) => comeUp(e)); if (wall) PRINT.hang(sign);
   if (c0) fromCard(c0); if (r0 && hero) toCard(r0.get(hero.t.id));
   if (location.hash.slice(1) !== v && !first) { if (extra) { extra = false; window.history.replaceState(null, "", "#" + v); } else window.location.hash = v; }
 };
@@ -137,16 +137,16 @@ const ACT = {
   see: (b) => { closeSheet(); const l = b.dataset.pid.split(","); S.two = l; S.hi = l[0]; if (!S.queue.length) { S.open = b.dataset.id; return go("room"); } S.look = b.dataset.id; S.note = { text: `${andList(names(l))} ${l.length > 1 ? "have" : "has"} a chair at ${inText(T(S.look))}.`, same: true }; drawAll({ swap: true }); }, // the row is the family, and so is what it opens
   sheetpick: (b) => { closeSheet(); tryAt(b.dataset.id); }, sheetlook: (b) => { closeSheet(); S.look = b.dataset.id; S.hi = null; drawAll({ swap: true }); }, sheetsplit: () => { closeSheet(); split(); },
   sendto: (b) => { S.carry = $("#sheet")?.dataset.pid || S.carry; closeSheet(); moveTo(b.dataset.id); }, swapat: (b) => swapSheet(b.dataset.id), swapwith: (b) => { const pid = b.dataset.pid, t = tableOf(pid); S.carry = $("#sheet").dataset.pid; closeSheet(); moveTo(t?.id, t?.seats.indexOf(pid)); },
-  every: () => { S.every = !S.every; save(); drawNames.bloom = S.every; drawAll({ swap: false }); },
+  every: () => { if (S.view === "seat") { const on = keys; S.every = true; save(); go("room"); if (on) focusOn($('#roomFoot [data-act="every"]')); return; } S.every = !S.every; save(); drawNames.bloom = S.every; drawAll({ swap: false }); },
   show: (b) => { if (!isPhone() || S.view === "print") return showNeed(b.dataset.q); endFind(); needSheet(b.dataset.q); },
   person: (b) => pickUp(b.dataset.pid), take: (b) => moveTo(b.dataset.id, +b.dataset.seat),
   shell: (b) => { closeSheet(); S.note = { text: `${b.dataset.l || b.getAttribute("aria-label")} is not part of this demo.` }; drawHead(); },
   addtable: () => { if (S.view !== "room") go("room"); if (!S.arrange) setArrange(true); add("round"); },
-  toprint: () => { if (S.view === "seat" && settling()) return; S.doc = "sign"; go("print"); }, toroom: () => go("room"), toseat: () => go("seat"),
+  toprint: () => { if (S.view === "seat" && settling()) return; const on = keys; S.doc = "sign"; go("print"); if (on) focusOn($('[data-act="tab"][data-k="print"]')); }, toroom: () => go("room"), toseat: () => go("seat"),
   own: (b) => { const m = moreTable(), t = m?.id === b.dataset.id ? m : T(b.dataset.id), hh = nowHH(), p = t && hh?.people[offerSeats(t).indexOf(+b.dataset.seat)]; if (p) seatOne(p); }, disc: () => onDisc(),
   roomkeep: roomKeep, seathere: seatHere, close: closeTable, rename: () => { nameKeys = keys; S.renaming = true; drawLens(); },
   less: (b) => { setCap(b.dataset.id, -1); inEdit(b, "less"); }, more: (b) => { setCap(b.dataset.id, 1); inEdit(b, "more"); },
-  arrange: () => setArrange(true), arrdone: () => { endRun(); const i = $("#roomFoot [data-rename]"); if (i && document.activeElement === i) endRename(true); setArrange(false); }, desel: () => { const id = S.sel; select(null); if (keys) focusOn(id === "dance" ? $("#dance") : $(`#tables [data-id="${CSS.escape(id || "-")}"]`)); },
+  arrange: () => { const on = keys; setArrange(true); if (on) setTimeout(() => focusOn($('#roomFoot [data-act="arrdone"]'))); /* not in the same press, or that press would be the one that ends it */ }, arrdone: () => { endRun(); const i = $("#roomFoot [data-rename]"); if (i && document.activeElement === i) endRename(true); const on = keys; setArrange(false); if (on) setTimeout(() => focusOn($('#roomFoot [data-act="arrange"]'))); }, desel: () => { const id = S.sel; select(null); if (keys) focusOn(id === "dance" ? $("#dance") : $(`#tables [data-id="${CSS.escape(id || "-")}"]`)); },
   edittable: (b) => tableEdit(b.dataset.id), add: (b) => add(b.dataset.k), dance: toggleDance, layouts: layoutSheet, layout: (b) => { closeSheet(); setLayout(b.dataset.k); }, shape: (b) => setShape(b.dataset.k), turn: turnTable, remove: () => removeTable(), staygo: () => { const g = S.going; if (!g) return; S.going = null; if (g.back && !S.arrange && T(g.id)) S.open = g.id; drawAll(); }, moveout: () => { sheetEnd = null; closeSheet(false); moveOut(); },
   ...PRINT_ACT, ...VENUE_ACT,
 };
@@ -186,9 +186,16 @@ document.addEventListener("click", (e) => {
 document.addEventListener("input", (e) => { justIn = null; if (e.target.id === "find") { wrote = true; setFind(e.target.value); } if (e.target.matches?.("[data-rename]")) { growName(e.target); const t = T(S.arrange ? S.sel : S.open), bad = t && tableNameProblem(t, e.target.value); e.target.classList.toggle("bad", !!bad); if (bad !== (S.note?.text || "") && (bad || S.note?.bad)) { S.note = bad ? { text: bad, bad: true } : null; drawHead(); } const say = $("#sheet .ed-say"); if (say) { say.textContent = bad || ""; if (!bad) $("#sheet h4").textContent = "Change " + e.target.value.trim(); } } });
 /* pressing a name to change it picks out all of it, so typing replaces it. A second press puts the caret where it lands */
 let justIn = null;
-document.addEventListener("focusin", (e) => { const g = keys && e.target.closest?.("#tables .rt[data-id]"); nameOver(g ? g.dataset.id : null); justIn = e.target.matches?.("[data-rename]") ? e.target : null; });
+document.addEventListener("focusin", (e) => { const id = e.target.closest?.("#tables .rt[data-id]")?.dataset.id; nameOver(id && (keys || id === nameTo) ? id : null); /* pressed with the mouse, it keeps the names it has */ justIn = e.target.matches?.("[data-rename]") ? e.target : null; });
 document.addEventListener("click", (e) => { if (justIn && e.target === justIn) justIn.select(); justIn = null; }, true);
-document.addEventListener("focusout", (e) => { if (e.target.matches?.("[data-rename]") && e.target.isConnected) setTimeout(() => { if (e.target.isConnected && document.activeElement !== e.target && (S.renaming || S.arrange)) endRename(true) || endRename(false); }); });
+/* The field for a table's name is left. (It is kept in i: by the time this runs the event is over, and its target is gone.)
+   Left by a press, what was pressed is still under the hand: drawn again now, it would be another button by the time it is let go, and the press would count for nothing. So the name is put down first, then comes what was pressed, and only then is anything drawn again */
+let down = false, left = null; addEventListener("pointerdown", () => { down = true; left = null; }, true); for (const n of ["pointerup", "pointercancel"]) addEventListener(n, () => { down = false; }, true);
+addEventListener("click", () => { if (left?.isConnected && keepName()) setTimeout(drawHead); left = null; }, true); // that it has a new name is said whatever was pressed
+document.addEventListener("focusout", (e) => {
+  const i = e.target; if (!i.matches?.("[data-rename]") || !i.isConnected) return; const end = () => { if (i.isConnected && document.activeElement !== i && (S.renaming || S.arrange)) endRename(true) || endRename(false); };
+  if (!down) return void setTimeout(end); left = i; const up = () => { for (const n of ["pointerup", "pointercancel"]) removeEventListener(n, up, true); setTimeout(end); }; for (const n of ["pointerup", "pointercancel"]) addEventListener(n, up, true);
+});
 document.addEventListener("keydown", (e) => {
   justIn = null; const a = document.activeElement, typing = a?.matches?.("input, textarea"), k = e.key, low = k.length === 1 ? k.toLowerCase() : k;
   if ((e.ctrlKey || e.metaKey) && (!typing || a.id === "find" && !wrote) && (low === "z" || low === "y")) { e.preventDefault(); land(); if (dr) return void cancelDrag(); low === "y" || e.shiftKey ? ACT.redo() : ACT.undo(); return; }
@@ -266,4 +273,4 @@ const v0 = fromHash() || (VIEWS.includes(Q.get("view")) ? Q.get("view") : Q.get(
 if (v0 === "room") { if (Q.get("arrange")) { S.arrange = true; if (T(Q.get("sel"))) S.sel = Q.get("sel"); } else if (T(Q.get("open"))) S.open = Q.get("open"); }
 S.view = v0; go(v0);
 document.fonts?.ready.then(() => drawView());
-setTimeout(warmUp, 600);
+setTimeout(warmUp, 600); setTimeout(greenAhead, 1100);

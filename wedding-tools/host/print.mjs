@@ -12,7 +12,7 @@ export const onPaper = (page, root) => {
     const own = sheet.querySelector("style"), html = root.querySelector("wt-html").cloneNode(false), body = el("wt-body"); own?.remove(); body.append(sheet); html.append(body);
     paper = el("div"); paper.dataset.weddingPaper = ""; paper.attachShadow({ mode: "open" }).append(...[...root.querySelectorAll("style")].map((s) => s.cloneNode(true)), html);
     rules = el("style"); rules.textContent = `${own?.textContent || ""}\n@media print{html,body{display:block!important;height:auto!important;min-height:0!important;margin:0!important;padding:0!important;overflow:visible!important;background:#fff!important}body>:not([data-wedding-paper]){display:none!important}}\n@media screen{[data-wedding-paper]{display:none}}`;
-    page.head.append(rules); page.body.append(paper);
+    page.head.append(rules); (page.head.parentElement?.querySelector(":scope > body") || page.body).append(paper); // in the demo's page `document.body` is the tools' own, and paper in there would be hidden with them: it printed an empty sheet
   };
   return { beforeprint: begin, afterprint: over };
 };

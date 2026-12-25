@@ -105,6 +105,7 @@ const sketch = (seed, draw) => {
 };
 
 /* the outlines, each from its own tree */
+const SEAT = [[0, 0], [.26, .03], [.64, .2], [.94, .38], [1, .52], [.88, .69], [.58, .85], [.24, .97], [0, 1.09]];
 const LEAF = {
   hazel: { L: 48, W: 22, side: [[0, 0], [.2, -.035], [.52, 0], [.84, .15], [1, .4], [.97, .6], [.8, .78], [.5, .91], [.2, .965], [.08, 1], [0, 1.09]], teeth: { k: 12, d: .046, a: .1, z: .93, kind: "twice" }, veins: 7, from: .04, to: .8, rise: [.1, .13], stalk: 7 },
   birch: { L: 34, W: 13.8, side: [[0, 0], [.4, .01], [.82, .08], [1, .21], [.9, .37], [.62, .57], [.34, .76], [.13, .91], [0, 1.03]], teeth: { k: 10, d: .055, a: .22, z: .95, kind: "twice" }, veins: 6, from: .05, to: .68, rise: [.12, .15], stalk: 11, fine: .85 },
@@ -126,6 +127,7 @@ const LEAF = {
   thorn: { L: 30, W: 14, side: [[0, 0], [.1, .06], [.2, .17], [.5, .2], [.86, .22], [.98, .32], [.86, .4], [.5, .42], [.36, .44], [.44, .5], [.78, .52], [.9, .62], [.74, .7], [.42, .7], [.38, .74], [.5, .8], [.5, .9], [.3, .98], [0, 1.03]], teeth: { k: 12, d: .022, a: .3, z: .97 }, veins: 3, from: .16, to: .66, ends: [[.92, .31], [.84, .61], [.44, .87]], stalk: 9, arch: .2, fine: .85 },
   gum: { L: 21, W: 9.6, side: [[0, 0], [.5, .02], [.9, .2], [1, .48], [.86, .76], [.46, .95], [0, 1.02]], veins: 4, from: .1, to: .6, rise: [.2, .2], stalk: 1.6, arch: .8, fine: .75 },
   petal: { L: 17, W: 8.4 },
+  seat: { L: 24, W: 9.4, side: SEAT, veins: 3, from: .22, to: .62, rise: [.22, .2], arch: .7, fine: 1.7 },
 };
 /* what grows with them. Each starts at (x, y) and grows the way r points */
 const acorn = (k, at, T = 1) => {
@@ -308,12 +310,16 @@ Object.assign(MINI, {
   cedar: (k) => { k.stem([[-22, 14], [18, 10]], 2, 1.2); needles(k, Array.from({ length: 22 }, (_, i) => [0, 11, mixAt(-96, 96, i / 21), k.any(20, 25), 1.8, 0]), 1); },
   larch: (k) => { k.stem([[-22, 12], [18, 14]], 1.5, .8); needles(k, Array.from({ length: 20 }, (_, i) => [0, 12, mixAt(-88, 88, i / 19), k.any(20, 26), 1.4, k.any(-2, 2)]), 2); },
   top: (k) => { k.leaf(LEAF.apple, { x: -7, y: 4, r: -58, tone: 1, st: 0 }); k.leaf(LEAF.apple, { x: 7, y: 5, r: 70, tone: 2, st: 0 }); bloom(k, 0, 0, 17, 10); },
+  /* the leaves round a table on the plan. The first is a chair that stays free, only drawn, the second one of somebody who hasn't replied, dashed as in Room. The others are the same leaf painted three times, so that no two beside each other are quite alike */
+  chair: (k) => { const p = k.spline([...SEAT.map(([x, y]) => [x * 9.4, -y * 24]), ...SEAT.slice(1, -1).reverse().map(([x, y]) => [-x * 9.4, -y * 24]), [0, 0]], 6), d = k.D(p); k.add(d, "#fff", 1); k.add(d, 0, 1, k.g(3), 1.15); k.add(k.taper([[0, -5], [0, -11], [0, -17]], .9, .3), k.g(4), .8); },
+  chairq: (k) => { const p = k.spline([...SEAT.map(([x, y]) => [x * 9.4, -y * 24]), ...SEAT.slice(1, -1).reverse().map(([x, y]) => [-x * 9.4, -y * 24]), [0, 0]], 6), len = [0]; p.forEach((q, i) => i && len.push(len[i - 1] + Math.hypot(q[0] - p[i - 1][0], q[1] - p[i - 1][1]))); k.add(k.D(p), k.g(8), 1); const all = len.at(-1), n = 11; let d = ""; for (let i = 0; i < n; i++) d += k.D(p.filter((_, j) => len[j] >= all * i / n - .2 && len[j] <= all * (i + .62) / n), false); k.add(d, 0, 1, k.g(2), 1.5); },
+  chair1: (k) => k.leaf(LEAF.seat, { r: 0, tone: 2, bend: 7 }), chair2: (k) => k.leaf(LEAF.seat, { r: 0, tone: 2, bend: -8 }), chair3: (k) => k.leaf(LEAF.seat, { r: 0, tone: 2, bend: 1 }),
   sprig: (k) => { const s = k.stem([[-20, 15], [0, 2], [20, -12]], 1.2, .6); [[.16, -20, 3], [.2, 116, 1], [.55, -14, 1], [.6, 120, 3], [1, 54, 1]].forEach(([t, r, tone]) => k.leaf(LEAF.gum, { x: s(t)[0], y: s(t)[1], r, tone, s: .84 })); },
 });
 /* ===== end of the leaves ===== */
 
 /* how big each leaf is: left, top, right, bottom. A sheet can be laid out from this before any leaf has been drawn */
-const BOXES = {"t-hazel":[-53.48,-29.71,49.68,43.24],"t-birch":[-53.54,-48.77,65.44,32.57],"t-rowan":[-60.16,-15.32,57.99,41.17],"t-ash":[-65.51,-40.22,61.95,27.41],"t-alder":[-53.99,-18.93,50.54,43.21],"t-oak":[-60.94,-31.39,55.06,49.6],"t-elm":[-46.57,-43.92,63.84,38.41],"t-yew":[-46.24,-36.38,54.12,34.54],"t-willow":[-55.56,-53.41,70.05,50.15],"t-beech":[-48.43,-38.48,73.68,40.28],"t-cedar":[-55.41,-16.92,57.63,29.39],"t-holly":[-51.37,-28.21,47.99,42.22],"t-maple":[-56.37,-29.82,55.68,43.77],"t-aspen":[-54.6,-54.84,67.45,25.21],"t-linden":[-45.16,-15.87,41.05,43.22],"t-pine":[-44.34,-38.1,51.26,47.54],"t-larch":[-57.95,-36.01,58,24.01],"t-juniper":[-34.46,-30.07,48.83,34.5],"t-poplar":[-47.19,-31.27,41.19,43.22],"t-sycamore":[-45.63,-29.28,52.27,52.09],"t-chestnut":[-56.42,-39.03,52.74,42.15],"t-hawthorn":[-57.33,-36.78,73.58,30.94],"t-top":[-72.77,-22.81,77.65,45.54],"t-sprig":[-54.85,-23.39,56.98,27.27],"m-hazel":[-6.16,-50.46,44.97,1.31],"m-birch":[-2.42,-32.76,29.46,0.3],"m-alder":[-0.35,-49.46,44.56,0.36],"m-oak":[-0.35,-54.81,49.48,0.36],"m-elm":[-1.32,-35.19,31.96,0.3],"m-beech":[-0.93,-37.82,34,0.36],"m-aspen":[-3.18,-34.45,30.7,0.36],"m-linden":[-4.61,-37.91,34.84,2.81],"m-poplar":[-5.65,-33.73,30.73,1.13],"m-chestnut":[-0.35,-51.75,47.9,0.36],"m-holly":[-4.89,-43.76,40.6,0.6],"m-maple":[-17.07,-51.83,49.66,12.29],"m-sycamore":[-14.25,-48.95,45.27,10.39],"m-hawthorn":[-0.3,-32.56,29.01,0.3],"m-willow":[-0.28,-37.2,40.8,0.3],"m-rowan":[-0.44,-39.93,43.7,0.37],"m-ash":[-0.44,-48.47,50.75,0.37],"m-yew":[-20.44,-22.38,34,16.54],"m-juniper":[-20.44,-23.59,33.02,16.6],"m-pine":[-23.5,-26.31,26.04,25.61],"m-cedar":[-23.58,-12.04,22.82,15],"m-larch":[-25.18,-12.34,24.26,18.79],"m-top":[-31.5,-17.22,34.15,18.1],"m-sprig":[-24.96,-26.35,36.83,22.33]};
+const BOXES = {"t-hazel":[-53.48,-29.71,49.68,43.24],"t-birch":[-53.54,-48.77,65.44,32.57],"t-rowan":[-60.16,-15.32,57.99,41.17],"t-ash":[-65.51,-40.22,61.95,27.41],"t-alder":[-53.99,-18.93,50.54,43.21],"t-oak":[-60.94,-31.39,55.06,49.6],"t-elm":[-46.57,-43.92,63.84,38.41],"t-yew":[-46.24,-36.38,54.12,34.54],"t-willow":[-55.56,-53.41,70.05,50.15],"t-beech":[-48.43,-38.48,73.68,40.28],"t-cedar":[-55.41,-16.92,57.63,29.39],"t-holly":[-51.37,-28.21,47.99,42.22],"t-maple":[-56.37,-29.82,55.68,43.77],"t-aspen":[-54.6,-54.84,67.45,25.21],"t-linden":[-45.16,-15.87,41.05,43.22],"t-pine":[-44.34,-38.1,51.26,47.54],"t-larch":[-57.95,-36.01,58,24.01],"t-juniper":[-34.46,-30.07,48.83,34.5],"t-poplar":[-47.19,-31.27,41.19,43.22],"t-sycamore":[-45.63,-29.28,52.27,52.09],"t-chestnut":[-56.42,-39.03,52.74,42.15],"t-hawthorn":[-57.33,-36.78,73.58,30.94],"t-top":[-72.77,-22.81,77.65,45.54],"t-sprig":[-54.85,-23.39,56.98,27.27],"m-hazel":[-6.16,-50.46,44.97,1.31],"m-birch":[-2.42,-32.76,29.46,0.3],"m-alder":[-0.35,-49.46,44.56,0.36],"m-oak":[-0.35,-54.81,49.48,0.36],"m-elm":[-1.32,-35.19,31.96,0.3],"m-beech":[-0.93,-37.82,34,0.36],"m-aspen":[-3.18,-34.45,30.7,0.36],"m-linden":[-4.61,-37.91,34.84,2.81],"m-poplar":[-5.65,-33.73,30.73,1.13],"m-chestnut":[-0.35,-51.75,47.9,0.36],"m-holly":[-4.89,-43.76,40.6,0.6],"m-maple":[-17.07,-51.83,49.66,12.29],"m-sycamore":[-14.25,-48.95,45.27,10.39],"m-hawthorn":[-0.3,-32.56,29.01,0.3],"m-willow":[-0.28,-37.2,40.8,0.3],"m-rowan":[-0.44,-39.93,43.7,0.37],"m-ash":[-0.44,-48.47,50.75,0.37],"m-yew":[-20.44,-22.38,34,16.54],"m-juniper":[-20.44,-23.59,33.02,16.6],"m-pine":[-23.5,-26.31,26.04,25.61],"m-cedar":[-23.58,-12.04,22.82,15],"m-larch":[-25.18,-12.34,24.26,18.79],"m-top":[-31.5,-17.22,34.15,18.1],"m-sprig":[-24.96,-26.35,36.83,22.33],"m-chair":[-9.43,-26.16,9.43,0],"m-chairq":[-9.43,-26.16,9.43,0],"m-chair1":[-9.07,-26.08,9.77,0],"m-chair2":[-9.81,-26.06,9.02,0.01],"m-chair3":[-9.38,-26.16,9.48,0]};
 
 /* ===== the paper =====
    Every document is worked out once, in millimetres, as a list of things to draw. The screen draws from that list and so does
@@ -332,13 +338,22 @@ const emW = (s, f) => { s = typeset(s); const k = f + (upright ? "1" : "0") + s;
 const inFigures = (make) => () => { upright = true; try { return make().map((p) => Object.assign(p, { upright: true })); } finally { upright = false; } };
 const wideOf = (s, z, f = "r", ls = 0) => (emW(s, f) + Math.max(0, [...s].length - 1) * ls) * z;
 
-/* the leaf a table carries. A tree is found anywhere in its name, in English or in Irish; anything else gets a sprig */
+/* The leaf a table carries. A tree is found anywhere in its name, in English or in Irish. A table they called something else keeps the leaf it began with, and one that never had a tree gets a leaf nobody has: "follow your leaf" only works while no leaf comes twice, so that happens when each of them is taken and not before */
 const ALSO = { lime: "linden", osier: "willow", sallow: "willow", "mountain ash": "rowan", quicken: "rowan", whitethorn: "hawthorn", coll: "hazel", beith: "birch", caorthann: "rowan", fuinseog: "ash", fearnog: "alder", dair: "oak", leamhan: "elm", iur: "yew", saileach: "willow", fea: "beech", cuileann: "holly", giuis: "pine", aiteal: "juniper", sceach: "hawthorn", mailp: "maple", seiceamar: "sycamore" };
-const trees = new Map();
-const treeOf = (t) => {
-  if (t.id === "top") return "top"; if (trees.has(t.name)) return trees.get(t.name); const n = ` ${plain(t.name).replace(/[^a-z]+/g, " ")} `; let best = null, at = 1e9;
+const trees = new Map(), SPARE = "sprig holly hawthorn aspen linden larch cedar juniper poplar sycamore chestnut pine maple beech willow yew elm oak alder ash rowan birch hazel".split(" "); let given = { key: "", of: new Map() };
+const treeIn = (name) => {
+  if (trees.has(name)) return trees.get(name); const n = ` ${plain(name).replace(/[^a-z]+/g, " ")} `; let best = "", at = 1e9;
   for (const k of [...Object.keys(TREE), ...Object.keys(ALSO)]) { const i = n.search(new RegExp(` ${k}(e?s)? `)); if (i >= 0 && i < at) { at = i; best = ALSO[k] || k; } }
-  trees.set(t.name, best ||= "sprig"); return best;
+  trees.set(name, best); return best;
+};
+const treeOf = (t) => {
+  if (t.id === "top") return "top"; const own = treeIn(t.name); if (own) return own; const l = S.tables.filter((q) => q.id !== "top"), key = l.map((q) => `${q.id} ${q.name}`).join("|");
+  if (given.key !== key) {
+    const of = new Map(), has = new Map(SPARE.map((k) => [k, 0])), take = (k, q) => { has.set(k, (has.get(k) || 0) + 1); if (q) of.set(q.id, k); }, left = l.filter((q) => !treeIn(q.name)); for (const q of l) if (treeIn(q.name)) take(treeIn(q.name));
+    for (const q of left) if (has.get(treeIn(q.id)) === 0) take(treeIn(q.id), q);
+    for (const q of left) if (!of.has(q.id)) take(SPARE.reduce((a, b) => (has.get(b) < has.get(a) ? b : a)), q); given = { key, of };
+  }
+  return given.of.get(t.id) || "sprig";
 };
 const drawn = new Map();
 const leafArt = (k, mini) => { const id = (mini ? "m-" : "t-") + k; let s = drawn.get(id); if (!s) drawn.set(id, s = sketch(k.length * 31 + k.charCodeAt(0), (mini ? MINI : TREE)[k])); return s; };
@@ -349,14 +364,16 @@ const paper = (w, h, o = {}) => {
   const pg = {
     w, h, it, ...o,
     /* words. at: "m" centred on x, "e" ending at x. Everything is stored from its left edge */
-    text: (s, x, y, z, f = "r", q = {}) => { s = typeset(String(s)); const w = wideOf(s, z, f, q.ls); const i = { t: s, x: x - (q.at === "m" ? w / 2 : q.at === "e" ? w : 0), y, z, f, w, c: q.c || INK, ls: q.ls || 0, at: q.at || "", pid: q.pid, tid: q.tid, n: q.n, part: q.part, say: q.say, key: q.key || (q.pid ? `p${q.pid}.${q.part || 0}` : ""), by: q.by }; it.push(i); return i; },
+    text: (s, x, y, z, f = "r", q = {}) => { s = typeset(String(s)); const w = wideOf(s, z, f, q.ls); const i = { t: s, x: x - (q.at === "m" ? w / 2 : q.at === "e" ? w : 0), y, z, f, w, c: q.c || INK, ls: q.ls || 0, at: q.at || "", pid: q.pid, tid: q.tid, n: q.n, part: q.part, say: q.say, key: q.key || (q.pid ? `p${q.pid}.${q.part || 0}` : ""), by: q.by, r: q.r, rx: q.rx, ry: q.ry }; it.push(i); return i; }, // r: turned so far, round rx, ry
     shape: (d, fill, stroke, sw, q = {}) => { it.push({ d, fill: fill || "none", stroke, sw, ...q }); },
     line: (x1, y1, x2, y2, c = INK, sw = .25, q) => pg.shape(`M${f2(x1)} ${f2(y1)}L${f2(x2)} ${f2(y2)}`, 0, c, sw, q),
     dot: (x, y, r, fill, stroke, sw, q) => pg.shape(`M${f2(x - r)} ${f2(y)}a${f2(r)} ${f2(r)} 0 1 0 ${f2(2 * r)} 0a${f2(r)} ${f2(r)} 0 1 0 ${f2(-2 * r)} 0Z`, fill, stroke, sw, q),
     box: (x, y, w, h, r, fill, stroke, sw, q) => pg.shape(r ? `M${f2(x + r)} ${f2(y)}h${f2(w - 2 * r)}a${r} ${r} 0 0 1 ${r} ${r}v${f2(h - 2 * r)}a${r} ${r} 0 0 1 ${-r} ${r}h${f2(2 * r - w)}a${r} ${r} 0 0 1 ${-r} ${-r}v${f2(2 * r - h)}a${r} ${r} 0 0 1 ${r} ${-r}Z` : `M${f2(x)} ${f2(y)}h${f2(w)}v${f2(h)}h${f2(-w)}Z`, fill, stroke, sw, q),
     /* a leaf inside a box, standing on the foot of it. Trees with long twigs are not made smaller than the rest */
     leaf: (k, cx, foot, w, h, mini, q) => { const [a, b, c, d] = BOXES[(mini ? "m-" : "t-") + k], W = c - a, H = d - b, s = Math.min(1.14 * Math.min(w / W, h / H), .93 * Math.sqrt(w * h / (W * H))); it.push({ leaf: k, mini, x: cx - W * s / 2, y: foot - H * s, w: W * s, h: H * s, s, ...q }); },
-    art: (k, x, y, w, h) => it.push({ art: k, x, y, w, h }),
+    /* the leaf of a chair: its middle at x, y, and it points out along a. l: how long. kind: 0 for one that stays free, "q" for somebody who hasn't replied */
+    chair: (kind, x, y, a, l) => { const k = kind ? "chair" + kind : "chair", [x0, y0, x1, y1] = BOXES["m-" + k], s = l / (y1 - y0), w = (x1 - x0) * s; it.push({ leaf: k, mini: true, x: x - w / 2, y: y - l / 2, w, h: l, s, r: a / RAD + 90 }); },
+    art: (k, x, y, w, h, q) => it.push({ art: k, x, y, w, h, ...q }),
   };
   return pg;
 };
@@ -368,11 +385,19 @@ const fitName = (s, z, f, max, least = .86) => {
   return { z: z * max / w, l: [s] };
 };
 
+/* a name over n lines, one to three, cut where the widest of them is as narrow as it can be. A number at the end stays with the word before it. Null when it can't be cut so often */
+const overLines = (s, n, f = "s") => {
+  if (n === 1) return [s]; const k = `cut${n}${f}${s}`; if (widths.has(k)) return widths.get(k); const cuts = [...s.matchAll(/[\s-]+/g)].map((m) => m.index + (m[0].includes("-") ? m[0].length : 0)).filter((i) => i > 0 && i < s.length - 1 && !/^\s*\d+$/.test(s.slice(i))), ways = n === 2 ? cuts.map((i) => [i]) : cuts.flatMap((i, a) => cuts.slice(a + 1).map((j) => [i, j]));
+  const l = ways.map((w) => [0, ...w].map((i, j) => s.slice(i, w[j]).trim())).map((l) => [Math.max(...l.map((q) => wideOf(q, 1, f))), l]).sort((a, b) => a[0] - b[0])[0]?.[1] || null; widths.set(k, l); return l;
+};
+
 /* what the wedding is called, in the room a paper has for it, where one line is not enough. Names can be long, and what they call it can be a whole sentence: over as many lines as it takes, as large as it can be there and all of them about as wide. w and h: that room.      z: the largest it may be */
 const inRoom = (s, f, w, h, z) => {
   for (;; z *= .96) { let l = inLines(s, z, f, w); if (l.length * z * 1.1 > h || l.some((t) => wideOf(t, z, f) > w)) continue; for (let k = w * .96; k > w / 2; k *= .96) { const q = inLines(s, z, f, k); if (q.length > l.length) break; l = q; } return { z, l }; }
 };
 /* those lines on the paper: the last of them stands at y */
+/* The script has long tails (g, y, f). Where one of them would hang into the day below, this is how much further down the day goes. s: the names, z high, in the middle of mid. w: how wide the day is, in letters d high, now h below them */
+const tails = (s, z, mid, w, d, h) => { const x = mid - wideOf(s, z, "p") / 2; return [...s].some((c, i) => { if (!/[fgjpqyzJ]/.test(c)) return false; const q = x + wideOf(s.slice(0, i), z, "p"); return q - .34 * z < mid + w / 2 && q + .3 * z > mid - w / 2; }) ? Math.max(0, .49 * z + .68 * d - h) : 0; };
 const putLines = (pg, { z, l }, x, y, q) => l.forEach((t, i) => pg.text(t, x, y - (l.length - 1 - i) * z * 1.1, z, "p", q));
 
 /* ----- the painting on the sign, and where it is -----
@@ -384,14 +409,29 @@ const REACH = {
   c: [43, 44, 46, 46, 44, 40, 33, 84, 86, 66, 102, 109, 163, 160, 155, 145, 157, 160, 197, 187, 167, 110],
   d: [20, 25, 30, 48, 83, 91, 77, 68, 64, 122, 131, 134, 138, 137, 163, 165, 158, 193, 203, 205, 138, 51],
 };
+/* Where the two paintings at the top have leaves and berries: a map of cells, each 1.5mm of the sign, eight of them to a byte. A line that comes to a leaf ends there. So the walls of a room come out from behind the flowers, and it is the same on the screen and in the PDF */
+const LEAFY = { a: [190, "//////wAAAAH4AAAAAAAAAAAAAAAAAAA//////4ABAAP8AAAAAAAAAAAAAAAAAAA//////4ADgAf+AAAAAAAAAAAAAAAAAAA//////8AHx///4AABsIAAAAAAAAAAAAA//////8AP7///+AAD+ewAAAAAAAAAAAA//////8A//////gAP//4AAAAAAAAAAAA//////4B/////xBYf/f8AAAAAAAAAAAA//////wD/////gD/n+P8AAAAAAAAAAAA//////gH/////AD/D8H+EAAAAAAAAAAA/////+A/////+AD+B4H9eAAAAAAAAAAA/////8B/////8AH+AwP4/gAAAAAAAAAA/////4B/////4AH+AwfwfwAAAAAAAAAA/////4B/////wAP/AY/gP4AAAAAAAAAA/////wD/////4Af/gd/wf4AD8AAAAAAA/////4H/////wH//4//4/wAH+AAAAAAA/////gf/////wP//9//9/4AP/AAAAAAA/////A//////gf//n///z4Af/gAAAAAA////+B//////wf//D///AQA//wAABAAA////8H//////4//+B//4AAA//gAAP4AA////8H/////39///D//wAAB//AAA//AA////+P/////j////n//gAAB//gAD//AA/////f/////B///////wAAB//gAH/+AA//////////+A////+P/4AAB//gAP/AAA///////////Af///4H//gAD//gAf+AAA///////////gf///wD///gH//gA/8AAA///////////g////gD///8f//gA/4AAA///////////h////wH///////gB/8AAA///////////B////4P///////wD/+AAA///////////j////8f///////4f//AAA///////////3/////////////////gAA////////////////////////w///z4AA////////////+f//////f///gf//g/AA////////////8P/////+P///AP//Af8A////////////4H/////8H///gP//gP/k////////////4P/////8D///wf//gP/8////////////8f/////8B///8///gH/g////////////+//////4A///////wD/A///////////////////wAf/3////wB+A//////////j////////gAP/g////wA/A//////////B////////gAH/AB///gAfA/////////+A////////wAHfAAv//AAPg/////////+B////////4AAPAAH/+AADg/////////8B/////////AAHAAD/8AAAA/////////+B/////////gAAAAB/4AAAA//////////D/////////wAAAAAPgAAAA//////////n/////////gAAAAAAAAAAA////////////////////AAAAAAAAAAAA////////////////////gAAAAAAAAAAA////////////////////wAAAAAAAAAAA////////////////////4AAAAAAAAAAA////////////////////4AAAAAAAAAAA////////////////////4AAAAAAAAAAA////////////////////8AAAAAAAAAAAf///////////////////+AAAAAAAAAAAP////////////////////AAAAAAAAAAAH////////////////////AAAAAAAAAAAH///////////////9////gAAAAAAAAAAH///////////////4/n//gAAAAAAAAAAH///////////////wbD//gAAAAAAAAAAH///////////////wAAf/wAAAAAAAAAAP///////////////wAAP/4AAAAAAAAAAf/////////////8/4AAH/4AAAAAAAAAA/////////////54fwAAD/wAAAAAAAAAA/////////////AwPwAAB/4AAAAAAAAAA////////////+AAPgAAA/8AAAAAAAAAA////////////8AAHgAAAf8AAAAAAAAAAH///////////4AADgAAAP4AAAAAAAAAAD///////////8AADgAAAH8AAAAAAAAAAB///////////+AABgAAAD+AAAAAAAAAAD////////////gAAAAAAD8AAAAAAAAAAH////////////wAAAAAAB8AAAAAAAAAAH////////////4AAAAAAA8AAAAAAAAAAP////////////8AAAAAAA8AAAAAAAAAAf////////////+AAAAAAAYAAAAAAAAAA//////////////AAAAAAAYAAAAAAAAAA////////f/////AAAAAAAYAAAAAAAAAA///////+P+////gAAAAAAYAAAAAAAAAA9//////8H8f///wAAAAAAAAAAAAAAAAAw//////+P4P///wAAAAAAAAAAAAAAAAAAf//////fwf///4AAAAAAAAAAAAAAAAAA7///////Af///4AAAAAAAAAAAAAAAAABx//////+A///n8AAAAAAAAAAAAAAAAADg//////8A///D8AAAAAAAAAAAAAAAAADA//////4A//+B8AAAAAAAAAAAAAAAAAGA//////wA///A4AAAAAAAAAAAAAAAAAGA//////gB///A4AAAAAAAAAAAAAAAAAMB//////gB///gAAAAAAAAAAAAAAAAAAcD//////gD///gAAAAAAAAAAAAAAAAAA8H////v8AD/n/gAAAAAAAAAAAAAAAAAA+P////D4AD/D/wAAAAAAAAAAAAAAAAAA/f///+BwAH+B/wAAAAAAAAAAAAAAAAAA/////8AwAH8B/wAAAAAAAAAAAAAAAAAA/////8AYAH8B/wAAAAAAAAAAAAAAAAAA/////+AYAP4A/wAAAAAAAAAAAAAAAAAA//////AwAPgA/wAAAAAAAAAAAAAAAAAA7/////AwAfAAfwAAAAAAAAAAAAAAAAAAR/////gwAeAAfwAAAAAAAAAAAAAAAAAAA/////gwAAAAPwAAAAAAAAAAAAAAAAAAAD////x4AAAAPwAAAAAAAAAAAAAAAAAAAA////78AAAAPwAAAAAAAAAAAAAAAAAAAAf////8AAAAHgAAAAAAAAAAAAAAAAAAAAP////+AAAAHgAAAAAAAAAAAAAAAAAAAAP/////AAAAHgAAAAAAAAAAAAAAAAAAAAP/////gAAAHgAAAAAAAAAAAAAAAAAAAAP/////gAAAHAAAAAAAAAAAAAAAAAAAAAP/////AAAAHAAAAAAAAAAAAAAAAAAAAAH////+AAAAAAAAAAAAAAAAAAAAAAAAAAH/+//8AAAAAAAAAAAAAAAAAAAAAAAAAAP/8f/4AAAAAAAAAAAAAAAAAAAAAAAAAAf/4A/wAAAAAAAAAAAAAAAAAAAAAAAAAAf/wAfwAAAAAAAAAAAAAAAAAAAAAAAAAA//gAPgAAAAAAAAAAAAAAAAAAAAAAAAAB//AAHgAAAAAAAAAAAAAAAAAAAAAAAAAB/+AAHAAAAAAAAAAAAAAAAAAAAAAAAAAD/8AADAAAAAAAAAAAAAAAAAAAAAAAAAAD/4AAAAAAAAAAAAAAAAAAAAAAAAAAAAAH/wAAAAAAAAAAAAAAAAAAAAAAAAAAAAAH/gAAAAAAAAAAAAAAAAAAAAAAAAAAAAAH/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAH+AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAH8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAB+AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAH/wAAAAAAAAAAAAAAAAAAAAAAAAAAAAAH/wAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD/wAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD/wAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD/4AAAAAAAAAAAAAAAAAAAAAAAAAAAAAD/wAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD/gAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD/wAAAAAAAAAAAAAAAAAAAAAAAAAAAAADv4AAAAAAAAAAAAAAAAAAAAAAAAAAAAADH+AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD/gAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD/gAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD/gAAAAAAAAAAAAAAAAAAAAAAAAAAAAAB/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAB+AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAB+AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAB2AAAAAAAAAAAAAAAAAAAAAAAAAAAAAABgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAGAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAOAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAcAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA4AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"], b: [206, "AAAAAAAAAAAAAAAAAAAAD//gAAAAB////8AAAAAAAAAAAAAAAAAAAAAH//AAAAAH////4AAAAAAAAAAAAAAAAAAAAAf/+AAAAA/////wAAAAAAAAAAAAAAAAAAAAA//9wAAAD/////gAAAAAAAAAAAAABwAAAAAB///wAAAf/////AAAAAAAAAAAAAAPwAAAAAP///gAAB/////8AAAAAAAAAAAAAAfwGAAAB////gAAH/////wAAAAAAAAAAAAAB/w+ABf/////gAAf/////AAAAAAAAAAAD/AD/34Af//////ADj/////8AAAAAAAAAAD//wf//wA//////+Afd/////wAAAAAAAAAAP//7//8AB//////8D/j/////AAAAAAAAAAAf/////gAD//////4P8H////8AAAAAAAAAAAP////8AEf//////x/4/////wAAAAAAAAAAAH////4H7///////v/3/////AAAAABwAAAAAD////wf///////////////8AAAAAfwgAAAAD////j////////////////wAAAAD/nQAPAAD////f///////////////+AAAAAP//gD/gAH////////////////////wAAAAAP/+A//AAP///////////////////+AAAAAAf/8H/8AB////////////////////4AAAAIA//wf/4AP////////////////////wAAAH4D//j//gD/////////////////////gAAB/wP//f//A////////////////n/////AAAf/Af////+P///////////////8H////8AGD/4B/////9////////////////gP////wA8f/AH/////////5///////////+Af////AH/+cA//////////D///////////4D////8B//wwH/////////gH///////////gf////wH/+BB/////////8AP///////////D////+A//wOP/////////gB///////////+ff///wD//B9///YH/////AH////////////4///+AP/+P///4AP////8A/////////////B///4B//9//gfAAf////4D////////////4H///AP///8AAwAA/////gP////////////w///8D////AAAAAH////8B/+v//////////Af//4AP//4AAAAA/////wP/wf///////j/+A///wAH/+AAAAAH/////A/+A///////4H/8B///gAB9AAAAAA/////4D/wH///////AP/4D///AAAAAAAAAH/////AP/g///////4A//wf//8AAAAAAAAAf//z/4A//H///////wB//j///wAAAAAAAAD//+G+AD/////////+AB//////AAAAAAAAAP//wAAAP/////////4AD/////8AAAAAAAAB///AAAA//////////wAH/////wAAAAAAAAH//8AAAH//////////gQ//////AAAAAAAAAf//wAAAf//////////Dn/////8AAAAAAAAA//+AAAA//////////////////wAAAAAAAAD//wAAAB//////////////////AAAAAAAAAH//AAAAP/////////////////8AAAAAAAAAD/wAAAB//////////////////wAAAAAAAAAD+AAAAP////v/////////////AAAAAAAAAAAAAAAB////8P////////////8AAAAAAAAAAAAAAAH////gf////////////wAAAAAAAAAAAAAAA////+A+P///////////AAAAAAAAAAAAAAAD////4BwcP/////////8AAAAAAAAAAAAAAAf////gOAAf/////////wAAAAAAAAAAAAAAB////+B8AA//////////AAAAAAAAAAAAAAAH////4D4AB/////////8AAAAAAAAAAAAAAAP////APgAP/////////wAAAAAAAAAAAAAAAf///8A+AB/////////+AAAAAAAAAAAAAAAB////gA4B//////////wAAAAAAAAAAAAAAAD///+ABw//////////+AAAAAAAAAAAAAAAAH///wADv//////////wAAAAAAAAAAAAAAAAP///gAfx//////////gAAAAAAAAAAAAAAAAf///AD4D/////////+AAAAAAAAAAAAAAAAB///+f+AHP////////8AAAAAAAAAAAAAAAAD//f//wAYf////////4AAAAAAAAAAAAAAAAP/g//+ADA/////////wAAAAAAAAAAAAAAAAPwB//4AMB/////////AAAAAAAAAAAAAAAAAMAP//AAwH///////88AAAAAAAAAAAAAAAAAAA//+ADAf///////gQAAAAAAAAAAAAAAAAAAB//8AYD///////8AAAAAAAAAAAAAAAAAAAAH//4BgP///////4AAAAAAAAAAAAAAAAAAAAfj/gGA////////wAAAAAAAAAAAAAAAAAAAAAH+A4Af///////AAAAAAAAAAAAAAAAAAAAAAH8HAA///////+AAAAAAAAAAAAAAAAAAAAAAP5+AB///////4AAAAAAAAAAAAAAAAAAAAAAf/8AD///////wAAAAAAAAAAAAAAAAAAAAAD//8AD///////AAAAAAAAAAAAAAAAAAAAAAf///AB//////8AAAAAAAAAAAAAAAAAAAAAB///8AD/////7gAAAAAAAAAAAAAAAAAAAAAD///AAH/////GAAAAAAAAAAAAAAAAAAAAAAP//4AAf////4AAAAAAAAAAAAAAAAAAAAAAA///AAB/////wAAAAAAAAAAAAAAAAAAAAAAB//4AAH/////AAAAAAAAAAAAAAAAAAAAAAAHH/gAA//3//+AAAAAAAAAAAAAAAAAAAAAAAAP/AAH/+P//4AAAAAAAAAAAAAAAAAAAAAAAAf+AA//wf//wAAAAAAAAAAAAAAAAAAAAAAAB/4AH/+B///AAAAAAAAAAAAAAAAAAAAAAAAP/gA//wP+f+AAAAAAAAAAAAAAAAAAAAAAAAf8AH/+A/w/4AAAAAAAAAAAAAAAAAAAAAAAA/AD//wB+B/gAAAAAAAAAAAAAAAAAAAAAAAAAB//+AH4D/AAAAAAAAAAAAAAAAAAAAAAAAAA///4AfgH8AAAAAAAAAAAAAAAAAAAAAAAAAH///wB8AfwAAAAAAAAAAAAAAAAAAAAAAAAB////gHwA/AAAAAAAAAAAAAAAAAAAAAAAAAP////geAB8AAAAAAAAAAAAAAAAAAAAAAAAB/////B4ADwAAAAAAAAAAAAAAAAAAAAAAAAH////+PgAHgAAAAAAAAAAAAAAAAAAAAAAAAB////98AAOAAAAAAAAAAAAAAAAAAAAAAAAAD/////wAAwAAAAAAAAAAAAAAAAAAAAAAAAAH////+AAAAAAAAAAAAAAAAAAAAAAAAAAAAAf////8eAAAAAAAAAAAAAAAAAAAAAAAAAAAB////774AAAAAAAAAAAAAAAAAAAAAAAAAAAP////H/wAAAAAAAAAAAAAAAAAAAAAAAAAAAf///4P/gAAAAAAAAAAAAAAAAAAAAAAAAAAD////g//AAAAAAAAAAAAAAAAAAAAAAAAAAAP///+D/8AAAAAAAAAAAAAAAAAAAAAAAAAAA//5/8f/gAAAAAAAAAAAAAAAAAAAAAAAAAAD//Af7/8AAAAAAAAAAAAAAAAAAAAAAAAAAAP/wA9//4AAAAAAAAAAAAAAAAAAAAAAAAAAA/wABj//gAAAAAAAAAAAAAAAAAAAAAAAAAAD4AAAH/+AAAAAAAAAAAAAAAAAAAAAAAAAAAPAAAA//4AAAAAAAAAAAAAAAAAAAAAAAAAAA4AAAD//gAAAAAAAAAAAAAAAAAAAAAAAAAABgAAAP/4AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA//AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD/4AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAP/gAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA/+AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD/8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAfh4cAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAB8Dz4AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAHgH/gAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAcAf+AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA/8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD/wAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAP/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA/8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD/wAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAPfAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA48AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADAwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAMAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAGAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAe4AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAP8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA/wAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD+AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAf4AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAB/gAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAH+AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA/gAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAPAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA4AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="] }, leafy = new Map();
+const onLeaf = (k, x, y) => { let m = leafy.get(k); if (!m) leafy.set(k, m = bytesOf(LEAFY[k][1])); const w = LEAFY[k][0], i = Math.floor(x / 1.5), j = Math.floor(y / 1.5); return i >= 0 && j >= 0 && i < w && (m[j * Math.ceil(w / 8) + (i >> 3)] >> (7 - i % 8) & 1) === 1; };
+/* what is to be seen of these lines, each a list of points, as one path. Between two leaves a bit of it shorter than g is left out as well: a wall in crumbs would only trouble the flowers. by: lines that go along with these, point by point, and stop where these do */
+const pastLeaves = (pg, lines, g = 24, by = null) => {
+  const l = pg.it.filter((q) => LEAFY[q.art]).map((q) => [q.art, q.x, q.y, SPRAY[q.art][0] / q.w]), on = (x, y) => l.some(([k, a, b, s]) => onLeaf(k, (x - a) * s, (y - b) * s)); let d = "";
+  for (const [m, p] of lines.entries()) {
+    const runs = []; let run = null, cut = false;
+    for (let i = 1; i < p.length; i++) { const [[x0, y0], [x1, y1]] = [p[i - 1], p[i]], L = Math.hypot(x1 - x0, y1 - y0), n = Math.max(1, Math.ceil(L / .2)); for (let j = i > 1 ? 1 : 0; j <= n; j++) { const q = [x0 + (x1 - x0) * j / n, y0 + (y1 - y0) * j / n]; if (on(...q) || by && on(by[m][i - 1][0] + (by[m][i][0] - by[m][i - 1][0]) * j / n, by[m][i - 1][1] + (by[m][i][1] - by[m][i - 1][1]) * j / n)) { if (run) run.cut = true; run = null; cut = true; continue; } if (run) run.n += L / n; else runs.push(run = { at: [q], n: 0, cut }); run.end = q; if (j === n) run.at.push(q); } }
+    for (const r of runs) if (r.n > 0 && (!r.cut || r.n >= g)) { if (r.at.at(-1) !== r.end) r.at.push(r.end); d += r.at.map(([x, y], i) => `${i ? "L" : "M"}${f2(x)} ${f2(y)}`).join(""); }
+  }
+  return d;
+};
+/* On a sheet where the two at the top don't meet, each ends in a bare twig that was cut off straight. There it grows paler until it is gone, as paint does at the end of a stroke */
+const twigEnds = (pg, s) => { if (!s || (SPRAY.a[0] + SPRAY.b[0]) * s > pg.w - 20) return; const n = 9, v = (t) => 1 - t * t * (3 - 2 * t), L = 9 * s; for (let i = 0; i < n; i++) { const w = L * (1 - i / n) + .4, a = Math.round(255 * (1 - v((i + 1) / n) / v(i / n))).toString(16).padStart(2, "0"); pg.box(SPRAY.a[0] * s - w + .4, 45 * s, w, 9 * s, 0, "#ffffff" + a); pg.box(pg.w - SPRAY.b[0] * s - .4, 45 * s, w, 9 * s, 0, "#ffffff" + a); } };
 /* the clear paper between the sprays, from y0 to y1, on a page with the top sprays at size ts and the foot ones at fs */
 const between = (y0, y1, W, H, ts, fs) => {
   const at = (k, top, s) => { let m = 0; if (s) for (let j = Math.max(0, Math.floor((y0 - top) / (6 * s))); j < REACH[k].length && top + j * 6 * s < y1; j++) m = Math.max(m, REACH[k][j] * s); return m; };
   return [Math.max(at("a", 0, ts), at("c", H - SPRAY.c[1] * fs, fs)), W - Math.max(at("b", 0, ts), at("d", H - SPRAY.d[1] * fs, fs))];
 };
 /* the largest size the foot sprays can be with every box clear of the painting; 0 when even small ones would touch */
-const roomFor = (boxes) => { for (const fs of [1, .92, .84, .76, .68, .6]) if (boxes.every(([x0, x1, a, b]) => { const low = a > 420, [L, R] = between(a - (low ? 4 : 0), b + (low ? 9 : 0), ...A1, 1, fs), g = low ? 10 : 5; return x0 >= L + g && x1 <= R - g; })) return fs; return 0; };
-const paint = (pg, ts, fs) => { for (const [k, s] of [["a", ts], ["b", ts], ["c", fs], ["d", fs]]) if (s) pg.art(k, k === "a" || k === "c" ? 0 : pg.w - SPRAY[k][0] * s, k === "a" || k === "b" ? 0 : pg.h - SPRAY[k][1] * s, SPRAY[k][0] * s, SPRAY[k][1] * s); };
+const roomFor = (boxes) => { for (const fs of [1, .92, .84, .76, .68, .6]) if (boxes.every(([x0, x1, a, b]) => { const low = a > SH.h / 2, [L, R] = between(a - (low ? 4 : 0), b + (low ? 9 : 0), SH.w, SH.h, 1, fs), g = low ? 10 : 5; return x0 >= L + g && x1 <= R - g; })) return fs; return 0; };
+const paint = (pg, ts, fs, q) => { for (const [k, s] of [["a", ts], ["b", ts], ["c", fs], ["d", fs]]) if (s) pg.art(k, k === "a" || k === "c" ? 0 : pg.w - SPRAY[k][0] * s, k === "a" || k === "b" ? 0 : pg.h - SPRAY[k][1] * s, SPRAY[k][0] * s, SPRAY[k][1] * s, q); twigEnds(pg, ts); };
 /* Whose wedding it is, over a print: "Mara & Finn". Without their names it is what the wedding is called, and "Our wedding" for guests, who would only find one name of two in "Orla's wedding". venue: over a paper that only the venue reads */
 const over = (venue) => (Couple.known(DAY1) ? DAY1.couple.join(" & ") : venue ? Couple.title(DAY1) : Couple.ours(DAY1)), dayPlace = () => [DATE, PLACE].filter(Boolean).join(", ");
 /* And the two of them in a list of names. Without theirs, guests read "The couple", once for both. The venue reads "One of the couple", and "The couple" where both stand there for the same reason. "Orla" and "Orla's partner" will do for the venue */
@@ -400,49 +440,62 @@ const onPaper = (l, guests = false) => {
   return l.flatMap((p) => (!two.includes(p) ? [p] : both && p === two[1] ? [] : [{ ...p, n: guests || both ? "The couple" : "One of the couple" }]));
 };
 
+/* ===== which way round =====
+   S.wide is true for a paper that lies on its side. Each of the four has its own. It is how somebody likes to see it and print it, and nothing about the wedding: so this browser keeps it, Undo has nothing to do with it, and nobody else's papers turn. One that
+   says nothing is as it always was: the plan of the room lies, the others stand */
+const LIES = { venue: true }, WAYS = "signal-wedding-papers"; let turned = {}; try { const o = JSON.parse(localStorage.getItem(WAYS)); if (o && typeof o === "object") turned = o; } catch { /* nothing is kept here */ }
+const isWide = (d) => (typeof turned[d] === "boolean" ? turned[d] : !!LIES[d]), turnTo = (d, v) => { turned = { ...turned, [d]: !!v }; try { localStorage.setItem(WAYS, JSON.stringify(turned)); } catch { /* then it is for now only */ } };
+Object.defineProperty(S, "wide", { configurable: true, get: () => isWide(S.doc), set: (v) => turnTo(S.doc, v) });
+
 /* ===== 1. the seating sign, A1 ===== */
 const onSign = (p) => !p.guest && (!p.nr || S.print.nr);
 const listed = (t) => onPaper(t.seats.filter(Boolean).map((id) => P[id]).filter(onSign), true);
-const A1 = [594, 841], FLOOR = 18 * PT;
+const FLOOR = 18 * PT;
+/* The sheet as it stands and as it lies: how large it is, where the head and the foot of it are, and the room between them. side: the margin, row: how many tables may stand side by side. Lying down, the two sprays leave the middle
+   open, and the names of the couple go up into it. So the tables have the whole width under them, in long rows */
+const STANDING = { w: 594, h: 841, m: 297, seat: 96, name: 160, day: 188, foot: 808, y0: 211, y1: 786, side: 38, az: 46, row: 8, wide: 268, most: 312 }, LYING = { w: 841, h: 594, m: 420.5, seat: 48, name: 113, day: 142, foot: 564, y0: 164, y1: 540, side: 44, az: 58, row: 12, wide: 330, most: 380 };
+let SH = STANDING;
 const signHead = (pg) => {
-  const s = over(); let z = 72; while (z > 24 && wideOf(s, z, "p") > (z > 60 ? 268 : 312)) z -= 1;
-  pg.text("TAKE A SEAT", 297, 96, 25 * PT, "s", { at: "m", ls: .32, c: SOFT });
-  if (wideOf(s, z, "p") > 312) putLines(pg, inRoom(s, "p", 330, 54, 26), 297, 166, { at: "m" }); else pg.text(s, 297, 160, z, "p", { at: "m" });
-  const y = 188, g = DATE && PLACE ? 12 : 0, k = 30 * PT * Math.min(1, (500 - g) / Math.max(1, wideOf(DATE || "", 30 * PT) + wideOf(PLACE || "", 30 * PT))), w1 = DATE ? wideOf(DATE, k) : 0, w2 = PLACE ? wideOf(PLACE, k) : 0, x = 297 - (w1 + g + w2) / 2;
+  const s = over(); let z = 72; while (z > 24 && wideOf(s, z, "p") > (z > 60 ? SH.wide : SH.most)) z -= 1;
+  const g = DATE && PLACE ? 12 : 0, k = 30 * PT * Math.min(1, (500 - g) / Math.max(1, wideOf(DATE || "", 30 * PT) + wideOf(PLACE || "", 30 * PT))), w1 = DATE ? wideOf(DATE, k) : 0, w2 = PLACE ? wideOf(PLACE, k) : 0, x = SH.m - (w1 + g + w2) / 2;
+  const two = wideOf(s, z, "p") > SH.most, q = two ? inRoom(s, "p", SH.most + 18, 54, 26) : { z, l: [s] }, yn = SH.name + (two ? 6 : 0), e = tails(q.l.at(-1), q.z, SH.m, w1 + g + w2, k, SH.day - yn), y = SH.day + e * .6;
+  pg.text("TAKE A SEAT", SH.m, SH.seat - e * .2, 25 * PT, "s", { at: "m", ls: .32, c: SOFT }); putLines(pg, q, SH.m, yn - e * .4, { at: "m" });
   if (DATE) pg.text(DATE, x, y, k); if (g) pg.dot(x + w1 + g / 2, y - k * .24, .75, SOFT); if (PLACE) pg.text(PLACE, x + w1 + g, y, k);
 };
-const signFoot = (pg, i, n) => { pg.text(n > 1 ? `${i + 1} of ${n}` : "Find your name, then follow your leaf.", 297, 808, 36 * PT, "i", { at: "m", c: SOFT, n: n > 1 ? "sheet" : undefined }); };
+const signFoot = (pg, i, n) => { pg.text(n > 1 ? `${i + 1} of ${n}` : "Find your name, then follow your leaf.", SH.m, SH.foot, 36 * PT, "i", { at: "m", c: SOFT, n: n > 1 ? "sheet" : undefined }); };
 /* a list cut into rows as even as they can be, the longer rows first */
 const inRows = (l, r) => { const o = [], n = Math.floor(l.length / r), x = l.length % r; let i = 0; for (let k = 0; k < r; k++) { const c = n + (k < x ? 1 : 0); o.push(l.slice(i, i += c)); } return o.filter((q) => q.length); };
 /* the tables laid out with guest names u high, or null when they do not fit. Nothing is put on the page here */
 const tryTables = (top, rest, r, u, tight) => {
-  const out = [], W = 594 - 2 * 38, y0 = 206, y1 = 786, lh = 1.27, ttl = 1.42, rows = rest.length ? inRows(rest, r) : [], leafH = clamp(3.8 * u, 18, 52), gaps = rows.length + (top ? 1 : 0) - 1; let y = y0;
+  const out = [], M = SH.m, W = SH.w - 2 * SH.side, { y0, y1 } = SH, lh = 1.27, ttl = 1.42, few = rest.length < 5, rows = rest.length ? inRows(rest, r) : [], leafH = clamp(3.8 * u, 18, few ? 66 : 52), gaps = rows.length + (top ? 1 : 0) - 1; let y = y0, small = 1;
   if (top) {
     const who = listed(top), z = u * 1.06, sep = z * 1.05, tw = fitName(top.name, ttl * 1.1 * u, "s", 300); let lines = [], cur = [], cw = 0;
-    const by = who[0]?.id; out.push({ leaf: "top", key: "ltop", by, x: 297, foot: y + leafH * 1.16, w: leafH * 3.2, h: leafH * 1.16 }); y += leafH * 1.16 + .4 * u;
-    for (const l of tw.l) { y += tw.z * .92; out.push({ t: l, x: 297, y, z: tw.z, f: "s", tid: top.id, key: "Ttop" + l, by }); y += tw.z * .24; } y += .1 * u;
-    for (const p of who) { const w = wideOf(p.n, z); if (cur.length && cw + sep + w > 430) { lines.push([cur, cw]); cur = []; cw = 0; } cw += (cur.length ? sep : 0) + w; cur.push([p, w]); } if (cur.length) lines.push([cur, cw]);
+    const by = who[0]?.id; out.push({ leaf: "top", key: "ltop", by, x: M, foot: y + leafH * 1.16, w: leafH * 3.2, h: leafH * 1.16 }); y += leafH * 1.16 + .4 * u;
+    for (const l of tw.l) { y += tw.z * .92; out.push({ t: l, x: M, y, z: tw.z, f: "s", tid: top.id, key: "Ttop" + l, by }); y += tw.z * .24; } y += .1 * u;
+    for (const p of who) { const w = wideOf(p.n, z); if (cur.length && cw + sep + w > W * .83) { lines.push([cur, cw]); cur = []; cw = 0; } cw += (cur.length ? sep : 0) + w; cur.push([p, w]); } if (cur.length) lines.push([cur, cw]);
     if (lines.length === 2) { const all = lines.flatMap((q) => q[0]), h = Math.ceil(all.length / 2); lines = [all.slice(0, h), all.slice(h)].map((c) => [c, c.reduce((n, q) => n + q[1], 0) + sep * (c.length - 1)]); }
-    for (const [l, w] of lines) { y += z * 1.08; let x = 297 - w / 2; if (w > 470) return null; l.forEach(([p, pw], i) => { out.push({ t: p.n, x, y, z, f: "r", pid: p.id, left: true }); if (i < l.length - 1) out.push({ dot: true, by, x: x + pw + sep / 2, y: y - z * .24 }); x += pw + sep; }); y += z * .2; }
+    for (const [l, w] of lines) { y += z * 1.08; let x = M - w / 2; if (w > W * .91) return null; l.forEach(([p, pw], i) => { out.push({ t: p.n, x, y, z, f: "r", pid: p.id, left: true }); if (i < l.length - 1) out.push({ dot: true, by, x: x + pw + sep / 2, y: y - z * .24 }); x += pw + sep; }); y += z * .2; }
   }
   const spans = [];
   for (let k = 0; k < rows.length; k++) {
     const row = rows[k]; if (k || top) { spans.push(out.length); y += 1.35 * u; }
-    const col = Math.min(W / row.length, 158), x0 = 297 - col * (row.length - 1) / 2, max = col - Math.max(6, u * .7); let low = y;
+    const col = Math.min(W / row.length, 158), x0 = M - col * (row.length - 1) / 2, max = col - Math.max(6, u * .7); let low = y;
+    // The names of a row are all of one size, over as many lines as each of them needs, and under them the guests of every table begin on one line. Only one that would make the others smaller than the guests is smaller than they are
+    const most = ttl * u, cuts = row.map((t) => [1, 2, 3].map((n) => overLines(t.name, n)).filter(Boolean).map((l) => ({ l, z: Math.min(most, max / Math.max(...l.map((s) => wideOf(s, 1, "s")))) }))), own = cuts.map((c) => c.find((q) => q.z > .84 * most)?.z || Math.max(...c.map((q) => q.z))), same = Math.max(1.06 * u, Math.min(...own)), heads = cuts.map((c, i) => { const z = Math.min(same, own[i]); return { z, l: c.find((q) => q.z > z - .001).l }; }), deep = Math.max(...heads.map((q) => q.l.length * q.z * 1.14)); small = Math.min(small, same / most);
     for (let i = 0; i < row.length; i++) {
       const t = row[i], x = x0 + i * col, by = listed(t)[0]?.id; let q = y + leafH; out.push({ leaf: treeOf(t), key: "l" + t.id, by, x, foot: q, w: Math.min(col * .84, leafH * 1.62), h: leafH }); q += .42 * u;
-      const tw = fitName(t.name, ttl * u, "s", max, .8); for (const l of tw.l) { q += tw.z * .92; out.push({ t: l, x, y: q, z: tw.z, f: "s", tid: t.id, key: `T${t.id}${l}`, by }); q += tw.z * .22; } q += .12 * u;
+      const tw = heads[i]; let v = q + (deep - tw.l.length * tw.z * 1.14) / 2; for (const l of tw.l) { v += tw.z * .92; out.push({ t: l, x, y: v, z: tw.z, f: "s", tid: t.id, key: `T${t.id}${l}`, by }); v += tw.z * .22; } q += deep + .12 * u;
       for (const p of listed(t)) { const n = fitName(p.n, u, "r", max, tight ? .92 : .8); if (tight && n.z < .92 * u) return null; n.l.forEach((l, j) => { q += (j ? .98 * n.z : lh * u); out.push({ t: l, x, y: q, z: n.z, f: "r", pid: p.id, part: j }); }); }
       low = Math.max(low, q + .26 * u);
     }
     y = low;
   }
-  const spare = y1 - y; if (spare < 0) return null;
+  const spare = y1 - y; if (spare < (gaps * .6 + .8) * Math.max(0, u - 8)) return null; // large names are to have air between the rows as well
   // what is left over goes between the rows first, then above and below
-  const each = gaps > 0 ? Math.min(spare / (gaps + 1.4), 2.2 * u) : 0, down = Math.min((spare - each * gaps) * .34, 46); let add = down;
+  const each = gaps > 0 ? Math.min(spare / (gaps + 1.4), (few ? 3.4 : 2.2) * u) : 0, down = Math.min((spare - each * gaps) * .4, few ? 90 : 46);
   const moved = out.map((q, i) => { const k = spans.filter((s) => i >= s).length; const dy = down + each * k; return { ...q, y: q.y == null ? q.y : q.y + dy, foot: q.foot == null ? q.foot : q.foot + dy }; });
   const fs = roomFor(moved.filter((q) => q.t).map((q) => { const w = wideOf(q.t, q.z, q.f), x = q.left ? q.x : q.x - w / 2; return [x, x + w, q.y - q.z * .74, q.y + q.z * .26]; })); if (!fs) return null;
-  return { out: moved, u, fs, score: Math.min(u, 12) / 12 + .4 * Math.min(leafH, rows.length ? W / rows[0].length * .55 : leafH) / 44 + .12 * fs };
+  return { out: moved, u, fs, score: Math.min(u, 12) / 12 + .3 * Math.max(0, u - 12) / 12 - .3 * (1 - small) + .4 * Math.min(leafH, rows.length ? W / rows[0].length * .55 : leafH) / 44 + .12 * fs };
 };
 /* the best of several ways to lay a sheet out: for each way the largest type that fits, skipping any that can't beat the best so far */
 const search = (ways, make, max) => {
@@ -457,32 +510,40 @@ const search = (ways, make, max) => {
   return null;
 };
 const signByTable = (tables, i, n, least) => {
-  const top = tables.find((t) => t.id === "top"), rest = tables.filter((t) => t !== top), ways = []; for (let r = 1; r <= Math.max(1, Math.min(7, rest.length)); r++) if (rest.length / r <= 8) ways.push(r);
-  const best = search(ways.slice(0, 4), (r, u, tight) => tryTables(top, rest, r, u, tight), rest.length < 4 ? 13.6 : 12.2);
+  const top = tables.find((t) => t.id === "top"), rest = tables.filter((t) => t !== top), ways = []; for (let r = 1; r <= Math.max(1, Math.min(7, rest.length)); r++) if (rest.length / r <= SH.row) ways.push(r);
+  const best = search(ways.slice(0, 4), (r, u, tight) => tryTables(top, rest, r, u, tight), rest.length < 5 ? 18 : rest.length < 12 ? 14.6 : 12.4); // the fewer there are, the larger they can be
   if (!best || best.u < least) return null;
-  const pg = paper(...A1, { u: best.u }); paint(pg, 1, best.fs); signHead(pg);
+  const pg = paper(SH.w, SH.h, { u: best.u }); paint(pg, 1, best.fs); signHead(pg);
   for (const q of best.out) q.leaf ? pg.leaf(q.leaf, q.x, q.foot, q.w, q.h, false, { key: q.key, by: q.by }) : q.dot ? pg.dot(q.x, q.y, best.u * .055, PALE, 0, 0, { by: q.by }) : pg.text(q.t, q.x, q.y, q.z, q.f, { at: q.left ? "" : "m", pid: q.pid, tid: q.tid, part: q.part, key: q.key, by: q.by });
   signFoot(pg, i, n); return pg;
 };
 /* everybody from A to Z, with the table and its leaf */
 const letterOf = (p) => { const c = plain(p.n).replace(/^[^\p{L}\p{N}]+/u, "").charAt(0).toUpperCase(); return /[A-Z]/.test(c) ? c : "#"; };
 const abc = new Intl.Collator("en", { sensitivity: "base" });
-const tryAZ = (who, c, u, tight) => {
-  const gap = Math.max(16, 36 - c * 3.4), col = Math.min((594 - 2 * 46 - gap * (c - 1)) / c, 168), lh = 1.3 * u, big = 1.5 * u, y0 = 212, y1 = 782, leafW = 1.42 * u, lz = .82 * u, room = col - leafW - .9 * u;
-  // each letter stands over its first name
-  const groups = []; let was = null;
+const tryAZ = (who, c, u, tight, even, entire) => {
+  const gap = Math.max(16, 36 - c * 3.4), col = Math.min((SH.w - 2 * SH.az - gap * (c - 1)) / c, who.length < 30 ? 236 : 168), lh = 1.3 * u, big = 1.5 * u, y0 = SH.y0 + 6, y1 = SH.y1 - 4, leafW = 1.42 * u, lz = .82 * u, room = col - leafW - .9 * u;
+  // each letter stands over its first name. even: every name in the same letters
+  const groups = []; let was = null, uneven = false;
   for (const { p, t, k } of who) {
     if (k !== was) groups.push([{ h: big * 1.34, k: k === "#" ? "" : k, by: p.id }]); was = k;
-    const nw = wideOf(p.n, u), tw = wideOf(t.name, lz, "i"), one = nw + tw + .8 * u <= room, tl = one ? { z: lz, l: [t.name] } : fitName(t.name, lz, "i", Math.max(room * .36, room - nw - .8 * u), .9), nm = one ? { z: u, l: [p.n] } : fitName(p.n, u, "r", room - Math.max(...tl.l.map((s) => wideOf(s, tl.z, "i"))) - .8 * u, .92);
-    if (tight && (nm.z < .92 * u || tl.z < .84 * lz)) return null; groups[groups.length - 1].push({ h: lh + (Math.max(nm.l.length, tl.l.length) - 1) * u, p, t, nm, tl });
+    const nw = wideOf(p.n, u), tw = wideOf(t.name, lz, "i"), one = nw + tw + .55 * u <= room; if (!one) { if (even) return null; uneven = true; }
+    const tl = one ? { z: lz, l: [t.name] } : fitName(t.name, lz, "i", Math.max(room * .36, room - nw - .55 * u), .9), nm = one ? { z: u, l: [p.n] } : fitName(p.n, u, "r", room - Math.max(...tl.l.map((s) => wideOf(s, tl.z, "i"))) - .55 * u, .82);
+    if (tight && (nm.z < .82 * u || tl.z < .84 * lz || (nm.l.length > 1 || tl.l.length > 1 && wideOf(t.name, 1, "i") < 5.4) && u > 1.05 * FLOOR)) return null; /* the whole list is a little smaller before a name is cut in two */ groups[groups.length - 1].push({ h: lh + (Math.max(nm.l.length, tl.l.length) - 1) * u, p, t, nm, tl });
   }
   const high = (q) => q.reduce((n, o) => n + o.h, 0), again = (g, o) => ({ h: big * 1.34, k: g[0].k, by: o.p.id });
-  // letters stay whole when they can. When they can't, the letter is said again at the top of the next column
+  // Letters stay whole when they can (entire: they have to). When they can't, the letter is said again at the top of the next column, and nobody stands alone under it or before it
   const whole = (H) => { const o = [[]]; let y = 0; for (const g of groups) { const h = high(g); if (y + h > H && y) { o.push([]); y = 0; } if (h > H || o.length > c) return null; o[o.length - 1].push(...g); y += h; } return o; };
-  const split = (H) => { const o = [[]]; let y = 0; for (const g of groups) for (let i = 1; i < g.length; i++) { if (y + g[i].h + (i === 1 ? g[0].h : 0) > H && y) { o.push([]); y = 0; if (o.length > c) return null; } if (!y || i === 1) { const a = i === 1 ? g[0] : again(g, g[i]); o[o.length - 1].push(a); y += a.h; } o[o.length - 1].push(g[i]); y += g[i].h; } return o; };
+  const split = (H) => {
+    const o = [[]]; let y = 0;
+    for (const g of groups) for (let i = 1; i < g.length;) {
+      let n = 0, h = g[0].h; while (i + n < g.length && y + h + g[i + n].h <= H) h += g[i + n++].h; const left = g.length - i - n; if (left === 1 && n > 2) h -= g[i + --n].h; else if (left && n === 1 && y) n = 0;
+      if (!n) { if (!y) return null; o.push([]); y = 0; if (o.length > c) return null; continue; } o[o.length - 1].push(i === 1 ? g[0] : again(g, g[i]), ...g.slice(i, i + n)); y += h; i += n; if (i < g.length) { o.push([]); y = 0; if (o.length > c) return null; }
+    }
+    return o;
+  };
   const least = (f) => { let lo = 0, hi = y1 - y0, q = f(hi); if (!q) return null; for (let k = 0; k < 9; k++) { const m = (lo + hi) / 2, z = f(m); if (z) { hi = m; q = z; } else lo = m; } return q; };
-  const two = least(split); if (!two) return null; const one = least(whole), tallest = (q) => Math.max(...q.map(high)), cols = one && tallest(one) < tallest(two) * 1.14 ? one : two;
-  const tall = tallest(cols), y = y0 + Math.min((y1 - y0 - tall) * .42, 40), out = [], boxes = [], x0 = 297 - (cols.length * col + (cols.length - 1) * gap) / 2;
+  const one = least(whole), tallest = (q) => Math.max(...q.map(high)), cols = one || !entire && least(split); if (!cols) return null;
+  const tall = tallest(cols), y = y0 + Math.min((y1 - y0 - tall) * .42, 40), out = [], boxes = [], x0 = SH.m - (cols.length * col + (cols.length - 1) * gap) / 2;
   const say = (q) => { out.push(q); const w = q.leaf ? q.w : wideOf(q.t, q.z, q.f), a = q.leaf ? q.x - w / 2 : q.end ? q.x - w : q.x; boxes.push([a, a + w, q.leaf ? q.foot - q.h : q.y - q.z * .74, q.leaf ? q.foot : q.y + q.z * .26]); };
   cols.forEach((q, i) => {
     const x = x0 + i * (col + gap); let v = y;
@@ -493,18 +554,23 @@ const tryAZ = (who, c, u, tight) => {
     }
   });
   const fs = roomFor(boxes); if (!fs) return null;
-  return { out, u, fs, score: Math.min(u, 12) / 12 + .12 * fs - (c === cols.length ? 0 : .2) };
+  return { out, u, fs, uneven, cut: !one, score: Math.min(u, 12) / 12 + .3 * Math.max(0, u - 12) / 12 + .12 * fs - (c === cols.length ? 0 : .2) - cols.flat().filter((o) => o.nm && o.nm.l.length + o.tl.l.length > 2).length / who.length * .5 };
 };
 const signAZ = (who, i, n, least) => {
-  const k = who.length, ways = k < 30 ? [2, 3] : k < 90 ? [3, 4, 2] : k < 150 ? [4, 3, 5] : [5, 4, 6], best = search(ways, (c, u, tight) => tryAZ(who, c, u, tight), 12.4);
+  const k = who.length, ways = k < 13 ? (SH === LYING ? [2, 1, 3] : [1, 2]) : SH === LYING ? (k < 30 ? [3, 4, 2] : k < 90 ? [5, 4, 6] : k < 150 ? [6, 5, 7] : [7, 6, 8]) : k < 30 ? [2, 3, 1] : k < 90 ? [3, 4, 2] : k < 150 ? [4, 3, 5] : [5, 4, 6]; let best = search(ways, (c, u, tight) => tryAZ(who, c, u, tight), k < 13 ? 22 : k < 30 ? 18 : 15.4);
+  // a name that all but fits would stand there a little smaller than the others. Where it costs next to nothing, all of them are that size instead
+  if (best?.uneven) { const q = search(ways, (c, u, tight) => tight && tryAZ(who, c, u, true, true), best.u); if (q && q.u > best.u * (best.u > 15.5 ? .8 : .92)) best = q; }
+  // and a letter that is cut in two is worth letters a little smaller as well
+  if (best?.cut) { const q = search(ways, (c, u, tight) => tight && tryAZ(who, c, u, true, !best.uneven, true), best.u); if (q && q.u >= least && q.u > best.u * .9) best = q; }
   if (!best || best.u < least) return null;
-  const pg = paper(...A1, { u: best.u }); paint(pg, 1, best.fs); signHead(pg);
+  const pg = paper(SH.w, SH.h, { u: best.u }); paint(pg, 1, best.fs); signHead(pg);
   for (const q of best.out) q.leaf ? pg.leaf(q.leaf, q.x, q.foot, q.w, q.h, true, { key: q.key, by: q.by }) : q.rule ? pg.line(q.x, q.y, q.to, q.y, "#c5dacd", .3, { by: q.by }) : pg.text(q.t, q.x, q.y, q.z, q.f, { at: q.end ? "e" : "", pid: q.pid, tid: q.tid, part: q.part, c: q.c, key: q.key, by: q.by });
   signFoot(pg, i, n); return pg;
 };
 const signPages = (style = S.style) => {
+  SH = isWide("sign") ? LYING : STANDING;
   const tables = S.tables.filter((t) => listed(t).length), who = tables.flatMap((t) => listed(t).map((p) => ({ p, t, k: letterOf(p) }))).sort((a, b) => (a.k === "#") - (b.k === "#") || abc.compare(a.p.n, b.p.n));
-  if (!who.length) { const pg = paper(...A1, { bare: true }); paint(pg, 1, 1); signHead(pg); pg.text("Names appear here", 297, 424, 62 * PT, "i", { at: "m", c: SOFT, say: true }); pg.text("as you seat people.", 297, 452, 62 * PT, "i", { at: "m", c: SOFT, say: true }); return [pg]; }
+  if (!who.length) { const pg = paper(SH.w, SH.h, { bare: true }), y = (SH.y0 + SH.y1) / 2 - 72; paint(pg, 1, 1); signHead(pg); pg.text("Names appear here", SH.m, y, 62 * PT, "i", { at: "m", c: SOFT, say: true }); pg.text("as you seat people.", SH.m, y + 28, 62 * PT, "i", { at: "m", c: SOFT, say: true }); return [pg]; }
   // one sheet if the names stay big enough to read, then two, then as many as it takes
   for (let n = 1; n < 7; n++) { const least = n === 6 ? 0 : FLOOR, parts = style === "az" ? inRows(who, n) : inRows(tables, n), l = parts.map((q, i) => style === "az" ? signAZ(q, i, n, least) : signByTable(q, i, n, least)); if (l.every(Boolean)) return l; }
   return [];
@@ -512,7 +578,39 @@ const signPages = (style = S.style) => {
 
 /* ===== 2. a card for each table, A6, or four of them on an A4 ===== */
 const A6 = [105, 148], A4 = [210, 297];
+/* The same card on its side: the leaf with the name of the table, whoever sits there beside it, and the couple between the two sprays at the foot. The cards of one wedding are a set. So the middle of the leaf and the middle of the list are
+   at one place on all of them, and so is the size of the names: 17 points, or as large as they can be on the fullest table when that is hardly less. Otherwise the full ones have a second size among them. x: those two middles, leaf, name: how wide each may be, w: the room for the names */
+const LAID = { x: [50, 108], leaf: 51, name: 60, w: 64 }, CLOSE = { x: [35, 103], leaf: 42, name: 48, w: 84 }, HIGH = 66;
+/* the names of a table in one column up to eight, then in two. Between two stands more than the height of a letter. z: how large they can be. split: a name may go over two lines, which happens only where they would be small without it */
+const laidNames = (who, W, split) => {
+  const c = who.length < 9 ? 1 : 2, n = Math.ceil(who.length / c), cols = Array.from({ length: c }, (_, k) => who.slice(k * n, k * n + n)), most = 17 * PT, wide = cols.map((l) => l.map((p) => wideOf(p.n, 1)));
+  if (!split) { const all = wide.reduce((s, l) => s + Math.max(0, ...l), 0) + (c - 1) * 1.3, z = Math.min(most, W / all, HIGH / (1.36 * n)); return { z, l: cols.map((l) => l.map((p) => ({ p, l: [p.n] }))), w: wide.map((l) => Math.max(0, ...l)) }; }
+  for (let z = most; ; z -= .25 * PT) { const w = (W - (c - 1) * 1.3 * z) / c, l = cols.map((l, k) => l.map((p, i) => ({ p, l: wide[k][i] * z <= w ? [p.n] : overLines(p.n, 2, "r") || [p.n] }))), wl = l.map((q) => Math.max(0, ...q.flatMap((o) => o.l.map((s) => wideOf(s, 1))))); if (z < 6 * PT || wl.every((v) => v * z <= w) && l.every((q) => q.reduce((h, o) => h + (.36 + o.l.length) * z, 0) <= HIGH)) return { z, l, w: wl }; }
+};
+let laid = new Map();
+const layCards = (l) => {
+  const all = l.map((t) => { const who = listed(t); let at = LAID, q = laidNames(who, LAID.w); if (q.z < 12.6 * PT) for (const [a, split] of [[LAID, true], [CLOSE, false], [CLOSE, true]]) { const o = laidNames(who, a.w, split); if (o.z > q.z * 1.06) { q = o; at = a; } } return [t.id, { ...q, at }]; });
+  const least = (f) => Math.min(...all.map(([, q]) => q.z).filter(f)), one = least((z) => z > 14 * PT), full = least((z) => z > 12.4 * PT);
+  laid = new Map(all.map(([id, q]) => { const z = q.z > 14 * PT ? one : q.z > 12.4 * PT ? full : q.z, w = q.w.reduce((a, b) => a + b, 0) * z, gap = q.l.length > 1 ? Math.min(q.at.w - w, 1.6 * z) : 0; return [id, { ...q, z, gap, wide: w + gap, x: q.at.x }]; }));
+  // a leaf and its list stand in the middle of the card together: that is reckoned for a list of the usual width, and a little for the widest
+  const l1 = [...laid.values()].filter((q) => q.at === LAID), widths1 = l1.map((q) => q.wide).sort((a, b) => a - b); if (!l1.length) return; const usual = widths1[widths1.length >> 1], most = widths1.at(-1), cx = clamp((79.5 - usual * .7 - most * .3) / 2 + 27.5, 43, 55), mid = Math.min(cx + 41.5 + usual / 2, 141.5 - most / 2); for (const q of l1) q.x = [Math.min(cx, mid - most / 2 - 27.5), mid];
+};
+const cardLying = (pg, t, ox, oy) => {
+  const top = t.id === "top", { z, l, w, at, gap, wide, x } = laid.get(t.id), [cx, mid] = x.map((v) => ox + v); let big = fitName(t.name, 38 * PT, "s", at.name, .7); const two = big.l.length > 1; if (two) big = { ...big, z: Math.min(big.z, 25 * PT) };
+  const x0 = mid - wide / 2, h = Math.max(...l.map((q) => q.reduce((n, o) => n + (.36 + o.l.length) * z, 0)));
+  let y = oy + (two ? 43 : 47); pg.leaf(treeOf(t), cx, y, Math.min(at.leaf + (top ? 5 : 0), 1.76 * (x0 - 5.5 - cx)), 36); y += two ? 10 : 14.4; big.l.forEach((s, i) => { if (i) y += big.z * .96; pg.text(s, cx, y, big.z, "s", { at: "m", tid: t.id }); });
+  l.forEach((q, k) => { const x = x0 + (k ? w[0] * z + gap : 0) + w[k] * z / 2; let v = oy + 8.5 + (HIGH - h) / 2; for (const { p, l } of q) l.forEach((s, j) => { v += j ? z : 1.36 * z; pg.text(s, x, v - .24 * z, z, "r", { at: "m", pid: p.id, part: j }); }); });
+  footOfCard(pg, ox, oy, 148.5, 105, 62);
+};
+/* Where four cards are cut apart, the flowers of one do not run into those of the next: along every edge they fade into a few millimetres of white, so a cut that is a little off takes nothing with it. A printer at home leaves about as much of the sheet's own edge empty, so nothing is within five millimetres of an edge or a cut. The white lies in thin steps, one over the other, and is the same on the screen and in the PDF */
+const fadeOut = (pg, x, y, w, h) => { const n = 12, s = (t) => t * t * (3 - 2 * t), H = 31; for (let i = 0; i < n; i++) { const d = 5 + 3.4 * i / n; pg.shape(`M${f2(x)} ${f2(y + h - H)}h${f2(d)}v${f2(H - d)}h${f2(w - 2 * d)}v${f2(d - H)}h${f2(d)}v${H}h${f2(-w)}Z`, "#ffffff" + Math.round(255 * (1 - s(i / n) / s((i + 1) / n))).toString(16).padStart(2, "0")); } };
+/* the two sprays at the foot of a card, and between them whose wedding it is and the day */
+const footOfCard = (pg, ox, oy, w, h, most) => {
+  const four = S.per === "a4", s = four ? w > h ? .185 : .17 : .2, e = four ? 2.6 : 0, cx = ox + w / 2, r = Math.min(ox + w, pg.w) - e, b = Math.min(oy + h, pg.h) - e; for (const k of ["c", "d"]) pg.art(k, k === "c" ? ox + e : r - SPRAY.d[0] * s, b - SPRAY[k][1] * s, SPRAY[k][0] * s, SPRAY[k][1] * s);
+  let z = 19 * PT; const nm = over(); while (z > 9 * PT && wideOf(nm, z, "p") > most - 12) z -= .3; if (wideOf(nm, z, "p") > most) putLines(pg, inRoom(nm, "p", most, 11, 9 * PT), cx, oy + h - 13.5, { at: "m" }); else pg.text(nm, cx, oy + h - 13.5, z, "p", { at: "m" }); if (DATE) pg.text(DATE, cx, oy + h - 7.4, 7.6 * PT, "r", { at: "m", c: SOFT });
+};
 const cardOn = (pg, t, ox = 0, oy = 0) => {
+  if (isWide("cards")) return cardLying(pg, t, ox, oy);
   const cx = ox + 52.5, who = listed(t), X = (x) => ox + x;
   pg.leaf(treeOf(t), cx, oy + 52, t.id === "top" ? 84 : 66, 41);
   // the name of the table, as large as it can stand
@@ -526,142 +624,294 @@ const cardOn = (pg, t, ox = 0, oy = 0) => {
     const { c, n, z, w } = best, h = Math.max(...Array.from({ length: c }, (_, k) => who.slice(k * n, k * n + n).reduce((q, p) => q + 1.32 * z + (fitName(p.n, z, "r", w).l.length - 1) * z, 0))), y0 = y + Math.min((room - h) * .4, 5);
     for (let k = 0; k < c; k++) { let v = y0; const x = c === 1 ? cx : cx + (k ? 21.5 : -21.5); for (const p of who.slice(k * n, k * n + n)) { const f = fitName(p.n, z, "r", w); f.l.forEach((l, j) => { v += j ? z : 1.32 * z; pg.text(l, x, v - .2 * z, f.z, "r", { at: "m", pid: p.id, part: j }); }); } }
   }
-  const s = .2; for (const k of ["c", "d"]) pg.art(k, k === "c" ? ox : ox + 105 - SPRAY.d[0] * s, oy + 148 - SPRAY[k][1] * s, SPRAY[k][0] * s, SPRAY[k][1] * s);
-  let z = 19 * PT; const nm = over(); while (z > 9 * PT && wideOf(nm, z, "p") > 40) z -= .3; if (wideOf(nm, z, "p") > 52) putLines(pg, inRoom(nm, "p", 52, 11, 9 * PT), cx, oy + 134.5, { at: "m" }); else pg.text(nm, cx, oy + 134.5, z, "p", { at: "m" }); if (DATE) pg.text(DATE, cx, oy + 140.6, 7.6 * PT, "r", { at: "m", c: SOFT });
+  footOfCard(pg, ox, oy, 105, 148, 52);
 };
 const cardPages = () => {
-  const l = S.tables.filter((t) => listed(t).length);
-  if (!l.length) { const pg = paper(...A6, { bare: true }); for (const k of ["c", "d"]) pg.art(k, k === "c" ? 0 : 105 - SPRAY.d[0] * .2, 148 - SPRAY[k][1] * .2, SPRAY[k][0] * .2, SPRAY[k][1] * .2); pg.text("A card for each table", 52.5, 66, 13 * PT, "i", { at: "m", c: SOFT, say: true }); pg.text("appears here as you seat people.", 52.5, 72, 13 * PT, "i", { at: "m", c: SOFT, say: true }); return [pg]; }
-  if (S.per !== "a4") return l.map((t) => { const pg = paper(...A6, { tid: t.id }); cardOn(pg, t); return pg; });
+  const l = S.tables.filter((t) => listed(t).length), lies = isWide("cards"), [w, h] = lies ? [148, 105] : A6;
+  if (!l.length) { const pg = paper(w, h, { bare: true }), y = lies ? 44 : 66; for (const k of ["c", "d"]) pg.art(k, k === "c" ? 0 : w - SPRAY.d[0] * .2, h - SPRAY[k][1] * .2, SPRAY[k][0] * .2, SPRAY[k][1] * .2); pg.text("A card for each table", w / 2, y, 13 * PT, "i", { at: "m", c: SOFT, say: true }); pg.text("appears here as you seat people.", w / 2, y + 6, 13 * PT, "i", { at: "m", c: SOFT, say: true }); return [pg]; }
+  if (lies) layCards(l);
+  if (S.per !== "a4") return l.map((t) => { const pg = paper(w, h, { tid: t.id }); cardOn(pg, t); return pg; });
   // four to a sheet they fill it exactly, so two straight cuts do it
-  const o = []; for (let i = 0; i < l.length; i += 4) {
-    const pg = paper(...A4), q = l.slice(i, i + 4); q.forEach((t, k) => cardOn(pg, t, (k % 2) * 105, k > 1 ? 148.5 : 0));
-    for (const [x1, y1, x2, y2] of [[105, 0, 105, 7], [105, 290, 105, 297], [0, 148.5, 7, 148.5], [203, 148.5, 210, 148.5], [101.5, 148.5, 108.5, 148.5], [105, 145, 105, 152]]) pg.line(x1, y1, x2, y2, "#4a4a4a", .35);
+  const W = lies ? 297 : 210, H = lies ? 210 : 297, x = W / 2, y = H / 2, o = []; for (let i = 0; i < l.length; i += 4) {
+    const pg = paper(W, H), q = l.slice(i, i + 4); q.forEach((t, k) => { cardOn(pg, t, (k % 2) * x, k > 1 ? y : 0); fadeOut(pg, (k % 2) * x, k > 1 ? y : 0, x, y); });
+    for (const [x1, y1, x2, y2] of [[x, 0, x, 7], [x, H - 7, x, H], [0, y, 7, y], [W - 7, y, W, y], [x - 3.5, y, x + 3.5, y], [x, y - 3.5, x, y + 3.5]]) pg.line(x1, y1, x2, y2, SOFT, .3);
     o.push(pg);
   }
   return o;
 };
 
-/* ===== 3. the plan for the venue, A4 on its side ===== */
-const BLACK = "#0b1a13", GREY = "#55645c", HAIR = "#c3cdc7";
+/* ===== 3. the plan of the room, A4 =====
+   The sister of the sign, for whoever lays the tables: the room seen from above, and each table in it a flower with a leaf for every chair. Where a table stands is exact, and so is the floor it takes together with its chairs, for as
+   long as its name can be read from a metre away. Where it can't be, the tables are drawn a little larger, and the paper says so */
+const LAWN = "#fff", MIST = "#d5e4da";
 const seatedAll = (t) => t.seats.filter(Boolean).map((id) => P[id]);
 const looseIds = () => S.queue.flatMap((h) => HH[h].people);
-const docHead = (pg, title, x0, x1, y) => {
-  pg.text(title, x0, y, 24 * PT, "s", { c: BLACK }); const nm = over(true), z = Math.min(21 * PT, 21 * PT * 60 / wideOf(nm, 21 * PT, "p")), left = x1 - x0 - wideOf(title, 24 * PT, "s") - 4, wide = (t) => t ? wideOf(t, 10.5 * PT) + 5 : 0;
-  /* a venue with a long name isn't told its own name, and a long name for the wedding goes over two lines and more */ const r = wide(dayPlace()) + wideOf(nm, z, "p") > left ? DATE || "" : dayPlace(), w = wide(r); if (r) pg.text(r, x1, y, 10.5 * PT, "r", { at: "e", c: BLACK });
-  if (z < 9 * PT) putLines(pg, inRoom(nm, "p", Math.max(60, left - w), 9, 11 * PT), x1 - w, y + .4, { at: "e", c: BLACK }); else pg.text(nm, x1 - w, y + .4, z, "p", { at: "e", c: BLACK });
+/* One table, one number. A table that has one in its own name needs no second one before it ("3 Table 2"), and no other table gets one that stands in somebody's name. noted: the number of each table as it is printed, or "" */
+const ownNo = (t) => /\d+/.exec(t.name)?.[0] || "", noted = () => { const own = S.tables.map(ownNo), said = new Set(own.filter(Boolean).map(Number)); return new Map([...numbers()].map(([id, n], i) => [id, own[i] || said.has(n) ? "" : String(n)])); };
+const withNo = (t, no = noted(), between = " ") => [no.get(t.id), t.name].filter(Boolean).join(between), tableSays = (t, no = noted()) => (no.get(t.id) ? `${t.name}, table ${no.get(t.id)}` : t.name);
+/* An allergy is always said with that word: "Egg allergy", where somebody wrote "eggs", because that alone would read like a wish. Several things, or a whole sentence, have it in front */
+const allergySays = (a) => {
+  const s = (IN_FULL[a] || cap1(a)).trim().replace(/[.,;]+$/, ""); if (/allerg|coeliac|celiac|intoleran|anaphyla/i.test(s)) return s;
+  if (/[,;&/]|\b(and|or|no|not|free|can|cannot|must|only|carries|epipen)\b/i.test(s) || s.split(/\s+/).length > 3) return `Allergy: ${low1(s)}`;
+  return `${s.replace(/ies$/i, "y").replace(/(o|x|ch|sh|ss)es$/i, "$1").replace(/([^su])s$/i, "$1")} allergy`;
 };
-/* how many of its chairs are laid. The plan draws all of them, so both are said */
-const lay = (n, t) => n === t.cap ? `lay all ${n}` : `lay ${n} of ${t.cap}`;
-/* what somebody needs on the day, with the table it is needed at. The venue puts the high chair there */
-const dayWants = () => [...placed(), ...looseIds().map((id) => ({ p: P[id], t: null }))].filter((o) => o.p.needs).map(({ p, t }) => `${p.n}${t ? ` at ${inText(t)}` : ""}${farOff(p) ? " would like to be nearer the door" : `: ${low1(needWords(p))}`}`);
-const venuePages = inFigures(() => {
-  const pg = paper(297, 210), L = 12, R = 285, n = S.tables.length, ids = looseIds(), all = counts(); docHead(pg, "Venue plan", L, R, 17);
-  // it stands at the bottom, in as many lines as it needs, and everything above moves up for it
-  const day = dayWants(), zd = 10.5 * PT, hd = "On the day:", xd = L + wideOf(hd, zd, "s") + 1.6, ld = day.length ? inLines(day.map((s) => s + ".").join(" "), zd, "r", R - xd) : [], hi = ld.length * 5.2, d0 = pg.it.length;
-  if (ld.length) { pg.text(hd, L, 205.6 - hi, zd, "s", { c: BLACK }); ld.forEach((s, i) => pg.text(s, xd, 205.6 - hi + i * 5.2, zd, "r", { c: BLACK })); for (const q of pg.it.slice(d0)) q.run = day.join(); }
-  // the room is as wide as the sheet whenever it can be, and the list takes what that leaves: fewer and wider columns first, then more air and bigger words
-  const list = S.tables.map((t, i) => ({ i, t, c: taken(t) })), foot = 210 - 11 - hi, y0 = 23.5, low = n > 20 ? 5.6 : 6.4, left = foot - 9.5 - 7 - y0 - RH * (R - L) / RW, colsOf = (r) => Math.max(3, Math.ceil(n / r));
-  let rows = Math.max(1, n > 24 ? 5 : n > 15 ? 4 : n > 4 ? 3 : n); for (let r = rows + 1; r <= 8 && r * low <= left; r++) if (colsOf(r) < colsOf(rows)) rows = r;
-  // a long name is set smaller to fit its line, but never under 8pt: then there are fewer columns again, and the room gives way a little
-  const sizeIn = (r) => Math.min(12 * PT, clamp(left / r, low, 7.2) * .588), nameIn = (t, c, r) => { const z = sizeIn(r); return Math.min(z, z * ((R - L + 7) / colsOf(r) - 19 - wideOf(lay(c, t), z)) / wideOf(t.name, z)); };
-  for (let r = rows + 1; r <= 14 && list.some(({ t, c }) => nameIn(t, c, rows) < 8 * PT); r++) if (colsOf(r) < colsOf(rows)) rows = r;
-  const cols = colsOf(rows), rh = clamp(left / rows, low, 7.2), listTop = foot - 9.5 - rows * rh, k = Math.min((R - L) / RW, (listTop - 7 - y0) / RH), rw = RW * k, rhh = RH * k, ox = L + (R - L - rw) / 2, oy = y0 + clamp((listTop - 7 - y0 - rhh) / 2, 0, 6), at = (x, y) => [ox + x * k, oy + y * k];
-  // the walls, and the double door Room draws: two leaves standing open into the room, that meet in the middle when they are shut
-  const D = 46 * k, mx = ox + rw / 2, my = oy + rhh, no1 = numbers();
-  if (S.house) wallsOnPaper(pg, S.house, at, k, RW, RH, [BLACK, GREY], 9 * PT, (s, z) => wideOf(s, z));
-  else { pg.shape(`M${f2(mx + D)} ${f2(my)}H${f2(ox + rw)}V${f2(oy)}H${f2(ox)}V${f2(my)}H${f2(mx - D)}`, 0, BLACK, .9, { cap: "square" });
-  pg.shape(`M${f2(mx - D)} ${f2(my)}v${f2(-D)}M${f2(mx + D)} ${f2(my)}v${f2(-D)}`, 0, BLACK, .45); pg.shape(`M${f2(mx - D)} ${f2(my - D)}a${f2(D)} ${f2(D)} 0 0 1 ${f2(D)} ${f2(D)}M${f2(mx + D)} ${f2(my - D)}a${f2(D)} ${f2(D)} 0 0 0 ${f2(-D)} ${f2(D)}`, 0, GREY, .2, { dash: "1 .8" }); }
-  if (!S.house) { const z = 8 * PT, w = wideOf("Door", z) / k + 10, top = RH - 46 - 4.6 / k, stood = [...S.tables.map((t) => [t.x, t.y, ...half(t, t.shape === "long" ? (t.rot || 0) / 90 : 0)]), ...(S.dance.on && S.dance.w ? [[S.dance.x, S.dance.y, S.dance.w / 2, S.dance.h / 2]] : [])].some(([x, y, hw, hh]) => Math.abs(x - RW / 2) < hw + w / 2 && y + hh > top); if (!stood) pg.text("Door", mx, my - D - 1.5, z, "r", { at: "m", c: BLACK }); }
-  if (S.dance.on && S.dance.w) { const d = S.dance, [x, y] = at(d.x - d.w / 2, d.y - d.h / 2), w = d.w * k, h = d.h * k, nx = Math.max(2, Math.round(w / 7)), ny = Math.max(2, Math.round(h / 7)); let g = ""; for (let i = 1; i < nx; i++) g += `M${f2(x + w * i / nx)} ${f2(y)}v${f2(h)}`; for (let i = 1; i < ny; i++) g += `M${f2(x)} ${f2(y + h * i / ny)}h${f2(w)}`; pg.shape(g, 0, HAIR, .15); pg.box(x, y, w, h, 0, 0, BLACK, .3); const lw = wideOf("Dance floor", 11 * PT) + 5; pg.box(x + w / 2 - lw / 2, y + h / 2 - 3.2, lw, 6.4, 0, "#fff"); pg.text("Dance floor", x + w / 2, y + h / 2 + 1.3, 11 * PT, "r", { at: "m", c: BLACK }); }
-  S.tables.forEach((t, i) => {
-    const [cx, cy] = at(t.x, t.y), turn = t.shape === "long" ? t.rot || 0 : 0, up = turn % 180, a = turn * Math.PI / 180, c = Math.cos(a), s = Math.sin(a), cr = 7.4 * k;
-    chairs(t).forEach(([x, y], j) => { const X = cx + (x * c - y * s) * k, Y = cy + (x * s + y * c) * k; t.seats[j] ? pg.dot(X, Y, cr, BLACK) : pg.dot(X, Y, cr * .84, "#fff", GREY, .18); });
-    const from = pg.it.length; let iw, ih; if (t.shape === "round") { pg.dot(cx, cy, U.R * k, "#fff", BLACK, .5); iw = U.R * k * 1.5; ih = U.R * k * 1.5; } else if (turn % 90) { const l = longLen(t) * k / 2, d = U.D * k / 2, q = (x, y) => `${f2(cx + x * c - y * s)} ${f2(cy + x * s + y * c)}`; pg.shape(`M${q(-l, -d)}L${q(l, -d)}L${q(l, d)}L${q(-l, d)}Z`, "#fff", BLACK, .5); iw = ih = d * 1.8; } else { const l = longLen(t) * k, d = U.D * k; pg.box(cx - (up ? d : l) / 2, cy - (up ? l : d) / 2, up ? d : l, up ? l : d, .8, "#fff", BLACK, .5); iw = (up ? d : l) - 2.4; ih = (up ? l : d) - 1.4; }
-    // the number is what the staff look for; the name goes in when there is room to read it. The rings of a very big room are too small for most names, so none of them has one and the list gives them
-    const no = String(no1.get(t.id)), flat = t.shape === "long" && !up, nz = Math.min(ih * .78, 17 * PT), beside = flat && fitName(t.name, clamp(nz * .68, 7.2 * PT, 10.5 * PT), "r", iw - wideOf(no, nz, "b") - 2, .7), nm = fitName(t.name, 8.5 * PT, "r", iw, .83), ok = !(turn % 90) && (t.shape !== "round" || U.R * k > 6.5) && nm.z >= 7 * PT && ih > nz * .6 + nm.l.length * nm.z + 1.6;
-    if (beside && beside.l.length < 2 && beside.z >= 7 * PT) { const nw = wideOf(no, nz, "b"), x = cx - (nw + 1.8 + wideOf(beside.l[0], beside.z)) / 2, y = cy + nz * .3; pg.text(no, x, y, nz, "b", { c: BLACK, tid: t.id, n: "number" }); pg.text(beside.l[0], x + nw + 1.8, y, beside.z, "r", { c: BLACK, tid: t.id }); }
-    else if (ok) { const h = nz * .62 + 1.1 + nm.l.length * nm.z * .92; let y = cy - h / 2 + nz * .62; pg.text(no, cx, y, nz, "b", { at: "m", c: BLACK, tid: t.id, n: "number" }); y += 1.1; nm.l.forEach((l) => { y += nm.z * .86; pg.text(l, cx, y, nm.z, "r", { at: "m", c: BLACK, tid: t.id }); }); }
-    else pg.text(no, cx, cy + nz * .29, nz, "b", { at: "m", c: BLACK, tid: t.id, n: "number" });
+/* Whoever can't eat something, and after them whoever needs something else on the day. Each has a letter, and it stands at their own chair: a full mark is an allergy, an open one is anything else. The kitchen's list has the same letters */
+const wantsHere = () => {
+  const wish = (p) => (p.needs ? (farOff(p) ? "nearer the door, please" : low1(needWords(p))) : ""), l = [...S.tables.flatMap((t) => t.seats.map((id, j) => ({ p: id && P[id], t, j }))), ...looseIds().map((id) => ({ p: P[id], t: null }))].filter((o) => o.p && (o.p.al || o.p.needs)); let n = 0;
+  return [...l.filter((o) => o.p.al), ...l.filter((o) => !o.p.al)].map((o) => { const al = o.p.al && allergySays(o.p.al), w = wish(o.p); return { ...o, al: !!al, n: ++n, what: al || cap1(w), also: al ? w : "", say: [al && low1(al), w].filter(Boolean).join(", ") }; });
+};
+/* the head of a paper for work: the garland of the sign, what it is, whose wedding, and the day. Everything hangs from the middle, between the two sprays at size s. y: where the names stand */
+const crown = (pg, title, s, y, z, day) => {
+  const mid = pg.w / 2, nm = over(true), meet = (SPRAY.a[0] + SPRAY.b[0]) * s > pg.w - 20; paint(pg, s, 0, { over: true }); const free = (a, b) => { const [l, r] = between(a, b, pg.w, pg.h, s, 0); return 2 * Math.min(mid - l, r - mid) - 8; };
+  let zn = z; const room = meet ? 312 * s : free(y - z * .8, y + z * .3); while (zn > z * .55 && wideOf(nm, zn, "p") > room) zn *= .97; const names = wideOf(nm, zn, "p") > room ? inRoom(nm, "p", room, z * .98, z * .5) : { z: zn, l: [nm] };
+  const line = [DATE, PLACE].filter(Boolean), g = line.length > 1 ? day * 1.2 : 0, w = line.map((q) => wideOf(q, day)), all = w.reduce((a, b) => a + b, g), k = Math.min(1, (free(y + day, y + day * 2.4) - 2) / Math.max(1, all)), e = tails(names.l.at(-1), names.z, mid, all * k, day * k, z * .46), yy = y + z * .46 + e * .7; let x = mid - all * k / 2;
+  pg.text(title, mid, y - z * .93 - e * .3, z * .185, "s", { at: "m", ls: .32, c: SOFT }); putLines(pg, names, mid, y - e * .3, { at: "m" }); line.forEach((q, i) => { if (i) { pg.dot(x + g * k / 2, yy - day * k * .24, day * .07, SOFT); x += g * k; } pg.text(q, x, yy, day * k); x += w[i] * k; });
+  return yy;
+};
+/* A table on the plan, in units of the room. Its leaves end where its chairs end in Room, and their stalks go under it. PR: how far a round table reaches, PD: how deep a long one is */
+const PL = { L: 27.5, out: 19 }, PR = U.rs + U.dr - PL.out, PD = 2 * (U.off + U.dr - PL.out);
+/* how much larger than they are the tables can be drawn, at most g: until one of them would touch another, a wall, or what stands there */
+const grown = (k, most) => {
+  const G = 3 / k, d = S.dance, l = S.tables.map((t) => ({ x: t.x, y: t.y, r: t.shape === "round", h: half(t, t.shape === "long" ? (t.rot || 0) / 90 : 0) })), still = [...(d.on && d.w ? [[d.x, d.y, d.w / 2, d.h / 2]] : []), ...(S.house ? thingsIn(S.house).map((o) => [o.x, o.y, (o.w ?? 2 * o.r) / 2, (o.h ?? 2 * o.r) / 2]) : [[RW / 2, RH - 23, 46, 23]])]; let g = most;
+  l.forEach((a, i) => { g = Math.min(g, (Math.min(a.x, RW - a.x) - G * .7) / a.h[0], (Math.min(a.y, RH - a.y) - G * .7) / a.h[1]); for (const b of l.slice(i + 1)) g = Math.min(g, a.r && b.r ? (Math.hypot(a.x - b.x, a.y - b.y) - G) / (a.h[0] + b.h[0]) : Math.max((Math.abs(a.x - b.x) - G) / (a.h[0] + b.h[0]), (Math.abs(a.y - b.y) - G) / (a.h[1] + b.h[1]))); for (const [x, y, w, h] of still) g = Math.min(g, Math.max((Math.abs(a.x - x) - w - G * .6) / a.h[0], (Math.abs(a.y - y) - h - G * .6) / a.h[1])); });
+  return Math.max(1, g);
+};
+/* The dance floor: boards laid in arrows, so faint that they are felt more than seen. Round the words that stand on it ([middle, middle, half as wide, half as high]) they grow paler until there are none */
+const boardsOn = (pg, x, y, w, h, hole) => {
+  pg.box(x, y, w, h, 0, "#fff"); const n = Math.max(2, 2 * Math.round(w / 12.8)), cw = w / n, step = 2.6, rise = cw * .62; const tones = 6, d = Array(tones + 1).fill("");
+  const put = (x1, y1, x2, y2) => { const m = hole ? Math.ceil(Math.hypot(x2 - x1, y2 - y1) / .7) : 1, P = (t) => `${f2(x1 + (x2 - x1) * t)} ${f2(y1 + (y2 - y1) * t)}`; let from = 0, was = -1; for (let i = 0; i <= m; i++) { let v = tones; if (hole && i < m) { const t = (i + .5) / m, far = clamp(Math.hypot(Math.max(0, Math.abs(x1 + (x2 - x1) * t - hole[0]) - hole[2]), Math.max(0, Math.abs(y1 + (y2 - y1) * t - hole[1]) - hole[3])) / 6, 0, 1); v = Math.round(tones * far * far * (3 - 2 * far)); } if (i === m) v = -2; if (v !== was) { if (was >= 0) d[was] += `M${P(from / m)}L${P(i / m)}`; from = i; was = v; } } };
+  for (let i = 0; i < n; i++) { const a = x + i * cw; if (i) put(a, y, a, y + h); for (let v = -rise; v < h + rise; v += step) { const y1 = v + (i % 2 ? 0 : rise), y2 = v + (i % 2 ? rise : 0), cut = (Y) => a + cw * (Y - y1) / (y2 - y1); if (Math.max(y1, y2) <= 0 || Math.min(y1, y2) >= h) continue; const p = [[a, y1], [a + cw, y2]].map(([X, Y]) => (Y < 0 ? [cut(0), 0] : Y > h ? [cut(h), h] : [X, Y])); put(p[0][0], y + p[0][1], p[1][0], y + p[1][1]); } }
+  d.forEach((q, i) => i && q && pg.shape(q, 0, `#${[207, 224, 213].map((c) => Math.round(255 - (255 - c) * i / tones).toString(16).padStart(2, "0")).join("")}`, .16)); pg.box(x, y, w, h, 0, 0, PALE, .3);
+};
+/* the letter of somebody at their chair, and the same one before what is said about them. al: the mark is full */
+const letter = (n) => (n > 26 ? letter(Math.floor((n - 1) / 26)) : "") + String.fromCharCode(65 + (n - 1) % 26); // the tables have numbers already
+const mark = (pg, x, y, r, n, al, by) => { const z = r * (n > 26 ? 1.02 : 1.36); al ? pg.dot(x, y, r, INK, "#fff", r * .16) : pg.dot(x, y, r - .1, "#fff", INK, .26); pg.text(letter(n), x, y + z * .32, z, "b", { at: "m", c: al ? "#fff" : INK, n: "mark", key: by && `mk${by}${f2(r)}` }); };
+/* What stands on a round table: its leaf, its number and name, and how many chairs. The name is z high, or as high as it can be there, over two or three lines when that is larger. Everything is said from the middle of the table. R: how far the table reaches */
+const plate = (t, no, R, z, chairs) => {
+  let best = null; for (const l of [1, 2, 3].map((n) => overLines(t.name, n)).filter(Boolean)) for (let q = z; q > z * .3; q *= .97) {
+    const wn = no ? wideOf(no, q * .9) + q * .24 : 0, zs = chairs ? Math.max(Math.min(q * .74, z * .69), z * .5) : 0, rest = q * (.98 + (l.length - 1) * .96) + (chairs ? zs * 1.1 : q * .2), lh = clamp(1.64 * R - rest, R * .34, R * (chairs ? .67 : .86)), top = -(lh + rest) / 2 - (chairs ? .06 : .02) * R, base = l.map((_, i) => top + lh + q * (.98 + i * .96)), yc = base.at(-1) + zs * 1.1, zc = zs && Math.max(z * .5, Math.min(zs, zs * 2 * Math.sqrt(Math.max(0, (R - 1.35) ** 2 - yc * yc)) / wideOf(chairs, zs))), wide = (y0, y1) => 2 * Math.sqrt(Math.max(0, R * R - Math.max(Math.abs(y0), Math.abs(y1)) ** 2)) - R * .19;
+    if (l.some((s, i) => (i ? 0 : wn) + wideOf(s, q, "s") > wide(base[i] - q * .5, base[i] + q * .1) - (l[1] || R < 6 ? 0 : 1)) || chairs && wideOf(chairs, zc) > wide(yc - zc * .5, yc + zc * .05)) continue;
+    if (!best || q > best.z * 1.1) best = { z: q, l, lh, wn, base, yc, zc, foot: top + lh }; break;
+  }
+  return best;
+};
+/* The room in the box it is given.   who: those with a letter. want: how high the names of the tables are to be, most: how much larger than they are the tables may be for that. count: whether a table says how many chairs it has.
+   It says whether the tables have only their number: that is so when most names find no place in them, and then a list says the rest. And grew: how much larger the tables are than they stand there */
+const roomOn = (pg, [bx, by, bw, bh], who, { want, most, count, bare: only, whole }) => {
+  const k = Math.min(bw / RW, bh / RH), rw = RW * k, rh = RH * k, ox = bx + (bw - rw) / 2, oy = by, at = (x, y) => [ox + x * k, oy + y * k], no = noted(), says = (t) => { const n = taken(t); return !n ? "empty" : free(t) > 0 ? `${n} of ${t.shape === "round" ? t.cap : plural(t.cap, "chair")}` : plural(n, "chair"); };
+  const rounds = S.tables.filter((t) => t.shape === "round"), wn = rounds.map((t) => wideOf(t.name, 1, "s")).sort((a, b) => a - b), usual = rounds.filter((t) => wideOf(t.name, 1, "s") <= Math.max(3.4, wn[wn.length >> 2] * 1.35)), one = (g, z) => usual.every((t) => { const q = plate(t, no.get(t.id), PR * g * k, z, count && says(t)); return q && q.z >= z * .96 && q.l.length === 1; }), top = grown(k, most); let g = 1; if (rounds.length) while (g < top && !one(g, want)) g = Math.min(top, g * 1.03);
+  let zn = want * 1.3, gk = g * k; if (rounds.length) while (zn > 5 * PT && !one(g, zn)) zn *= .97;
+  /* Where most of the names would be too small, every table has only its number, and is no larger than that needs. What is on a long one is written along it, whichever way it stands */
+  const bare = only || rounds.filter((t) => zn < 8.6 * PT || (plate(t, no.get(t.id), PR * gk, zn, count && says(t))?.z || 0) < 7.4 * PT).length > S.tables.length * .35, late = [], marked = new Map(who.filter((o) => o.t).map((o) => [o.t.id + "|" + o.j, o])); if (bare && whole) return { bare }; if (bare) { g = Math.min(top, 1.12); gk = g * k; } const R = PR * gk;
+  /* The walls, and between them the double door that Room draws. Where the leaves hang over a corner the wall goes under them */
+  const D = 46 * k, mx = ox + rw / 2, my = oy + rh, x1 = ox + rw;
+  if (S.house) { const from = pg.it.length; pg.box(ox, oy, rw, rh, 0, LAWN, 0, 0, { low: true }); wallsOnPaper(pg, S.house, at, k, RW, RH, [INK, SOFT, PALE], 11 * PT, (s, z) => wideOf(s, z, "i"), g, (lines, g) => pastLeaves(pg, lines, g)); }
+  else {
+    pg.box(ox, oy, rw, rh, 0, LAWN, 0, 0, { low: true }); const wall = (e) => [[[mx + D + e, my - e], [x1 - e, my - e], [x1 - e, oy + e], [ox + e, oy + e], [ox + e, my - e], [mx - D - e, my - e]]]; pg.shape(pastLeaves(pg, wall(0), 24, wall(1.5)), 0, INK, .5, { cap: "round", low: true }); pg.shape(pastLeaves(pg, wall(1.5), 24, wall(0)), 0, "#b7d2c2", .2, { low: true }); // and a fine line inside it, as every table has one
+    pg.shape(`M${f2(mx - D)} ${f2(my)}v${f2(-D)}M${f2(mx + D)} ${f2(my)}v${f2(-D)}`, 0, INK, .4, { cap: "round" }); pg.shape(`M${f2(mx - D)} ${f2(my - D)}a${f2(D)} ${f2(D)} 0 0 1 ${f2(D)} ${f2(D)}M${f2(mx + D)} ${f2(my - D)}a${f2(D)} ${f2(D)} 0 0 0 ${f2(-D)} ${f2(D)}`, 0, PALE, .2);
+    const w = wideOf("Door", 11 * PT, "i") / k + 10, high = RH - 46 - 5.4 / k, stood = [...S.tables.map((t) => [t.x, t.y, ...half(t, t.shape === "long" ? (t.rot || 0) / 90 : 0).map((q) => q * g)]), ...(S.dance.on && S.dance.w ? [[S.dance.x, S.dance.y, S.dance.w / 2, S.dance.h / 2]] : [])].some(([x, y, hw, hh]) => Math.abs(x - RW / 2) < hw + w / 2 && y + hh > high); if (!stood) pg.text("Door", mx, my - D - 1.6, 11 * PT, "i", { at: "m", c: SOFT });
+  }
+  if (S.dance.on && S.dance.w) { const d = S.dance, [x, y] = at(d.x - d.w / 2, d.y - d.h / 2), w = d.w * k, h = d.h * k, t = "Dance floor", z1 = 13 * PT, w1 = wideOf(t, z1, "i"), mx = x + w / 2, under = y + h + z1 * .95, z = Math.min(z1, z1 * (w - 5) / w1);
+    /* on a small floor the words would leave nothing of it to be seen, so they stand under it, where nothing else is */
+    const below = (w < w1 + 9 || h < 12) && under < oy + rh - 2 && !S.tables.some((t) => { const [cx, cy] = at(t.x, t.y), [hx, hy] = half(t, t.shape === "long" ? (t.rot || 0) / 90 : 0).map((v) => v * gk); return Math.abs(cx - mx) < hx + w1 / 2 + 1 && cy + hy > y + h && cy - hy < under + 1; });
+    boardsOn(pg, x, y, w, h, below ? null : [mx, y + h / 2, wideOf(t, z, "i") / 2 - .6, z * .3]); if (below) pg.text(t, mx, under, z1, "i", { at: "m", c: SOFT }); else pg.text(t, mx, y + h / 2 + z * .28, z, "i", { at: "m", c: SOFT }); }
+  S.tables.forEach((t) => {
+    const [cx, cy] = at(t.x, t.y), round = t.shape === "round", turn = round ? 0 : t.rot || 0, a = turn * Math.PI / 180, c = Math.cos(a), s = Math.sin(a), L = PL.L * gk, out = U.rs + U.dr - PL.L / 2, q = (x, y) => `${f2(cx + x * c - y * s)} ${f2(cy + x * s + y * c)}`;
+    chairs(t).forEach(([x, y, o], j) => { const f = round ? out / U.rs : 1, lift = round ? 0 : (U.dr - PL.L / 2) * Math.sign(y), X = x * f, Y = y * f + lift, b = o + a, px = cx + (X * c - Y * s) * gk, py = cy + (X * s + Y * c) * gk; pg.chair(!t.seats[j] ? 0 : P[t.seats[j]].nr ? "q" : 1 + (j * 7 + t.name.length) % 3, px, py, b, L); const m = marked.get(t.id + "|" + j); if (m) late.push([px + Math.cos(b) * L * .42, py + Math.sin(b) * L * .42, m]); });
+    const from = pg.it.length, l = longLen(t) * gk / 2, d = PD * gk / 2, lean = ((turn + 90) % 180 + 180) % 180 - 90 || 0, on = lean ? { r: lean, rx: cx, ry: cy } : {}, box = (e, r, sw, fill, col) => { const X = l - e, Y = d - e; pg.shape(`M${q(-X + r, -Y)}L${q(X - r, -Y)}Q${q(X, -Y)} ${q(X, -Y + r)}L${q(X, Y - r)}Q${q(X, Y)} ${q(X - r, Y)}L${q(-X + r, Y)}Q${q(-X, Y)} ${q(-X, Y - r)}L${q(-X, -Y + r)}Q${q(-X, -Y)} ${q(-X + r, -Y)}Z`, fill, col, sw); };
+    if (round) { pg.dot(cx, cy, R, "#fff", INK, .3); if (R > 6) pg.dot(cx, cy, R - .85, 0, MIST, .2); } else { box(0, 2.2, .3, "#fff", INK); if (d > 4) box(.85, 1.6, .2, 0, MIST); }
+    const n = no.get(t.id), key = { key: "l" + t.id }, tree = treeOf(t), sum = says(t);
+    const inOne = (x, y, z, name, w) => { const wn = n ? wideOf(n, z * .9) + z * .24 : 0, k1 = Math.min(1, w / (wn + wideOf(name, z, "s"))), X = x - (wn + wideOf(name, z, "s")) * k1 / 2; if (n) pg.text(n, X, y, z * .9 * k1, "r", { c: SOFT, n: "number", ...on }); pg.text(name, X + wn * k1, y, z * k1, "s", { tid: t.id, ...on }); };
+    if (!round) { const iw = 2 * l - 5, ih = 2 * d - 1.6, z = Math.min(bare || !rounds.length ? 15 * PT : zn * 1.14, 18 * PT, d * 1.14), h = ih * .88, w = Math.min(iw * .22, h * 2.1), wide = wideOf(t.name, z, "s") + (no.get(t.id) ? wideOf(no.get(t.id), z * .9) + z * .24 : 0), told = count && !bare, k1 = lean * Math.PI / 180;
+      /* its flower, its name and how many chairs it has, one after the other in the middle of it, with the same space between them. Where they are too wide together they are a little smaller, and in a table too short for that there is only the name */
+      const zs = z * .76, ws = told ? wideOf(sum, zs) : 0, gap = z * .62, lw = w * .88, all = lw + gap + wide + (told ? gap + ws : 0), q = Math.min(1, iw / all), alone = q < .62; let X = cx - all * q / 2;
+      if (!alone) { const it = pg.it.length, dx = X + lw * q / 2 - cx; pg.leaf(tree, cx + dx * Math.cos(k1), cy + dx * Math.sin(k1) + h / 2, lw * q, h, false, key); if (lean) pg.it[it].r = lean; X += (lw + gap) * q; }
+      inOne(alone ? cx : X + wide * q / 2, cy + z * q * .3, z * q, t.name, alone ? iw : 1e3); if (told && !alone) pg.text(sum, X + (wide + gap) * q, cy + z * q * .3, zs * q, "r", { n: "chairs", ...on }); }
+    else if (bare) { const w = R * 1.5, num = n || ownNo(t), z = Math.min(19 * PT, R * 1.12, num ? w * 1.1 / wideOf(num, 1, "b") : 99); if (num) pg.text(num, cx, cy + z * .32, z, "b", { at: "m", tid: t.id, n: "number" }); else pg.leaf(tree, cx, cy + w * .36, w, w * .72, false, key); }
+    else { const b = plate(t, n, R, zn, count && sum); pg.leaf(tree, cx, cy + b.foot, Math.min(R * 1.34, b.lh * 1.8), b.lh * .94, false, key); b.l.forEach((s, i) => (i ? pg.text(s, cx, cy + b.base[i], b.z, "s", { at: "m", tid: t.id }) : inOne(cx, cy + b.base[0], b.z, s, 1e3))); if (count) pg.text(sum, cx, cy + b.yc, b.zc, "r", { at: "m", n: "chairs" }); }
     pg.tabs = pg.tabs || {}; pg.tabs[t.id] = new Set(pg.it.slice(from)); pg.tabs[t.id].d = pg.it[from].d;
   });
-  if (!n) pg.text("There are no tables in the room yet.", ox + rw / 2, oy + rhh * .28, 20 * PT, "i", { at: "m", c: GREY, say: true });
-  // what the dots mean stands in the corner of the list
-  const cw = (R - L + 7) / cols, z = sizeIn(rows);
-  list.forEach(({ i, t, c }) => { const x = L + Math.floor(i / rows) * cw, y = listTop + (i % rows) * rh + rh * .68, r = x + cw - 7; pg.text(no1.get(t.id), x + 6, y, z, "b", { at: "e", c: BLACK }); pg.text(t.name, x + 9, y, nameIn(t, c, rows), "r", { c: BLACK, tid: t.id }); pg.text(lay(c, t), r, y, z, "r", { at: "e", c: BLACK, n: "chairs" }); pg.line(x, y + rh * .3, r, y + rh * .3, HAIR, .15); });
-  const fy = foot + 1.4, tot = all.everyone ? `${plural(all.everyone, "chair")} in all` : ""; pg.line(L, foot - 5.6, R, foot - 5.6, BLACK, .45);
-  const tw = wideOf(tot, 13 * PT, "b"); if (tot) pg.text(tot, R, fy, 13 * PT, "b", { at: "e", c: BLACK, n: "everyone" });
-  const kx = R - tw - 58, z0 = 10.5 * PT, off = `. ${plural(ids.length, "chair")}.`, wait = all.waiting ? `${all.waiting} of the ${all.everyone} ${all.waiting === 1 ? "has" : "have"} not replied yet.` : ""; let x = L;
-  // the names stop where the words after them need the room: how many have not replied is never what gets left out
-  let n0 = pg.it.length; if (ids.length) { const h = "Not at a table yet:"; pg.text(h, x, fy, z0, "s", { c: BLACK }); n0++; x += wideOf(h, z0, "s") + 1.6; const end = kx - 6 - wideOf(off, z0) - (wait ? wideOf(wait, z0) + 2 : 0); if (x + wideOf(P[ids[0]].n, z0) + (ids.length > 1 ? wideOf(` and ${ids.length - 1} more`, z0) : 0) > end) { const s = plural(ids.length, "guest"); pg.text(s, x, fy, z0, "r", { c: BLACK }); x += wideOf(s, z0); } else x = runOf(pg, ids, x, fy, z0, end, BLACK); pg.text(off, x, fy, z0, "r", { c: BLACK, n: "loose" }); x += wideOf(off, z0) + 2; }
-  if (wait) pg.text(wait, x, fy, z0, "r", { c: BLACK, n: "waiting" });
-  // it is one sentence: when any of it is different the old one goes before the new one comes
-  const line = pg.it.slice(n0), said = line.map((q) => q.t).join(""); for (const q of line) q.run = said;
-  if (n) { pg.dot(kx, fy - 1.2, 1.1, BLACK); pg.text("Chair to lay", kx + 2.6, fy, 9 * PT, "r", { c: GREY }); pg.dot(kx + 23, fy - 1.2, 1, "#fff", GREY, .2); pg.text("Free chair", kx + 25.6, fy, 9 * PT, "r", { c: GREY }); }
-  return [pg];
+  for (const [x, y, o] of late) mark(pg, x, y, clamp(9.6 * gk, 1.75, 2.3), o.n, o.al, o.p.id);
+  if (!S.tables.length) pg.text("There are no tables in the room yet.", ox + rw / 2, oy + rh * .28, 20 * PT, "i", { at: "m", c: SOFT, say: true });
+  return { bare, grew: g, x0: ox, x1: ox + rw, y1: my };
+};
+/* a small heading over a part of a paper, in the letters of "Take a seat" */
+const over1 = (pg, s, x, y, q) => pg.text(s.toUpperCase(), x, y, 8 * PT, "s", { ls: .24, c: SOFT, ...q });
+/* Every table, all rows of one height: its number, its leaf, its name and how many of its chairs are taken, "6 of 8" as in Room. What the figures are stands once over each of the c columns */
+const rowsOn = (pg, x, y, w, c, rh, z) => {
+  const n = S.tables.length, no = noted(), wn = Math.max(0, ...[...no.values()].map((s) => wideOf(s, z, "r"))), rows = Math.ceil(n / c), gap = 9, cw = (w - (c - 1) * gap) / c, zs = Math.max(z * .78, 9.5 * PT), lh = Math.min(rh * .78, 9), lw = Math.min(lh * 1.6, cw * .24), of = (t) => ` of ${t.cap}`, wo = Math.max(...S.tables.map((t) => wideOf(of(t), zs))), wk = Math.max(...S.tables.map((t) => wideOf(String(taken(t)), z, "b")));
+  for (let i = 0; i < Math.min(c, Math.ceil(n / rows)); i++) pg.text("chairs taken", x + i * (cw + gap) + cw, y - rh * .5 - z * .42, Math.max(zs * .8, 9 * PT), "i", { at: "e", c: SOFT });
+  S.tables.forEach((t, i) => { const X = x + Math.floor(i / rows) * (cw + gap), Y = y + (i % rows) * rh, r = X + cw, x0 = X + wn, x1 = x0 + (wn ? 1.8 : 0) + lw + 2.2; if (no.get(t.id)) pg.text(no.get(t.id), x0, Y, z, "r", { at: "e", c: SOFT, n: "number" }); pg.leaf(treeOf(t), x0 + (wn ? 1.8 : 0) + lw / 2, Y + z * .3 + (lh - z) * .28, lw * .9, lh, false, { key: "r" + t.id }); pg.text(taken(t), r - wo, Y, z, "b", { at: "e", n: "chairs" }); pg.text(of(t).trim(), r - wo + wideOf(" ", zs), Y, zs, "r", { c: SOFT }); const room = r - wo - wk - 2 - x1, f = fitName(t.name, z, "s", room, .84), two = f.l.length > 1, zt = two ? Math.min(f.z, rh * .43) : f.z; f.l.forEach((q, j) => pg.text(q, x1, two ? Y + (j ? .56 : -.4) * zt : Y, zt, "s", { tid: t.id })); if (i % rows < rows - 1 && i < n - 1) pg.line(X, Y + rh * .5 - z * .16, r, Y + rh * .5 - z * .16, MIST, .2); });
+  return rows * rh;
+};
+/* What people need, below the room: the allergies under a dark bar, as on the kitchen's list, and beside or below them whatever else is needed, under an open one. In so many columns, w wide in all, in letters z high.
+   Each line has the letter, what it is, whose it is and where they sit. They stand in columns where they all fit into them, and else they go on one after the other. Nothing is ever cut off. It says how high it is before anything is drawn */
+const needsLaid = (who, w, z, cols) => {
+  const gap = 9, lead = z * 1.36, no = noted(), one = (w - (cols - 1) * gap) / cols, x1 = z * 1.66, groups = [["Allergies", who.filter((o) => o.al)], ["Also needed", who.filter((o) => !o.al)]].filter(([, l]) => l.length), side = groups.length <= cols, share = groups.map(() => (side ? 1 : cols)), out = [], whose = (o) => `${onPaper([o.p])[0].n}, ${o.t ? withNo(o.t, no) : "no table yet"}`, F = (l) => (l[0].al ? "b" : "s"), tabOf = (l) => Math.max(...l.map((o) => wideOf(o.what, z, F(l)))) + z * .8, long = (l) => x1 + tabOf(l) + Math.max(...l.map((o) => (o.also ? 1e3 : wideOf(whose(o), z)))), need = groups.map(([, l]) => long(l)), own = cols === 2 && groups.length === 2 && need[0] + need[1] + gap <= w; let h = 0, x = 0;
+  if (side) for (let k = groups.length; k < cols; k++) { const i = groups.length < 2 || groups[0][1].length / share[0] >= groups[1][1].length / share[1] ? 0 : 1; share[i]++; }
+  groups.forEach(([title, l], g) => {
+    const f = F(l), tab = tabOf(l), cw = own ? need[g] + (w - gap - need[0] - need[1]) / 2 : one, lined = need[g] <= cw;
+    /* one of them as lines, each a list of [words, face, how far in] */
+    const lines = l.map((o) => { if (lined) return [[[o.what, f, 0], [whose(o), "r", tab]]]; const L = [[]]; let at = 0; [[o.what, f], [`${whose(o)}${o.also ? `. Also ${o.also}` : ""}`, "r"]].forEach(([s, face], i) => { let run = ""; const start = () => { if (run) L.at(-1).push([run, face, at - wideOf(run, z, face)]); run = ""; }; if (i && at) at += z * .55; for (const word of s.split(" ")) { const t = wideOf(`${run ? " " : ""}${word}`, z, face); if (at + t > cw - x1 && at) { start(); L.push([]); at = 0; run = word; at = wideOf(word, z, face); } else { run += `${run ? " " : ""}${word}`; at += t; } } start(); }); return L.filter((q) => q.length); });
+    const c = share[g], rows = lines.map((q) => q.length), all = rows.reduce((a, b) => a + b, 0), parts = Array.from({ length: c }, () => []); let i = 0, v = 0; l.forEach((o, j) => { if (i < c - 1 && parts[i].length && v + rows[j] / 2 > all / c * (i + 1)) i++; parts[i].push([o, lines[j]]); v += rows[j]; });
+    const high = z * 1.9 + lead * .42 + Math.max(...parts.map((q) => q.reduce((a, b) => a + b[1].length, 0))) * lead, y0 = side ? 0 : h; out.push({ title, l, x, y: y0, cw, w: c * cw + (c - 1) * gap, parts }); if (side) { x += c * (cw + gap); h = Math.max(h, high); } else h += high + (g < groups.length - 1 ? 3 : 0);
+  });
+  return { h, draw: (pg, X, Y) => { for (const { title, l, x, y, cw, w: W, parts } of out) {
+    const al = l[0].al, bh = z * 1.5, zt = z * .74, yy = Y + y; pg.box(X + x, yy, W, bh, 1.1, al ? INK : "#fff", al ? INK : PALE, .3); pg.text(title.toUpperCase(), X + x + z * .6, yy + bh / 2 + zt * .33, zt, al ? "b" : "s", { ls: .14, c: al ? "#fff" : SOFT }); pg.text(l.length, X + x + W - z * .6, yy + bh / 2 + zt * .33, zt * 1.1, "b", { at: "e", c: al ? "#fff" : SOFT });
+    parts.forEach((q, i) => { const px = X + x + i * (cw + gap); let v = yy + bh + lead * .98; for (const [o, L] of q) { mark(pg, px + z * .56, v - z * .3, z * .54, o.n, o.al); for (const line of L) { for (const [s, face, at] of line) pg.text(s, px + x1 + at, v, Math.min(z, z * (cw - x1) / wideOf(s, z, face)), face, { tid: o.t?.id }); v += lead; } } });
+  } } };
+};
+/* how many chairs and tables in large figures */
+const figuresOn = (pg, x, y, l, down) => l.reduce(([X, Y], [n, one, many, key]) => { const z = 30 * PT, s = n === 1 ? one : many; pg.text(n, X, Y + 9.4, z, "b", { n: key }); if (down) { pg.text(s, X + wideOf(String(n), z, "b") + 1.8, Y + 9.4, 13 * PT); return [X, Y + 11]; } pg.text(s, X, Y + 14.6, 11.5 * PT); return [X + Math.max(wideOf(String(n), z, "b"), wideOf(s, 11.5 * PT)) + 8, Y]; }, [x, y]);
+/* Whoever has no table or no answer yet. The chairs at the tables alone don't add up to the figure beside it, so the last line says where the others are */
+const openOn = (pg, x, y, w, brief) => {
+  const ids = looseIds(), c = counts(), n = ids.length, m = c.waiting, z = 11 * PT, say = `Already counted in the ${c.everyone}.`; if (!n && !m) return y;
+  over1(pg, "Still open", x, y); y += 6; if (n) { pg.text(`${n} with no table yet`, x, y, 12 * PT, "s"); y += 4.7; if (!brief) { runOf(pg, ids, x, y, z, x + w, SOFT); y += 5.7; } } if (m) { pg.text(`${m} with no reply yet`, x, y, 12 * PT, "s"); y += 4.7; } if (!brief) for (const s of inLines(say, z, "r", w)) { pg.text(s, x, y, z, "r", { c: SOFT }); y += 4.7; } return y;
+};
+const venuePages = inFigures(() => {
+  const wide = isWide("venue"), who = wantsHere(), all = counts(), n = S.tables.length, figures = [[all.everyone, "person", "people", "everyone"], [n, "table", "tables", "tables"]], loose = looseIds().length || all.waiting;
+  /* What the leaves mean, with the leaves themselves, in the middle of the last line. It says how wide that is */
+  const keyline = (pg, y, open, grew = 1, z = 11.5 * PT) => {
+    const m = looseIds().length, q = { c: SOFT }, seats = S.tables.flatMap((t) => t.seats), l = [[1, "coming", (id) => id && !P[id].nr], ["q", "no reply yet", (id) => id && P[id].nr], [0, "stays free", (id) => !id]].filter(([, , f]) => seats.some(f)).map(([k, s]) => [k, s, wideOf(s, z, "i") + 4.6]);
+    const lead = l.length ? "Every leaf is a chair:" : "", more = (n && grew > 1.04 ? "The tables are not to scale. " : "") + (open ? `Still open: ${[m && `${m} with no table yet`, all.waiting && `${all.waiting} with no reply yet`].filter(Boolean).join(", ")}, already counted in the ${all.everyone}.` : ""), w0 = lead ? wideOf(lead, z, "i") : 0, w1 = more ? wideOf(more, z, "i") : 0, w = w0 + l.reduce((n, o) => n + o[2] + 4, 0) + (more ? w1 + (w0 ? 7 : 0) : 0); if (w > pg.w - 24 && z > 8 * PT) return keyline(pg, y, open, grew, z * .96); let x = (pg.w - w) / 2;
+    if (lead) { pg.text(lead, x, y, z, "i", q); x += w0; for (const [k, s, w] of l) { x += 4; pg.chair(k, x + 1.5, y - 1.2, -Math.PI / 2, 4.5); pg.text(s, x + 4.6, y, z, "i", q); x += w; } x += 7; } if (more) pg.text(more, x, y, z, "i", q); return w;
+  };
+  /* The largest letters that find a place in the height there is, never smaller than 11 points: before that happens whatever is still open gives way (side), and then the room does. l: what may be tried, [how wide, how high] */
+  const needsIn = (l, ways) => { let low = null; for (const [i, [w, h]] of l.entries()) for (const [z, c] of ways) { const q = needsLaid(who, w, z * PT, c); if (q.h <= h) return { ...q, i }; if (!low || q.h < low.h) low = { ...q, i }; } return low; };
+  const lying = (list) => {
+    const pg = paper(297, 210), s = 297 / 841, L = 15, R = 282, y0 = crown(pg, "THE ROOM", s, 27, 15.4, 11 * PT) + 5.2, xn = L + 45, wn = R - xn, beside = [wn - 56, 26], alone = [[wn, 26], [wn, 40], [wn, 70]], q = who.length ? needsIn(loose && !list ? [beside, ...alone] : alone, [[12, 2], [11.5, 2], [11.5, 3], [11, 3], [11, 2]]) : { h: 0, i: 0, draw() {} }, side = loose && !list && !q.i ? 47 : 0;
+    const foot = Math.max(q.h, side ? 23 : 0, 15), c = n > 20 ? 5 : n > 9 ? 4 : 3, rh = 6, lh = list ? Math.ceil(n / c) * rh + 5 : 0, base = 201, r = roomOn(pg, [L, y0, R - L, base - 8.4 - foot - lh - y0], who, { want: 13.4 * PT, most: 1.12, count: !list, bare: list, whole: !list }); if (r.bare && !list) return null;
+    let y = r.y1 + 5; if (list) { rowsOn(pg, L, y + 4.4, R - L, c, rh, 12 * PT); y += lh + .5; } y = Math.max(y, (y + base - 7 - foot) / 2);
+    figuresOn(pg, L, y - 2.6, figures); q.draw(pg, xn, y); if (side) openOn(pg, R - side, y + 4, side); keyline(pg, base + 3.4, loose && !side, list ? 1 : r.grew); return pg;
+  };
+  const standing = () => {
+    const pg = paper(...A4), s = 210 / 594, L = 12, R = 198, y0 = crown(pg, "THE ROOM", s, 56.2, 22.6, 11.5 * PT) + 6.4, END = 282, side = 45, X = L + side + 9, c = n > 32 ? 3 : 2, rows = Math.ceil(n / c), q = who.length ? needsIn([[R - L, n > 14 ? 38 : 60], [R - L, 90]], [[13, 2], [12, 2], [11.5, 2], [11, 2], [11, 3]]) : { h: 0, draw() {} }, least = Math.max(rows * (n > 14 ? 5.3 : 7.6), loose ? 53 : 24), room = Math.min(128, END - y0 - 10 - least - 6 - q.h - 8);
+    const r = roomOn(pg, [L, y0, R - L, room], who, { want: 14 * PT, most: 1.5 });
+    const top = r.y1 + 10, left = END - 8 - q.h - (q.h ? 9 : 0) - top, rh = clamp(left / Math.max(1, rows), 4.6, 13), z = Math.min(16 * PT, rh * (rh > 7 ? .62 : .74)), low = Math.max(top + rows * rh, top + (loose ? 53 : 22)); if (n) rowsOn(pg, X, top + rh * .5 + z * .1, R - X, c, rh, z);
+    figuresOn(pg, L, top - 1.4, figures, true); if (loose) openOn(pg, L, top + 29, side); const yq = low + clamp((END - 8 - q.h - low) * .5, 4, 18), said = keyline(pg, 289); if (n && r.grew > 1.04) pg.text("The tables are not to scale.", r.x0, r.y1 + 4.2, 10 * PT, "i", { c: SOFT });
+    // where the sheet has room under all that it ends as the sign does, with a spray in each corner and the last line between them
+    q.draw(pg, L, yq); const fs = [.22, .2, .18, .16].find((f) => { const [a, b] = between(284, 291, pg.w, pg.h, 0, f); return pg.h - SPRAY.c[1] * f > yq + q.h && a < pg.w / 2 - said / 2 - 1 && b > pg.w / 2 + said / 2 + 1; }); if (fs) paint(pg, 0, fs, { over: true }); return pg;
+  };
+  return [wide ? lying(false) || lying(true) : standing()];
 });
 /* names in a line, one after another, as many as fit; then how many more */
 const runOf = (pg, ids, x, y, z, max, c, f = "r") => { for (let i = 0; i < ids.length; i++) { const p = P[ids[i]], w = wideOf(p.n, z, f), rest = ids.length - i - 1, gap = i ? z * .5 : 0, tail = rest ? wideOf(` and ${rest} more`, z, "r") : 0; if (x + gap + w + tail > max && i) { const s = `and ${ids.length - i} more`, sp = wideOf(" ", z); pg.text(s, x + sp, y, z, "r", { c }); return x + sp + wideOf(s, z); } if (i) pg.text(",", x, y, z, "r", { c }); pg.text(p.n, x + gap, y, z, f, { c, pid: p.id }); x += gap + w; } return x; };
 
-/* ===== 4. the list for the kitchen, A4 ===== */
+/* ===== 4. the list for the kitchen, A4 =====
+   The paper and the green of the others, and still a tool. It is read at arm's length, with wet hands, and often from a black and white printer: so all that matters is in the darkest ink, the figures are large, and before anything else stand the allergies, under a dark bar. Standing, one thing comes under another. Lying, whoever needs care stands on the left and the tables on the right */
 /* the count in one sentence, as Guests writes it to the venue. Once a number was given as the final one it is that one, and whether it is still right */
 const countLine = () => { const c = counts(), t = D.S.people.told, n = t?.final && t.adults + t.children; return n ? `Our final number is ${n}, as we told you.${c.coming === n ? "" : ` It is ${c.coming} now, and we will tell you again.`}` : c.waiting ? `${c.coming} for dinner so far, ${c.everyone} if everybody says yes.` : `${c.coming} for dinner.`; };
 /* what is eaten besides, in figures: "1 vegan, 2 halal". It stands under the vegetarians, and it is what the heading of their column says too */
 const dietsIn = (l) => [...new Set(l.map((p) => p.diet).filter((d) => d && d !== "vegetarian"))].sort(), dietSays = (l) => dietsIn(l).map((d) => `${l.filter((p) => p.diet === d).length} ${d}`).join(", ");
+/* Every plate once, by what is on it, so that the kinds add up to the meals: "Adults: 64 standard, 2 vegetarian." and "Children: 2 standard, 2 vegetarian." A sentence each. With one kind only there is nothing to say */
+const platesSay = (l) => { const kinds = (q) => [undefined, "vegetarian", ...dietsIn(l)].map((d) => [q.filter((p) => (p.diet || undefined) === d).length, d || "standard"]).filter(([n]) => n).map(([n, s]) => `${n} ${s}`), kids = kinds(l.filter((p) => p.child)), rest = kinds(l.filter((p) => !p.child)); return kids.length ? [rest.length && `Adults: ${rest.join(", ")}.`, `Children: ${kids.join(", ")}.`].filter(Boolean) : rest.length > 1 ? [`${rest.join(", ")}.`] : []; };
 /* words over as many lines as they need */
 const inLines = (s, z, f, max) => s.split(" ").reduce((l, w) => { const t = l.length ? `${l.at(-1)} ${w}` : w; if (l.length && wideOf(t, z, f) <= max) l[l.length - 1] = t; else l.push(w); return l; }, []);
 /* a name where it stands for a plate: with the child behind it, and with what they eat when that is something else than vegetarian */
 const eats = (p, diet = true) => { const t = [p.child && "child", diet && p.diet !== "vegetarian" && p.diet].filter(Boolean).join(", "); return t ? { ...p, n: `${p.n} (${t})` } : p; };
-const kitchenAt = (k) => {
-  const c = counts(), L = 16, R = 194, W = R - L, END = 279, ids = looseIds(), pages = [], everyone = [...placed().map((o) => ({ p: o.p, t: o.t })), ...ids.map((id) => ({ p: P[id], t: null }))], al = everyone.filter((o) => o.p.al), veg = everyone.filter((o) => o.p.veg), kids = everyone.filter((o) => o.p.child), all = everyone.map((o) => o.p), also = dietSays(all), num = numbers();
-  let pg, y; const ink = { c: BLACK }, open = () => { pg = paper(...A4); pages.push(pg); docHead(pg, "Kitchen list", L, R, 22); pg.line(L, 26.4, R, 26.4, BLACK, .45); y = 32; };
-  const small = (s, x, yy, z, f, max, q) => pg.text(s, x, yy, Math.min(z, z * max / Math.max(.1, wideOf(s, z, f))), f, { c: BLACK, ...q });
-  open();
-  // the figures a kitchen asks for first, and before them the number Guests gave to the venue
-  if (c.everyone) { pg.text(countLine(), L, y + 2.2 * k, 12 * PT * k, "s", { ...ink, n: "told" }); y += 7 * k; }
-  [[c.everyone, c.everyone === 1 ? "meal in all" : "meals in all", "everyone"], [kids.length, kids.length === 1 ? "child" : "children", "kids"], [veg.length, "vegetarian", "veg"], [al.length, al.length === 1 ? "allergy" : "allergies", "allergies"], [c.waiting, "no reply yet", "waiting"]].filter(([n, , key]) => n || key !== "kids").forEach(([n, s, key], i, l) => { const x = L + i * W / l.length; pg.text(n, x, y + 9.6 * k, 32 * PT * k, "b", { ...ink, n: key }); pg.text(s, x, y + 15.2 * k, 11 * PT * k, "r", ink); if (key === "veg" && also) small(also, x, y + 19.6 * k, 9.5 * PT * k, "r", W / l.length - 3, { n: "diets" }); }); y += (also ? 26 : 23) * k;
-  // allergies: a black bar, then each person in large type inside a heavy frame
-  // one that is too long for its column stands above, over the whole width, and the name and the table come under it
-  const rh = 10.6 * k, lh = 6.8 * k, za = 15.5 * PT * k, words = al.map((o) => IN_FULL[o.p.al] || o.p.al), above = words.map((t) => (wideOf(t, za, "b") > 62 ? inLines(t, za, "b", W - 10) : [])), nx = L + 5 + Math.max(50, ...words.filter((_, i) => !above[i].length).map((t) => wideOf(t, za, "b") + 5)), /* one edge for all the names */ high = (i) => rh + above[i].length * lh; let i = 0;
+/* A name in a narrow column: over two or three lines where that keeps it large. A single word that is still far too long for it is cut, because nobody in a kitchen reads letters of a millimetre */
+const inNarrow = (s, z, max) => {
+  const f = [1, 2, 3].map((n) => overLines(s, n, "r")).filter(Boolean).map((l) => ({ l, z: Math.min(z, z * max / Math.max(...l.map((q) => wideOf(q, z)))) })), best = f.find((q) => q.z > .86 * z) || f.reduce((a, b) => (b.z > a.z * 1.04 ? b : a)); if (best.z > .6 * z) return best;
+  const l = s.split(" ").flatMap((w) => { const n = Math.ceil(wideOf(w, z) / (max * .9)), m = Math.ceil(w.length / n); return n < 2 ? [w] : Array.from({ length: n }, (_, i) => w.slice(i * m, i * m + m) + (i < n - 1 ? "-" : "")); }); return { l, z: Math.min(z, z * max / Math.max(...l.map((q) => wideOf(q, z)))) };
+};
+/* half: two columns of the same width. That is for a lying list of more than one sheet: from the second on the tables fill both */
+const kitchenAt = (k, half) => {
+  const wide = isWide("kitchen"), [PW, PH] = wide ? [297, 210] : A4, M = 16, END = PH - 18, c = counts(), ids = looseIds(), pages = [], everyone = [...placed().map((o) => ({ p: o.p, t: o.t })), ...ids.map((id) => ({ p: P[id], t: null }))], al = everyone.filter((o) => o.p.al), veg = everyone.filter((o) => o.p.veg), kids = everyone.filter((o) => o.p.child), all = everyone.map((o) => o.p), also = dietSays(all), num = noted(), letters = new Map(wantsHere().map((o) => [o.p.id, o.n]));
+  let pg, y, at = 0, L = M, R = PW - M, W = R - L;
+  /* the next sheet. The first one has the head of the other papers, only smaller. The rest say whose list it is */
+  const next = () => {
+    pg = pages[at++]; if (pg) { y = pg.top; return; } pages.push(pg = paper(PW, PH)); if (at === 1) { y = pg.top = crown(pg, "KITCHEN LIST", .2, 25.4, 12.6, 11 * PT) + (wide ? 6 : 7); return; }
+    const nm = over(true), z = 19 * PT, most = PW - 2 * M - 60; pg.text("KITCHEN LIST", M, 17.4, 9 * PT, "s", { ls: .3, c: SOFT }); if (wideOf(nm, z, "p") > most) putLines(pg, inRoom(nm, "p", most, 9, 11 * PT), PW - M, 18, { at: "e" }); else pg.text(nm, PW - M, 18, z, "p", { at: "e" }); pg.line(M, 22.4, PW - M, 22.4, PALE, .3); y = pg.top = 29;
+  };
+  const column = (a, b) => { L = a; R = b; W = R - L; at = 0; next(); };
+  const small = (s, x, yy, z, f, max, q) => pg.text(s, x, yy, Math.min(z, z * max / Math.max(.1, wideOf(s, z, f))), f, q);
+  next();
+  // the figures a kitchen asks for first, and with them the number Guests gave to the venue
+  if (!c.everyone) { pg.text("Nobody is on the list yet.", PW / 2, y + 12, 13 * PT, "i", { at: "m", c: SOFT, say: true }); return pages; }
+  if (wide) column(M, half ? 144 : 130);
+  const plates = (z) => { const l = platesSay(all), one = l.join(" "); return (l.length > 1 && wideOf(one, z, "i") <= W ? [one] : l).flatMap((s) => inLines(s, z, "i", W)); };
+  {
+    const l = [[c.everyone, c.everyone === 1 ? "meal in all" : "meals in all", "everyone"], [al.length, al.length === 1 ? "allergy" : "allergies", "allergies"], [veg.length, "vegetarian", "veg"], [kids.length, kids.length === 1 ? "child" : "children", "kids"], [c.waiting, "no reply yet", "waiting"]].filter(([n, , key]) => n || key !== "kids"), w = W / l.length;
+    if (wide) {
+      const big = Math.min(82 * PT, 44 / wideOf(String(c.everyone), 1, "b")), low = also ? 30.4 : 26.4; pg.text(l[0][0], L, y + low, big, "b", { n: l[0][2] }); pg.text(l[0][1], L, y + low + 6, 13 * PT); pg.line(L + 50, y + 2, L + 50, y + low + 6, PALE, .3);
+      l.slice(1).forEach(([n, s, key], i) => { const x = L + 57 + (i % 2) * 32, v = y + (i > 1 ? low : 8.6); pg.text(n, x, v, 28 * PT, "b", { n: key }); pg.text(s, x, v + 6, 13 * PT); if (key === "veg" && also) small(also, x, v + 10.6, 10 * PT, "r", R - x, { n: "diets", c: SOFT }); });
+      y += low + 14; pg.text(countLine(), L, y, 13 * PT, "i", { n: "told" }); for (const s of plates(13 * PT)) pg.text(s, L, y += 5.4, 13 * PT, "i"); y += 7;
+    } else {
+    l.forEach(([n, s, key], i) => { const x = L + i * w + (i ? 5 : 0); if (i) pg.line(L + i * w, y + 1, L + i * w, y + 15.4 * k, PALE, .3); pg.text(n, x, y + 9.8 * k, 34 * PT * k, "b", { n: key }); pg.text(s, x, y + 15.4 * k, 12 * PT * k); if (key === "veg" && also) small(also, x, y + 20 * k, 10 * PT * k, "r", w - 8, { n: "diets", c: SOFT }); });
+    y += (also ? 27 : 22.6) * k; pg.text(countLine(), L, y, 12 * PT * k, "i", { n: "told" }); for (const s of plates(12 * PT * k)) pg.text(s, L, y += 5 * k, 12 * PT * k, "i"); y += 6.4 * k; }
+  }
+  /* Allergies: a dark bar, then each of them in large type inside a heavy frame, with the letter that stands at their chair on the plan of the room, who it is, and the leaf of their table. One that is too long for its place stands above, over the whole width. In a column the name stands under it, or beside it (flat) when there are so many that they would go on to another sheet */
+  const K = k, lists = wide ? [["vegetarian", veg, (p) => p.child && "child"], ...dietsIn(all).map((d) => [d, everyone.filter((o) => o.p.diet === d), (p) => p.child && "child"]), ["children", kids, (p) => p.diet]].filter(([, l]) => l.length) : [], lead0 = 5.3, listsHigh = Math.max(...lists.reduce((h, [, l]) => { h[h[0] <= h[1] ? 0 : 1] += 12.6 + l.length * lead0; return h; }, [0, 0])) - 6.4;
+  let lost = false; // there was no place for one of these lists
+  const care = (k, any, flat, keep = 0) => {
+  const under = wide && !flat, rh = (under ? 14.6 : flat ? 10 : 11) * k, lh = 6.8 * k, za = 16 * PT * k, zt = 12.5 * PT * k, lw = 10 * k, mk = 7 * k, X0 = L + 5 + mk, tb = al.map((o) => (o.t ? tableSays(o.t, num) : "No table yet")), tw = Math.min(56, Math.max(0, ...tb.map((t) => wideOf(t, zt)))) + lw + 2.6, words = al.map((o) => allergySays(o.p.al)), long = (t, q = k) => wideOf(t, 16 * PT * q, "b") > (under ? W - 14 - (tw + mk) * q / k : flat ? W - 48 - mk - tw : 60), above = words.map((t) => (long(t) ? inLines(t, za, "b", W - 10 - mk) : [])), nx = under ? X0 : X0 + Math.max(flat ? 0 : 46, ...words.filter((_, i) => !above[i].length).map((t) => wideOf(t, za, "b") + 5)), high = (i) => rh + above[i].length * lh - (under && above[i].length ? 6.2 * k : 0); let i = 0; if (wide && !any && (y + 10 + al.reduce((n, _, i) => n + high(i), 0) > END - 4 - (keep && keep + 9 * k) || under && words.some((t) => long(t) && !long(t, K)))) return false;
   while (i < al.length) {
-    if (y + 10 + high(i) + (i + 1 < al.length ? high(i + 1) : rh) > END) open();
-    let n = 0, h = 10; while (i + n < al.length && (!n || y + h + high(i + n) <= END - 1)) h += high(i + n++); const z = za; let yy = y + 10; pg.box(L, y, W, h, 0, "#fff", BLACK, 1.1); pg.box(L, y, W, 10, 0, BLACK); pg.text(i ? "ALLERGIES, CONTINUED" : "ALLERGIES", L + 5, y + 6.9, 14.5 * PT, "b", { c: "#fff", ls: .1 }); pg.text(plural(al.length, "person", "people"), R - 5, y + 6.8, 12 * PT, "s", { at: "e", c: "#fff" });
-    for (let q = 0; q < n; q++, i++) { const o = al[i], what = words[i], up = above[i]; if (q) pg.line(L + 5, yy, R - 5, yy, HAIR, .2); up.forEach((s, j) => small(s, L + 5, yy + rh * .67 + j * lh, z, "b", W - 10, { n: "allergy", by: o.p.id, key: `ta${o.p.id}-${j}` })); yy += up.length * lh; const by = yy + rh * .67; if (!up.length) pg.text(what, L + 5, by, z, "b", { ...ink, n: "allergy", by: o.p.id, key: "ta" + o.p.id }); const f = fitName(eats(onPaper([o.p])[0], false).n, z, "s", R - 63 - nx, .8), two = f.l.length > 1; f.l.forEach((s, part) => pg.text(s, nx, two ? yy + rh * (.43 + part * .4) : by, two ? Math.min(f.z, rh * .4) : f.z, "s", { c: BLACK, pid: o.p.id, part })); const tb = o.t ? `${o.t.name}, table ${num.get(o.t.id)}` : "Not at a table yet"; small(tb, R - 5, by, 12 * PT * k, "r", 54, { at: "e", tid: o.t?.id }); yy += rh; }
+    if (y + 10 + high(i) + (i + 1 < al.length ? high(i + 1) : wide ? 0 : rh) > END) next();
+    let n = 0, h = 10; while (i + n < al.length && (!n || y + h + high(i + n) <= END - 1)) h += high(i + n++); if (under) h += 1.5 * k; let yy = y + 10; const r = 2.4;
+    pg.box(L, y, W, h, r, "#fff", INK, .9); pg.shape(`M${f2(L)} ${f2(y + 10)}V${f2(y + r)}a${r} ${r} 0 0 1 ${r} ${-r}H${f2(R - r)}a${r} ${r} 0 0 1 ${r} ${r}V${f2(y + 10)}Z`, INK, INK, .9); pg.text(i ? "ALLERGIES, CONTINUED" : "ALLERGIES", L + 5, y + 6.9, 14.5 * PT, "b", { c: "#fff", ls: .12 }); pg.text(plural(al.length, "person", "people"), R - 5, y + 6.8, 13 * PT, "s", { at: "e", c: "#fff" });
+    for (let q = 0; q < n; q++, i++) {
+      const o = al[i], up = above[i], H = high(i); if (q) pg.line(L + 5, yy, R - 5, yy, PALE, .25); up.forEach((s, j) => small(s, X0, yy + 7.2 * k + j * lh, za, "b", W - 10 - mk, { n: "allergy", by: o.p.id, key: `ta${o.p.id}-${j}` }));
+      const by = yy + up.length * lh + (under ? up.length ? 5.9 * k : 6.7 * k : rh * .66), base = under && !up.length ? by + 5.4 * k : by, mx = R - 5 - tw - 3 - nx; mark(pg, L + 5 + 2.3 * k, (up.length ? yy + 7.2 * k : by) - za * .3, 2.35 * k, letters.get(o.p.id), true); if (!up.length) pg.text(words[i], X0, by, za, "b", { n: "allergy", by: o.p.id, key: "ta" + o.p.id });
+      const f = fitName(eats(onPaper([o.p])[0], false).n, wide ? 13 * PT * k : 14.5 * PT * k, "s", under && !up.length ? W - 10 - mk : mx, .8), two = f.l.length > 1; f.l.forEach((s, part) => pg.text(s, nx, two ? base + (part ? 1.2 : -3) * k : base, two ? Math.min(f.z, 4 * k) : f.z, "s", { pid: o.p.id, part }));
+      if (o.t) pg.leaf(treeOf(o.t), R - 5 - lw / 2, by + 1.7 * k, lw, 6.6 * k, false, { key: "la" + o.p.id }); small(tb[i], R - 5 - (o.t ? lw + 2.6 : 0), by, zt, "r", 56, { at: "e", tid: o.t?.id }); yy += H;
+    }
     y += h + 9 * k;
   }
-  if (!al.length && c.everyone) { pg.box(L, y, W, 11, 0, 0, BLACK, .45); pg.text("Nobody has given an allergy.", L + 5, y + 7.1, 12 * PT, "s", ink); y += 19; }
+  return true; };
+  // in a column of their own they are as large as they can be there, and leave the place for the lists under them where that is possible
+  if (al.length && !(wide && (lists.length && [1.3, 1.2, 1.1, 1].some((q) => care(k * q, false, false, listsHigh)) || [1.3, 1.2, 1.1, 1].some((q) => care(k * q)) || [1.2, 1.1, 1].some((q) => care(k * q, false, true))))) care(k, true);
+  if (half && pages.length > 1) return null;
+  if (!al.length) { pg.box(L, y, W, 11, 2.4, 0, INK, .4); pg.text("Nobody has given an allergy.", L + 5, y + 7.1, 12 * PT, "s"); y += 19; }
+  /* What is left of the sheet under that goes to whoever eats something else, and to the children, by name. The tables beside it have them as well, so nobody is missing when there is no place for it here */
+  if (wide) {
+    const cw = (W - 8) / 2, z = 12 * PT, lead = lead0, at = (o, max) => { if (!o.t) return "no table yet"; const s = withNo(o.t, num), n = num.get(o.t.id); return n && wideOf(s, z) > max + (cw - 5.2) * .12 ? `table ${n}` : s; }, low = [y, y]; // where a table has a long name, its number will do
+    for (const [title, l, of] of lists) {
+      const i = low[0] <= low[1] ? 0 : 1, x = L + i * (cw + 8), v = low[i]; if (v + 6.2 + l.length * lead > END) { lost = true; continue; }
+      pg.box(x, v, cw, 6.2, 1.1, "#fff", PALE, .3); pg.text(title.toUpperCase(), x + 2.6, v + 4.25, z * .74, "s", { ls: .14, c: SOFT }); pg.text(l.length, x + cw - 2.6, v + 4.25, z * .8, "b", { at: "e", c: SOFT });
+      l.forEach((o, j) => { const s = of(o.p), nm = `${onPaper([o.p])[0].n}${s ? ` (${s})` : ""}`, wn = wideOf(nm, z, "s"), Y = v + 6.2 + lead * (j + .98), said = at(o, cw - 5.2 - wn - z * .6), k1 = Math.min(1, (cw - 5.2) / (wn + z * .6 + wideOf(said, z))); pg.text(nm, x + 2.6, Y, z * k1, "s", { pid: o.p.id, part: `d${title[0]}` }); pg.text(said, x + cw - 2.6, Y, z * k1, "r", { at: "e", c: SOFT, tid: o.t?.id }); }); low[i] = v + 6.2 + l.length * lead + 6.4;
+    }
+  }
+  if (wide) column(half ? 153 : 139, PW - M);
   // table by table, and those with no table last, so the meals add up
-  const X = [L, L + 10, L + 66, L + 80], XR = R - 50, z = 11.5 * PT * k, lead = 5.1 * k, used = S.tables.filter(taken);
-  const heads = cap1(andList(["vegetarian", ...dietsIn(all)])), cols = () => { const q = { c: GREY }, hz = 9.5 * PT; y += 3; pg.text("Table", X[1], y, hz, "r", q); pg.text("Meals", X[2], y, hz, "r", { at: "e", ...q }); small(wideOf(heads, hz) > XR - X[3] - 4 ? "Vegetarian and other diets" : heads, X[3], y, hz, "r", XR - X[3] - 4, q); pg.text("No reply yet", XR, y, hz, "r", q); y += 2.4; pg.line(L, y, R, y, BLACK, .3); };
-  const lines = (l, max, from = 0) => {
+  /* Standing, how many of a table's meals are for children stands beside their number, and then who eats something else, by name. Lying, those names are on the left already. So here the tables say how many there are of each kind, one figure under another, and whoever has not replied has room on one line */
+  const sums = wide ? [["Vegetarian", (p) => p.diet === "vegetarian"], ...dietsIn(all).map((d) => [cap1(d), (p) => p.diet === d]), ["Children", (p) => p.child]].filter(([, f]) => all.some(f)).map(([s, f]) => [s, f, Math.max(13, wideOf(s, 10 * PT) + 3.6)]) : [], sw = sums.reduce((n, q) => n + q[2], 0), xm = (half ? 51 : 54) + (wide && S.tables.some((t) => taken(t) && fitName(t.name, 13 * PT * k, "s", (half ? 51 : 54) - 29 * k, .84).z < 10 * PT) ? 9 : 0), tally = wide && !lost && W - xm - sw > 30; pages.named = !lost;
+  let XR = tally ? L + xm + sw + 5 : R - (half ? 33 : wide ? 97 - xm : 45); const beside = !wide && kids.some((o) => o.t), kz = 10.5 * PT * k, X = [L, L + 21 * k, L + (tally ? xm : half ? 54 : wide ? xm : beside ? 58.5 : 75), L + (half ? 59 : wide ? xm + 6 : 83)], z = 12 * PT * k, z0 = z,
+    at1 = (i) => X[2] + sums.slice(0, i + 1).reduce((n, q) => n + q[2], 0), lead = 5.2 * k, used = S.tables.filter(taken);
+  const heads = cap1(andList(["vegetarian", ...dietsIn(all)])), cols = () => { const q = { c: SOFT }, hz = 10 * PT; y += 3; pg.text("Table", X[1], y, hz, "r", q); pg.text("Meals", X[2], y, hz, "r", { at: "e", ...q }); if (tally) sums.forEach(([s], i) => pg.text(s, at1(i), y, hz, "r", { at: "e", ...q })); else small(wideOf(heads, hz) > XR - X[3] - 4 ? "Vegetarian and other diets" : heads, X[3], y, hz, "r", XR - X[3] - 4, q); pg.text("No reply yet", XR, y, hz, "r", q); y += 2.4; pg.line(L, y, R, y, INK, .35); };
+  const lines = (l, max, from = 0, z = z0) => {
     const o = [[]]; let x = from;
-    l.forEach((p, i) => { const comma = i < l.length - 1, w = wideOf(p.n, z), room = max - from - (comma ? z * .25 : 0), f = w > room ? fitName(p.n, z, "r", room) : { z, l: [p.n] }; f.l.forEach((t, part) => { if (o[o.length - 1].length && (part || x + w + z * .5 > max)) { o.push([]); x = 0; } o[o.length - 1].push({ p, t, part, z: f.z, comma: comma && part === f.l.length - 1 }); x += w + z * .5; }); });
+    l.forEach((p, i) => { const comma = i < l.length - 1, w = wideOf(p.n, z), room = max - from - (comma ? z * .25 : 0), f = w > room ? inNarrow(p.n, z, room) : { z, l: [p.n] }; f.l.forEach((t, part) => { if (o[o.length - 1].length && (part || x + w + z * .5 > max)) { o.push([]); x = 0; } o[o.length - 1].push({ p, t, part, z: f.z, comma: comma && part === f.l.length - 1 }); x += w + z * .5; }); });
     return o.filter((q) => q.length);
   };
-  const run = (l, x, yy) => l.forEach((q) => { x += pg.text(q.t, x, yy, q.z, "r", { ...ink, pid: q.p.id, part: q.part }).w; if (q.comma) { pg.text(",", x, yy, z, "r", ink); x += z * .5; } });
-  const rowOf = (no, name, who, tid) => { const v = lines(onPaper(who.filter((p) => p.diet)).map((p) => eats(p)), tid ? XR - X[3] - 5 : R - X[3]), q = tid ? lines(who.filter((p) => p.nr).map((p) => eats(p, false)), R - XR) : [], n = Math.max(1, v.length, q.length); return { no, name, tid, n: who.length, v, q, u: [], at: n, h: 3.7 * k + n * lead }; };
+  /* where all of those who have not replied come to stand on one line each when they are a little smaller, all of them are */
+  const longest = tally ? Math.max(0, ...used.map((t) => seatedAll(t).filter((p) => p.nr).reduce((n, p) => n + wideOf(eats(p, false).n, z) + .5 * z, 0))) : 0, zq = longest > R - XR && longest * .79 < R - XR ? z * (R - XR) / longest * .99 : z;
+  const run = (l, x, yy, z = z0) => l.forEach((q) => { x += pg.text(q.t, x, yy, q.z, "r", { pid: q.p.id, part: q.part }).w; if (q.comma) { pg.text(",", x, yy, z); x += z * .5; } });
+  const rowOf = (no, name, who, t) => { const v = tally ? [] : lines(onPaper(who.filter((p) => p.diet)).map((p) => eats(p)), t ? XR - X[3] - 5 : R - X[3]), q = t ? lines(who.filter((p) => p.nr).map((p) => eats(p, false)), R - XR, 0, zq) : [], nm = fitName(name, 13 * PT * k, "s", X[2] - (t ? X[1] : X[0]) - (who.length > 9 ? 8 : 6) * k, .84), kd = t ? who.filter((p) => p.child).length : 0, n = Math.max(1, v.length, q.length, nm.l.length + (kd && !beside && !tally ? 1 : 0)); return { no, nm, t, kd: tally ? 0 : kd, n: who.length, by: sums.map(([, f]) => who.filter(f).length), v, q, u: [], at: n, h: 4 * k + n * lead }; };
   /* The kitchen can't find somebody without a table by the table, so they are all named: over the whole width, and each of them once. First whoever said yes, then the others behind words of their own */
-  const looseRow = () => { const l = ids.map((id) => P[id]), r = rowOf(0, "Not at a table yet", l, ""), say = "No reply yet:", w = wideOf(say, z, "s") + z * .45, put = (who, from) => (who.length ? lines(onPaper(who).map((p) => eats(p, false)), W, from).map((l, i) => ({ l, x: i ? 0 : from })) : []); r.u = [...put(l.filter((p) => !p.nr), 0), ...put(l.filter((p) => p.nr), w).map((q, i) => (i ? q : { ...q, say }))]; r.h += r.u.length * lead + .9 * k; return r; };
-  const draw = ({ no, name, tid, n, v, q, u, at, h }) => {
-    const by = y + 5.7 * k; if (no) pg.text(no, X[0] + 6, by, z, "b", { at: "e", ...ink }); small(name, no ? X[1] : X[0], by, 12.5 * PT * k, "s", X[2] - (no ? X[1] : X[0]) - 9, { tid }); pg.text(n, X[2], by, 13 * PT * k, "b", { at: "e", ...ink, n: "meals" });
-    v.forEach((l, i) => run(l, X[3], by + i * lead)); q.forEach((l, i) => run(l, XR, by + i * lead)); u.forEach(({ l, x, say }, i) => { const yy = by + (at + i) * lead + .9 * k; if (say) pg.text(say, L, yy, z, "s", ink); run(l, L + x, yy); }); y += h; pg.line(L, y, R, y, HAIR, .2);
+  const looseRow = () => { const l = ids.map((id) => P[id]), r = rowOf(0, "Not at a table yet", l), say = "No reply yet:", w = wideOf(say, z, "s") + z * .45, put = (who, from) => (who.length ? lines(onPaper(who).map((p) => eats(p, false)), W, from).map((l, i) => ({ l, x: i ? 0 : from })) : []); r.u = [...put(l.filter((p) => !p.nr), 0), ...put(l.filter((p) => p.nr), w).map((q, i) => (i ? q : { ...q, say }))]; r.h += r.u.length * lead + .9 * k; return r; };
+  const figuresAt = (l, y, f) => { if (tally) l.forEach((n, i) => n && pg.text(n, at1(i), y, 13 * PT * k, f, { at: "e", n: "kind" })); };
+  const draw = ({ no, nm, t, kd, n, by: counted, v, q, u, at, h }) => {
+    const by = y + 6 * k; if (t) { if (no) pg.text(no, X[0] + 6 * k, by, z, "b", { at: "e" }); pg.leaf(treeOf(t), X[0] + 13.4 * k, by + 1.5 * k, 10.6 * k, 6.6 * k, false, { key: "lk" + t.id }); } nm.l.forEach((s, i) => pg.text(s, t ? X[1] : X[0], by + i * lead * .92, nm.z, "s", { tid: t?.id })); pg.text(n, X[2], by, 14 * PT * k, "b", { at: "e", n: "meals" }); figuresAt(counted, by, "s"); if (kd) { const s = plural(kd, "child", "children"); if (beside) small(s, X[2] + 2.4, by, kz, "r", X[3] - X[2] - 5.4, { c: SOFT, n: "kids" }); else pg.text(s, X[2], by + nm.l.length * lead * .94, kz, "r", { at: "e", c: SOFT, n: "kids" }); }
+    v.forEach((l, i) => run(l, X[3], by + i * lead)); q.forEach((l, i) => run(l, XR, by + i * lead, zq)); u.forEach(({ l, x, say }, i) => { const yy = by + (at + i) * lead + .9 * k; if (say) pg.text(say, L, yy, z, "s"); run(l, L + x, yy); }); y += h; pg.line(L, y, R, y, "#c5dacd", .25);
   };
-  if (!c.everyone) { pg.text("Nobody is on the list yet.", L, y + 6, 12 * PT, "i", { c: GREY, say: true }); return pages; }
-  const kindsAt = (z) => [`${veg.length} vegetarian`, ...dietsIn(all).map((d) => `${all.filter((p) => p.diet === d).length} ${d}`)].reduce((l, s) => { const t = `${l.at(-1)}, ${s}`; if (l.length && wideOf(t + ",", z, "s") <= XR - X[3] - 3) l[l.length - 1] = t; else l.push(s); return l; }, []), zk = [1, .94, .88].map((q) => z * q).reduce((a, b) => (kindsAt(b).length < kindsAt(a).length ? b : a)), kinds = kindsAt(zk);
+  const kindsAt = (z) => [`${veg.length} vegetarian`, ...dietsIn(all).map((d) => `${all.filter((p) => p.diet === d).length} ${d}`)].reduce((l, s) => { const t = `${l.at(-1)}, ${s}`; if (l.length && wideOf(t + ",", z, "s") <= XR - X[3] - 3) l[l.length - 1] = t; else l.push(s); return l; }, []), zk = [1, .94, .88].map((q) => z * q).reduce((a, b) => (kindsAt(b).length < kindsAt(a).length ? b : a)), kinds = tally ? [] : kindsAt(zk);
   // Which table stands on which page is known before the first is printed. The sum never stands alone: where there is another page, at least two tables go over with it, and whoever has none
-  const rows = used.map((t) => rowOf(num.get(t.id), t.name, seatedAll(t), t.id)), rest = ids.length ? looseRow() : null, last = (rest ? rest.h : 0) + 7.6 * k + (kinds.length - 1) * lead, all1 = (l) => l.reduce((n, r) => n + r.h, 0), parts = []; const top = 32 + 5.4;
+  const rows = used.map((t) => rowOf(num.get(t.id), t.name, seatedAll(t), t)), rest = ids.length ? looseRow() : null, last = (rest ? rest.h : 0) + 8 * k + Math.max(0, kinds.length - 1) * lead, all1 = (l) => l.reduce((n, r) => n + r.h, 0), parts = []; const top = 29 + 5.4;
   for (let from = y + 5.4, l = rows; ; from = top) {
-    if (from + all1(l) + last <= 277 || !l.length && from === top) { parts.push(l); break; }
+    if (from + all1(l) + last <= END - 2 || !l.length && from === top) { parts.push(l); break; }
     let n = 0, at = from; while (n < l.length && at + l[n].h <= END - 6) at += l[n++].h; n = Math.min(n, l.length - 2); if (n < 1) n = from === top ? Math.max(1, l.length) : 0; parts.push(l.slice(0, n)); l = l.slice(n);
   }
-  parts.forEach((l, i) => { if (i) open(); if (l.length || i === parts.length - 1) cols(); l.forEach(draw); }); if (rest) draw(rest);
-  y += 7.6 * k; pg.text("Everybody", X[0], y, 13 * PT * k, "b", ink); pg.text(c.everyone, X[2], y, 15 * PT * k, "b", { at: "e", ...ink, n: "everyone" }); kinds.forEach((s, i) => small(s + (i < kinds.length - 1 ? "," : ""), X[3], y + i * lead, zk, "s", XR - X[3] - 3, i ? {} : { n: "veg" })); pg.text(`${c.waiting} no reply yet`, XR, y, z, "s", { ...ink, n: "waiting" });
-  if (c.waiting) pg.text("Everybody who has not replied is counted, so nobody goes without a meal.", L, 285, 9.5 * PT, "i", { c: GREY });
-  if (pages.length > 1) pages.forEach((g, i) => g.text(`Page ${i + 1} of ${pages.length}`, R, 285, 9.5 * PT, "r", { at: "e", c: GREY }));
+  const aside = (d) => { L += d; R += d; XR += d; X.forEach((_, i) => (X[i] += d)); };
+  parts.forEach((l, i) => { if (i && half && i % 2 === 0) { y = pg.top; aside(137); } else if (i) { next(); if (half) aside(-137); } if (l.length || i === parts.length - 1) cols(); l.forEach(draw); }); if (rest) draw(rest);
+  y += 8 * k; pg.text("Everybody", X[0], y, 14 * PT * k, "b"); pg.text(c.everyone, X[2], y, 16 * PT * k, "b", { at: "e", n: "everyone" }); figuresAt(sums.map(([, f]) => all.filter(f).length), y, "b"); if (beside) small(plural(kids.length, "child", "children"), X[2] + 2.4, y, kz, "s", X[3] - X[2] - 5.4, { n: "kids" }); kinds.forEach((s, i) => small(s + (i < kinds.length - 1 ? "," : ""), X[3], y + i * lead, zk, "s", XR - X[3] - 3, i ? {} : { n: "veg" })); pg.text(`${c.waiting} no reply yet`, XR, y, z, "s", { n: "waiting" });
+  if (c.waiting) pages.at(-1).text("Everybody who has not replied is counted, so nobody goes without a meal.", M, PH - 11, 10 * PT, "i", { c: SOFT });
+  if (pages.length > 1) pages.forEach((g, i) => g.text(`Page ${i + 1} of ${pages.length}`, PW - M, PH - 11, 10 * PT, "r", { at: "e", c: SOFT }));
   return pages;
 };
-/* as few sheets as it can be, and then the largest type that fits on so many. A sheet less is worth a tenth of the size */
-const kitchenPages = inFigures(() => { let best; for (let k = 1.2; k > .89; k -= .05) { const l = kitchenAt(k); if (l.length === 1) return l; if (!best || l.length < best.length) best = l; } return best; });
+/* As few sheets as it can be, and then the largest type that fits on so many. A sheet less is worth a tenth of the size, and so is a place on it for the names of everybody who eats something else (named) */
+const kitchenPages = inFigures(() => {
+  const least = (from, half) => { let best = null, named = null; for (let k = from; k > .89; k -= .05) { const l = kitchenAt(k, half); if (!l) continue; if (!best || l.length < best.length) best = l; if (l.named && (!named || l.length < named.length)) named = l; if (l.length === 1 && l.named) break; } return named && named.length <= best.length ? named : best; }, one = least(1.2), two = one.length > 1 && isWide("kitchen") ? least(1.1, true) : null; return two && two.length <= one.length ? two : one;
+});
 
 /* ----- on screen: the same list, as pictures and words -----
    Each leaf and each painting is put on a canvas once, and every sheet shows that one picture. A graphics card stops to think about
@@ -678,7 +928,7 @@ const painting = (k) => Promise.race([(async () => { try { return await createIm
 /* the shadow, cut in nine and stretched round a sheet: a tight one from close by and a soft one from further up */
 const lift = () => {
   const n = 154, m = 44, w = n - 2 * m, cv = document.createElement("canvas"), c = cv.getContext("2d", { willReadFrequently: true }), edge = (v, s) => 1 / (1 + Math.exp(-1.7 * v / s)), side = (s, dy) => Array.from({ length: n }, (_, i) => { const v = i + .5 - m - dy; return edge(v, s) * edge(w - v, s); }), X1 = side(1, 0), Y1 = side(1, 1), X2 = side(14, 0), Y2 = side(14, 10); cv.width = cv.height = n;
-  const d = c.createImageData(n, n); for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) d.data[4 * (y * n + x) + 3] = 255 * (1 - (1 - .4 * X1[x] * Y1[y]) * (1 - .34 * X2[x] * Y2[y])) + Math.random() * .8; c.putImageData(d, 0, 0); document.documentElement.style.setProperty("--lift", `url(${cv.toDataURL()})`);
+  const d = c.createImageData(n, n); for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) d.data[4 * (y * n + x) + 3] = 255 * (1 - (1 - .4 * X1[x] * Y1[y]) * (1 - .34 * X2[x] * Y2[y])) + Math.random() * .8; for (const [name, r, g, b] of [["--lift", 0, 0, 0], ["--lift-day", 88, 138, 108]]) { for (let i = 0; i < n * n; i++) { d.data[4 * i] = r; d.data[4 * i + 1] = g; d.data[4 * i + 2] = b; } c.putImageData(d, 0, 0); document.documentElement.style.setProperty(name, `url(${cv.toDataURL()})`); } // by night, and by day (light.css)
 };
 const wait = (ms) => new Promise((r) => setTimeout(r, ms)), frame = () => new Promise((r) => { const t = setTimeout(r, 60); requestAnimationFrame(() => { clearTimeout(t); setTimeout(r); }); });
 /* a moment when nothing else is happening: long enough for a leaf, so nothing that is moving is ever held up. Where none has come for a second and a half, because something never stops moving, short pauses have to do until one does */
@@ -723,35 +973,55 @@ const shows = (e) => { for (; e; e = e.parentElement) if (+getComputedStyle(e).o
 /* a picture that is asked for while a sheet is drawn is needed now */
 const picOf = (id) => { const im = pics.get(id); if (im) return im.src; want(id, true); return ""; };
 /* three layers: the painting, the leaves and lines, the words. sync: a sheet is never drawn without its leaves, not even for one frame */
-const picSVG = (q) => { const id = idOf(q), url = picOf(id); return `<image decoding="sync"${url ? ` href="${url}"` : ""} x="${f2(q.x)}" y="${f2(q.y)}" width="${f2(q.w)}" height="${f2(q.h)}" preserveAspectRatio="none" data-l="${id}"/>`; };
-const artSVG = (pg) => pg.it.map((q) => q.art ? picSVG(q) : "").join("");
-const lineSVG = (q) => q.leaf ? picSVG(q) : `<path d="${q.d}" fill="${q.fill}"${q.stroke ? ` stroke="${q.stroke}" stroke-width="${f2(q.sw)}"${q.dash ? ` stroke-dasharray="${q.dash}"` : ""}${q.cap ? ` stroke-linecap="${q.cap}"` : ""}` : ""}/>`;
-const wordSVG = (q, bare) => `<text x="${f2(q.x)}" y="${f2(q.y)}" font-size="${f2(q.z)}" class="f-${q.f}"${q.c !== INK ? ` fill="${q.c}"` : ""}${q.ls ? ` letter-spacing="${f2(q.ls * q.z)}"` : ""}${bare ? "" : `${q.pid ? ` data-pid="${q.pid}"` : ""}${q.tid ? ` data-tid="${esc(q.tid)}"` : ""}${q.n ? ` data-n="${q.n}"` : ""}`}>${esc(q.t)}</text>`;
-const isLine = (q) => q.leaf || q.d, isWord = (q) => q.t != null;
+const picSVG = (q) => { const id = idOf(q), url = picOf(id); return `<image decoding="sync"${url ? ` href="${url}"` : ""} x="${f2(q.x)}" y="${f2(q.y)}" width="${f2(q.w)}" height="${f2(q.h)}" preserveAspectRatio="none"${q.r ? ` transform="rotate(${f2(q.r)} ${f2(q.x + q.w / 2)} ${f2(q.y + q.h / 2)})"` : ""} data-l="${id}"${q.over ? ` style="mix-blend-mode:multiply"` : ""}/>`; };
+/* low: ground that the painting is painted over, as a wash over a drawing in ink. The paper of the painting is white, so it goes on as light through a slide does */
+const artSVG = (pg) => pg.it.map((q) => q.low ? lineSVG(q) : "").join("") + pg.it.map((q) => q.art ? picSVG(q) : "").join("");
+const lineSVG = (q) => q.leaf ? picSVG(q) : `<path${q.low ? ` class="low"` : ""} d="${q.d}" fill="${q.fill}"${q.stroke ? ` stroke="${q.stroke}" stroke-width="${f2(q.sw)}"${q.dash ? ` stroke-dasharray="${q.dash}"` : ""}${q.cap ? ` stroke-linecap="${q.cap}"` : ""}` : ""}/>`;
+const wordSVG = (q, bare) => `<text x="${f2(q.x)}" y="${f2(q.y)}" font-size="${f2(q.z)}" class="f-${q.f}"${q.c !== INK ? ` fill="${q.c}"` : ""}${q.ls ? ` letter-spacing="${f2(q.ls * q.z)}"` : ""}${q.r ? ` transform="rotate(${f2(q.r)} ${f2(q.rx)} ${f2(q.ry)})"` : ""}${bare ? "" : `${q.pid ? ` data-pid="${q.pid}"` : ""}${q.tid ? ` data-tid="${esc(q.tid)}"` : ""}${q.n ? ` data-n="${q.n}"` : ""}`}>${esc(q.t)}</text>`;
+const isLine = (q) => q.leaf || q.d && !q.low, isWord = (q) => q.t != null;
 const layer = (cls, pg, inside, more = "") => `<svg class="${cls}" viewBox="0 0 ${pg.w} ${pg.h}" preserveAspectRatio="none"${more}>${inside}</svg>`;
 /* bare: a picture of the page, with nothing in it to press and none of the words meant only for the screen */
 const pageSVG = (pg, bare) => layer("bg", pg, artSVG(pg), ` aria-hidden="true"`) + layer("un", pg, pg.it.filter(isLine).map(lineSVG).join(""), ` aria-hidden="true"`) + (bare ? "" : layer("wk", pg, "", ` aria-hidden="true"`)) + layer("ov", pg, pg.it.filter((q) => isWord(q) && !(bare && q.say)).map((q) => wordSVG(q, bare)).join(""));
 
 /* ===== the screen =====
-   The card says what is chosen and who is missing. The four documents lie beside it as real sheets, each one element for as long
-   as the page is open: it travels to the middle and back. A closer look is a copy that grows out of the sheet and goes back into it. */
+   A wall from edge to edge. The four pieces stand down its left as real sheets, each one element for as long as the page is open: the one
+   that is chosen is taken up and hangs in the middle, as large as the window allows, and the one that hung there goes back to its place. Its small print
+   stays there, with a line round it. At the right is a label, as beside a picture in a gallery: what it is, which way round it lies and how it is sorted, and right
+   under that the button. Who is not on it yet comes last, so the list has the rest of the wall to open into and nothing over it moves. A closer look is a
+   copy that grows out of the sheet and goes back into it. */
 const PAGES = { sign: signPages, cards: cardPages, venue: venuePages, kitchen: kitchenPages };
 const DOCS = {
-  sign: { name: "Seating sign", tab: "Sign", say: "For the door. People find their name, then their table.", file: "seating-sign", on: "on the sign" },
+  sign: { name: "Seating sign", tab: "Sign", say: "By the door. Everybody finds their table.", file: "seating-sign", on: "on the sign" },
   cards: { name: "Table cards", tab: "Cards", say: "One to stand on every table.", file: "table-cards", on: "on the cards" },
-  venue: { name: "Venue plan", tab: "Venue", say: "Where every table and chair goes.", file: "venue-plan", on: "on the plan" },
+  venue: { name: "Room plan", tab: "Plan", say: "For the venue: every table, every chair.", file: "room-plan", on: "on the plan" },
   kitchen: { name: "Kitchen list", tab: "Kitchen", say: "Meals for each table, allergies first.", file: "kitchen-list", on: "on the list" },
 };
+/* the fifth, which lies unless it is turned: seating/daysheet.js */
+const RUNS = runSheet({ paper, crown, wideOf, fitName, inLines, treeOf, leafArt, inFigures, isWide, SPRAY, INK, SOFT, PALE, PT, pair: (...a) => pair(...a), mini: (...a) => (typeof mini === "function" ? mini(...a) : ""), now: () => faces + listRev + "|" + snap(), allergySays: (a) => (typeof allergySays === "function" ? allergySays(a) : "") });
+if (CORE.rules.run) { PAGES.run = RUNS.pages; DOCS.run = RUNS.doc; LIES.run = true; } // without the rules of the day there are four, as before
 const KEYS = Object.keys(DOCS), withNames = (d) => d === "sign" || d === "cards", docEl = (k) => $(`#pDeck .doc[data-k="${k}"]`), numOf = (t) => numbers().get(t.id);
-let zoom = null, field = null, pick = null, making = null, filed = null, filedT = 0, copied = "", learned = false, said = "";
+let zoom = null, field = null, pick = null, making = null, filed = null, filedT = 0, copied = "", learned = false, said = "", seeing = false; // seeing: the list of who is missing is open
 
 /* each document is laid out again only when something on it has changed */
 const memo = new Map(); let faces = 0;
-const planKey = () => faces + listRev + "|" + snap(); // who is on the list and what they eat isn't in the plan of the room
-const pagesOf = (d, key = planKey(), style = S.style) => { const id = d === "sign" ? "sign-" + style : d === "cards" ? "cards-" + S.per : d; let m = memo.get(id); if (m?.key !== key) memo.set(id, m = { key, pages: PAGES[d](style) }); return m.pages; };
-/* the sign's other way is laid out in a quiet moment, so the names can leave the instant it is asked for */
-let ahead = 0;
-const layAhead = () => { clearTimeout(ahead); if (S.doc === "sign") ahead = setTimeout(async () => { await quiet(); if (S.view === "print" && S.doc === "sign") pagesOf("sign", planKey(), S.style === "az" ? "table" : "az"); }, 500); };
+const planKey = () => faces + listRev + "|" + snap() + RUNS.key(); // who is on the list and what they eat isn't in the plan of the room
+const idIn = (d, style = S.style) => (d === "sign" ? "sign-" + style : d === "cards" ? "cards-" + S.per : d) + (isWide(d) ? "-wide" : ""), pagesOf = (d, key = planKey(), style = S.style) => { const id = idIn(d, style); let m = memo.get(id); if (m?.key !== key) memo.set(id, m = { key, pages: PAGES[d](style) }); return m.pages; };
+/* What may be asked for next is laid out in a quiet moment: the sheet the other way round, and the names sorted the other way. It is drawn once too, too faint to be seen and as large as it will be, because a leaf is unpacked again for every size.
+   So everything can leave the instant it is asked for */
+let ahead = 0; const met1 = new Set(), asIf = (d, lies, f) => { const was = turned; turned = { ...turned, [d]: lies }; try { return f(); } finally { turned = was; } };
+const foresee = async (l, id) => {
+  if (isPhone() || !l.length || met1.has(id) || !roomNow) return; met1.add(id); await Promise.race([Promise.all(l.slice(0, 12).flatMap((pg) => pg.it.map((q) => (q.art || q.leaf) && want(idOf(q))))), wait(3000)]); await quiet(); if (S.view !== "print") return met1.delete(id);
+  const k = spread(l, ...roomNow).k, w = document.createElement("div"); w.className = "pwarm"; w.setAttribute("aria-hidden", "true"); w.innerHTML = l.slice(0, 12).map((pg) => `<div class="paper pic" style="width:${Math.round(pg.w * k)}px;height:${Math.round(pg.h * k)}px">${pageSVG(pg, true)}</div>`).join(""); document.body.append(w); await wait(120); w.remove();
+};
+const layAhead = () => {
+  clearTimeout(ahead); ahead = setTimeout(async () => {
+    const d = S.doc, key = planKey(), other = S.style === "az" ? "table" : "az", size = roomNow?.join("x"), here = () => S.view === "print" && S.doc === d && key === planKey();
+    for (const [make, id] of [[() => asIf(d, !isWide(d), () => pagesOf(d, key)), "turned"], ...(d === "sign" ? [[() => pagesOf(d, key, other), other]] : [])]) { await quiet(); if (!here()) return; await foresee(make(), [d, id, isWide(d), S.style, S.per, size].join()); }
+    // and the small ones that show how it could be
+    for (const o of everyWay(d)) { await quiet(); if (!here()) return; asWay(o, (style) => pagesOf(d, key, style)); } if (here() && !isPhone() && !field && !zoom) setHTML($("#pPage"), cardHTML());
+  }, met1.size ? 1000 : 260); // never while something moves
+};
+
 /* the faces are asked for early, for the letters this wedding really uses, and the sheets are measured again when they come */
 const FACES = [...["500", "italic 500", "600", "700"].map((w) => `${w} 40px "Cormorant Garamond"`), `400 40px "Pinyon Script"`], met = new Set();
 /* They come from somewhere else, so they never hold up the page: the link says it is for paper until they are here, and a screen
@@ -778,7 +1048,7 @@ const ready = async (d) => { await Promise.race([facesIn, wait(1500)]); await Pr
 const signPics = () => ["a-a", "a-b", "a-c", "a-d", ...new Set(S.tables.map((t) => (S.style === "az" ? "m-" : "t-") + treeOf(t)))].map((id) => want(id));
 const signWords = () => {
   const l = Object.values(P).map((p) => p.n), some = l.flatMap((_, i) => i % 60 ? [] : [l.slice(i, i + 60)]);
-  return [...Object.keys(FACE).map((f) => want("w-" + f, 0, () => emW("Mara & Finn", f))), ...some.map((q, i) => want("w-" + i, 0, () => q.forEach((n) => emW(n, "r")))), ...["sign", "cards", "venue", "kitchen"].map((d) => want("w-" + d, 0, () => pagesOf(d)))];
+  return [...Object.keys(FACE).map((f) => want("w-" + f, 0, () => emW("Mara & Finn", f))), ...some.map((q, i) => want("w-" + i, 0, () => q.forEach((n) => emW(n, "r")))), ...KEYS.map((d) => want("w-" + d, 0, () => pagesOf(d)))];
 };
 let signDone = false;
 const watch = () => { if (S.queue.length < 2) { for (const j of jobs.values()) j.now = true; nudge?.(); } if (!signDone) setTimeout(watch, 120); };
@@ -796,8 +1066,9 @@ const warmUp = async () => {
    the paper in Print has its garlands and its leaves in the first frame, like every other time */
 const makeAll = async () => {
   await needFaces(); await Promise.all([...signPics(), ...signWords()]); signDone = true; const kinds = [...new Set(S.tables.map(treeOf))];
-  for (const k of kinds) want("t-" + k); await paintAll(); for (const k of ["cards", "venue", "kitchen"]) { await quiet(); pagesOf(k); }
-  for (const k of kinds) want("m-" + k); await paintAll();
+  for (const k of kinds) want("t-" + k); await paintAll(); for (const k of KEYS.slice(1)) { await quiet(); pagesOf(k); }
+  for (const k of [...kinds, "chair", "chairq", "chair1", "chair2", "chair3"]) want("m-" + k); await paintAll();
+  for (const k of KEYS) for (const o of everyWay(k)) { await quiet(); asWay(o, (style) => pagesOf(k, planKey(), style), k); }
 };
 let made = null;
 
@@ -810,6 +1081,100 @@ const spread = (pages, W, H) => {
 /* put a document's sheets where they go, k pixels to a millimetre. Every edge is on a whole pixel, so the paper and what is
    painted on it end together */
 const size = (d, sp, k) => { const px = (v) => Math.round(v * k); d._sp = sp; d._k = k; d.style.width = px(sp.w) + "px"; d.style.height = px(sp.h) + "px"; papers(d).forEach((e, i) => { const [x, y] = sp.at[i], p = e._pg; Object.assign(e.style, { left: px(x) + "px", top: px(y) + "px", width: px(x + p.w) - px(x) + "px", height: px(y + p.h) - px(y) + "px" }); }); };
+
+/* ----- how paper moves: taken up, carried, and let go with a soft landing. A little past its place, and back ----- */
+const sprung = (t, soft = .72) => { if (t <= 0) return 0; if (t >= 1) return 1; const d = 6.4 / soft * Math.sqrt(1 - soft * soft); return 1 - Math.exp(-6.4 * t) * (Math.cos(d * t) + 6.4 / d * Math.sin(d * t)); };
+const part = (t, a, b) => clamp((t - a) / (b - a), 0, 1), hump = (t) => Math.sin(Math.PI * clamp(t, 0, 1));
+const carried = (e, path, ms, o = {}) => calm || !e?.animate ? null : e.animate(Array.from({ length: 49 }, (_, i) => path(i / 48)), { duration: ms, easing: "linear", fill: "backwards", ...o });
+/* words that come one after another, from a little lower */
+const rise = (l, o = {}) => { l.forEach((e, i) => e && !calm && e.animate([{ opacity: o.from ?? 0, translate: "0 " + (o.by ?? 10) + "px" }, { opacity: 1, translate: "0 0" }], { duration: o.ms || 420, delay: (o.after || 0) + i * (o.each ?? 34), easing: EASE, fill: "backwards" })); };
+/* where a sheet is at this moment, on the table: its middle, how large and how far turned. It is true in the middle of a movement too */
+const poseOf = (d) => { const m = new DOMMatrix(getComputedStyle(d).transform), w = d.offsetWidth, h = d.offsetHeight; return { x: m.e + (m.a * w + m.c * h) / 2, y: m.f + (m.b * w + m.d * h) / 2, s: Math.hypot(m.a, m.b), r: Math.atan2(m.b, m.a), w, h }; };
+const posed = (p, w, h) => `translate(${f2(p.x)}px,${f2(p.y)}px) rotate(${p.r.toFixed(4)}rad) scale(${p.s.toFixed(4)}) translate(${f2(-w / 2)}px,${f2(-h / 2)}px)`;
+/* one is taken up from its place and hung on the wall, and the one that hung there goes back to its own, underneath. lift, tilt: how far it is taken up on the way, and how far it leans */
+const flyTo = (from, k, { lift = 30, tilt = .055 } = {}) => {
+  for (const [id, a] of from) {
+    const d = docEl(id), up = id === k; d.getAnimations().forEach((q) => q.cancel()); const b = poseOf(d), w = d.offsetWidth, h = d.offsetHeight; a.s *= a.w / w; if (Math.hypot(a.x - b.x, a.y - b.y) < 2 && Math.abs(a.s - b.s) < .01) continue;
+    const go = carried(d, (t) => { const x = sprung(part(t, up ? .03 : 0, 1), up ? .76 : .92), y = sprung(part(t, 0, .94), .9), z = sprung(part(t, up ? .05 : 0, 1), up ? .74 : .92); return { transform: posed({ x: a.x + (b.x - a.x) * x, y: a.y + (b.y - a.y) * y - (up ? lift : -14) * hump(t / .42), s: a.s + (b.s - a.s) * z, r: a.r * (1 - x) + (up ? -tilt : .035) * hump(t / .4) }, w, h) }; }, up ? 860 : 660);
+    d.style.zIndex = up ? 3 : 2; d._fly = go; const end = () => { if (d._fly === go) d.style.zIndex = ""; }; go ? go.finished.then(end, end) : end();
+  }
+};
+/* they come here, and it is hung. The sign on Seat's card is this very sheet, so it is taken from there (r). From anywhere else it is put up from a little nearer */
+const hang = (r) => {
+  const d = docEl(S.doc), b = $("#pDeck").getBoundingClientRect(), w = d.offsetWidth, h = d.offsetHeight, p = poseOf(d), s = r && r.width / w; if (calm || isPhone() || !w) return;
+  if (r) papers(d).forEach((e) => ["bg", "un", "ov"].forEach((k) => own(e, k)?.getAnimations().forEach((a) => a.finish()))); // what is printed on it came along
+  flyTo([[S.doc, r ? { x: r.left - b.left + r.width / 2, y: r.top - b.top + s * h / 2, s, r: 0, w, h } : { ...p, y: p.y - 6, s: p.s * 1.045, r: -.012 }]], S.doc, { lift: 0, tilt: r ? .04 : 0 });
+};
+/* The sheet is turned: it is one piece of paper that comes round, and what is printed on it is never gone. The two sprays that were at a corner go round with it and give way to the ones that belong there now. Everything else, the names,
+   the leaves, the headings, rights itself on the way and goes to its new place on the sheet: the paper takes it along a little, so it leans into the turn, from the top down, and then it stands. A4 and A6 and A1 have the same shape, so one lying is exactly one
+   standing, turned. Many cards turn one after another, each on the spot and each with its own names on it. It can be turned back in the middle of it: everything goes on from where it has got to */
+const softly = CSS.supports?.("transition-timing-function", "linear(0, 1)") ? (soft) => `linear(${Array.from({ length: 41 }, (_, i) => sprung(i / 40, soft).toFixed(4)).join(", ")})` : () => EASE;
+/* everything on a sheet with what it is drawn by, in the order it is drawn */
+const nodesIn = (e, pg) => { const m = new Map(), kids = {}, at = { bg: 0, un: 0, ov: 0 }; for (const l in at) kids[l] = own(e, l)?.children || []; for (const low of [true, false]) for (const q of pg.it) if (!!q.low === low) { const l = low || q.art ? "bg" : isWord(q) ? "ov" : "un"; m.set(q, kids[l][at[l]++]); } return m; };
+/* its middle, the two measures that tell its size, and the room it takes */
+const sizeOf = (q, n) => { if (q.leaf) return [q.x + q.w / 2, q.y + q.h / 2, q.w, q.w, q.w, q.h]; if (isWord(q)) return [q.x + q.w / 2, q.y - .32 * q.z, q.z, q.z, q.w, q.z]; const { x, y, width: w, height: h } = n.getBBox(); return [x + w / 2, y + h / 2, w, h, w, h]; };
+const sizesIn = (pg, nodes) => new Map(pg.it.filter((q) => !q.art && nodes.get(q)).map((q) => [q, sizeOf(q, nodes.get(q))]));
+/* who or what it is, whichever way round the sheet lies: a guest, the leaf of a table, these very words, or a line of the same make, such as a wall of the room. Paintings are nobody */
+const idents = (pg, sizes) => { const n = new Map(); return pg.it.map((q) => { const z = sizes.get(q); if (!z) return ""; const k = q.d ? `d${q.d.replace(/[^a-z]/gi, "")}|${q.fill}|${q.stroke || ""}|${z[2] < .5 ? "v" : z[3] < .5 ? "h" : ""}` : q.leaf ? `l${q.mini ? "m" : ""}${q.key || q.leaf}` : q.pid ? `p${q.pid}.${q.part || 0}` : "t" + q.t, i = n.get(k) || 0; n.set(k, i + 1); return k + "#" + i; }); };
+/* a sheet as it hangs there this moment, in the middle of a turn too: its middle, its own size, how far it leans, and where everything on it has got to */
+const hung = (e) => {
+  const r = e.getBoundingClientRect(), c = getComputedStyle(e), m = new DOMMatrix(c.transform), pg = e._pg, busy = e.classList.contains("midair"), nodes = nodesIn(e, pg), sizes = sizesIn(pg, nodes), ids = idents(pg, sizes), at = new Map();
+  pg.it.forEach((q, i) => { if (!ids[i]) return; const [x, y, w, h] = sizes.get(q), n = busy && new DOMMatrix(getComputedStyle(nodes.get(q)).transform); at.set(ids[i], n ? [n.a * x + n.c * y + n.e, n.b * x + n.d * y + n.f, w * Math.hypot(n.a, n.b), h * Math.hypot(n.c, n.d), Math.atan2(n.b, n.a) / RAD] : [x, y, w, h, 0]); });
+  return { e: e.cloneNode(true), pg, ids, at, mid: [r.left + r.width / 2, r.top + r.height / 2], w: e.offsetWidth, h: e.offsetHeight, s: Math.hypot(m.a, m.b), lean: (parseFloat(c.rotate) || 0) + Math.atan2(m.b, m.a) / RAD };
+};
+
+const turnOver = (was, wide) => {
+  const d = docEl(S.doc), deck = $("#pDeck"); $$(":scope > .turning", deck).forEach((e) => e.remove()); if (calm) return;
+  const b0 = deck.getBoundingClientRect(), way = wide ? 1 : -1, over = document.createElement("div"), now = papers(d), many = now.length > 1, me = d._turn = {}, sum = was.reduce((n, o) => n + o.at.size, 0), all = !isPhone() && withNames(S.doc) && sum <= (many ? 200 : 320) && was.reduce((n, o) => n + o.pg.it.filter(isWord).length, 0) <= 150, ms = many ? 780 : 900, ease = softly(.84); let last = null;
+  // Of very many words not every one goes there: the title does, and the leaves with the names of their tables. The rest is gone at once and comes back when the sheet is nearly there. A plan or a list turns as it is, one piece with its paper, and half way round the other one takes over
+  const names = withNames(S.doc), goes = (q) => all || names && !q.mini && (q.leaf || isWord(q) && !q.pid && (q.tid || q.f === "p"));
+  // all four corners stay on the wall: from under the line of the tabs to the edge of the window
+  const wall = b0.height + (isPhone() ? 0 : 20);
+  // on the way to a sheet that lies everything goes sideways first and then up or down, and the other way round on the way back, so two rows of tables pass round each other and never through each other
+  const N = sum > 240 ? 9 : sum > 130 ? 13 : 18, steps = Array.from({ length: N + 1 }, (_, i) => { const offset = (i / N) ** 1.25, r = sprung(offset, .84), a = 90 * way * (1 - r), first = sprung(part(offset, 0, .78), .88), then = sprung(part(offset, .33, 1), .9); return { offset, r, a, c: Math.cos(a * RAD), s: Math.sin(a * RAD), px: wide ? first : then, py: wide ? then : first }; });
+  over.className = "turning"; over.setAttribute("aria-hidden", "true"); deck.append(over); d.style.zIndex = 3;
+  now.forEach((e, i) => {
+    const o = was[i], r1 = e.getBoundingClientRect(), late = many ? Math.min(i * 20, 260) : 0; e.getAnimations().forEach((a) => a.cancel()); if (!o) { carried(e, (t) => ({ opacity: sprung(t, .95), transform: `scale(${f2(.8 + .2 * sprung(t))})` }), 520, { delay: 260 }); return; }
+    const pg = e._pg, g = o.e, x1 = r1.left + r1.width / 2, y1 = r1.top + r1.height / 2, dx = x1 - o.mid[0], dy = y1 - o.mid[1], k = e.offsetWidth / o.h, s0 = o.s / k, a0 = o.lean - 90 * way; e.classList.add("midair");
+    // a large sheet is taken a little away from the wall while it comes round, so its corners have room, and then put back. One that lay is the wider one: it gets smaller at once, and further away
+    const pose = (t) => { const v = sprung(part(t, .01, 1), many ? .82 : .78), z = sprung(part(t, 0, 1), .9), q = sprung(part(t, many ? .05 : wide ? .16 : 0, wide || many ? 1 : .8), .8); return { a: a0 * (1 - v), x: dx * z, y: dy * z, s: (1 - (many ? .2 : wide ? .1 : .2) * hump(t / (many ? .56 : .42))) * (s0 + (1 - s0) * q) }; };
+    const poses = Array.from({ length: 49 }, (_, j) => pose(j / 48)), W1 = e.offsetWidth, H1 = e.offsetHeight, far = poses.map((q) => many ? q.s : Math.min(q.s, wall / (W1 * Math.abs(Math.sin(q.a * RAD)) + H1 * Math.abs(Math.cos(q.a * RAD))))), soft = far.map((s, j) => j && j < 48 ? Math.min(s, (far[j - 1] + 2 * s + far[j + 1]) / 4) : s);
+    last = carried(e, (t) => { const j = Math.round(t * 48), q = poses[j]; return { transform: `translate(${f2(q.x - dx)}px,${f2(q.y - dy)}px) rotate(${q.a.toFixed(2)}deg) scale(${soft[j].toFixed(4)})` }; }, ms, { delay: late });
+    // what was printed on it lies in it, turned as it was, under what is printed on it now. Only what is not on it any more is left of that, and the paintings
+    const f = k * (o.w / o.pg.w) / (e.offsetWidth / pg.w), nodes = nodesIn(e, pg), sizes = sizesIn(pg, nodes), ids = idents(pg, sizes), old = nodesIn(g, o.pg), still = new Set(ids), go = []; o.pg.it.forEach((q, j) => { if (o.ids[j] && goes(q) && still.has(o.ids[j])) old.get(q)?.remove(); });
+    $$(":scope > :is(.gl, .was, .wk, .pf, .kp)", g).forEach((n) => n.remove()); g.className = "was"; g.style.cssText = `left:${f2((e.offsetWidth - o.w) / 2)}px;top:${f2((e.offsetHeight - o.h) / 2)}px;width:${o.w}px;height:${o.h}px;transform:rotate(${90 * way}deg) scale(${k.toFixed(4)})`; e.prepend(g);
+    own(g, "bg")?.animate([{ opacity: 1 }, { opacity: 1, offset: .3 }, { opacity: 0 }], { duration: ms * .46, delay: late, easing: "ease-in-out", fill: "both" }); for (const l of ["un", "ov"]) own(g, l)?.animate([{ opacity: 1 }, { opacity: 0 }], names ? { duration: 160, delay: late, easing: all ? "ease-out" : "ease-in-out", fill: "both" } : { duration: 170, delay: late + 80, easing: "ease-in-out", fill: "both" });
+    // what is printed on it now
+    pg.it.filter((q) => q.art).forEach((q) => { const n = nodes.get(q), x = q.x + (q.x + q.w / 2 > pg.w / 2 ? q.w : 0), y = q.y + (q.y + q.h / 2 > pg.h / 2 ? q.h : 0), to = (s) => `translate(${f2(x)}px,${f2(y)}px) scale(${s}) translate(${f2(-x)}px,${f2(-y)}px)`; n.animate([{ opacity: 0, transform: to(.7) }, { opacity: 1, offset: .42 }, { opacity: 1, transform: to(1) }], { duration: ms * .74, delay: late + ms * .1, easing: ease, fill: "backwards" }); });
+    // those that go there on such a sheet are drawn a second time, over it, for as long as they are on the way
+    const kp = all ? null : document.createElementNS("http://www.w3.org/2000/svg", "svg"); if (kp) { kp.setAttribute("class", "ov kp"); kp.setAttribute("viewBox", `0 0 ${pg.w} ${pg.h}`); kp.setAttribute("preserveAspectRatio", "none"); e.append(kp); for (const l of ["un", "ov"]) own(e, l)?.animate([{ opacity: 0 }, { opacity: 1 }], names ? { duration: 220, delay: late + 500, easing: "ease-in-out", fill: "backwards" } : { duration: 190, delay: late + 165, easing: "ease-in-out", fill: "backwards" }); }
+    pg.it.forEach((q, j) => {
+      if (!ids[j]) return; const n = nodes.get(q), w = goes(q) && o.at.get(ids[j]); if (!w) { if (all || q.low) n.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 300, delay: late + ms * .42, easing: EASE, fill: "backwards" }); return; }
+      const [x, y, zx, zy, bw, bh] = sizes.get(q), vx = (w[0] - o.pg.w / 2) * f, vy = (w[1] - o.pg.h / 2) * f; go.push({ n, x, y, bw: bw / 2, bh: bh / 2, vx, vy, wx: x - pg.w / 2 - vx, wy: y - pg.h / 2 - vy, sx: zx > .5 && w[2] > .5 ? w[2] * f / zx : 1, sy: zy > .5 && w[3] > .5 ? w[3] * f / zy : 1, lean: w[4], after: wide ? w[1] / o.pg.h : 1 - y / pg.h });
+    });
+    // while the paper stands on its corner there is less room on it, so the print draws together as far as it has to and then opens again
+    const U = pg.w * .49, V = pg.h * .49, tight = steps.map(({ r, c, s, px, py }, i) => { let m = 1; if (i && i < N) for (const { vx, vy, wx, wy, bw, bh, sx, sy } of go) { const X = vx + wx * px, Y = vy + wy * py, w = bw * (sx + (1 - sx) * r), h = bh * (sy + (1 - sy) * r), u = Math.abs(c * X - s * Y) + Math.abs(c * w) + Math.abs(s * h), v = Math.abs(s * X + c * Y) + Math.abs(s * w) + Math.abs(c * h); if (u * m > U) m = U / u; if (v * m > V) m = V / v; } return Math.max(m, .8); }), fit = tight.map((m, i) => i && i < N ? Math.min(m, (tight[i - 1] + 2 * m + tight[i + 1]) / 4) : m);
+    const off = []; for (const { n, x, y, bw, bh, vx, vy, wx, wy, sx, sy, lean, after } of go) { const K = steps.map(({ offset, r, c, s, a, px, py }, i) => { const m = fit[i], X = (vx + wx * px) * m, Y = (vy + wy * py) * m, u = i && i < N ? Math.max((Math.abs(c * X - s * Y) + (Math.abs(c * bw) + Math.abs(s * bh)) * m) / U, (Math.abs(s * X + c * Y) + (Math.abs(s * bw) + Math.abs(c * bh)) * m) / V) : 0; return { offset, opacity: f2(clamp(1 - (u - 1) / .05, 0, 1)), /* whoever has no room on it for a moment is away for that moment */ transform: `translate(${f2(pg.w / 2 + c * X - s * Y)}px,${f2(pg.h / 2 + s * X + c * Y)}px) rotate(${f2(a + lean * (1 - r))}deg) scale(${(m * (sx + (1 - sx) * r)).toFixed(4)},${(m * (sy + (1 - sy) * r)).toFixed(4)}) translate(${f2(-x)}px,${f2(-y)}px)` }; }), T = { duration: ms * .9, delay: late + 6 + (many ? 36 : 60) * after, fill: "backwards" }; if (!kp) { n.animate(K, T); continue; } const n1 = n.cloneNode(true); kp.append(n1); off.push(() => { n1.animate(K, { ...T, fill: "both" }); n.animate(K.map((q) => ({ ...q, opacity: 0 })), { ...T, duration: Math.max(T.duration, ms + late - T.delay) }); }); } for (const go of off) go();
+  });
+  // a page there is no more of, this way round, goes where it was
+  was.slice(now.length).forEach((o) => { Object.assign(o.e.style, { position: "absolute", left: o.mid[0] - o.w / 2 - b0.left + "px", top: o.mid[1] - o.h / 2 - b0.top + "px", width: o.w + "px", height: o.h + "px", background: "#fff" }); over.append(o.e); o.e.animate([{ opacity: 1 }, { opacity: 0, transform: "scale(.94)" }], { duration: 260, easing: "ease-out", fill: "both" }); });
+  const end = () => { over.remove(); if (d._turn !== me) return; now.forEach((e) => { e.classList.remove("midair"); own(e, "was")?.remove(); own(e, "kp")?.remove(); }); d.style.zIndex = ""; }; last ? last.finished.then(end, end) : end();
+};
+
+/* Four to a page: the cards come together in fours, and a sheet of A4 comes up under each four of them. The other way each card goes back to a place of its own and the sheets go. It is the cards that move, so no name is ever out of sight */
+const inFours = (was, four) => {
+  const d = docEl("cards"), deck = $("#pDeck"), b = deck.getBoundingClientRect(), over = document.createElement("div"), now = papers(d), sheets = (four ? now.map((e) => e.getBoundingClientRect()) : was.map((o) => o.r)), step = Math.min(70, 260 / sheets.length), ms = 640, at = (i) => { const r = sheets[i >> 2], w = r.width / 2, h = r.height / 2; return { left: r.left + (i % 2) * w, top: r.top + (i % 4 > 1 ? h : 0), width: w, height: h }; };
+  over.className = "turning cut"; over.setAttribute("aria-hidden", "true"); if (!four) over.style.zIndex = 0; deck.append(over); let last = null;
+  const go = (e, from, to, i, own1) => { const w = own1 ? to.width : from.width, k0 = from.width / w, k1 = to.width / w; return carried(e, (t) => { const x = sprung(t, .84), y = sprung(part(t, 0, .96), .9), k = k0 + (k1 - k0) * sprung(t, .9), up = own1 ? to : { left: from.left, top: from.top }; return { transform: `translate(${f2(from.left + (to.left - from.left) * x - up.left)}px,${f2(from.top + (to.top - from.top) * y - up.top - 16 * hump(t / .5))}px) scale(${(k * (1 + .025 * hump(t / .5))).toFixed(4)})` }; }, ms, { delay: (i >> 2) * step + (i % 4) * 16, fill: own1 ? "backwards" : "both" }); };
+  if (four) {
+    was.forEach(({ e, r }, i) => { if (!sheets[i >> 2]) return; e.className += " midair"; Object.assign(e.style, { left: f2(r.left - b.left) + "px", top: f2(r.top - b.top) + "px", width: r.width + "px", height: r.height + "px", transformOrigin: "0 0", zIndex: 1 }); over.append(e); go(e, r, at(i), i); });
+    now.forEach((e, i) => { const all = i * step + 48 + ms; e.animate([{ opacity: 0, transform: "translateY(34px) scale(.96)" }, { opacity: 1, offset: .5 }, { opacity: 1, transform: "none" }], { duration: 520, delay: 110 + i * step, easing: softly(.84), fill: "backwards" }); for (const k of ["bg", "un", "ov"]) last = own(e, k)?.animate([{ opacity: 0 }, { opacity: 0 }], { duration: all }); last?.finished.then(() => was.slice(i * 4, i * 4 + 4).forEach((o) => o.e.remove()), () => 0); });
+  } else {
+    was.forEach(({ e, r }, i) => { for (const k of ["bg", "un", "ov", "wk"]) own(e, k)?.remove(); e.className += " midair"; Object.assign(e.style, { left: f2(r.left - b.left) + "px", top: f2(r.top - b.top) + "px", width: r.width + "px", height: r.height + "px" }); over.append(e); e.animate([{ opacity: 1, transform: "none" }, { opacity: 0, transform: "translateY(30px) scale(.96)" }], { duration: 340, delay: 90 + i * step, easing: "ease-in", fill: "both" }); });
+    now.forEach((e, i) => { if (!sheets[i >> 2]) return; const r = e.getBoundingClientRect(); e.style.transformOrigin = "0 0"; e.classList.add("midair"); last = go(e, at(i), r, i, true); last?.finished.then(() => e.classList.remove("midair"), () => 0); });
+  }
+  const end = () => { over.remove(); now.forEach((e) => { e.style.transformOrigin = ""; if (!four) e.classList.remove("midair"); }); }; last ? last.finished.then(end, end) : end();
+};
 
 /* ----- a sheet drawn again. What is the same on both is not touched ----- */
 /* where something is on the way, every 20ms of the 240 it takes */
@@ -829,7 +1194,7 @@ const own = (el, k) => $(`:scope > .${k}`, el); // a sheet's own layer, not the 
 const put = (svg, html) => { if (svg._h !== html) svg.innerHTML = svg._h = html; };
 const index = (el, pg) => {
   const m = new Map(), kids = { bg: 0, un: 0, ov: 0 }, box = { bg: own(el, "bg"), un: own(el, "un"), ov: own(el, "ov") };
-  for (const q of pg.it) { const l = q.art ? "bg" : isWord(q) ? "ov" : "un", node = box[l].children[kids[l]++]; let k = l + (q.run ? `run|${q.run}|${q.t}|${f2(q.x)}` : q.key || q.art || (q.t != null ? `${q.t}|${q.f}|${f2(q.x)}|${f2(q.y)}` : q.d || q.leaf + f2(q.x) + f2(q.y))); while (m.has(k)) k += "+"; m.set(k, { q, node, l }); }
+  for (const q of [...pg.it.filter((q) => q.low), ...pg.it.filter((q) => !q.low)]) { const l = q.art || q.low ? "bg" : isWord(q) ? "ov" : "un", node = box[l].children[kids[l]++]; let k = l + (q.run ? `run|${q.run}|${q.t}|${f2(q.x)}` : q.key || q.art || (q.t != null ? `${q.t}|${q.f}|${f2(q.x)}|${f2(q.y)}` : q.d || q.leaf + f2(q.x) + f2(q.y))); while (m.has(k)) k += "+"; m.set(k, { q, node, l }); }
   return m;
 };
 /* the white of a sheet is there at once. What is printed on it comes to its full strength a moment later */
@@ -838,8 +1203,8 @@ const inkUp = (el) => { for (const k of ["bg", "un", "ov"]) comeUp(own(el, k)); 
    marked. "back", as after Undo: the same, without the movement */
 const setPaper = (el, pg, how) => {
   const was = el._pg; if (was === pg) return; el._pg = pg; el.classList.toggle("up", !!pg.upright); $(".gl", el)?.remove();
-  if (!was || was.w !== pg.w || was.h !== pg.h) { el.innerHTML = pageSVG(pg); if (how) inkUp(el); return; }
-  const a = how && !calm ? index(el, was) : null;
+  if (!was || was.w !== pg.w || was.h !== pg.h) { el.innerHTML = pageSVG(pg); if (how && how !== "over") inkUp(el); return; }
+  const a = how && !calm ? index(el, was) : null, before = a && how === "sort" ? ["un", "ov"].map((k) => own(el, k).cloneNode(true)) : null;
   put(own(el, "bg"), artSVG(pg)); put(own(el, "un"), pg.it.filter(isLine).map(lineSVG).join("")); put(own(el, "ov"), pg.it.filter(isWord).map((q) => wordSVG(q)).join(""));
   if (!a) return;
   const b = index(el, pg), moved = [], fresh = [], z = (e) => e.t != null ? e.z : e.w;
@@ -849,6 +1214,7 @@ const setPaper = (el, pg, how) => {
   }
   // a few that make room go there. When most of the sheet is laid out anew they are simply in their new places, as bright as they were
   const go = how === "some" && moved.length < 60 && moved.every((m) => m.far < 8 * (m.q.z || 9)), paths = go ? moved.filter((m) => inkBox(m.q)).map((m) => ({ box: inkBox(m.o), to: inkBox(m.q) })) : [];
+  if (how === "sort") return sortNames(el, was, a, b, before);
   if (go) for (const { q, node, o, s } of moved) anim(node, [{ transform: `translate(${f2(o.x - s * q.x)}px,${f2(o.y - s * q.y)}px) scale(${s.toFixed(4)})` }, { transform: "none" }], { duration: MS.way, easing: TRAVEL }); else if (how === "all") for (const m of moved) comeUp(m.node);
   if (how === "all" || how === "some" && !go) for (const [, node] of fresh) comeUp(node); else if (go) for (const [q, node] of fresh) anim(node, [{ opacity: 0 }, { opacity: 1 }], { duration: MS.new, delay: clearOf(q, paths) });
   // whoever is new on it, or spelled another way, is marked where they are now, for as long as it takes to look over there
@@ -856,28 +1222,42 @@ const setPaper = (el, pg, how) => {
   const g = document.createElement("div"), end = () => g.remove(); g.className = "gl"; g.setAttribute("aria-hidden", "true"); g.innerHTML = layer("wk", pg, lit.map((q) => `<rect x="${f2(q.x - .3 * q.z)}" y="${f2(q.y - .84 * q.z)}" width="${f2(q.w + .6 * q.z)}" height="${f2(1.16 * q.z)}" rx="${f2(q.z * .2)}" fill="${WASH}"/>`).join("")); el.insertBefore(g, own(el, "ov"));
   g.animate([{ opacity: 1 }, { opacity: 1, offset: .6 }, { opacity: 0 }], { duration: 2 * MS.lit, fill: "both" }).finished.then(end, end);
 };
+/* from their table to their place in the alphabet, and back: every name goes there itself, one after another down the sheet, takes a leaf of its table along and brings it back. What is not a name makes way and comes. Of very many only the ink changes */
+const sortNames = (el, was, a, now, before) => {
+  const old = new Map(was.it.filter((q) => q.pid && !q.part).map((q) => [q.pid, q])), l = [...now.values()].filter((e) => e.node), names = l.filter(({ q }) => q.pid && !q.part && old.has(q.pid)).sort((a, b) => a.q.y - b.q.y || a.q.x - b.q.x), all = names.length <= 110, set = new Set(all ? names.map((e) => e.node) : []);
+  const stays = new Set(), g = document.createElement("div"), end = () => g.remove(); for (const [k, e] of now) { const o = a.get(k)?.q; if (o && !e.q.pid && !e.q.d && Math.hypot(o.x - e.q.x, o.y - e.q.y) < .1) { stays.add(e.node); stays.add(o); } }
+  if (!all) { g.className = "gl"; g.setAttribute("aria-hidden", "true"); g.append(...before); el.append(g); g.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 260, easing: "ease-in-out", fill: "both" }).finished.then(end, end); for (const k of ["un", "ov"]) own(el, k)?.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 280, delay: 60, easing: "ease-in-out", fill: "backwards" }); return; }
+  // the headings and the leaves of the other way are still there for a moment, and go
+  g.className = "gl"; g.setAttribute("aria-hidden", "true"); const lines = was.it.filter(isLine), words = was.it.filter(isWord), kids = before.map((v) => [...v.children]); kids[0].forEach((n, i) => { if (stays.has(lines[i])) n.style.display = "none"; }); kids[1].forEach((n, i) => { const q = words[i]; if (stays.has(q) || q.pid && all) n.style.display = "none"; }); g.append(...before); el.append(g); g.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 200, easing: "ease-out", fill: "both" }).finished.then(end, end);
+  const az = l.some(({ q }) => q.mini && q.by), at = new Map((az ? l.map((e) => e.q) : was.it).filter((q) => q.by && q.tid).map((q) => [q.by, q.tid])), big = new Map((az ? was.it : l.map((e) => e.q)).filter((q) => q.leaf && !q.mini && q.key).map((q) => [q.key.slice(1), q])), turnOf = new Map(names.map(({ q }, i) => [q.pid, i / names.length * 190]));
+  const goes = all ? (az ? l.filter(({ q }) => q.mini && q.by) : was.it.filter((q) => q.mini && q.by).map((q) => ({ q }))).filter(({ q }) => turnOf.has(q.by) && big.has(String(at.get(q.by)))) : []; if (goes.length && !az) { const h = document.createElement("div"), out = () => h.remove(); h.className = "gl"; h.setAttribute("aria-hidden", "true"); h.innerHTML = layer("un", was, goes.map(({ q }) => lineSVG(q)).join("")); el.append(h); goes.forEach((e, i) => { e.node = h.firstChild.children[i]; }); h.animate([{ opacity: 1 }, { opacity: 1 }], { duration: 800 }).finished.then(out, out); kids[0].forEach((n, i) => { if (lines[i].mini) n.style.display = "none"; }); }
+  for (const { q, node } of goes) { const t = big.get(String(at.get(q.by))), x = q.x + q.w / 2, y = q.y + q.h / 2, dx = t.x + t.w / 2 - x, dy = t.y + t.h / 2 - y, k = Math.min(3.4, .5 * t.w / q.w), on = (v) => `translate(${f2(x + dx * v)}px,${f2(y + dy * v)}px) rotate(${f2((az ? -70 : 50) * v)}deg) scale(${(1 + (k - 1) * v).toFixed(3)}) translate(${f2(-x)}px,${f2(-y)}px)`; set.add(node); node.animate(az ? [{ opacity: 0, transform: on(1) }, { opacity: 1, offset: .1 }, { opacity: 1, transform: on(0) }] : [{ opacity: 1, transform: on(0) }, { opacity: 1, offset: .84 }, { opacity: 0, transform: on(1) }], { duration: 760, delay: turnOf.get(q.by), easing: softly(az ? .84 : .96), fill: "both" }); }
+  if (goes.length && !az) for (const { q, node } of l) if (q.leaf && !q.mini) { const x = q.x + q.w / 2, y = q.y + q.h / 2, to = (s) => `translate(${f2(x)}px,${f2(y)}px) scale(${s}) translate(${f2(-x)}px,${f2(-y)}px)`; set.add(node); node.animate([{ opacity: 0, transform: to(.55) }, { opacity: 1, offset: .5 }, { opacity: 1, transform: to(1) }], { duration: 560, delay: 230 + q.y * .3, easing: softly(.7), fill: "backwards" }); }
+  for (const { q, node } of l) if (!set.has(node) && !q.art && !stays.has(node)) node.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 360, delay: 260 + (q.y || 300) * .22, easing: EASE, fill: "backwards" });
+  if (all) names.forEach(({ q, node }, i) => { const o = old.get(q.pid), k = o.z / q.z, dx = o.x - k * q.x, dy = o.y - k * q.y; node.animate([{ transform: `translate(${f2(dx)}px,${f2(dy)}px) scale(${k.toFixed(4)})` }, { transform: "translate(0px,0px) scale(1)" }], { duration: 760, delay: i / names.length * 190, easing: softly(.84), fill: "backwards" }); });
+};
 const newPaper = () => { const e = document.createElement("div"); e.className = "paper"; return e; };
 /* give a document element its pages */
 const fill = (d, pages, how) => { if (d._pages === pages) return; d._pages = pages; while (d.children.length > pages.length) d.lastChild.remove(); while (d.children.length < pages.length) d.append(newPaper()); pages.forEach((pg, i) => setPaper(d.children[i], pg, how)); };
 
 /* ----- who is missing ----- */
 /* guests on one print who share a name: a surname tells them apart. The kitchen only has to know when one of them can't have what the others have */
-const sharing = (d) => { if (d === "venue") return []; const m = new Map(); for (const p of withNames(d) ? placed().map((o) => o.p).filter(onSign) : [...placed().map((o) => o.p), ...looseIds().map((id) => P[id])]) { if (COUPLE.includes(p.id) && !Couple.known(DAY1)) continue; const k = plain(p.n); m.set(k, [...m.get(k) || [], p]); } return [...m.values()].filter((l) => l.length > 1 && (withNames(d) || l.some((p) => p.al || p.veg))); };
-const state = (d = S.doc) => { const c = counts(), all = placed(), named = withNames(d), on = named ? all.filter((o) => onSign(o.p)).length : all.length; return { c, named, on, miss: c.everyone - on, same: sharing(d), nr: all.filter((o) => o.p.nr).map((o) => o.p), guests: named ? all.filter((o) => o.p.guest).map((o) => o.p) : [] }; };
-const doneText = (d, n) => nobody() ? (withNames(d) ? `Only you two are ${DOCS[d].on} so far.` : `Only you two have a ${d === "venue" ? "chair" : "meal"} so far.`) : n === 1 ? "The one guest is " + (withNames(d) ? DOCS[d].on : "counted") + "." : withNames(d) ? `Everybody is ${DOCS[d].on}.` : `Everybody has a ${d === "venue" ? "chair" : "meal"}.`;
+const sharing = (d) => { if (d === "venue" || d === "run") return []; const m = new Map(); for (const p of withNames(d) ? placed().map((o) => o.p).filter(onSign) : [...placed().map((o) => o.p), ...looseIds().map((id) => P[id])]) { if (COUPLE.includes(p.id) && !Couple.known(DAY1)) continue; const k = plain(p.n); m.set(k, [...m.get(k) || [], p]); } return [...m.values()].filter((l) => l.length > 1 && (withNames(d) || l.some((p) => p.al || p.veg))); };
+const state = (d = S.doc) => { const c = d === "run" ? { ...counts(), left: 0, waiting: 0, everyone: RUNS.n() } : counts(), all = placed(), named = withNames(d), on = named ? all.filter((o) => onSign(o.p)).length : all.length; return { c, named, on, miss: c.everyone - on, same: sharing(d), nr: all.filter((o) => o.p.nr).map((o) => o.p), guests: named ? all.filter((o) => o.p.guest).map((o) => o.p) : [] }; };
+const doneText = (d, n) => d === "run" ? RUNS.says() : nobody() ? (withNames(d) ? `Only you two are ${DOCS[d].on} so far.` : `Only you two have a ${d === "venue" ? "chair" : "meal"} so far.`) : n === 1 ? "The one guest is " + (withNames(d) ? DOCS[d].on : "counted") + "." : withNames(d) ? `Everybody is ${DOCS[d].on}.` : `Everybody has a ${d === "venue" ? "chair" : "meal"}.`;
 /* how many haven't replied stands at the end of the line over the screen. A low window has no room for it there, so it stands where they can be added */
 const nrInRow = (d = S.doc) => { const { c, named, nr } = state(d); return low() && named && nr.length > 0 && nr.length === c.waiting; };
 let seatedHere = []; const namedHere = new Set(), twins = new Map(); // twins: guests who shared a name until one of them got a surname here. They stay in the list together, until the hand or the keyboard has left it
 const forget = () => { seatedHere = []; namedHere.clear(); twins.clear(); };
 const whoLine = (h) => { const hh = HH[h], more = [hh.people.length > 3 ? andList(names(hh.people)) : "", openText(h)].filter(Boolean).join(". "); return `<b>${esc(titleOf(hh))}</b>${more ? `<span>${esc(more)}</span>` : ""}`; };
 const letRows = () => {
-  if (!seatedHere.length && !namedHere.size && !twins.size || document.activeElement?.matches("#pPage [data-name]")) return; forget(); if (S.view !== "print" || !$("#pPage :is(.rd-ok, .got)")) return; const key = (e) => $("b", e)?.textContent, was = new Map($$("#pPage .rd-l > li").map((e) => [key(e), e.getBoundingClientRect().top])); drawPrint();
-  for (const e of $$("#pPage .rd-l > li")) { const y = was.get(key(e)) - e.getBoundingClientRect().top; if (Math.abs(y) > 1) anim(e, [{ transform: `translateY(${f2(y)}px)` }, { transform: "none" }], { duration: MS.way, easing: TRAVEL }); }
+  if (!seatedHere.length && !namedHere.size && !twins.size || document.activeElement?.matches("#pMiss [data-name]")) return; forget(); if (S.view !== "print" || !$("#pMiss :is(.rd-ok, .got)")) return; const key = (e) => $("b", e)?.textContent, was = new Map($$("#pMiss .rd-l > li").map((e) => [key(e), e.getBoundingClientRect().top])); drawPrint();
+  for (const e of $$("#pMiss .rd-l > li")) { const y = was.get(key(e)) - e.getBoundingClientRect().top; if (Math.abs(y) > 1) anim(e, [{ transform: `translateY(${f2(y)}px)` }, { transform: "none" }], { duration: MS.way, easing: TRAVEL }); }
 };
 const missHTML = (d = S.doc) => {
   const { c, named, miss, nr, guests, same } = state(d), l = [], later = [], rows = [...S.queue]; for (const q of miss ? seatedHere : []) if (!rows.includes(q.h) && HH[q.h] && tableOf(HH[q.h].people[0])) rows.splice(Math.min(q.i, rows.length), 0, q.h);
-  for (const h of rows) { const hh = HH[h], m = moreTable(h), t = m || offerTable(h), to = hh.people.every((id) => P[id].nr) ? later : l; if (!S.queue.includes(h)) { to.push(`<li class="rd-r"><p>${whoLine(h)}</p><span class="rd-ok">${ico("check")}At ${esc(inText(tableOf(hh.people[0])))}</span></li>`); continue; } to.push(`<li class="rd-r"><p>${whoLine(h)}</p><button class="btn" data-act="${t ? "seatat" : "choose"}" data-h="${h}" aria-label="${esc(m ? `${addWord(m)} at ${inText(m)} for ${hh.short}` : t ? `Seat ${hh.short} at ${inText(t)}` : `Choose a table for ${hh.short}`)}"><span>${m ? `${addWord(m)} at ${esc(inText(m))}` : t ? `Seat ${hh.people.length > 1 ? "them" : esc(P[hh.people[0]].n)} at ${esc(inText(t))}` : "Choose a table"}</span></button></li>`); }
-  if (named && nr.length) later.unshift(`<li class="rd-r"><p><b>${nrInRow(d) ? `${nr.length} with no reply yet` : "No reply yet"}</b>${S.print.nr ? "<span>On the sign and the cards for now</span>" : nr.length < c.waiting ? `<span>${nr.length} of them ${nr.length === 1 ? "has" : "have"} a table</span>` : ""}</p><button class="btn" data-act="addnr" aria-label="${S.print.nr ? "Take them off" : "Add them"}: ${plural(nr.length, "guest")} with no reply"><span>${S.print.nr ? "Take them off" : "Add them"}</span></button></li>`);
+  for (const h of rows) { const hh = HH[h], m = moreTable(h), t = m || offerTable(h), to = hh.people.every((id) => P[id].nr) ? later : l; if (!S.queue.includes(h)) { to.push(`<li class="rd-r"><p>${whoLine(h)}</p><span class="rd-ok">${ico("check")}At ${esc(inText(tableOf(hh.people[0])))}</span></li>`); continue; } to.push(`<li class="rd-r"><p>${whoLine(h)}</p><span class="rd-b"><button class="btn" data-act="${t ? "seatat" : "choose"}" data-h="${h}" aria-label="${esc(m ? `${addWord(m)} at ${inText(m)} for ${hh.short}` : t ? `Seat ${hh.short} at ${inText(t)}` : `Choose a table for ${hh.short}`)}"><span>${m ? `${addWord(m)} at ${esc(inText(m))}` : t ? `Seat at ${esc(inText(t))}` : "Choose a table"}</span></button>${t ? `<button class="btn ot" data-act="choose" data-h="${h}" title="Another table" aria-label="${esc(`Choose another table for ${hh.short}`)}">${ico("back")}</button>` : ""}</span></li>`); }
+  if (named && nr.length) later.unshift(`<li class="rd-r"><p><b>${nrInRow(d) ? `${nr.length} with no reply yet` : "No reply yet"}</b>${S.print.nr ? "<span>On it for now</span>" : nr.length < c.waiting ? `<span>${nr.length} of them ${nr.length === 1 ? "has" : "have"} a table</span>` : ""}</p><button class="btn" data-act="addnr" aria-label="${S.print.nr ? "Take them off" : "Add them"}: ${plural(nr.length, "guest")} with no reply"><span>${S.print.nr ? "Take them off" : "Add them"}</span></button></li>`);
   // guests who share a name come before those without one: that is where the second of them has just been typed
   const apart = [...new Set(twins.values())].filter((g) => !same.some((s) => s.some((p) => g.ids.includes(p.id)))), pairs = [...same, ...apart.map((g) => Object.assign(g.ids.map((id) => P[id]).filter(Boolean), { first: g.first }))];
   for (const g of pairs) l.push(`<li class="rd-g"><p><b>${g.first ? "Now they can be told apart" : `${g.length} guests are called ${esc(g[0].n)}`}</b><span>${g.first ? `${esc(andList(g.map((p) => p.n)))}` : "A surname tells them apart"}</span></p><div class="rd-f">${g.map((p) => { const t = tableOf(p.id), who = `${g.first || p.n}${t ? ` at ${inText(t)}` : ""}`; if (COUPLE.includes(p.id) && CORE.core.ways.name) return ""; if (g.first && p.last) return `<input class="rd-i got" type="text" data-name="${p.id}" value="${esc(full(p.id))}" aria-label="Name of ${esc(who)}" maxlength="40" autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="done">`; return `<input class="rd-i" type="text" data-name="${p.id}" data-first="${esc(g.first || p.n)}" placeholder="${esc(who)}" aria-label="Surname of ${esc(who)}" maxlength="40" autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="done">`; }).join("")}</div></li>`);
@@ -893,18 +1273,46 @@ const missHead = (d = S.doc) => withNames(d) ? `Not ${DOCS[d].on} yet` : "Not at
 
 /* ----- the card ----- */
 const seg = (act, label, l, cur) => `<div class="seg" role="group" aria-label="${label}">${l.map(([k, t]) => `<button data-act="${act}" data-k="${k}" aria-pressed="${k === cur}"><span>${k === cur ? ico("check") : ""}${t}</span></button>`).join("")}</div>`;
-const waysHTML = () => S.doc === "sign" ? seg("way", "How names are listed", [["table", "By table"], ["az", "A to Z"]], S.style) : S.doc === "cards" ? seg("per", "Paper", isPhone() ? [["a6", "1 to a page"], ["a4", "4 to an A4"]] : [["a6", "A6, one to a page"], ["a4", "Four to an A4"]], S.per) : "";
+/* a choice is the sheet itself as it would be then, small: the paintings and the leaves are the real ones, the title is written out, and every other word is a line where it stands and as long as it is */
+const asWay = ({ wide = S.wide, style = S.style, per = S.per }, f, d = S.doc) => { const was = S.per; S.per = per; try { return asIf(d, wide, () => f(style)); } finally { S.per = was; } };
+const everyWay = (d) => [true, false].flatMap((wide) => d === "sign" ? [{ wide, style: "table" }, { wide, style: "az" }] : d === "cards" ? [{ wide, per: "a6" }, { wide, per: "a4" }] : [{ wide }]);
+const minis = new WeakMap();
+const mini = (o = {}, part = 1) => asWay(o, (style) => {
+  const pg = (memo.get(idIn(S.doc, style))?.pages || pagesOf(S.doc, planKey(), style))[0], /* as it was laid out last: so small nobody sees one name more, and a press never waits for it. layAhead brings it up to date */ [w, h] = pg.w > pg.h ? [1.414, 1] : [1, 1.414], side = Math.min(pg.w, pg.h), thick = (q) => Math.max(q.z * .34, side * .0135), read = (q) => isWord(q) && !q.say && (q.f === "p" || q.z > side * .075), lines = new Map();
+  const had = minis.get(pg)?.[part]; if (had) return had;
+  for (const q of pg.it) if (isWord(q) && !read(q) && !q.say) { const k = q.tid && !q.pid || q.f === "s" ? "#3f7d5e" : "#86b498", t = f2(thick(q)); lines.set(k + "|" + t, (lines.get(k + "|" + t) || "") + `M${f2(q.x)} ${f2(q.y - .3 * q.z)}h${f2(q.w)}`); }
+  const html = `<i class="paper pic ts" style="--w:${w * part};--h:${h * part}">${layer("bg", pg, artSVG(pg))}${layer("un", pg, pg.it.filter(isLine).map(lineSVG).join("") + [...lines].map(([k, d]) => { const [c, t] = k.split("|"); return `<path d="${d}" fill="none" stroke="${c}" stroke-width="${t}"/>`; }).join(""))}${layer("ov", pg, pg.it.filter(read).map((q) => wordSVG(q, true)).join(""))}</i>`; if (!html.includes('<image decoding="sync" x')) minis.set(pg, { ...minis.get(pg), [part]: html }); /* only with all its pictures in it */ return html;
+});
+/* its small print stays in its place while the sheet hangs on the wall, so the one that was chosen is the clearest of the four */
+const stayed = (d) => { const sp = d._sp, pc = (v, of) => f2(v / of * 100) + "%"; return d._pages.map((p, i) => `<i class="paper${p.upright ? " up" : ""}" style="left:${pc(sp.at[i][0], sp.w)};top:${pc(sp.at[i][1], sp.h)};width:${pc(p.w, sp.w)};height:${pc(p.h, sp.h)}">${pageSVG(p, true)}</i>`).join(""); };
+
+const pair = (act, label, l, cur) => `<div class="pr2" role="group" aria-label="${label}" data-pair="${act}">${l.map(([k, t, art]) => `<button data-act="${act}" data-k="${k}" aria-pressed="${k === cur}"><i class="tsb">${art}</i><span>${t}</span></button>`).join("")}</div>`;
+const sortHTML = () => S.doc === "sign" ? pair("way", "How names are listed", [["table", "By table", mini({ style: "table" })], ["az", "A to Z", mini({ style: "az" })]], S.style) : S.doc === "cards" ? pair("per", "Paper", [["a6", "1 a page", mini({ per: "a6" }, .72)], ["a4", "4 on A4", mini({ per: "a4" })]], S.per) : "";
+const waysHTML = () => !isPhone() ? pair("wide", "Which way round", [["tall", "Portrait", mini({ wide: false })], ["wide", "Landscape", mini({ wide: true })]], S.wide ? "wide" : "tall") + sortHTML() + RUNS.whose() : RUNS.on() ? RUNS.whose(seg) : S.doc === "sign" ? seg("way", "How names are listed", [["table", "By table"], ["az", "A to Z"]], S.style) : S.doc === "cards" ? seg("per", "Paper", [["a6", "1 a page"], ["a4", "4 on A4"]], S.per) : "";
 const mm = (p) => `${p.w} × ${p.h} mm`, sheetsOf = (d) => { const p = pagesOf(d), n = p.length; return d === "cards" && S.per !== "a4" ? "" : plural(n, d === "sign" ? "sheet" : "page"); };
-const paperOf = (d) => `${d === "sign" ? "A1 poster" : d === "cards" && S.per !== "a4" ? "A6 postcard" : "A4"}, ${mm(pagesOf(d)[0])}`;
-const cardHTML = () => {
-  const d = DOCS[S.doc], { miss } = state(), ways = waysHTML();
-  return `<div class="hh-top"><span>${paperOf(S.doc)}</span><span class="num">${sheetsOf(S.doc)}</span></div><h2 class="hh-name">${d.name}</h2><p class="hh-sub">${d.say}</p>${ways ? `<div class="ways">${ways}</div>` : ""}<div class="rd">${miss ? `<div class="rd-h"><h3>${missHead()}</h3></div>` : ""}${missHTML()}${noteHTML()}</div>`;
+const paperOf = (d) => `${d === "sign" ? "A1 poster" : d === "cards" && S.per !== "a4" ? "A6 cards" : "A4"}, ${mm(pagesOf(d)[0])}`;
+/* why a print is not right yet, in one line with a number. Without a reason there is only a tick, and "everybody" is only said when nobody has still to answer. soft: nothing is wrong, they have not replied. shut: there is nothing to open */
+const lineOf = (d = S.doc) => {
+  const { c, named, same, nr } = state(d), { sure, open } = notOn(d), n = named ? sure : c.left, it = d === "cards" ? "them" : "it", not = (q) => (q === 1 ? "hasn’t" : "haven’t"); if (!c.everyone || nobody()) return null;
+  if (n) return { n, text: named ? (n === 1 ? "person isn’t on " : "people aren’t on ") + it + " yet" : (n === 1 ? "person has" : "people have") + " no table yet" }; if (same.length) return { n: same[0].length, text: "guests are called " + same[0][0].n };
+  if (named) return open ? { n: open, text: not(open) + " replied yet", soft: 1 } : nr.length ? { n: nr.length, text: `on ${it} ${not(nr.length)} replied yet`, soft: 1 } : null;
+  return c.waiting ? { n: c.waiting, text: `${not(c.waiting)} replied, but ${c.waiting === 1 ? "is" : "are"} counted`, soft: 1, shut: !S.queue.length } : null;
 };
+const lineHTML1 = () => {
+  const l = lineOf(), { c } = state(); if (!l || l.shut) { seeing = false; return l ? `<p class="rd-d soft"><b class="num">${l.n}</b> <span>${esc(l.text)}</span></p>` : c.everyone ? `<p class="rd-d">${nobody() ? "" : ico("check")}${doneText(S.doc, c.everyone).replace(/\.$/, "")}</p>` : ""; }
+  return `<button class="rd-o${l.soft ? " soft" : ""}" data-act="missing" aria-expanded="${seeing}"><b class="num">${l.n}</b> <span>${esc(l.text)}</span>${ico("caret")}</button>`;
+};
+const missBox = () => { const line = lineHTML1(); return `${line}${seeing ? `<div class="rd">${missHTML()}</div>` : ""}`; };
+
+const factHTML = () => { const p = sheetsOf(S.doc), n = S.doc === "cards" && S.per !== "a4" && !pagesOf("cards")[0].bare ? pagesOf("cards").length : 0; return n ? `${plural(n, "card")}, A6, ${mm(pagesOf("cards")[0])}` : `${paperOf(S.doc)}${/^1 |^$/.test(p) ? "" : ", " + p}`; };
+const cardHTML = () => { const d = DOCS[S.doc]; return `<h2 class="hh-name">${d.name}</h2>${pagesOf(S.doc)[0]?.bare ? "" : `<button class="btn look" data-act="closer">${ico("search")}<span>Look closer</span></button>`}<p class="hh-sub">${d.say}</p><p class="fact num">${factHTML()}</p><div class="ways">${waysHTML()}</div>`; };
+
 /* a few words to send with it, to whoever gets it: the print shop, the venue or the kitchen. Made from the plan as it stands */
-const noteOf = (d = S.doc) => {
+if (typeof DRAWN === "object") DRAWN.run = "up";
+const noteOf = (d = S.doc) => { if (d === "run") return RUNS.note();
   const l = pagesOf(d).filter((p) => !p.bare), n = l.length, { c } = state(d), one = n === 1, left = looseIds().length; if (!n || !c.everyone) return null;
-  const w = c.waiting, wants = d === "venue" ? dayWants().length : 0, open = left || w, which = open ? "" : "final ", still = open ? " We will send it again if anything changes." : "";
-  if (d === "venue") return { to: PLACE || "the venue", text: `Here is our ${which}plan${WEDDAY && ` for ${WEDDAY}`}: ${plural(S.tables.length, "table")} and ${plural(c.everyone, "chair")}${w ? `, ${w} of them for ${w === 1 ? "a guest" : "guests"} with no reply yet` : ""}.${left ? ` ${plural(left, "guest")} ${left === 1 ? "has" : "have"} no table yet.` : ""}${wants ? ` ${plural(wants, "guest")} ${wants === 1 ? "needs" : "need"} something on the day, and the plan says what.` : ""}${still}` };
+  const w = c.waiting, wants = d === "venue" ? wantsHere().length : 0, open = left || w, which = open ? "" : "final ", still = open ? " We will send it again if anything changes." : "";
+  if (d === "venue") return { to: PLACE || "the venue", text: `Here is our ${which}plan${WEDDAY && ` for ${WEDDAY}`}: ${plural(S.tables.length, "table")} and ${plural(c.everyone, "chair")}${w ? `, ${w} of them for ${w === 1 ? "a guest" : "guests"} with no reply yet` : ""}.${left ? ` ${plural(left, "guest")} ${left === 1 ? "has" : "have"} no table yet.` : ""}${wants ? ` ${plural(wants, "guest")} ${wants === 1 ? "needs" : "need"} something, and the plan shows who and where.` : ""}${still}` };
   if (d === "kitchen") {
     const all = [...placed().map((o) => o.p), ...looseIds().map((id) => P[id])], veg = all.filter((p) => p.veg).length, kids = all.filter((p) => p.child).length, al = all.filter((p) => p.al), of = [kids && plural(kids, "child", "children"), veg && `${veg} vegetarian`, dietSays(all)].filter(Boolean).join(", ");
     return { to: "the kitchen", text: `Here are our ${which}meals${WEDDAY && ` for ${WEDDAY}`}: ${w ? `${c.coming} for dinner so far, ${c.everyone} if everybody says yes` : `${c.everyone} in all`}${of ? ` (${of})` : ""}. ${!al.length ? "Nobody has told us about an allergy." : al.length > 4 || !Couple.apart(DAY1) && al.some((p) => COUPLE.includes(p.id)) ? `${al.length === 1 ? "1 person has an allergy" : `${al.length} people have allergies`}, listed at the top.` : `${andList(al.map((p) => p.n))} ${al.length === 1 ? "has an allergy" : "have allergies"}, listed at the top.`}${still}` };
@@ -912,64 +1320,65 @@ const noteOf = (d = S.doc) => {
   const what = d === "sign" ? one ? "this" : `these ${n} pages` : S.per === "a4" ? one ? "this page" : `these ${n} pages` : one ? "this card" : `these ${n} cards`, size = d === "sign" ? "A1" : S.per === "a4" ? "A4" : "A6";
   return { to: "the print shop", text: `Please print ${what} once${one ? "" : " each"} at ${size} (${mm(l[0])}), in colour, on ${d === "sign" ? "stiff card or board" : "thick card"}${d === "cards" && S.per === "a4" ? ", then cut along the marks" : ""}.${WEDDAY && ` We need ${one ? "it" : "them"} before ${WEDDAY}.`}` };
 };
-const noteHTML = () => { const n = noteOf(); return n ? `<div class="nt"><div class="rd-h"><h3>A note to ${esc(n.to)}</h3><button class="btn" data-act="copynote" aria-label="Copy the note to ${esc(n.to)}" style="min-width:${f2(textW("Copied", 15, 500) + 51)}px">${ico("copy")}Copy</button></div><p>${esc(n.text)}</p></div>` : ""; };
-/* who is missing comes first: their rows have air as long as all of them are in sight that way. Then the note, when there is room for it */
-const fitNote = () => { const r = $("#pPage .rd"); if (!r) return; const n = $(".nt", r), l = $(".rd-l", r), over = () => r.scrollHeight > r.clientHeight + 1 || !!l && l.scrollHeight > l.clientHeight + 1; r.classList.remove("snug"); if (n) n.hidden = true; if (l) r.classList.toggle("snug", over()); if (n) { n.hidden = false; n.hidden = over(); } };
-const noted = () => { const n = $("#pPage .nt"); return !!n && !n.hidden; };
 /* on a phone: the choice, and one line about being ready */
-const lineHTML = () => { const { miss, c, same } = state(), w = waysHTML(); return `<div class="pk-a"><h2>${DOCS[S.doc].name}</h2><p>${DOCS[S.doc].say}</p></div><div class="pk">${w || `<span class="pk-s">${paperOf(S.doc)}</span>`}${miss ? `<button class="link" data-act="missing">${addWords()}</button>` : same.length ? `<button class="link" data-act="missing">${same[0].length} called ${esc(same[0][0].n)}</button>` : `<span class="pk-d"><i></i>${withNames(S.doc) ? `All ${c.everyone} on it` : `All ${c.everyone} counted`}</span>`}</div>`; };
-const canSave = (d = S.doc) => d === "venue" ? S.tables.length > 0 : d === "kitchen" ? counts().everyone > 0 : state(d).on > 0;
-const copyKey = () => S.doc + S.style + planKey();
+const lineHTML = () => { const { miss, c, same } = state(), w = waysHTML(); return `<div class="pk-a"><h2>${DOCS[S.doc].name}</h2><p>${DOCS[S.doc].say}</p></div><div class="pk">${w || `<span class="pk-s">${paperOf(S.doc)}</span>`}<button class="pk-w" data-act="wide" aria-label="Turn it to ${S.wide ? "portrait" : "landscape"}">${mini({ wide: !S.wide })}<span>${S.wide ? "Portrait" : "Landscape"}</span></button>${RUNS.on() ? "" : miss ? `<button class="link" data-act="missing">${addWords()}</button>` : same.length ? `<button class="link" data-act="missing">${same[0].length} called ${esc(same[0][0].n)}</button>` : `<span class="pk-d"><i></i>${withNames(S.doc) ? `All ${c.everyone} on it` : `All ${c.everyone} counted`}</span>`}</div>`; };
+const canSave = (d = S.doc) => d === "run" ? RUNS.any() : d === "venue" ? S.tables.length > 0 : d === "kitchen" ? counts().everyone > 0 : state(d).on > 0;
+const copyKey = () => S.doc + S.style + S.wide + planKey();
 const printActs = () => {
   const ph = isPhone(), kb = (k) => ph ? "" : `<kbd aria-hidden="true">${k}</kbd>`;
   if (!canSave()) { const none = !S.tables.length; return `<button class="btn-keep" data-act="${none ? "toroom" : "toseat"}"><span class="lb">${none ? "Add tables in Room" : "Seat your guests"}</span>${kb("Enter")}</button>${ph ? "" : `<div class="acts-2 one"><button class="btn-2" data-act="${none ? "toseat" : "toroom"}"><span class="lb">${none ? "Back to Seat" : "See the room"}</span></button></div>`}`; }
-  const done = copied && copied === copyKey(), pg = pagesOf(S.doc)[0], wide = pg.w > pg.h, save = filed?.key === saveKey() ? `<button class="btn-keep filed" data-act="savepdf">${ico("check", "bico")}<span class="lb">Saved</span></button>` : making ? `<button class="btn-keep busy" data-act="savepdf" aria-disabled="true"><i class="fico${wide ? " wide" : ""}${making.in ? "" : " wait"}"></i><span class="lb">Saving</span>${making.slow && making.n > 1 ? `<kbd class="num">${making.i} of ${making.n}</kbd>` : ""}</button>` : `<button class="btn-keep" data-act="savepdf">${ico("down", "bico")}<span class="lb">Save as PDF</span>${kb("Enter")}</button>`;
-  return save + (ph ? `<button class="btn-2 sq wd" data-act="copytext" aria-label="${done ? "Copied" : "Copy as text"}">${ico(done ? "check" : "copy")}<span class="lb">${done ? "Copied" : "Copy"}</span></button>` : `<div class="acts-2 one"><button class="btn-2" data-act="copytext">${ico(done ? "check" : "copy")}<span class="lb">${done ? "Copied" : "Copy as text"}</span></button></div>`);
+  if (nobody() && NEXT.guests && !making && filed?.key !== saveKey()) return `<button class="btn-keep" data-act="guests"><span class="lb">Add your guests</span>${kb("Enter")}</button>${ph ? "" : `<div class="acts-2 one"><button class="btn-2" data-act="savepdf"><span class="lb">Save as PDF</span></button></div>`}`;
+  const done = copied && copied === copyKey(), pg = pagesOf(S.doc)[0], wide = pg.w > pg.h, save = filed?.key === saveKey() ? `<button class="btn-keep filed" data-act="savepdf">${ico("check", "bico tick")}<span class="lb">Saved</span></button>` : making ? `<button class="btn-keep busy" data-act="savepdf" aria-disabled="true"><i class="fico${wide ? " wide" : ""}${making.in ? "" : " wait"}"></i><span class="lb">Saving</span>${making.slow && making.n > 1 ? `<kbd class="num">${making.i} of ${making.n}</kbd>` : ""}</button>` : `<button class="btn-keep" data-act="savepdf">${ico("down", "bico")}<span class="lb">Save as PDF</span>${kb("Enter")}</button>`;
+  return save + (ph ? `<button class="btn-2 sq wd" data-act="copytext" aria-label="${done ? "Copied" : "Copy as text"}">${ico(done ? "check" : "copy")}<span class="lb">${done ? "Copied" : "Copy"}</span></button>` : "");
 };
-/* what to do with it once they have it */
-const tipText = () => S.doc === "sign" ? `${inkSize()}${noted() ? "" : `<span class="tall">A print shop can print it on stiff card or board.</span>`}` : noted() ? S.doc === "kitchen" || S.doc === "venue" ? "Send it again if your numbers change." : "" : S.doc === "cards" ? S.per === "a4" ? "Print at home, on thick card if you have it, then cut along the marks." : "Ask a print shop for A6 on thick card." : S.doc === "venue" ? CORE.core.venue.is ? `Send this to ${esc(PLACE || "the venue")} when everybody has a seat.` : `Send this to ${esc(PLACE || "the venue")} with your final numbers.` : "Send it again if your numbers change.";
-/* capitals read as easily as a book in the hand from about 180 times their height */
-const inkSize = () => { const l = pagesOf("sign").flatMap((pg) => pg.it.filter((q) => q.pid).map((q) => q.z)); if (!l.length) return ""; const h = Math.min(...l) * .63, m = Math.max(.5, Math.round(h * .36) / 2); return `Names print ${Math.max(1, Math.round(h))} mm tall, clear from ${m === .5 ? "half a metre" : plural(m, "metre")} away. `; };
+/* what to do with it once they have it: two short lines */
+const tipText = () => {
+  const to = esc(PLACE || "the venue"), fix = !canFix() ? "" : pick && !zoom ? "Enter corrects the name." : learned || nobody() ? "" : `${press1()} a name to correct it.`; // the keys are only spoken of while they are used
+  const l = S.doc === "sign" ? [inkSize(), fix || "A print shop can do it on stiff card or board."] : S.doc === "cards" ? [S.per === "a4" ? "Print on thick card, cut along the marks." : inkSize(), fix || (S.per === "a4" ? "It prints at home, on A4." : "A print shop can do A6 on thick card.")] : S.doc === "venue" ? [CORE.core.venue.is ? `For ${to}, once everybody has a seat.` : `For ${to}, with your final numbers.`, "It prints at home, on A4."] : ["Send it again if your numbers change.", fix || "It prints at home, on A4."];
+  return l.map((t, i) => t && `<p${i === (fix ? 0 : 1) ? ` class="tall"` : ""}>${t}</p>`).join(""); // a low window has room for one of the two
+};
+/* what a print shop asks for. Capitals read as easily as a book in the hand from about 180 times their height */
+const inkSize = (d = S.doc) => { const l = pagesOf(d).flatMap((pg) => pg.it.filter((q) => q.pid).map((q) => q.z)); if (!l.length) return ""; const h = Math.min(...l) * .63, m = Math.max(.5, Math.round(h * .36) / 2), tall = `Names print ${Math.max(1, Math.round(h))} mm tall`; return `${tall}, clear from ${m === .5 ? "half a metre" : plural(m, "metre")}.`; };
+
 /* once it is saved, the line under the buttons says where it went, until something on it changes */
 let saved = null; const saveKey = () => copyKey() + S.per;
-const underHTML = () => saved?.key === saveKey() ? `<p class="sv${saved.ok ? "" : " no"}"><i></i><span>${saved.ok ? `Look in your downloads for <b>${esc(saved.name)}</b>` : esc(saved.text)}</span></p>` : `<p>${tipText()}</p>`;
+const tipHere = () => (RUNS.on() ? RUNS.tips() : tipText());
+const underHTML = (tipText = tipHere) => {
+  const here = saved?.key === saveKey(), note = here && saved.ok && noteOf(), done = copied && copied === copyKey();
+  return `<div class="sv${here && !saved.ok ? " no" : ""}">${!here ? tipText() : saved.ok ? `<p>In your downloads: <b>${esc(saved.name)}</b></p>` : `<p>${esc(saved.text)}</p>`}</div><div class="fl">${canSave() ? `<button class="link${done ? " did" : ""}" data-act="copytext">${done ? ico("check") + "Copied" : "Copy as text"}</button>${done && !note ? "<span>Paste it into an email</span>" : ""}` : ""}${note ? `<button class="link" data-act="copynote">Copy a note for ${esc(note.to)}</button>` : ""}</div>`;
+};
+
 const n1 = (k, n, one, many) => `<span data-n="${k}">${plural(n, one, many)}</span>`;
 const canFix = () => S.doc !== "venue" && pagesOf(S.doc).some((pg) => pg.it.some((q) => q.pid));
-const sumHTML = () => {
+const sumHTML = () => { if (RUNS.on()) return RUNS.sum();
   const { c } = state(), t = S.tables.filter((q) => listed(q).length).length, used = S.tables.length, all = [...placed().map((o) => o.p), ...looseIds().map((id) => P[id])];
   if (!c.everyone) return S.doc === "venue" && used ? n1("tables", used, "table") : "Nobody has a chair yet";
   return S.doc === "sign" ? `<b>${n1("tables", t, "table")}</b>` : S.doc === "cards" ? `<b>${n1("cards", t, "card")}</b>` : S.doc === "venue" ? `<b>${n1("everyone", c.everyone, "chair")}</b>, ${n1("tables", used, "table")}` : `<b>${n1("everyone", c.everyone, "meal")}</b>, ${n1("veg", all.filter((p) => p.veg).length, "vegetarian", "vegetarian")}, ${n1("allergies", all.filter((p) => p.al).length, "allergy", "allergies")}`;
 };
-const headHTML = () => `<span class="num pr-n">${sumHTML()}</span><span class="hint">${!canFix() ? "" : keys && !isPhone() ? "Arrow keys find a name, Enter corrects it" : !learned ? `${press1()} a name to correct it` : ""}</span>${pagesOf(S.doc)[0]?.bare ? "" : `<button class="link" data-act="closer">Look closer</button>`}`;
 
 /* ----- where everything lies ----- */
+let roomNow = null; // the room for a sheet on the wall
 const layout = () => {
   const ph = isPhone(), deck = $("#pDeck"), b = deck.getBoundingClientRect(), W = Math.floor(b.width), H = Math.floor(b.height); if (W < 40 || H < 40) return;
   const L = (e, o) => Object.assign(e.style, o);
   if (ph) {
     const ends = []; for (const k of KEYS) { const d = docEl(k), sp = spread(d._pages, W - 56, H - 20); size(d, sp, sp.k); d.style.transform = "none"; d.classList.toggle("cur", k === S.doc); ends.push(sp.w * sp.k); }
-    deck.style.paddingLeft = f2((W - ends[0]) / 2) + "px"; deck.style.paddingRight = f2((W - ends[3]) / 2) + "px"; return;
+    deck.style.paddingLeft = f2((W - ends[0]) / 2) + "px"; deck.style.paddingRight = f2((W - ends.at(-1)) / 2) + "px"; return;
   }
   deck.style.padding = "";
-  // four places at the side, or in a row underneath when the room is narrow, all as far apart. They never move: the place of the sheet
-  // that is out stays marked, at that sheet's own shape, so it is plain where it came from and where it goes back to
-  const n = KEYS.length, col = W / H > .84, least = H < 520 ? 10 : 24, label = 24, side = clamp(W * .04, 20, 44), sw = Math.floor((W - (n - 1) * least) / n), th = col ? Math.min(168, Math.floor((H - (n - 1) * least) / n) - label) : Math.min(sw, Math.floor(H * .16)), cw = col ? Math.round(th * 1.16) : sw, gap = col ? (H - n * (th + label)) / (n - 1) : least, room = col ? [W - cw - side, H] : [W, H - th - label - 24];
-  const hd = $("#pHead"), hn = $(".hint", hd); hd.style.paddingRight = col ? cw + side + "px" : ""; if (hn) { hn.style.display = ""; if (col && hd.lastElementChild.getBoundingClientRect().right > hd.getBoundingClientRect().right - cw - side + 1) hn.style.display = "none"; }
-  const tall = KEYS.map((k) => { const sp = spread(docEl(k)._pages, ...room); return sp.h * sp.k * Math.min(cw / (sp.w * sp.k), th / (sp.h * sp.k)); }), even = (H - n * label - tall.reduce((a, b) => a + b, 0)) / (n - 1), topOf = (i) => tall.slice(0, i).reduce((a, b) => a + b + label + even, 0) + tall[i] - th; // from a name to the next picture it is as far everywhere
-  KEYS.forEach((k, i) => {
-    const d = docEl(k), p = spotOf(k), sp = spread(d._pages, ...room), w = sp.w * sp.k, h = sp.h * sp.k, s = Math.min(cw / w, th / h), cur = k === S.doc, sx = col ? W - cw : i * (cw + gap), sy = Math.round(col ? topOf(i) : H - th - label);
-    size(d, sp, sp.k); d.classList.toggle("cur", cur); d._s = cur ? 1 : s; d._x = Math.round(cur ? (room[0] - w) / 2 : sx + (cw - w * s) / 2); d._y = Math.round(cur ? (room[1] - h) / 2 : sy + th - h * s); d.style.transform = `translate(${d._x}px,${d._y}px) scale(${f2(d._s * 1000) / 1000})`;
-    L(p, { left: sx + "px", top: sy + "px", width: cw + "px", height: th + label + "px" }); p.style.setProperty("--w", f2(w * s) + "px"); p.style.setProperty("--h", f2(h * s) + "px");
-  });
+  // The four stand down the left, as far apart as they are, from the top of the sheet to its foot. The one that was chosen hangs in the middle of the wall, with air over and under it
+  const n = KEYS.length, small = H < 560, air0 = small ? 5 : Math.round(clamp(H * .019, 8, 16)), high = H - 2 * air0, label = small ? 25 : 30, cw = Math.round(clamp(W * .12, 80, 140)), th = Math.min(cw, Math.floor((high - (n - 1) * (small ? 14 : 22)) / n) - label), g = Math.round(clamp(W * .021, 14, 28)), room = roomNow = [W - cw - 2 * g, high], air = Math.max(0, $("#v-print .left").getBoundingClientRect().left - b.right) / 2, mid = cw + g + room[0] / 2 + air; // as far from the small ones as from the label
+  const l = KEYS.map((k) => { const d = docEl(k), sp = spread(d._pages, ...room), w = sp.w * sp.k, h = sp.h * sp.k, s = Math.min(cw / w, th / h); return { k, d, sp, w, h, s, ph: Math.round(h * s) }; }), free = high - l.reduce((q, o) => q + o.ph + label, 0), even = Math.min(free / (n - 1), 84); let y = air0 + (free - even * (n - 1)) / 2;
+  for (const { k, d, sp, w, h, s, ph } of l) {
+    const p = spotOf(k), cur = k === S.doc, sy = Math.round(y); y += ph + label + even;
+    size(d, sp, sp.k); d.classList.toggle("cur", cur); d._s = cur ? 1 : s; d._x = Math.round(cur ? mid - w / 2 : (cw - w * s) / 2); d._y = Math.round(cur ? (H - h) / 2 : sy); d.style.transform = `translate(${d._x}px,${d._y}px) scale(${f2(d._s * 1000) / 1000})`;
+    L(p, { left: 0, top: sy + "px", width: cw + "px", height: ph + label + "px" }); p._at = [sy, ph]; p.style.setProperty("--w", 2 * Math.round(w * s / 2) + "px"); p.style.setProperty("--h", ph + "px"); if (cur) setHTML($(".gap", p), stayed(d));
+  }
 };
-/* The place of the sheet that is out keeps a small picture of it, dimmed, with a ring round it: this is the one being read. The picture
-   of the others is made in a quiet moment, so it is there when one of them is pressed */
-const dimPic = (k) => {
-  const box = $(".dimp", spotOf(k)), { _pages: l, _sp: sp } = docEl(k); if (!sp || box._l === l && box._c === sp.c) return; box._l = l; box._c = sp.c; const pc = (v, of) => f2(v / of * 100) + "%", e = document.createElement("i");
-  e.innerHTML = l.map((pg, i) => { const [x, y] = sp.at[i]; return `<b class="paper pic${pg.upright ? " up" : ""}" style="left:${pc(x, sp.w)};top:${pc(y, sp.h)};width:${pc(pg.w, sp.w)};height:${pc(pg.h, sp.h)}">${pageSVG(pg, true)}</b>`; }).join(""); box.replaceChildren(e); // at once: nobody can read what is on it, and its white would only blink
-};
-let dimT = 0;
-const dimPics = () => { clearTimeout(dimT); if (isPhone()) return; dimPic(S.doc); dimT = setTimeout(async () => { for (const k of [S.doc, ...KEYS]) { await quiet(); if (S.view !== "print" || isPhone()) return; dimPic(k); } }, 300); };
+/* where the small ones stand, and how they go from there to where they stand now: one of them has another shape, and the others make room for it */
+const railAt = () => isPhone() || calm ? null : KEYS.map((k) => [spotOf(k)._at, docEl(k)._y]);
+const glide = (was) => { if (!was) return; const go = (e, dy, ms = 720) => { if (e && Math.abs(dy) > .5) e.animate([{ translate: `0 ${f2(dy)}px` }, { translate: "0 0" }], { duration: ms, easing: softly(.86), fill: "backwards" }); }; KEYS.forEach((k, i) => { const p = spotOf(k), [[y0, h0], d0] = was[i], [y1, h1] = p._at; go($(":scope > span", p), y0 + h0 - y1 - h1); go($(".gap", p), y0 + h0 / 2 - y1 - h1 / 2); if (k !== S.doc) go(docEl(k), d0 - docEl(k)._y); }); };
+
 const papers = (d) => $$(":scope > .paper", d);
 const spotOf = (k) => $(`#pDeck .spot[data-k="${k}"]`);
 /* a finger may only set off towards where there is more to see. Pushed past its end, a touch screen can take the whole page back
@@ -985,34 +1394,37 @@ const rowGo = (k, smooth) => { const deck = $("#pDeck"), d = docEl(k), m = deck.
 
 /* ----- drawing: any time, from the plan as it stands ----- */
 const build = (v) => {
-  v.innerHTML = `<div class="left"><article class="hh" id="pCard" tabindex="-1" aria-label="What to print"><div class="page" id="pPage"></div><div class="acts" id="pActs"></div></article><div class="foot" id="pFoot"></div></div>
-    <div class="right"><div class="r-head" id="pHead"></div><div class="deckw"><div class="deck" id="pDeck">${KEYS.map((k) => `<button class="spot" data-act="doc" data-k="${k}"><i class="dimp" aria-hidden="true"></i><span>${DOCS[k].name}</span></button>`).join("")}${KEYS.map((k) => `<div class="doc" data-k="${k}" role="group" aria-label="${DOCS[k].name}"></div>`).join("")}</div><div class="pz" id="pZoom"><div class="pz-in"></div></div><div class="pz-b"><div><h2 id="pzName"></h2><p id="pzHint"></p></div><span class="num pr-n" id="pzSum"></span><button class="link" data-act="unzoom" title="Esc">Step back</button><button class="x" data-act="unzoom" aria-label="Close">${ico("close")}</button></div><span class="ptip" id="pTip" aria-hidden="true"></span></div><div class="pn" id="pTabs" role="group" aria-label="Documents">${KEYS.map((k) => `<button data-act="doc" data-k="${k}">${DOCS[k].tab}</button>`).join("")}</div></div><p class="vh" id="pSay" role="status"></p>`;
-  const page = $("#pPage"); page.addEventListener("pointerover", (e) => { const r = (seatedHere.length || namedHere.size || twins.size) && !e.target.closest(".rd-l") && $("#pPage .rd-l")?.getBoundingClientRect(); if (r && (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom)) letRows(); }); page.addEventListener("pointerleave", letRows); page.addEventListener("focusout", () => setTimeout(() => { if (keys && !document.activeElement?.closest("#pPage .rd-l")) letRows(); }, 60));
-  $("#pDeck").addEventListener("focusin", () => { setHTML($("#pHead"), headHTML()); }); // with Tab the line over the sheet says what the keys do
+  v.innerHTML = `<div class="wall" aria-hidden="true"><i></i></div><div class="right"><div class="deckw"><div class="deck" id="pDeck">${KEYS.map((k) => `<button class="spot" data-act="doc" data-k="${k}"><i class="gap" aria-hidden="true"></i><span>${DOCS[k].name}</span></button>`).join("")}${KEYS.map((k) => `<div class="doc" data-k="${k}" role="group" aria-label="${DOCS[k].name}"></div>`).join("")}</div><div class="pz" id="pZoom"><div class="pz-in"></div></div><div class="pz-b"><div><h2 id="pzName"></h2><p id="pzHint"></p></div><span class="num pr-n" id="pzSum"></span><button class="link" data-act="unzoom" title="Esc">Step back</button><button class="x" data-act="unzoom" aria-label="Close">${ico("close")}</button></div><span class="ptip" id="pTip" aria-hidden="true"></span></div><div class="pn" id="pTabs" role="group" aria-label="Documents">${KEYS.map((k) => `<button data-act="doc" data-k="${k}">${DOCS[k].tab}</button>`).join("")}</div></div>
+    <div class="left"><article class="hh" id="pCard" tabindex="-1" aria-label="What to print"><div class="page" id="pPage"></div><div class="acts" id="pActs"></div></article><div class="foot" id="pFoot"></div><div class="miss" id="pMiss"></div></div><p class="vh" id="pSay" role="status"></p>`;
+  const page = $("#pMiss"); page.addEventListener("pointerover", (e) => { const r = (seatedHere.length || namedHere.size || twins.size) && !e.target.closest(".rd-l") && $("#pMiss .rd-l")?.getBoundingClientRect(); if (r && (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom)) letRows(); }); page.addEventListener("pointerleave", letRows); page.addEventListener("focusout", () => setTimeout(() => { if (keys && !document.activeElement?.closest("#pMiss .rd-l")) letRows(); }, 60));
   wirePaper($("#pDeck")); wirePaper($("#pZoom")); for (const n of ["pointerover", "pointerdown", "focusin"]) $("#pActs").addEventListener(n, (e) => { if (e.target.closest("[data-act=savepdf]")) makeAhead(); });
 };
-const TOLD = ["#pPage .hh-top", "#pPage .hh-name", "#pPage .hh-sub", "#pPage .ways", "#pPage .rd-h", "#pPage .rd-d", "#pPage .nt", "#pHead .pr-n", "#pFoot"]; let shown = "";
+const TOLD = ["#pPage .fact", "#pMiss .rd-o", "#pMiss .rd-d", "#pFoot"]; let shown = "";
 const drawPrint = (o = {}) => {
   const v = $("#v-print"), ph = isPhone(), first = !$("#pCard"); if (first) build(v); needFaces();
   if (zoom && zoom.doc !== S.doc) endZoom(true);
-  const key = planKey(), y = $(".rd-l", v)?.scrollTop || 0, another = shown !== S.doc, told = first || o.come || ph || calm ? null : TOLD.map((q) => $(q)?.textContent), how = first || another || o.come ? "" : o.how || (o.turn ? "some" : "back"); shown = S.doc; if (o.come) forget();
-  const again = setHTML($("#pPage"), ph ? lineHTML() : cardHTML());
-  setHTML($("#pActs"), printActs()); setHTML($("#pFoot"), underHTML()); setHTML($("#pHead"), headHTML()); if (told) TOLD.forEach((q, i) => { const e = $(q); if (e && e.textContent !== told[i]) comeUp(e); });
-  fitNote(); setHTML($("#pFoot"), underHTML()); /* whether the note has room is only known now, and without it this line says what it would have said */ if (again && y) $(".rd-l", v)?.scrollTo(0, y); tip(); // how much room the list has is only known once the buttons are under it
+  const key = planKey(), y = $(".rd-l", v)?.scrollTop || 0, another = shown !== S.doc, told = first || o.come || ph || calm ? null : TOLD.map((q) => $(q)?.textContent), how = first || another || o.come ? "" : o.over ? "over" : o.how || (o.turn ? "some" : "back"); shown = S.doc; if (o.come) { forget(); seeing = false; if (!ph) anim($(".wall i", v), [{ opacity: 0, transform: "translateX(-90px)" }, { opacity: 1, transform: "none" }], { duration: 1300, easing: "cubic-bezier(.2,.6,.3,1)" }); }
+  setHTML($("#pPage"), ph ? lineHTML() : cardHTML()); const again = setHTML($("#pMiss"), ph ? "" : missBox()); if (o.come && !ph) { comeUp($("#pMiss")); }
+  setHTML($("#pActs"), printActs()); setHTML($("#pFoot"), underHTML()); if (told) TOLD.forEach((q, i) => { const e = $(q); if (e && e.textContent !== told[i]) comeUp(e); });
+  if (again && y) $(".rd-l", v)?.scrollTo(0, y); tip();
   for (const b of $$("[data-act=doc]", v)) b.setAttribute("aria-pressed", b.dataset.k === S.doc);
   for (const k of KEYS) { const d = docEl(k), cur = k === S.doc; fill(d, pagesOf(k, key), cur ? how : ""); d.tabIndex = cur && !zoom ? 0 : -1; if (cur) d.removeAttribute("aria-hidden"); else d.setAttribute("aria-hidden", "true"); if (cur) d.setAttribute("aria-label", `${DOCS[k].name}. ${canFix() ? "Arrow keys go from name to name, Enter corrects one" : "Enter looks closer"}`); }
   layout();
-  if (another && !first && !ph) papers(docEl(S.doc)).forEach(inkUp);
+  if (another && !first && !ph && !o.row) papers(docEl(S.doc)).forEach(inkUp);
   if (ph && !o.swipe && nearest() !== S.doc) rowGo(S.doc, !!o.row); if (ph && !o.swipe && !o.row) rowGo(S.doc);
   if (zoom) { fill(zoom.el, pagesOf(S.doc, key), how); if (!ph) { const d = docEl(S.doc); zoomRoom(); zoom.fit = fitOf(d); zoom.steps = stepsOf(d); zoom.k = zoom.steps[1]; setHTML($("#pzSum"), sumHTML()); } else refit(docEl(S.doc)); zoomSize(); }
   ends($("#pDeck"));
   if (field) placeField();
-  cover(); marks(); inSheet(); moreBelow(); layAhead(); dimPics(); if (ph) clearTimeout(aheadT); else makeAhead(1200);
+  cover(); marks(); inSheet(); moreBelow(); if (again && !ph) rowIn(o.at ? $(`#pMiss [data-act="${o.at}"]`) : undefined); layAhead(); if (ph) clearTimeout(aheadT); else makeAhead(1200);
 };
 /* the sheet on a phone keeps up with what is done in it */
 const inSheet = () => { const s = $("#sheet"); if (!s || !$(".rd-s", s)) return; const { miss } = state(), l = $(".bs-list", s), y = l.scrollTop; $("h4", s).textContent = miss ? missHead() : "Everybody is on it"; if ($(".bs-h p", s)) $(".bs-h p", s).textContent = missSub(); $(".rd-s", s).innerHTML = missHTML(); l.scrollTop = y; };
 /* a list that goes on fades at its foot */
-const moreBelow = () => { const l = $("#pPage .rd-l"); if (!l) return; const f = () => l.classList.toggle("more", l.scrollHeight - l.clientHeight - l.scrollTop > 6); f(); l.onscroll = f; };
+const rowIn = (a = document.activeElement) => { const l = $("#pMiss .rd-l"), e = l?.contains(a) && a.closest(".rd-r, .rd-i"); if (!e) return; const by = Math.ceil(e.getBoundingClientRect().bottom + 8 - l.getBoundingClientRect().bottom); if (by > 0) l.scrollBy({ top: by, behavior: calm ? "instant" : "smooth" }); };
+const moreBelow = () => {
+  const l = $("#pMiss .rd-l"); if (!l) return; let m = $("#pMiss .rd-m"); if (!m) { m = document.createElement("button"); m.className = "rd-m"; m.tabIndex = -1; m.setAttribute("aria-hidden", "true"); m.onclick = () => l.scrollBy({ top: Math.max(80, l.clientHeight - 70), behavior: calm ? "instant" : "smooth" }); l.after(m); }
+  const f = () => { const more = l.scrollHeight - l.clientHeight - l.scrollTop > 6, foot = l.getBoundingClientRect().bottom - 14, n = more ? [...l.children].filter((e) => e.getBoundingClientRect().bottom > foot).length : 0; l.classList.toggle("more", more); l.classList.toggle("past", l.scrollTop > 3); if (n) setHTML(m, `${n} more below${ico("caret")}`); m.classList.toggle("on", !!n); }; f(); l.onscroll = f;
+};
 const missSub = () => { const { c, on, named } = state(); const { sure, open } = notOn(); return !named ? `${c.everyone} in all, ${c.left} with no table` : [sure && `${sure} of the ${c.coming} coming`, open && `${open} with no reply`].filter(Boolean).join(", and ") || `All ${on} are ${DOCS[S.doc].on}`; };
 /* On a phone there is room for one of the two, and the way to a closer look stands behind it. What it says adds up: the names on it, and how many are still to come. Whoever hasn't replied is a line of their own in the sheet (missHTML), and never in that number */
 const notOn = (d = S.doc) => { const { c, named, miss, nr } = state(d), open = c.waiting - (named && !S.print.nr ? 0 : nr.length); return { sure: miss - open, open }; };
@@ -1048,7 +1460,7 @@ const marks = () => {
     put(own(el, "wk"), s);
   }
   // the rest of a document steps back only when there is somebody on it to look at
-  for (const el of all) el.classList.toggle("dim", lit.has(el.parentNode)); litFor();
+  for (const el of all) el.classList.toggle("dim", lit.has(el.parentNode)); litFor(); const v = $("#v-print"), on = !!pick && !zoom; if (v.classList.contains("picking") !== on) { v.classList.toggle("picking", on); if (!isPhone() && $("#pFoot")) setHTML($("#pFoot"), underHTML()); }
 };
 /* a guest who was found stays lit for two seconds once the search box is shut, then the whole sheet comes back. A press anywhere brings
    it back at once. While there are words in the box nothing changes */
@@ -1088,7 +1500,7 @@ const fitOf = (d) => [d._sp.w * d._k * 1.002, d._sp.h * d._k * 1.002];
    they have one step, and so has a sheet that can be read when all of it is there */
 const stepsOf = (d) => {
   const k = closeK(d); if (!isPhone() || d.dataset.k === "cards") return [k, k];
-  const [t, b] = edges(), box = $("#pZoom"), W = box.clientWidth, H = box.clientHeight, { w, h } = d._pages[0], x = (W - 24) / w, y = (H - t - b) / h, a = w > h ? Math.max(x, y) : H > W ? Math.min(x, y) : x; return [a, k < a * 1.2 ? a : k];
+  const [t, b] = edges(), box = $("#pZoom"), W = box.clientWidth, H = box.clientHeight, { w, h } = d._pages[0], x = (W - 24) / w, y = (H - t - b) / h, a = w > h ? Math.max(x, y) : H > W ? Math.min(x, y) : x; if (d.dataset.k === "run" && w > h && H > W) return [W / w * 2, Math.max(a, W / w * 2.8)]; return [a, k < a * 1.2 ? a : k];
 };
 /* the clear space over and under the paper: under the bar, and above the foot of the glass. Near either end of a sheet it gives way as
    far as it has to, so that what was pressed stays under the finger */
@@ -1120,7 +1532,7 @@ const stepTo = (near, x, y) => {
 /* the phone was turned while a sheet was open: it is fitted again, at the step it was on */
 const refit = (d) => { const w = innerWidth + "x" + innerHeight; if (zoom.win === w || field) return; zoom.win = w; slack(); zoom.fit = fitOf(d); zoom.steps = stepsOf(d); zoom.near ||= !twoSteps(); zoom.k = zoom.steps[+zoom.near]; zoomSay(); };
 /* on a computer it has the whole of Print, from side to side and down to the foot: the card and the other sheets step out of its way */
-const zoomRoom = () => { const box = $("#pZoom"), bar = $(".pz-b"); if (isPhone()) { box.style.inset = bar.style.inset = ""; return; } const v = $("#v-print").getBoundingClientRect(), w = box.parentNode.getBoundingClientRect(), h = $("#pHead").getBoundingClientRect(), l = f2(v.left - w.left) + "px", r = f2(w.right - v.right) + "px"; box.style.inset = `0 ${r} ${f2(w.bottom - v.bottom)}px ${l}`; bar.style.inset = `${f2(h.top - w.top)}px ${r} auto ${l}`; bar.style.paddingRight = $("#pHead").style.paddingRight; };
+const zoomRoom = () => { const box = $("#pZoom"), bar = $(".pz-b"); if (isPhone()) { box.style.inset = bar.style.inset = ""; return; } const v = $("#v-print").getBoundingClientRect(), w = box.parentNode.getBoundingClientRect(), l = f2(v.left - w.left) + "px", r = f2(w.right - v.right) + "px"; box.style.inset = `0 ${r} ${f2(w.bottom - v.bottom)}px ${l}`; bar.style.inset = `0 ${r} auto ${l}`; };
 /* the name or table nearest to a place on the paper, and how far off it is in millimetres */
 const nearItem = (d, mx, my) => { const X = mx * d._sp.w, Y = my * d._sp.h; let best = null; d._pages.forEach((pg, i) => { const [ox, oy] = d._sp.at[i]; for (const q of pg.it) if (q.pid || q.tid) { const x = ox + q.x, y = oy + q.y, far = Math.hypot(Math.max(x - X, 0, X - x - q.w), Math.max(y - q.z - Y, 0, Y - y)); if (!best || far < best.far) best = { far, x: (x + q.w / 2) / d._sp.w, y: (y - q.z / 2) / d._sp.h }; } }); return best; };
 const zoomSize = () => { const el = zoom.el, box = $("#pZoom"), inn = el.parentNode; size(el, spread(el._pages, zoom.fit[0], zoom.fit[1]), zoom.k); const free = box.clientWidth - el.offsetWidth; inn.style.paddingInline = free >= 0 && free < 48 ? "0" : ""; ends(box); };
@@ -1152,24 +1564,24 @@ const cover = () => {
 new MutationObserver(() => { if (zoom && isPhone() && S.view !== "print") endZoom(true); }).observe(document.documentElement, { attributes: true, attributeFilter: ["data-view"] });
 const openZoom = (x, y, near) => {
   if (zoom) return; closing?.(); const d = docEl(S.doc), box = $("#pZoom"), r0 = d.getBoundingClientRect(), v = $("#v-print"), el = document.createElement("div"), ph = isPhone(); land(); tip();
-  el.className = "doc cur"; el.dataset.k = S.doc; el.tabIndex = 0; el.setAttribute("role", "group"); el.setAttribute("aria-label", `${DOCS[S.doc].name}, closer`); const had = document.activeElement === d || !ph && !!document.activeElement?.closest("#pHead");
+  el.className = "doc cur"; el.dataset.k = S.doc; el.tabIndex = 0; el.setAttribute("role", "group"); el.setAttribute("aria-label", `${DOCS[S.doc].name}, closer`); const had = document.activeElement === d || !ph && !!document.activeElement?.closest(".look");
   v.classList.add("in"); zoomRoom(); slack(); const steps = stepsOf(d), whole = !near && steps[0] < steps[1] && d._pages[0].w > d._pages[0].h; zoom = { doc: S.doc, el, steps, near: !whole, k: steps[whole ? 0 : 1], k0: d._k, fit: fitOf(d), hand: !keys, at: performance.now(), win: innerWidth + "x" + innerHeight }; $(".pz-in", box).replaceChildren(el); fill(el, d._pages); zoomSize(); d.tabIndex = -1;
   const b = box.getBoundingClientRect(); let mx = (x - r0.left) / r0.width, my = (y - r0.top) / r0.height, px = x - b.left, py = y - b.top;
   // a finger on bare paper: what is nearest to it comes to the middle, so a closer look never opens on nothing
   if (ph && x != null && !whole) { const n = nearItem(d, mx, my); if (n && n.far * zoom.k > b.width * .4) { mx = n.x; my = n.y; px = b.width / 2; py = b.height / 2 + 30; } }
-  if (x == null) { if (!ph || S.doc === "cards") box.scrollTop = box.scrollLeft = 0; else if (whole) { putWhole(); box.scrollLeft = 0; } else putFirst(d); } else if (whole) putWhole(mx, my, px, py); else putAt(mx, my, px, py);
-  const r1 = el.getBoundingClientRect(), t = `translate(${r0.left - r1.left}px,${r0.top - r1.top}px) scale(${r0.width / r1.width})`; const go = anim(el, [{ transform: t }, { transform: "none" }], { duration: ph ? MS.far : MS.way, easing: TRAVEL }), there = () => box.classList.remove("going"); if (go) { box.classList.add("going"); go.finished.then(there, there); } if (ph) anim(box, [{ opacity: 0 }, { opacity: 1 }], { duration: MS.new, pseudoElement: "::before" }); else comeUp($(".pz-b"));
-  // the sheet it came from is hidden once the copy covers it
-  requestAnimationFrame(() => requestAnimationFrame(() => { if (zoom?.el === el) d.style.visibility = "hidden"; })); setHTML($("#pzSum"), sumHTML()); $("#pzName").textContent = DOCS[S.doc].name; $(".pz-b .x").setAttribute("aria-label", "Close " + DOCS[S.doc].name); zoomSay(); marks(); if (had && !ph) focusOn(el, zoom.hand); cover();
+  if (x == null) { if (!ph || S.doc === "cards") box.scrollTop = box.scrollLeft = 0; else if (whole) { putWhole(); box.scrollLeft = S.doc === "run" ? el.offsetLeft + el.offsetWidth / 2 : 0; } else putFirst(d); } else if (whole) putWhole(mx, my, px, py); else putAt(mx, my, px, py);
+  const r1 = el.getBoundingClientRect(), t = `translate(${r0.left - r1.left}px,${r0.top - r1.top}px) scale(${r0.width / r1.width})`; const s0 = r0.width / r1.width, go = ph ? anim(el, [{ transform: t }, { transform: "none" }], { duration: MS.far, easing: TRAVEL }) : carried(el, (e) => { const v = 1 - sprung(e, .88), u = 1 - sprung(part(e, 0, .94), .94); return { transform: `translate(${f2((r0.left - r1.left) * v)}px,${f2((r0.top - r1.top) * u)}px) scale(${(1 + (s0 - 1) * v).toFixed(4)})` }; }, 620), there = () => box.classList.remove("going"); if (go) { box.classList.add("going"); go.finished.then(there, there); } if (ph) anim(box, [{ opacity: 0 }, { opacity: 1 }], { duration: MS.new, pseudoElement: "::before" }); else rise([$(".pz-b")], { by: 0, after: 260, ms: 260 }); // once the small sheets are out of its way
+  // the copy lies exactly where the sheet it came from hangs, so that one is out of sight from the first frame. A phone's own screen comes over it first
+  if (ph) requestAnimationFrame(() => requestAnimationFrame(() => { if (zoom?.el === el) d.style.visibility = "hidden"; })); else d.style.visibility = "hidden"; setHTML($("#pzSum"), sumHTML()); $("#pzName").textContent = DOCS[S.doc].name; $(".pz-b .x").setAttribute("aria-label", "Close " + DOCS[S.doc].name); zoomSay(); marks(); if (had && !ph) focusOn(el, zoom.hand); cover();
 };
 const endZoom = (now) => {
   if (!zoom) return; if (field) endEdit(true); if (!zoom) return; const { el, doc, hand } = zoom, d = docEl(doc), v = $("#v-print"), box = $("#pZoom"), had = el.contains(document.activeElement) || !!document.activeElement?.closest(".pz-b"); zoom = null; pick = null; cover();
   // when it has gone back into its sheet, or at once if another is wanted before that
-  const done = closing = () => { if (closing !== done) return; const a = document.activeElement, lost = had && !now && (el.contains(a) || a === document.body || !!a?.closest(".pz-b")); closing = null; el.remove(); d.style.visibility = ""; v.classList.remove("in", "out"); slack(); if (isPhone() && S.view === "print") rowGo(S.doc); if (lost && doc === S.doc) focusOn(d, hand); }; setHTML($("#pHead"), headHTML()); if (!isPhone() && !now && S.view === "print") $$(WORDS.left).forEach((e) => comeUp(e)); // the card comes back as it came, with its button in full
+  const done = closing = () => { if (closing !== done) return; const a = document.activeElement, lost = had && !now && (el.contains(a) || a === document.body || !!a?.closest(".pz-b")); closing = null; el.remove(); d.style.visibility = ""; v.classList.remove("in", "out"); slack(); if (isPhone() && S.view === "print") rowGo(S.doc); if (lost && doc === S.doc) focusOn(d, hand); }; if (!isPhone() && !now && S.view === "print") $$(WORDS.left + ", #pMiss").forEach((e) => comeUp(e)); // the card comes back as it came, with its button in full
   d.tabIndex = doc === S.doc ? 0 : -1; if (now || calm) { done(); return marks(); }
   land(); const r0 = d.getBoundingClientRect(), r1 = el.getBoundingClientRect(); v.classList.add("out"); el.style.pointerEvents = "none";
   if (isPhone()) anim(box, [{ opacity: 1 }, { opacity: 0 }], { duration: MS.new, fill: "both", pseudoElement: "::before" }); // the page is there again with the press, and the sheet goes back over it, as in Money
-  el.animate([{ transform: "none" }, { transform: `translate(${r0.left - r1.left}px,${r0.top - r1.top}px) scale(${r0.width / r1.width})` }], { duration: isPhone() ? MS.far : MS.way, easing: TRAVEL, fill: "forwards" }).finished.then(done, done); marks();
+  const s0 = r0.width / r1.width; (isPhone() ? el.animate([{ transform: "none" }, { transform: `translate(${r0.left - r1.left}px,${r0.top - r1.top}px) scale(${s0})` }], { duration: MS.far, easing: TRAVEL, fill: "forwards" }) : carried(el, (e) => { const v = sprung(e, .92); return { transform: `translate(${f2((r0.left - r1.left) * v)}px,${f2((r0.top - r1.top) * v)}px) scale(${(1 + (s0 - 1) * v).toFixed(4)})` }; }, 560, { fill: "both" })).finished.then(done, done); marks();
 };
 /* a name that is out of sight is brought to the middle */
 const bringIn = (q, i) => {
@@ -1187,17 +1599,18 @@ const nodesOf = (paper, q) => { const l = paper._pg.it.filter(isWord), i = l.ind
 const openField = (paper, q) => {
   if (field) endEdit(true); const p = P[q.pid]; if (!p || ownName(q.pid)) return; const i = document.createElement("input"), d = paper.parentNode; learned = true; pick = null;
   Object.assign(i, { type: "text", className: `pf f-${q.f}`, value: p.n, maxLength: 40, autocomplete: "off", spellcheck: false }); i.setAttribute("aria-label", `Name of ${p.n}`); i.setAttribute("enterkeyhint", "done");
-  field = { id: q.pid, el: i, doc: d, hand: !keys, page: [...d.children].indexOf(paper), nth: paper._pg.it.filter((o) => o.pid === q.pid && !o.part).indexOf(nodesOf(paper, q)[0]?.[0]) }; paper.append(i); placeField(); marks(); i.focus({ preventScroll: true }); i.select(); setHTML($("#pHead"), headHTML()); aboveKeys();
+  field = { id: q.pid, el: i, doc: d, hand: !keys, page: [...d.children].indexOf(paper), nth: paper._pg.it.filter((o) => o.pid === q.pid && !o.part).indexOf(nodesOf(paper, q)[0]?.[0]) }; paper.append(i); placeField(); marks(); i.focus({ preventScroll: true }); i.select(); if (field?.big > 1.05) carried(i, (t) => ({ transform: `scale(${(1 / field.big + (1 - 1 / field.big) * sprung(t, .7)).toFixed(4)})` }), 420); // it comes off the paper to be read, and goes back when it is right
+  tip(); aboveKeys();
 };
 const placeField = () => {
-  const { id, el, doc, page, nth } = field, paper = doc.children[page], q = paper?._pg.it.filter((o) => o.pid === id && !o.part)[Math.max(0, nth)]; if (!q || !paper.isConnected) return void (field = null, el.remove());
-  if (el.parentNode !== paper) paper.append(el); const k = doc._k, l = nodesOf(paper, q), last = l[l.length - 1][0], z = Math.max(q.z * k, 1), near = zoom?.el === doc, w = Math.min(Math.max(wideOf(el.value || " ", q.z, q.f) * k + 1.1 * z, 4.5 * z), near ? $("#pZoom").clientWidth - 16 : 1e4), top = q.y * k - .98 * z, h = (last.y - q.y) * k + 1.36 * z; l.forEach(([, n]) => n.classList.add("ed"));
+  const { id, el, doc, page, nth } = field, near = zoom?.el === doc, paper = doc.children[page], q = paper?._pg.it.filter((o) => o.pid === id && !o.part)[Math.max(0, nth)]; if (!q || !paper.isConnected) return void (field = null, el.remove());
+  if (el.parentNode !== paper) paper.append(el); const k = doc._k, l = nodesOf(paper, q), last = l[l.length - 1][0], z0 = Math.max(q.z * k, 1), z = isPhone() || near ? z0 : Math.max(z0, 17), big = z / z0, w = Math.min(Math.max(wideOf(el.value || " ", z, q.f) + 1.1 * z, 4.5 * z), near ? $("#pZoom").clientWidth - 16 : 1e4), h = (last.y - q.y) * k * big + (big > 1 ? 1.7 : 1.36) * z, top = big > 1 ? ((q.y + last.y) / 2 - .3 * q.z) * k - h / 2 : q.y * k - .98 * z; l.forEach(([, n]) => n.classList.add("ed"));
   // what hangs over the left edge can not be scrolled to, so the field starts no further out than that
-  const x = Math.max(near ? 8 - doc.offsetLeft - paper.offsetLeft : -1e4, q.at === "m" ? (q.x + q.w / 2) * k - w / 2 : q.at === "e" ? (q.x + q.w) * k - w + .5 * z : q.x * k - .5 * z); Object.assign(el.style, { left: f2(x) + "px", top: f2(top) + "px", width: f2(w) + "px", height: f2(h) + "px", fontSize: f2(z) + "px", textAlign: q.at === "m" ? "center" : q.at === "e" ? "right" : "left", padding: `0 ${f2(.5 * z)}px`, borderRadius: Math.min(6, Math.round(z * .2)) + "px" });
+  const x = Math.max(near ? 8 - doc.offsetLeft - paper.offsetLeft : -1e4, q.at === "m" || big > 1 && q.at !== "e" && w > q.w * k * 2.4 ? (q.x + q.w / 2) * k - w / 2 : q.at === "e" ? (q.x + q.w) * k - w + .5 * z : q.x * k - .5 * z); Object.assign(el.style, { left: f2(x) + "px", top: f2(top) + "px", width: f2(w) + "px", height: f2(h) + "px", fontSize: f2(z) + "px", textAlign: q.at === "m" ? "center" : q.at === "e" ? "right" : "left", padding: `0 ${f2(.5 * z)}px`, borderRadius: Math.min(6, Math.round(z * .34)) + "px" }); field.big = big;
 };
 const still = () => { const v = $("#v-print"); if (v.classList.contains("still")) return; v.classList.add("still"); let at = null; const f = (e) => { if (e.pointerType !== "mouse") return; at ||= { x: e.clientX, y: e.clientY }; if (Math.hypot(e.clientX - at.x, e.clientY - at.y) < 4) return; v.classList.remove("still"); removeEventListener("pointermove", f, true); }; addEventListener("pointermove", f, true); };
 const endEdit = (keep) => {
-  if (!field) return; still(); const { id, el, doc, hand } = field, had = document.activeElement === el, v = el.value; field = null; el.remove(); $$(".ed", doc).forEach((n) => n.classList.remove("ed")); aboveKeys();
+  if (!field) return; still(); const { id, el, doc, hand, big } = field, had = document.activeElement === el, v = el.value; field = null; if (big > 1.05 && !calm && doc.isConnected) { const g = document.createElement("span"), end = () => g.remove(); g.className = el.className; g.textContent = v; g.style.cssText = el.style.cssText; g.style.lineHeight = el.style.height; g.setAttribute("aria-hidden", "true"); el.parentNode.append(g); g.animate([{ transform: "none", opacity: 1 }, { transform: `scale(${f2(1 / big)})`, opacity: 0 }], { duration: 200, easing: EASE, fill: "both" }).finished.then(end, end); } el.remove(); $$(".ed", doc).forEach((n) => n.classList.remove("ed")); aboveKeys();
   if (keep && setPersonName(id, v)) drawAll({ turn: 1 }); if (had && doc.isConnected) focusOn(doc, hand);
 };
 /* which name is under a finger or the pointer; a finger gets some room round it */
@@ -1205,18 +1618,21 @@ const nameAt = (doc, x, y, pad = 0) => {
   let hit = null; papers(doc).forEach((el, i) => { const r = el.getBoundingClientRect(); if (x < r.left || x > r.right || y < r.top || y > r.bottom) return; const k = r.width / el._pg.w, X = (x - r.left) / k, Y = (y - r.top) / k, m = pad / k; for (const q of el._pg.it) if (q.pid) { const dx = Math.max(q.x - X, 0, X - q.x - q.w), dy = Math.max(q.y - .82 * q.z - Y, 0, Y - q.y - .28 * q.z), far = Math.hypot(dx, dy); if (dx <= m + .1 * q.z && dy <= m && (!hit || far < hit.far)) hit = { q, el, i, far }; } });
   return hit;
 };
-/* names on a small sheet are too small to read: the one under the pointer is said over it */
+/* names on a small sheet are too small to read: the one under the pointer grows where it stands, and a pencil beside it says what a press does. The one that is printed makes room for it */
+let grown1 = null;
 const tip = (x, y) => {
-  const e = $("#pTip"), d = docEl(S.doc); if (!e || !d) return; const hit = x != null && !zoom && !field && !making && !isPhone() && nameAt(d, x, y, 1); if (!hit || hit.q.z * d._k > 13) { e.classList.remove("on"); return; }
-  const r = hit.el.getBoundingClientRect(), b = e.parentNode.getBoundingClientRect(), k = r.width / hit.el._pg.w; e.textContent = P[hit.q.pid].n; e.style.left = f2(r.left - b.left + (hit.q.x + hit.q.w / 2) * k) + "px"; e.style.top = f2(r.top - b.top + (hit.q.y - hit.q.z) * k - 6) + "px"; e.classList.add("on");
+  const e = $("#pTip"), d = docEl(S.doc); if (!e || !d) return; const hit = x != null && !zoom && !field && !making && !isPhone() && nameAt(d, x, y, 1), q = hit && hit.q.z * d._k <= 15 ? hit.q : null; if (q && grown1?.q === q && q === hit.el._pg.it.find((o) => o === q)) return;
+  grown1?.l.forEach((n) => n.classList.remove("hv")); grown1 = null; if (!q) return e.classList.remove("on");
+  const l = nodesOf(hit.el, q), r = hit.el.getBoundingClientRect(), b = e.parentNode.getBoundingClientRect(), k = r.width / hit.el._pg.w, z = Math.max(16.5, q.z * k * 1.34), x0 = Math.min(...l.map(([o]) => o.x)), x1 = Math.max(...l.map(([o]) => o.x + o.w)), y0 = (l[0][0].y + l[l.length - 1][0].y) / 2 - .3 * q.z; grown1 = { q, l: l.map(([, n]) => n) }; grown1.l.forEach((n) => n?.classList.add("hv"));
+  e.className = `ptip on f-${q.f}`; e.innerHTML = esc(l.map(([o]) => o.t).join(" ")) + (canFix() ? ico("edit") : ""); Object.assign(e.style, { fontSize: f2(z) + "px", left: f2(r.left - b.left + (x0 + x1) / 2 * k) + "px", top: f2(r.top - b.top + y0 * k) + "px" }); e.getAnimations().forEach((a) => a.cancel()); if (!calm) e.animate([{ scale: f2(q.z * k / z) }, { scale: "1" }], { duration: 260, easing: softly(.66) });
 };
-/* a press on the paper: a name opens where it stands, once it is large enough to read; anything else comes closer, or goes back. On a phone
+/* a press on the paper: a name opens where it stands; anything else comes closer, or goes back. On a phone
    the whole sheet comes closer wherever it is pressed, because a fingertip covers three names there; and two quick taps are one */
 const press = (doc, x, y, touch) => {
-  const hit = nameAt(doc, x, y, touch ? 9 : 1), ph = isPhone(), z = zoom ? zoom.k : docEl(S.doc)._k;
+  const hit = nameAt(doc, x, y, touch ? 9 : 1), ph = isPhone();
   if (ph && zoom) { if (performance.now() - zoom.at < (finger ? 300 : 350)) return; if (!zoom.near) return stepTo(true, x, y); if (!hit) return twoSteps() ? stepTo(false, x, y) : undefined; return openField(hit.el, hit.q); }
   if (!hit) return zoom ? endZoom() : openZoom(x, y);
-  if (!zoom && (ph || hit.q.z * z < 11)) { openZoom(x, y, true); if (ph) return; return openField(zoom.el.children[hit.i], hit.q); }
+  if (!zoom && ph) return openZoom(x, y, true);
   openField(hit.el, hit.q);
 };
 const wirePaper = (box) => {
@@ -1252,67 +1668,100 @@ let nextName = false;
 const wholeName = (i) => { const v = i.value.trim(), f = i.dataset.first, a = plain(v), b = f && plain(f); return !b || !v || a.startsWith(b) && !/[\p{L}\p{N}]/u.test(a[b.length] || "") ? v : `${f} ${v}`; };
 const keepName = (i) => {
   const id = i.dataset.name, v = wholeName(i); if (i._kept === v) return nextName = false; i._kept = v; // the browser says once more that it has changed when the field goes
-  const card = i.closest("#sheet") ? "#sheet" : "#pPage", all = $$(`${card} [data-name]`), after = all[all.indexOf(i) + 1]?.dataset.name, go = nextName, one = card === "#sheet" && !!$("#sheet").dataset.one; nextName = false;
+  const card = i.closest("#sheet") ? "#sheet" : "#pMiss", all = $$(`${card} [data-name]`), after = all[all.indexOf(i) + 1]?.dataset.name, go = nextName, one = card === "#sheet" && !!$("#sheet").dataset.one, from = card === "#pMiss" && P[id]?.guest && i.getBoundingClientRect(); nextName = false;
   // the press that ended the typing goes first, so nothing is taken away from under it
-  setTimeout(() => { const f = document.activeElement, to = go ? after : f?.dataset?.name && f !== i ? f.dataset.name : "", typed = to && f?.dataset?.name === to ? f.value : ""; const new1 = P[id]?.guest && card === "#pPage", two = card === "#pPage" && i.dataset.first && !twins.has(id) && sharing(S.doc).find((g) => g.some((p) => p.id === id)), kept = two && { ids: two.map((p) => p.id), first: i.dataset.first }; if (!P[id] || !setPersonName(id, v)) { if (go && after) focusOn($(`${card} [data-name="${after}"]`)); return; } if (one) { closeSheet(!isPhone()); return drawAll(); } if (kept) for (const x of kept.ids) twins.set(x, kept); else if (new1) namedHere.add(id); drawAll({ turn: 1 }); const n = to && $(`${card} [data-name="${to}"]`); if (n) { n.value = typed; n.focus({ preventScroll: false }); } else if (go) focusOn($(card === "#sheet" ? "#sheet .x" : "#pCard")); });
+  setTimeout(() => { const f = document.activeElement, to = go ? after : f?.dataset?.name && f !== i ? f.dataset.name : "", typed = to && f?.dataset?.name === to ? f.value : ""; const new1 = P[id]?.guest && card === "#pMiss", two = card === "#pMiss" && i.dataset.first && !twins.has(id) && sharing(S.doc).find((g) => g.some((p) => p.id === id)), kept = two && { ids: two.map((p) => p.id), first: i.dataset.first }; if (!P[id] || !setPersonName(id, v)) { if (go && after) focusOn($(`${card} [data-name="${after}"]`)); return; } if (one) { closeSheet(!isPhone()); return drawAll(); } if (kept) for (const x of kept.ids) twins.set(x, kept); else if (new1) namedHere.add(id); drawAll({ turn: 1 }); if (from) nameOver([id], { left: from.left + 12, top: from.top, height: from.height }); const n = to && $(`${card} [data-name="${to}"]`); if (n) { n.value = typed; n.focus({ preventScroll: false }); } else if (go) focusOn($(card === "#sheet" ? "#sheet .x" : "#pCard")); });
 };
 document.addEventListener("change", (e) => { const i = e.target; if (!i.matches?.("[data-name]")) return; if (i.value.trim()) keepName(i); else if (i.matches(".got")) i.value = P[i.dataset.name]?.n || ""; });
-document.addEventListener("keydown", (e) => { if (e.key !== "Enter" || !e.target.matches?.("[data-name]")) return; e.preventDefault(); e.stopPropagation(); nextName = true; if (e.target.value.trim()) keepName(e.target); else { nextName = false; const l = $$(`${e.target.closest("#sheet") ? "#sheet" : "#pPage"} [data-name]`), n = l[l.indexOf(e.target) + 1]; if (n) n.focus(); else if (!$("#sheet")?.dataset.one) e.target.blur(); } }, true);
+document.addEventListener("keydown", (e) => { if (e.key !== "Enter" || !e.target.matches?.("[data-name]")) return; e.preventDefault(); e.stopPropagation(); nextName = true; if (e.target.value.trim()) keepName(e.target); else { nextName = false; const l = $$(`${e.target.closest("#sheet") ? "#sheet" : "#pMiss"} [data-name]`), n = l[l.indexOf(e.target) + 1]; if (n) n.focus(); else if (!$("#sheet")?.dataset.one) e.target.blur(); } }, true);
 document.addEventListener("input", (e) => { if (field && e.target === field.el) { placeField(); aboveKeys(); } });
 document.addEventListener("focusin", (e) => { if (e.target.matches?.("#sheet [data-name]")) aboveKeys(); });
 document.addEventListener("focusout", (e) => { if (field && e.target === field.el) { const f = field; setTimeout(() => { if (field === f && document.activeElement !== f.el && document.hasFocus()) endEdit(true); }); } });
 
 /* ----- the same thing as words, for an email ----- */
-const textOf = (d) => {
+const textOf = (d) => { if (d === "run") return RUNS.text();
   const t = `${DOCS[d].name}: ${[Couple.title(DAY1), dayPlace()].filter(Boolean).join(", ")}`, c = counts(), loose = looseIds().map((id) => P[id].n), wait = c.waiting ? ` ${c.waiting} of the ${c.everyone} ${c.waiting === 1 ? "has" : "have"} not replied yet.` : "", tables = S.tables.filter((q) => listed(q).length), l = [t, ""];
   if (d === "sign" && S.style === "az") l.push(...pagesOf("sign").flatMap((pg) => pg.it.filter((q) => q.pid && !q.part)).map((q) => `${said1(q.pid)}, ${tableOf(q.pid).name}`));
   else if (withNames(d)) l.push(...tables.map((q) => `${q.name}: ${listed(q).map((p) => p.n).join(", ")}`));
-  else if (d === "venue") l.push(...S.tables.map((q) => `${numOf(q)}. ${q.name}: ${plural(taken(q), "chair")}`), ...(loose.length ? [`Not at a table yet: ${plural(loose.length, "chair")} (${loose.join(", ")})`] : []), "", ...(dayWants().length ? ["ON THE DAY", ...dayWants(), ""] : []), `${plural(c.everyone, "chair")} in all.${wait}`);
+  else if (d === "venue") l.push(...S.tables.map((q) => `${withNo(q, noted(), ". ")}: ${plural(taken(q), "chair")}`), ...(loose.length ? [`Not at a table yet: ${plural(loose.length, "chair")} (${loose.join(", ")})`] : []), "", ...(wantsHere().length ? ["WHO NEEDS WHAT", ...wantsHere().map((o) => `${onPaper([o.p])[0].n} (${o.t ? tableSays(o.t) : "no table yet"}): ${o.say}`), ""] : []), `${plural(c.everyone, "chair")} in all.${wait}`);
   else {
-    const all = [...placed(), ...looseIds().map((id) => ({ p: P[id], t: null }))], at = (o) => o.t ? `${o.t.name}, table ${numOf(o.t)}` : "not at a table yet", al = all.filter((o) => o.p.al), kids = all.filter((o) => o.p.child), who = (l) => (l.length ? l.map((o) => `${onPaper([o.p])[0].n} (${at(o)})`) : ["Nobody."]);
-    l.push(countLine(), `${plural(c.everyone, "meal")} in all${kids.length ? `, ${kids.length} of them for ${kids.length > 1 ? "children" : "a child"}` : ""}.${wait}`, "", "ALLERGIES", ...(al.length ? al.map((o) => `${IN_FULL[o.p.al] || o.p.al}: ${eats(onPaper([o.p])[0], false).n} (${at(o)})`) : ["Nobody has given an allergy."]), ...(kids.length ? ["", "CHILDREN", ...who(kids)] : []), ...["vegetarian", ...dietsIn(all.map((o) => o.p))].flatMap((d) => ["", d.toUpperCase(), ...who(all.filter((o) => o.p.diet === d))]), "", "MEALS FOR EACH TABLE", ...S.tables.filter(taken).map((q) => `${numOf(q)}. ${q.name}: ${taken(q)}`), ...(loose.length ? [`Not at a table yet: ${loose.length} (${loose.join(", ")})`] : []));
+    const all = [...placed(), ...looseIds().map((id) => ({ p: P[id], t: null }))], at = (o) => o.t ? tableSays(o.t) : "no table yet", al = all.filter((o) => o.p.al), kids = all.filter((o) => o.p.child), who = (l) => (l.length ? l.map((o) => `${onPaper([o.p])[0].n} (${at(o)})`) : ["Nobody."]);
+    l.push(countLine(), `${plural(c.everyone, "meal")} in all${kids.length ? `, ${kids.length} of them for ${kids.length > 1 ? "children" : "a child"}` : ""}.${wait}`, "", "ALLERGIES", ...(al.length ? al.map((o) => `${allergySays(o.p.al)}: ${eats(onPaper([o.p])[0], false).n} (${at(o)})`) : ["Nobody has given an allergy."]), ...(kids.length ? ["", "CHILDREN", ...who(kids)] : []), ...["vegetarian", ...dietsIn(all.map((o) => o.p))].flatMap((d) => ["", d.toUpperCase(), ...who(all.filter((o) => o.p.diet === d))]), "", "MEALS FOR EACH TABLE", ...S.tables.filter(taken).map((q) => `${withNo(q, noted(), ". ")}: ${taken(q)}`), ...(loose.length ? [`Not at a table yet: ${loose.length} (${loose.join(", ")})`] : []));
   }
   return l.join("\n") + "\n";
 };
 
 /* ----- what the buttons do ----- */
 const say = (text) => { S.note = { text }; drawHead(); };
-const redrawActs = () => setHTML($("#pActs"), printActs());
-/* saving, seen: a small copy of the sheet goes into the button, which says what it is doing from the first moment. It is small before it is there, and comes down onto the place to the left of the word, so it is never on it */
+const redrawActs = () => { setHTML($("#pActs"), printActs()); if (!isPhone()) setHTML($("#pFoot"), underHTML()); };
+/* saving, seen. The button says what it is doing from the first moment and the file is on its way at once. Over that a line runs round the sheet, a copy of it is taken off and goes down into the button, and the button closes over it with a tick */
+const lineRound = (d) => {
+  if (calm) return; const deck = $("#pDeck"), b = deck.getBoundingClientRect(), box = document.createElement("div"); box.className = "turning"; box.setAttribute("aria-hidden", "true"); let last = null;
+  papers(d).slice(0, 16).forEach((e, i) => { const r = e.getBoundingClientRect(), o = papers(d).length > 1 ? 3 : 7, v = document.createElement("div"); v.innerHTML = `<svg class="lr" style="left:${f2(r.left - b.left - o)}px;top:${f2(r.top - b.top - o)}px;width:${f2(r.width + 2 * o)}px;height:${f2(r.height + 2 * o)}px"><rect x="1.25" y="1.25" width="${f2(r.width + 2 * o - 2.5)}" height="${f2(r.height + 2 * o - 2.5)}" rx="${o}" pathLength="1"/></svg>`; const g = v.firstChild; box.append(g);
+    g.firstChild.animate([{ strokeDashoffset: 1 }, { strokeDashoffset: 0 }], { duration: 460, delay: i * 22, easing: "cubic-bezier(.5,.1,.2,1)", fill: "both" }); last = g.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 260, delay: 520 + i * 22, easing: "ease-out", fill: "forwards" }); });
+  deck.append(box); const end = () => box.remove(); last ? last.finished.then(end, end) : end();
+};
+const tickIn = () => { const b = $("#pActs .filed"), p = b && $(".tick path", b); if (!p || calm) return; p.style.strokeDasharray = 15; p.animate([{ strokeDashoffset: 15 }, { strokeDashoffset: 0 }], { duration: 260, delay: 20, easing: "cubic-bezier(.4,0,.2,1)", fill: "both" }); carried(b, (t) => ({ transform: `scale(${(1 - .035 * Math.exp(-5 * t) * Math.cos(13 * t)).toFixed(4)})` }), 460); };
 const fileAway = (d) => {
   const to = $("#pActs .fico"); if (calm || !to?.offsetParent) return; const r0 = d.getBoundingClientRect(), r1 = to.getBoundingClientRect(), s = r1.height / r0.height, c = document.createElement("div"), end = () => c.remove(); if (!r0.width) return;
-  c.className = "fly-sign"; c.style.cssText = `width:${d.offsetWidth}px;height:${d.offsetHeight}px`; c.append(...papers(d).map((p) => p.cloneNode(true))); $("#fly").append(c);
-  const mid = (r) => [r.left + r.width / 2, r.top + r.height / 2], [x0, y0] = mid(r0), [x1, y1] = mid(r1), at = (e, a, b) => flown(clamp((e - a) / (b - a), 0, 1)); // gently off and gently down, as a guest crosses the room. The button says Saving from the first moment, so nobody waits for it
-  return anim(c, Array.from({ length: 26 }, (_, i) => { const e = i / 25, k = 1 + (s - 1) * at(e, 0, .7), x = x0 + (x1 - x0) * at(e, 0, .8), y = y0 + (y1 - y0) * at(e, .2, 1); return { transform: `translate(${f2(x - r0.width * k / 2)}px,${f2(y - r0.height * k / 2)}px) scale(${k.toFixed(4)})` }; }), { duration: 420, easing: "linear", fill: "both" }).finished.then(end, end);
+  c.className = "fly-sign"; c.style.cssText = `width:${d.offsetWidth}px;height:${d.offsetHeight}px`; c.append(...papers(d).map((p) => { const e = p.cloneNode(true); e.classList.add("midair"); return e; })); $("#fly").append(c);
+  const mid = (r) => [r.left + r.width / 2, r.top + r.height / 2], [x0, y0] = mid(r0), [x1, y1] = mid(r1), at = (e, a, b) => { const v = part(e, a, b); return v * v * v * (v * (v * 6 - 15) + 10); }; // gently off the wall and gently down
+  return carried(c, (e) => { const k = (1 + .02 * hump(e / .3)) * (1 + (s - 1) * at(e, .06, .86)), x = x0 + (x1 - x0) * at(e, .1, .94), y = y0 + (y1 - y0) * at(e, .16, 1) - 46 * hump(part(e, .06, .8)), r = 5 * hump(part(e, .1, .9)); return { transform: `translate(${f2(x)}px,${f2(y)}px) rotate(${r.toFixed(2)}deg) scale(${k.toFixed(4)}) translate(${f2(-c.offsetWidth / 2)}px,${f2(-c.offsetHeight / 2)}px)` }; }, 600, { delay: 90, fill: "both" }).finished.then(end, end);
 };
 const seatAt = (h) => { const own = moreTable(h) && kinTable(h); if (!S.queue.includes(h) || !own && !offerTable(h)) return; land(); const gone = seatedHere.filter((q) => !S.queue.includes(q.h)), all = [...S.queue]; for (const q of gone) all.splice(Math.min(q.i, all.length), 0, q.h); seatedHere = [...gone, { h }].map((q) => ({ h: q.h, i: all.indexOf(q.h) })).sort((a, b) => a.i - b.i); const s = snap(); seatFirst(h); own ? withMore(own, s) : commitKeep(s); drawAll({ turn: 1 }); }; // s: with Undo the list stands in the order it had
+/* the line round what was chosen goes over to what is chosen now, and takes its shape. q: what has the line, box: what it is drawn in */
+const RINGS = { doc: ['#pDeck .spot[aria-pressed="true"] .gap', "#pDeck"], wide: ['#pPage [data-pair="wide"] [aria-pressed="true"] .ts', "#pCard"], way: ['#pPage [data-pair="way"] [aria-pressed="true"] .ts', "#pCard"], per: ['#pPage [data-pair="per"] [aria-pressed="true"] .ts', "#pCard"] };
+const ringAt = (k) => calm || isPhone() ? null : ($(`#v-print .ring[data-r="${k}"]`) || $(RINGS[k][0]))?.getBoundingClientRect();
+const ringTo = (k, r) => {
+  $$(`#v-print .ring[data-r="${k}"]`).forEach((e) => e.remove()); const [q, in1] = RINGS[k], to = $(q), box = $(in1); if (!r || !to || !box || calm) return; const b = box.getBoundingClientRect(), t = to.getBoundingClientRect(), e = document.createElement("i"), A = [r.left - b.left, r.top - b.top, r.width, r.height], B = [t.left - b.left, t.top - b.top, t.width, t.height], end = () => { e.remove(); to.classList.remove("bare"); };
+  e.className = "ring"; e.dataset.r = k; e.setAttribute("aria-hidden", "true"); box.append(e); to.classList.add("bare"); carried(e, (t) => { const v = sprung(part(t, 0, .96), .8), h = sprung(t, .86), [x, y, w, z] = A.map((a, i) => a + (B[i] - a) * (i % 2 ? h : v)); return { left: f2(x) + "px", top: f2(y) + "px", width: f2(w) + "px", height: f2(z) + "px" }; }, k === "doc" ? 620 : 520, { fill: "both" })?.finished.then(end, end);
+};
+
+/* who is missing: the list unrolls under its line and rolls up again. It is the last thing at the side, so nothing else moves, and the line stays under the pointer */
+const see = (on) => {
+  const was = !on && !calm && $("#pMiss .rd"), g = was && was.cloneNode(true), at = was && [was.offsetTop, was.offsetHeight]; seeing = on; drawPrint(); const l = $("#pMiss .rd"); $("#pSay").textContent = on ? missHead() : "";
+  if (on) { anim(l, [{ clipPath: "inset(0 -16px 100% -16px)" }, { clipPath: "inset(0 -16px 0 -16px)" }], { duration: 340 }); return rise($$("#pMiss .rd-l > li, #pMiss .rd-q").slice(0, 9), { by: -12, each: 32, ms: 460 }); }
+  if (!g) return; const end = () => g.remove(); g.setAttribute("aria-hidden", "true"); g.inert = true; Object.assign(g.style, { position: "absolute", left: 0, right: 0, top: at[0] + "px", height: at[1] + "px", margin: 0 }); $("#pMiss").append(g); g.animate([{ clipPath: "inset(0 -16px 0 -16px)", opacity: 1 }, { clipPath: "inset(0 -16px 100% -16px)", opacity: 0 }], { duration: 200, easing: EASE, fill: "both" }).finished.then(end, end);
+};
+
+/* whoever is given a seat or a name in the list goes to the sheet, and is on it when they get there: the two are one thing */
+const nameOver = (ids, r) => {
+  if (calm || isPhone() || zoom || !r) return; const d = docEl(S.doc); let n = 0;
+  papers(d).forEach((el) => el._pg.it.filter((q) => ids.includes(q.pid) && !q.part).forEach((q) => { const node = own(el, "ov").children[el._pg.it.filter(isWord).indexOf(q)], z = q.z * d._k; if (!node || n > 7) return; const t = node.getBoundingClientRect(), c = document.createElement("span"), i = n++, end = () => c.remove(); if (!t.width) return;
+    c.className = "fly-n f-" + q.f; c.textContent = q.t; c.style.fontSize = f2(z) + "px"; $("#fly").append(c); const w = c.offsetWidth, h = c.offsetHeight, x0 = r.left + w * (17 / z) / 2 + i * 44, y0 = r.top + r.height / 2, x1 = t.left + t.width / 2, y1 = t.top + t.height / 2, k = 17 / z;
+    carried(c, (e) => { const v = sprung(e, .9), u = sprung(part(e, 0, .9), .95); return { transform: `translate(${f2(x0 + (x1 - x0) * v)}px,${f2(y0 + (y1 - y0) * u - 40 * hump(e / .55))}px) scale(${(k * 1.12 + (1 - k * 1.12) * v).toFixed(4)}) translate(${f2(-w / 2)}px,${f2(-h / 2)}px)`, opacity: e > .97 ? 0 : 1 }; }, 720, { delay: i * 70, fill: "both" }).finished.then(end, end); node.getAnimations().forEach((a) => a.cancel()); node.animate([{ opacity: 0 }, { opacity: 0 }], { duration: 690 + i * 70 }); }));
+};
 const PRINT_ACT = {
-  doc: (b) => { const k = b.dataset.k; if (k === S.doc && !zoom) return isPhone() ? rowGo(k, true) : undefined; if (zoom) endZoom(true); if (field) endEdit(true); forget(); S.doc = k; pick = null; S.hi = null; drawPrint({ row: true });
-    // its name has gone from the row, so the keyboard goes with the sheet
-    if (document.activeElement === b && b.matches(".spot")) keys ? focusOn(docEl(k)) : b.blur(); drawHead(); },
-  way: (b) => { if (S.style === b.dataset.k) return; land(); S.style = b.dataset.k; drawPrint({ how: "all" }); },
-  per: (b) => { if (S.per === b.dataset.k) return; land(); S.per = b.dataset.k; drawPrint({ how: "all" }); },
-  seatat: (b) => seatAt(b.dataset.h),
+  doc: (b) => { const k = b.dataset.k; if (k === S.doc && !zoom) return isPhone() ? rowGo(k, true) : undefined; if (zoom) endZoom(true); if (field) endEdit(true); forget(); seeing = false; const from = isPhone() || calm ? null : KEYS.map((id) => [id, poseOf(docEl(id))]), ring = ringAt("doc"), left = $(".gap", spotOf(S.doc)); S.doc = k; pick = null; S.hi = null; $$("#pDeck > .turning").forEach((e) => e.remove()); drawPrint({ row: true }); if (from) { flyTo(from, k); ringTo("doc", ring); left?.animate([{ opacity: 1 }, { opacity: 1 }], { duration: 660 }); rise($$("#pPage > :not(.ways)"), { from: .4, each: 24, by: 8 }); rise($$("#pPage .pr2:not([data-pair=wide])"), { from: 1, by: 8, after: 48 }); rise([$("#pFoot"), $("#pMiss")], { from: .5, by: 6, after: 70 }); }
+    if (document.activeElement === b && !keys) b.blur(); drawHead(); }, // with the keyboard they stay on the small one, and can go on to the next
+  way: (b) => { if (S.style === b.dataset.k) return; const ring = ringAt("way"), rail = railAt(); land(); S.style = b.dataset.k; drawPrint({ how: isPhone() ? "all" : "sort" }); ringTo("way", ring); glide(rail); },
+  per: (b) => { if (S.per === b.dataset.k) return; if (field) endEdit(true); const ring = ringAt("per"), one = ringAt("doc"), rail = railAt(), was = rail && !pagesOf("cards")[0].bare ? papers(docEl("cards")).map((e) => ({ r: e.getBoundingClientRect(), e: e.cloneNode(true) })) : null; land(); $$("#pDeck > .turning").forEach((e) => e.remove()); S.per = b.dataset.k; drawPrint(was ? { over: true } : { how: "all" }); ringTo("per", ring); if (!was) return; ringTo("doc", one); inFours(was, S.per === "a4"); glide(rail); },
+  // which way round it lies is remembered, and is no step: Undo is for the plan
+  whose: (b) => { if (RUNS.is() === b.dataset.k) return; const ring = typeof ringAt === "function" && (RINGS.whose ||= RINGS.per.map((q) => q.replace("per", "whose")), ringAt("whose")), from = typeof tinyAt === "function" && tinyAt("whose"); land(); RUNS.pick(b.dataset.k); drawPrint({ how: "all" }); if (ring) ringTo("whose", ring); else if (from) tinyTo("whose", from); },
+  wide: (b) => { const wide = b.dataset.k ? b.dataset.k === "wide" : !S.wide; if (S.wide === wide) return; if (field) endEdit(true); const d = docEl(S.doc), was = papers(d).map(hung), ring = ringAt("wide"), one = ringAt("doc"), rail = railAt(), gap = $(".gap", spotOf(S.doc)), lay = gap && [gap.offsetWidth, gap.offsetHeight, [...gap.children].filter((e) => !e.matches(".gap0")).map((e) => e.cloneNode(true))], pair = $("#pPage .pr2:not([data-pair=wide])")?.dataset.pair; land(); S.wide = wide; drawPrint({ over: true }); turnOver(was, wide); if (isPhone()) return;
+    ringTo("wide", ring); if (was.length > 1 || papers(d).length > 1) ringTo("doc", one); else if (carried(gap, (t) => ({ transform: `rotate(${((wide ? -90 : 90) * (1 - sprung(t, .8))).toFixed(1)}deg) scale(${(1 - .22 * hump(t / .42)).toFixed(3)})` }), 760)) { const e = document.createElement("i"), end = () => e.remove(); $(".gap0", gap)?.remove(); e.className = "gap0"; e.style.cssText = `width:${lay[0]}px;height:${lay[1]}px;transform:translate(-50%,-50%) rotate(${wide ? 90 : -90}deg)`; e.append(...lay[2]); gap.append(e); e.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 340, easing: "ease-in-out", fill: "both" }).finished.then(end, end); } if (pair) $$(`#pPage [data-pair="${pair}"] .ts`).forEach((e, i) => carried(e, (t) => ({ transform: `rotate(${((wide ? -90 : 90) * (1 - sprung(t, .7))).toFixed(1)}deg)` }), 640, { delay: 60 + i * 50 })); glide(rail); },
+
+  seatat: (b) => { const { h } = b.dataset, r = $("b", b.closest(".rd-r"))?.getBoundingClientRect(), ids = [...HH[h]?.people || []]; seatAt(h); nameOver(ids, r); },
   choose: (b) => { const h = b.dataset.h; closeSheet(false); seatFirst(h); go("seat", { keep: true }); },
-  addnr: (b) => { land(); const n = placed().filter((o) => o.p.nr && !o.p.guest).length, on = !S.print.nr; /* those who are printed: with a table and a name */ if (on && !n) { S.note = { text: "They need a name first." }; const p = b.closest("#sheet .rd-r")?.firstChild; if (p) ($("span", p) || p.appendChild(document.createElement("span"))).textContent = S.note.text; /* on a phone the list lies over the head, so it stands beside the button too */ return drawHead(); } remember(on ? "Adding those with no reply yet" : "Taking off those with no reply yet"); S.print = { ...S.print, nr: on }; S.note = { text: on ? `${plural(n, "guest")} with no reply yet ${n === 1 ? "is" : "are"} on the sign and the cards.` : "Only people who said yes are on the sign and the cards." }; drawAll({ turn: 1 }); },
-  missing: () => { seatedHere = []; sheet(state().miss ? missHead() : "Everybody is on it", `<div class="rd-s">${missHTML()}</div>`, missSub()); },
+  addnr: (b) => { land(); const n = placed().filter((o) => o.p.nr && !o.p.guest).length, on = !S.print.nr; /* those who are printed: with a table and a name */ if (on && !n) { S.note = { text: "They need a name first." }; const p = b.closest("#sheet .rd-r")?.firstChild; if (p) ($("span", p) || p.appendChild(document.createElement("span"))).textContent = S.note.text; /* on a phone the list lies over the head, so it stands beside the button too */ return drawHead(); } remember(on ? "Adding those with no reply yet" : "Taking off those with no reply yet"); S.print = { ...S.print, nr: on }; S.note = { text: on ? `${plural(n, "guest")} with no reply yet ${n === 1 ? "is" : "are"} on the sign and the cards.` : "Only people who said yes are on the sign and the cards." }; drawAll({ turn: 1, at: "addnr" }); },
+  missing: () => { if (!isPhone()) return see(!seeing); seatedHere = []; sheet(state().miss ? missHead() : "Everybody is on it", `<div class="rd-s">${missHTML()}</div>`, missSub()); },
   unzoom: () => endZoom(),
   closer: () => openZoom(),
   copynote: async (b) => {
-    const n = noteOf(); if (!n) return; const back = () => { b.innerHTML = `${ico("copy")}Copy`; }; b.innerHTML = `${ico("check")}Copied`; setTimeout(back, 2400);
+    const n = noteOf(); if (!n) return; const back = () => { b.textContent = `Copy a note for ${n.to}`; }; b.textContent = "Copied the note"; setTimeout(back, 2400);
     try { const put = navigator.clipboard.writeText(n.text); say("Copied the note. Paste it into an email with the PDF."); await put; } catch { back(); say("The note could not be copied here."); }
   },
   savepdf: async () => {
     if (making || !canSave()) return; inkBack(); const d = S.doc, e = docEl(d), key = saveKey(), n = pagesOf(d).filter((p) => !p.bare).length, me = making = { i: 1, n }, here = () => S.view === "print" && key === saveKey() && !zoom; let name = "", r; filed = null; clearTimeout(filedT); tip(); land(); redrawActs();
     // which page it is at is only said when it takes long enough to be read
-    const slow = setTimeout(() => { me.slow = true; if (making === me) redrawActs(); }, 900), gone = Promise.resolve(here() ? fileAway(e) : 0).then(() => { me.in = true; if (making === me) redrawActs(); });
-    try { await Promise.race([facesIn, wait(6000)]); name = `${DOCS[d].file}${d === "sign" && S.style === "az" ? "-a-to-z" : d === "cards" && S.per === "a4" ? "-a4" : ""}.pdf`; r = await savePDF({ name, about: `${paperOf(d)}${n > 1 ? `, ${sheetsOf(d)}` : ""}`, ...jobOf(d), step: (i) => { me.i = i; if (me.slow) redrawActs(); } }); } catch (e) { r = { text: "The PDF could not be made. Please try again." }; console.warn(e); }
+    const slow = setTimeout(() => { me.slow = true; if (making === me) redrawActs(); }, 900), gone = Promise.resolve(here() ? (isPhone() || lineRound(e), fileAway(e)) : 0).then(() => { me.in = true; if (making === me) redrawActs(); });
+    try { await Promise.race([facesIn, wait(6000)]); name = `${DOCS[d].file}${d === "sign" && S.style === "az" ? "-a-to-z" : d === "cards" && S.per === "a4" ? "-a4" : ""}${isWide(d) === !!LIES[d] ? "" : isWide(d) ? "-landscape" : "-portrait"}.pdf`; r = await savePDF({ name, about: `${paperOf(d)}${n > 1 ? `, ${sheetsOf(d)}` : ""}`, ...jobOf(d), step: (i) => { me.i = i; if (me.slow) redrawActs(); } }); } catch (e) { r = { text: "The PDF could not be made. Please try again." }; console.warn(e); }
     await gone; clearTimeout(slow); making = null; const label = () => comeUp($("#pActs .btn-keep .lb"));
-    if (r.ok && here()) { filed = { key }; filedT = setTimeout(() => { filed = null; if (S.view !== "print") return; redrawActs(); label(); }, 2400); } redrawActs(); label(); if (isPhone() || !here()) return say(r.text);
-    saved = { key, name, ok: r.ok, text: r.text }; $("#pFoot")._h = null; setHTML($("#pFoot"), underHTML()); comeUp($("#pFoot p"), 0); $("#pSay").textContent = r.text;
+    if (r.ok && here()) { filed = { key }; filedT = setTimeout(() => { filed = null; if (S.view !== "print") return; redrawActs(); label(); }, 2800); } redrawActs(); label(); tickIn(); if (isPhone() || !here()) return say(r.text);
+    saved = { key, name, ok: r.ok, text: r.text }; setHTML($("#pFoot"), underHTML()); rise($$("#pFoot > *"), { by: 8, from: .3 }); $("#pSay").textContent = r.text;
   },
   copytext: async () => {
-    const key = copyKey(), t = textOf(S.doc), wide = $("#pActs .btn-2")?.offsetWidth; copied = key; redrawActs(); if (!isPhone() && wide) $("#pActs .btn-2").style.minWidth = wide + "px"; say(`Copied the ${DOCS[S.doc].name.toLowerCase()} as text. Paste it into an email.`);
+    const key = copyKey(), t = textOf(S.doc), wide = $("#pActs .btn-2")?.offsetWidth; copied = key; saved = null; redrawActs(); if (!isPhone() && wide) $("#pActs .btn-2").style.minWidth = wide + "px"; say(`Copied the ${DOCS[S.doc].name.toLowerCase()} as text. Paste it into an email.`);
     try { await navigator.clipboard.writeText(t); } catch { copied = ""; redrawActs(); return say("The text could not be copied here. Save the PDF instead."); } setTimeout(() => { if (copied === key) { copied = ""; redrawActs(); } }, 8000);
   },
 };
@@ -1327,14 +1776,16 @@ const printKey = (e) => {
   if (k === "Tab" && zoom && isPhone()) { const l = [$(".pz-b .x"), zoom.el, ...(field ? [field.el] : [])]; e.preventDefault(); return focusOn(l[(l.indexOf(a) + (e.shiftKey ? -1 : 1) + l.length) % l.length]); }
   if (field && a === field.el) { if (k === "Enter") { e.preventDefault(); endEdit(true); } else if (k === "Escape") { e.preventDefault(); endEdit(false); } return; }
   if (a?.matches?.("[data-name]")) { if (k === "Escape") { e.preventDefault(); a.value = a.defaultValue; focusOn($("#pCard")); } return; }
+  if (k === "Escape" && seeing && !zoom && !isPhone() && !S.hi && !pick) { e.preventDefault(); see(false); return void $("#pMiss .rd-o")?.focus(); }
   if (k === "Escape") { if (zoom) return endZoom(); if (S.hi || pick) { pick = null; inkBack(); S.hi = null; said = ""; marks(); } return; }
+  if (a?.matches?.(".spot, .pr2 button") && /^Arrow/.test(k)) { const l = $$(a.matches(".spot") ? "#pDeck .spot" : "#pPage .ways button"), to = l[l.indexOf(a) + (/Down|Right/.test(k) ? 1 : -1)]; e.preventDefault(); return void to?.focus(); }
   const on = a?.classList?.contains("doc"), ar = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[k];
   if (on && ar && !(zoom && handed)) { e.preventDefault(); return roamNames(...ar); }
   // close to, the paper goes up and down with the keys, wherever the keyboard is
   const by = zoom && { ArrowUp: [0, -80], ArrowDown: [0, 80], ArrowLeft: [-80, 0], ArrowRight: [80, 0], PageUp: [0, -.85], PageDown: [0, .85], Home: [0, -1e5], End: [0, 1e5] }[k];
   if (by) { const box = $("#pZoom"); e.preventDefault(); box.scrollBy({ left: by[0], top: Math.abs(by[1]) < 1 ? by[1] * box.clientHeight : by[1], behavior: calm || e.repeat ? "auto" : "smooth" }); return; }
-  if (on && (k === " " || k === "Enter" && (zoom || !handed))) {
-    e.preventDefault(); if (e.repeat) return; const r = a.getBoundingClientRect(); if (k === "Enter" && pick) { const { q, page } = pick; if (!zoom && (isPhone() || q.z * a._k < 11)) { const p = a.children[page].getBoundingClientRect(); openZoom(p.left + (q.x + q.w / 2) * a._k, p.top + q.y * a._k, true); return openField(zoom.el.children[page], q); } if (zoom && !zoom.near) { const p = a.children[page].getBoundingClientRect(); stepTo(true, p.left + (q.x + q.w / 2) * zoom.k, p.top + q.y * zoom.k); } return openField(a.children[page], q); }
+  if (on && (k === " " || k === "Enter" && (zoom || !handed || pick))) {
+    e.preventDefault(); if (e.repeat) return; const r = a.getBoundingClientRect(); if (k === "Enter" && pick) { const { q, page } = pick; if (!zoom && isPhone()) { const p = a.children[page].getBoundingClientRect(); openZoom(p.left + (q.x + q.w / 2) * a._k, p.top + q.y * a._k, true); return openField(zoom.el.children[page], q); } if (zoom && !zoom.near) { const p = a.children[page].getBoundingClientRect(); stepTo(true, p.left + (q.x + q.w / 2) * zoom.k, p.top + q.y * zoom.k); } return openField(a.children[page], q); }
     if (zoom && twoSteps()) return stepTo(!zoom.near, window.realWidth / 2, innerHeight / 2); return zoom ? endZoom() : openZoom();
   }
   if (k === "Enter" && !zoom && !a?.matches?.("button, a")) { e.preventDefault(); if (!e.repeat) $("#pActs .btn-keep")?.click(); }
@@ -1359,6 +1810,6 @@ const PAINTED = {
 /* a font with nothing in it, for the words that can be searched and copied but not seen */
 const BLANK = "AAEAAAAKAIAAAwAgT1MvMkXIQ7AAAAEoAAAAYGNtYXAADABzAAABkAAAADRnbHlmAAAAAAAAAcwAAAABaGVhZF8WQOAAAACsAAAANmhoZWEDhgDKAAAA5AAAACRobXR4AfQAAAAAAYgAAAAGbG9jYQAAAAAAAAHEAAAABm1heHAAAwACAAABCAAAACBuYW1lK08x0wAAAdAAAABycG9zdAADAAAAAAJEAAAAIAABAAAAAQAA+iUtvl8PPPUAAwPoAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAwACAAAAAAAAAAEAAAOE/tQAAAH0AAAAAAAAAAEAAAAAAAAAAAAAAAAAAAABAAEAAAACAAAAAAAAAAAAAgAAAAAAAAAAAAAAAAAAAAAAAwH0AZAABQAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABAAAAAAAAAAAAAAAAPz8/PwAAACAAIAOE/tQAAAOEASwAAAAAAAAAAAAAAAAAAAAgAAAB9AAAAAAAAAAAAAIAAAADAAAAFAADAAEAAAAUAAQAIAAAAAQABAABAAAAIP//AAAAIP///+EAAQAAAAAAAAAAAAAAAAAAAAAAAAAGAE4AAQAAAAAAAQAFAAAAAQAAAAAAAgAHAAUAAQAAAAAABgAFAAAAAwABBAkAAQAKAAwAAwABBAkAAgAOABYAAwABBAkABgAKAAxCbGFua1JlZ3VsYXIAQgBsAGEAbgBrAFIAZQBnAHUAbABhAHIAAAADAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA";
 
-return { DOCS, onSign, drawPrint, drawPrintFind, printKey, printAside, PRINT_ACT, sheetPicture, treeOf, ready, stands, get faces() { return faces; }, fontAt, wideOf, leafArt, paintLeaf, painting, bytesOf, BLANK, wait, lab: { PAGES, pagesOf, pageSVG, drawn, widths, listed, memo } };
+return { DOCS, onSign, isWide, hang, drawPrint, drawPrintFind, printKey, printAside, PRINT_ACT, sheetPicture, treeOf, ready, stands, get faces() { return faces; }, fontAt, wideOf, leafArt, paintLeaf, brush: { sketch, LEAF }, painting, bytesOf, BLANK, wait, lab: { turn: turnTo, pics, PAGES, pagesOf, pageSVG, drawn, widths, listed, memo } };
 })();
 const { DOCS, onSign, drawPrint, drawPrintFind, printKey, printAside, PRINT_ACT, sheetPicture } = PRINT;

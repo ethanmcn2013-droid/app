@@ -1,0 +1,14 @@
+/* ===== a drawing that builds itself (bloom.js) ===== */
+#blooms { position: absolute; inset: 0; z-index: 1; pointer-events: none; }
+#blooms canvas { position: absolute; left: 0; top: 0; transform-origin: 0 0; pointer-events: none; transition: transform 240ms var(--travel), opacity 200ms var(--ease); }
+#stage.still ~ #blooms canvas { transition: none; }
+/* while a table is open the others step back with all that is on them, unless a hand is there */
+#stage.m-floor.open ~ #blooms canvas:not([data-on]) { opacity: var(--away); }
+#blooms canvas[data-dim] { opacity: .44; }
+:is(.hero-in, .lens-in) > canvas { position: absolute; left: 0; top: 0; transform-origin: 0 0; pointer-events: none; }
+/* while it is there it is the leaf */
+.leaf[data-bloom] { visibility: hidden !important; }
+.rt[data-bloom] .rt-leaf { visibility: hidden; transition: none; }
+/* a small table has no leaf at rest: its words go down a little for the drawing, and back up behind it */
+.rt :is(.rt-name, .rt-cnt) { transition: transform 240ms var(--travel), opacity 120ms var(--ease), translate 220ms var(--travel) 220ms; }
+.rt[data-room] :is(.rt-name, .rt-cnt) { translate: 0 var(--room); transition-delay: 0s; }

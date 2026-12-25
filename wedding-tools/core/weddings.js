@@ -25,7 +25,7 @@ const filled = (W, left) => {
 const CODE = /<[/\w]/, odd = (g, m) => filled(joined(g, m, roomOf()), 3);
 const joined = (g, m, room) => settle({ rev: 0, day: dayIn(g, m.cur), people: peopleIn(g), money: moneyIn(m), room, run: Run.NONE });
 const ALL = {
-  mara: () => joined(G.WEDDINGS.mara(), M.WEDDINGS.mara(), maraRoom()),
+  mara: () => ({ ...joined(G.WEDDINGS.mara(), M.WEDDINGS.mara(), maraRoom()), run: { ...Run.NONE, list: [["flowers", "p3"], ["dress", "p3"], ["guests", "p72"], ["photos", "p3"], ["tables", "p72"], ["speeches", "p72"], ["cut", "p3"]].map(([id, who]) => ({ id, who: [who] })) } }), // on the day Aoife, her sister, and Liam, his best man, look after these
   empty: () => joined(G.WEDDINGS.empty(), M.WEDDINGS.empty(), roomOf()),
   building: () => joined(G.WEDDINGS.building(), M.WEDDINGS.three(), roomOf()),
   big: () => { const m = M.WEDDINGS.sixty(); m.budget = 9000000; m.costs.unshift(M.WEDDINGS.mara().costs.find((c) => c.id === "dinner")); return filled(joined(G.WEDDINGS.big(), m, roomOf(29)), 12); },
