@@ -819,7 +819,7 @@
 /* On a phone the three have their own line on top, with the button for this
    drawer in it: one bar, not two. That holds from the first picture on, while
    only their ground is there. The app's comes back while it has something to
-   say about the connection. */
+   say: another page that was asked for doesn't come (connection-status.tsx). */
 @media (max-width: 899px) {
   .main:has(:is([data-wedding-tools]:not([hidden]), [data-tools-ground])) > .topbar:not(:has([data-connection-line][data-on])) { display: none; }
 }

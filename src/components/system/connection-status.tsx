@@ -6,11 +6,13 @@
  * LockupMark replaces the sidebar's static ring and dot. ConnectionLine sits
  * in the top bar: empty while all is well, and one quiet line when the
  * device is offline, changes are sending, or a wait has been held. "Try
- * again" is the only verb it carries.
+ * again" is the only verb it carries. Over the wedding tools it leaves the
+ * connection to them.
  */
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { announce, lockupMark, markFor, statusLine, type MarkState } from "@/lib/connection/connection-model";
 import { useConnection } from "@/lib/connection/connection";
+import { useToolsHere } from "@/components/app/wedding/tools/shown-page";
 import { StateMark } from "./state-mark";
 import styles from "./connection-status.module.css";
 
@@ -72,7 +74,8 @@ function useNow(active: boolean) {
 export function ConnectionLine() {
   const snap = useConnection();
   const now = useNow(snap.backAt !== null);
-  const line = statusLine(snap, now);
+  const tools = useToolsHere();
+  const line = statusLine(snap, now, { tools });
   const said = useRef("");
   const [spoken, setSpoken] = useState("");
   const words = announce(line);
