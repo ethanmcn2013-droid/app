@@ -108,7 +108,7 @@
 @container (max-width: 744px) { .arr-w.one .btn { min-width: 0 !important; padding: 0 10px; } .arr-w.one .insp { gap: 8px; } .arr-w.one .nm-f { min-width: 100px; } .arr-w.one :is(.btn kbd, .seg svg) { display: none; } .arr-w.one .seg { --in: 0px; } }
 @media (min-width: 901px) and (max-width: 1279px) { .room .hint, .why-not { display: none; } }
 @media (max-width: 900px) {
-  .room:is(.on, .bye) { padding: 0 0 max(8px, env(safe-area-inset-bottom)); }
+  .room:is(.on, .bye) { padding: 0 0 4px; }
   .room-foot { min-height: 60px; gap: 8px; }
   .room-foot > .btn { flex: 1; min-width: 0; padding: 0 8px; } .room-foot > .btn.fit { flex: none; padding: 0 12px; } .room-foot > .btn.pri { flex: 1.8; min-width: 0; overflow: hidden; }
   .room-foot > .rf-t + .btn:last-child { flex: none; padding: 0 20px; }

@@ -20,5 +20,6 @@
 [data-theme="light"] .fl-in { transition: fill 240ms var(--ease); } .m-floor.open .fl-in { fill: var(--floor-low); }
 /* whatever makes a table step back (stage.css) takes its light too: another one that is open, somebody they look for, a guest in the hand without a chair here, a table being emptied. It goes out and comes back with the table: .rt-glow has those 240 ms already. !important, because how strong it is stands on it */
 [data-theme="light"] :is(.m-floor.open .rt:not(.open), .finding .rt:not(.found), .carrying .rt:not(.can, .from, .looked, .aim, .open, .found), .clearing .rt:not(.takes, .leaving)) .rt-glow { opacity: 0 !important; }
+/* the grey of Undo when there is nothing to take back, as in Guests and Money */ :root[data-theme="light"] { --faint: rgba(20, 20, 20, .46); }
 /* what lies over all of the window, a list on a phone, has the app's own veil */
 @media (max-width: 900px) { :root[data-theme="light"] { --scrim: rgba(10, 10, 12, .36); } }
