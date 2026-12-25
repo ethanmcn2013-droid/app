@@ -37,7 +37,7 @@ import { groupImport, parseGuestImport, type NewHouseholdInput, type Rsvp } from
  *
  * Every action takes the Project id the page rendered and proves it inside
  * the writer transaction through `runWeddingWrite` (ADR 0001 §9, object
- * operation): membership, the `createOrEditTasks` capability, an archived
+ * operation): membership, the `editWedding` capability, an archived
  * Project refused, a Project being deleted refused, and the Project must be
  * a wedding. Every statement
  * inside also carries the Project id, so an id from another Project matches

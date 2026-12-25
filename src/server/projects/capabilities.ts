@@ -40,6 +40,7 @@ const NONE: ProjectCapabilities = Object.freeze({
   open: false,
   viewPrivateTimeline: false,
   createOrEditTasks: false,
+  editWedding: false,
   manageProject: false,
   moveIntoPlanningPeriod: false,
   curatePrimaryTimeline: false,
@@ -70,6 +71,9 @@ export function projectCapabilities(input: {
    * open and readable, task writes and new publishing pause, revocation stays
    * reachable, and `manageProject` stays with owners because reopening is the
    * inverse of completing, just as restore is the inverse of archive.
+   *
+   * One thing is not part of it (25 Dec 2026): `editWedding`. Completing is
+   * about the tasks, and a couple goes on with Guests, Money and Seating.
    */
   completed?: boolean;
 }): ProjectCapabilities {
@@ -85,6 +89,8 @@ export function projectCapabilities(input: {
       ...NONE,
       open: true,
       viewPrivateTimeline: true,
+      // Only archiving takes this away. `archived` is also true for a completed Project here, so it asks for the real one.
+      editWedding: !input.archived,
       // Restore is the one management action an archived Project still needs;
       // it is the inverse of archive, and plan §5 lists them as one capability.
       manageProject: manages,
@@ -104,6 +110,7 @@ export function projectCapabilities(input: {
     open: true,
     viewPrivateTimeline: true,
     createOrEditTasks: true,
+    editWedding: true,
     manageProject: manages,
     moveIntoPlanningPeriod: isPrimaryOwner || (isCoOwner && ownsPlanningPeriod),
     curatePrimaryTimeline: manages,

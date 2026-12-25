@@ -56,6 +56,12 @@ export type ProjectCapabilities = Readonly<{
   open: boolean;
   viewPrivateTimeline: boolean;
   createOrEditTasks: boolean;
+  /**
+   * Guests, Money and Seating. Apart from the tasks, because completing a
+   * Project is only about its tasks: guests still answer, bills are still paid
+   * and people still change seats. Archiving takes it away, completing doesn't.
+   */
+  editWedding: boolean;
   manageProject: boolean;
   moveIntoPlanningPeriod: boolean;
   curatePrimaryTimeline: boolean;

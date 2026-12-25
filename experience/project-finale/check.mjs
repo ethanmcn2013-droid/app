@@ -114,6 +114,7 @@ for (const [w, h, tag] of [[1920, 1080, "desktop"], [390, 844, "phone"]]) {
   await reopenIfCompleted(p);
   await tickDownTo(p, 0);
   await p.waitForSelector("[data-finished-bar]", { timeout: 5000 });
+  await p.waitForTimeout(1000); // a press as soon as the bar is there counts for nothing
   await p.locator("[data-act='complete-project']").click();
   await p.waitForSelector("[data-finale][data-act='2']", { timeout: 4000 }).catch(() => {});
   await p.waitForTimeout(300);

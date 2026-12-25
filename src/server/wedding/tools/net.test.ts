@@ -151,19 +151,25 @@ test("when one of several presses can't be saved, only that one is taken back, w
 type Shut = { shut(): { text: string; way?: string; then?: string }[]; core: { ways: { reopen?: string }; on(f: (why: { refused?: boolean }) => void): void } };
 const shutOf = (p: { CORE: unknown }) => (p.CORE as Shut).shut().map((x) => `${x.way ? `[${x.text}](${x.way})` : x.text}${x.then ?? ""}`).join(" ");
 
-test("when nothing can be changed the page says why from the first moment, with the day the board has, and the way out for whoever can take it", async () => {
-  const { db, now, w } = await net.start(43), at = new Date((now - 5 * 86_400) * 1000), BOARD = "/mara-and-finn/tasks";
+test("when nothing can be changed the page says why from the first moment; that the wedding is completed is no reason", async () => {
+  const { db, now, w, is, families: [f] } = await net.start(43), at = new Date((now - 5 * 86_400) * 1000), BOARD = "/mara-and-finn/tasks";
   const set = (values: Partial<typeof workspaces.$inferInsert>) => db.update(workspaces).set(values).where(eq(workspaces.id, kit.ONE));
   const says = async (who: string, first: ToolsFirst | null = null) => { const p = await w.open(who, new Map(), first); (p.CORE as unknown as Shut).core.ways.reopen = BOARD; const said = shutOf(p); await w.run(100); assert.deepEqual(p.told, []); p.close(true); return said; };
   assert.equal(await says("mara"), "");
+  const early = await w.open("finn");
   await set({ completedAt: at });
-  assert.equal(await says("mara"), `Completed ${longDate(at.toISOString())}. [Reopen it](${BOARD}) to change anything.`);
-  assert.equal(await says("finn"), `Completed ${longDate(at.toISOString())}. It can only be looked at.`);
-  await set({ completedAt: null, archivedAt: at });
+  assert.deepEqual([await says("mara"), await says("finn")], ["", ""]);
+  net.write(early, f!, "Written after that"); await w.run(3000);
+  assert.deepEqual([net.noteOf(await is(), f!), early.told], ["Written after that", []], "and a page that was open already goes on");
+  await set({ archivedAt: at });
   assert.equal(await says("mara"), "Archived. It can only be looked at.");
   await set({ archivedAt: null });
-  const mara = await w.open("mara");
-  assert.equal(await says("mara", { ...mara.first, can: { edit: false, why: "look" } }), "You can look at this wedding, not change it.");
+  const mara = await w.open("mara"), told = (can: ToolsFirst["can"]) => says("mara", { ...mara.first, can });
+  assert.equal(await told({ edit: false, why: "look" }), "You can look at this wedding, not change it.");
+  // The server of the release before says this, with the day the board has, and the way out for whoever can take it.
+  const done = { edit: false, why: "completed", on: at.toISOString() } as const;
+  assert.equal(await told({ ...done, reopen: true }), `Completed ${longDate(at.toISOString())}. [Reopen it](${BOARD}) to change anything.`);
+  assert.equal(await told({ ...done, reopen: false }), `Completed ${longDate(at.toISOString())}. It can only be looked at.`);
   await db.insert(projectDriveOperations).values({ id: "op-3", workspaceId: kit.ONE, operationKind: "project_delete", status: "pending", dedupeKey: "c".repeat(64) });
   assert.equal(await says("mara"), "This wedding is being deleted. It can only be looked at.");
 });
