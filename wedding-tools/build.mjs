@@ -71,17 +71,22 @@ export const all = ({ hooks = false } = {}) => {
   return { ...o, props, document: (url) => [...LETTERS.map(([n, file, more]) => face(n, url(file), more)), ...props].join("\n") };
 };
 
+/** Writes made/, which is what the app takes. */
+export const make = () => {
+  const o = all(), head = "/* made by wedding-tools/build.mjs out of the parts beside it. Change those */\n", js = JSON.stringify;
+  const art = o.tools.flatMap((t) => t.art.map((bytes, i) => ({ name: `${t.name}-${i}.webp`, bytes }))); for (const { name, bytes } of art) put(at("made/art", name), bytes);
+  for (const f of fs.existsSync(at("made/art")) ? fs.readdirSync(at("made/art")) : []) if (!art.some((a) => a.name === f)) fs.rmSync(at("made/art", f)); // a picture that is no longer in the parts
+  for (const t of o.tools) put(at("made", `${t.name}.js`), `${head}${t.art.map((_, i) => `import art${i} from "./art/${t.name}-${i}.webp";\n`).join("")}const ART = [${t.art.map((_, i) => `art${i}.src`).join(", ")}];\nexport const tool = { name: ${js(t.name)}, title: ${js(t.title)}, pictures: ART, css: ${js(t.css)}, make: ${t.make} };\n`);
+  put(at("made/core.js"), `${head}export const makeCore = ${o.core};\n`); put(at("made/sample.js"), `${head}export const sample = ${js(o.sample)};\n`); put(at("made/frame.js"), `${head}export const frameCss = ${js(o.frameCss)};\nexport const makeWhole = ${o.frame};\n`);
+  put(at("made/document.css"), head + o.document((f) => `../fonts/${f}`) + "\n"); return o;
+};
+
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const flag = process.argv.indexOf("--page"), t0 = performance.now();
   if (flag > 0) {
     const { page } = await import("./build/page.mjs"), folder = process.argv[flag + 1]; if (!folder) throw new Error("which folder?   node wedding-tools/build.mjs --page <folder>");
     const html = page(all({ hooks: true }), read, (f) => fs.readFileSync(at("fonts", f)).toString("base64")); put(path.join(path.resolve(folder), "index.html"), html); console.log(`${path.join(folder, "index.html")}, ${Math.round(html.length / 1024)} KB, ${Math.round(performance.now() - t0)} ms`);
   } else {
-    const o = all(), head = "/* made by wedding-tools/build.mjs out of the parts beside it. Change those */\n", js = JSON.stringify;
-    const art = o.tools.flatMap((t) => t.art.map((bytes, i) => ({ name: `${t.name}-${i}.webp`, bytes }))); for (const { name, bytes } of art) put(at("made/art", name), bytes);
-    for (const f of fs.existsSync(at("made/art")) ? fs.readdirSync(at("made/art")) : []) if (!art.some((a) => a.name === f)) fs.rmSync(at("made/art", f)); // a picture that is no longer in the parts
-    for (const t of o.tools) put(at("made", `${t.name}.js`), `${head}${t.art.map((_, i) => `import art${i} from "./art/${t.name}-${i}.webp";\n`).join("")}const ART = [${t.art.map((_, i) => `art${i}.src`).join(", ")}];\nexport const tool = { name: ${js(t.name)}, title: ${js(t.title)}, pictures: ART, css: ${js(t.css)}, make: ${t.make} };\n`);
-    put(at("made/core.js"), `${head}export const makeCore = ${o.core};\n`); put(at("made/sample.js"), `${head}export const sample = ${js(o.sample)};\n`); put(at("made/frame.js"), `${head}export const frameCss = ${js(o.frameCss)};\nexport const makeWhole = ${o.frame};\n`);
-    put(at("made/document.css"), head + o.document((f) => `../fonts/${f}`) + "\n"); console.log(`wedding tools: ${o.tools.map((t) => `${t.name} ${Math.round((t.make.length + t.css.length) / 1024)}`).join(", ")}, core ${Math.round(o.core.length / 1024)}, frame ${Math.round(o.frame.length / 1024)} KB, ${Math.round(performance.now() - t0)} ms`);
+    const o = make(); console.log(`wedding tools: ${o.tools.map((t) => `${t.name} ${Math.round((t.make.length + t.css.length) / 1024)}`).join(", ")}, core ${Math.round(o.core.length / 1024)}, frame ${Math.round(o.frame.length / 1024)} KB, ${Math.round(performance.now() - t0)} ms`);
   }
 }

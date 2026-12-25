@@ -23,6 +23,7 @@ import { createHash } from "node:crypto";
 import path from "node:path";
 import { createRequire } from "node:module";
 import { BANNED, VIEWPORTS, captureArgs, createRunner, root, text } from "../home-overview/harness.mjs";
+import { toolsDefine, toolsLoader } from "../wedding-tools-in-a-bundle.mjs";
 
 const require = createRequire(import.meta.url);
 const esbuild = createRequire(require.resolve("tsx/package.json"))("esbuild");
@@ -83,11 +84,11 @@ const bundle = await esbuild.build({
   format: "iife",
   jsx: "automatic",
   alias: { "@": path.join(root, "src") },
-  loader: { ".module.css": "local-css", ".css": "css" },
+  loader: { ".module.css": "local-css", ".css": "css", ...toolsLoader },
   external: ["/fonts/*"],
   plugins: [plugin],
   logLevel: "silent",
-  define: { "process.env.NODE_ENV": '"production"', "process.env": "{}" },
+  define: { "process.env.NODE_ENV": '"production"', "process.env": "{}", ...toolsDefine },
 });
 const js = bundle.outputFiles.find((file) => file.path.endsWith(".js")).text;
 const css = bundle.outputFiles.find((file) => file.path.endsWith(".css")).text;
@@ -207,7 +208,7 @@ async function checkReader({ viewport, theme, state }) {
     const fits = await risk.evaluate((el) => {
       const name = [...el.children].find((child) => child.textContent);
       const dot = el.querySelector("[data-tone]").getBoundingClientRect();
-      return { oneLine: name.getBoundingClientRect().height < 24, dotInside: dot.right <= el.getBoundingClientRect().right + 0.5 };
+      return { oneLine: name.getBoundingClientRect().height < 2 * parseFloat(getComputedStyle(name).fontSize), dotInside: dot.right <= el.getBoundingClientRect().right + 0.5 };
     });
     assert.deepEqual(fits, { oneLine: true, dotInside: true }, `${label}: long name`);
     run.checks += 6;

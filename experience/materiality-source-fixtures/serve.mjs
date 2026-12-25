@@ -5,7 +5,7 @@ import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
-import { assertFixtureEnvironment, componentIdForPath, componentSources, fixtureDefines, navigationSeamSource, fixtureInputReceipt, componentDocumentHead } from './contract.mjs';
+import { assertFixtureEnvironment, componentIdForPath, componentSources, fixtureDefines, fixtureLoader, navigationSeamSource, fixtureInputReceipt, componentDocumentHead } from './contract.mjs';
 
 const root = path.resolve(fileURLToPath(new URL('../../', import.meta.url)));
 const port = Number(process.env.TASKS_MATERIALITY_PORT ?? 4409);
@@ -36,7 +36,7 @@ const result = await esbuild.build({
   absWorkingDir: root, bundle: true, write: false, metafile: true,
   outdir: output, format: 'iife', platform: 'browser', jsx: 'automatic',
   alias: { '@': path.join(root, 'src') },
-  define: fixtureDefines,
+  define: fixtureDefines, loader: { ...fixtureLoader },
   plugins: [{ name: 'local-navigation-seam', setup(build) {
     build.onResolve({ filter: /^next\/link$/ }, () => ({ path: 'link', namespace: 'local' }));
     build.onLoad({ filter: /^link$/, namespace: 'local' }, () => ({ loader: 'jsx', resolveDir: root,

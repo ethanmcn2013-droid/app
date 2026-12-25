@@ -7,7 +7,7 @@ import { DevBanner } from "@/components/dev-banner";
 import { MotionProvider } from "@/components/motion-provider";
 import { isDemoMode } from "@/lib/access-mode";
 import { APP_THEME_RESOLVER } from "@/lib/app-theme-bootstrap";
-import { SIGNED_IN_PAGE_HEADER } from "@/lib/auth/gate-header";
+import { APP_FRAME_HEADER } from "@/lib/auth/gate-header";
 import { BARE_CHROME_HEADER } from "@/lib/bare-artifact-path";
 import { APP_ORIGIN } from "@/lib/product-urls";
 import { APP_FRAME_ID, PAPER_GUARD, PAPER_LIGHT } from "@/lib/document-paper";
@@ -98,9 +98,10 @@ export default async function RootLayout({
   // taken back on a client navigation anyway.
   const asked = await headers();
   const bareArtifact = asked.get(BARE_CHROME_HEADER) === "1";
-  // Only the app's own pages have it, once the gate has checked them. They are
-  // the ones with two looks.
-  const signedIn = asked.has(SIGNED_IN_PAGE_HEADER);
+  // Only a page that stands in the app's frame has it, once the gate has
+  // checked it. Those are the ones with two looks. A wedding's setup and its
+  // print pages have no frame, and are light as everything else is.
+  const inFrame = asked.has(APP_FRAME_HEADER);
   const demoMode = isDemoMode();
 
   return (
@@ -120,14 +121,14 @@ export default async function RootLayout({
         {/* The look, before anything can be painted: nothing is while there is
             no body yet. It stood in the body once, and for one picture a dark
             page was white. */}
-        {signedIn ? <script dangerouslySetInnerHTML={{ __html: APP_THEME_RESOLVER }} /> : null}
+        {inFrame ? <script dangerouslySetInnerHTML={{ __html: APP_THEME_RESOLVER }} /> : null}
         {/* Pre-stylesheet paint guard (RW-5). Literals on purpose: this rule
             has to be correct in the window before globals.css has loaded,
             when var(--paper) does not yet resolve. */}
         <style dangerouslySetInnerHTML={{ __html: PAPER_GUARD }} />
         {/* The first picture has the whole frame in it. A browser that doesn't
             know this shows what it has read so far. */}
-        {signedIn ? <link rel="expect" href={`#${APP_FRAME_ID}`} blocking="render" /> : null}
+        {inFrame ? <link rel="expect" href={`#${APP_FRAME_ID}`} blocking="render" /> : null}
         {!bareArtifact ? (
           <>
             <link rel="preconnect" href="https://signalstudio.ie" />

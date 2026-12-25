@@ -4,7 +4,7 @@ import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { createHash } from 'node:crypto';
 import path from 'node:path';
-import { assertFixtureEnvironment, componentIdForPath, componentSources, fixtureDefines, navigationSeamSource, fixtureInputReceipt, componentDocumentHead } from './contract.mjs';
+import { assertFixtureEnvironment, componentIdForPath, componentSources, fixtureDefines, fixtureLoader, navigationSeamSource, fixtureInputReceipt, componentDocumentHead } from './contract.mjs';
 const env = { TASKS_MATERIALITY_FIXTURE: '1', VERCEL_ENV: 'preview', SIGNAL_ACCESS_MODE: 'demo' };
 test('explicit local synthetic launch only', () => {
   assert.doesNotThrow(() => assertFixtureEnvironment(env, 'http://127.0.0.1:4409'));
@@ -21,7 +21,7 @@ test('locked esbuild real metafile retains exact virtual declarations and every 
     entryPoints: [path.join(root, 'experience/materiality-source-fixtures/client.jsx')],
     absWorkingDir: root, bundle: true, write: false, metafile: true,
     outdir: path.join(root, 'experience/output/virtual-input-test'), format: 'iife', platform: 'browser', jsx: 'automatic',
-    alias: { '@': path.join(root, 'src') }, define: fixtureDefines,
+    alias: { '@': path.join(root, 'src') }, define: fixtureDefines, loader: { ...fixtureLoader },
     plugins: [{ name: 'local-navigation-seam', setup(build) {
       build.onResolve({ filter: /^next\/link$/ }, () => ({ path: 'link', namespace: 'local' }));
       build.onLoad({ filter: /^link$/, namespace: 'local' }, () => ({ loader: 'jsx', resolveDir: root, contents: navigationSeamSource }));

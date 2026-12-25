@@ -37,7 +37,7 @@
   /* one family */
   .ph-page .col { flex: 1; margin: 0; padding: 4px 16px calc(32px + var(--foot)); background: none; }
   .card { padding: 0; } .ph-page .card header :is(.x, .bk), .ph-page .back1 { display: none; } .ph-page .card h2 { font-size: 28px; line-height: 34px; letter-spacing: -.02em; text-wrap: balance; } .card header .sub { margin-top: 6px; }
-  .card h2 .w0 { display: inline; } /* a name stays in one line, and the comma after it stays with it */ .ps { margin-top: 16px; } .pr { min-height: 60px; padding: 8px 0; } .pn { font-size: 17px; line-height: 24px; } .pr > .q { grid-template-columns: 94px 114px; width: 216px; } .pr > .q .ico { width: 14px; margin-right: 1px; }
+  .ps { margin-top: 16px; } .pr { min-height: 60px; padding: 8px 0; } .pn { font-size: 17px; line-height: 24px; } .pr > .q { grid-template-columns: 94px 114px; width: 216px; } .pr > .q .ico { width: 14px; margin-right: 1px; }
   .chip4, .chip2 { gap: 8px; border-radius: 0; box-shadow: none; overflow: visible; } .chip4 button.chip4 button, .chip4 button:is(:nth-child(n)), .chip2 button:is(:nth-child(n)) { min-height: 44px; border-radius: 8px; box-shadow: var(--ring); }
   .food { padding: 14px 0 16px; } .fq { margin-bottom: 10px; } .fq > p { font-size: 17px; line-height: 24px; }
   .msg, .ps + .msg { padding: 20px 0; } .mh h3 { font-size: 17px; } .msg .go { margin-top: 4px; } .msg .go .btn { flex: 1 1 100%; } .msg .go .btn.pri { min-height: 52px; font-size: 16px; }

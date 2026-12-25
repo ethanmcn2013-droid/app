@@ -22,9 +22,9 @@ const { capture, outDir } = captureArgs("experience/output/home-overview/home");
 const dump = process.argv.includes("--dump");
 
 const stubs = new Map([
-  ["next/navigation", `export const useRouter=()=>({push:()=>{},replace:()=>{},refresh:()=>{}});`],
-  ["next/link", `import {createElement} from "react";export default function Link({href,prefetch,scroll,...rest}){return createElement("a",{href,onClick:e=>e.preventDefault(),...rest})}`],
-  ["@/components/system/arrival-settle", `export const ArrivalSettle=()=>null;`],
+  ["next/navigation", `export const useRouter=()=>({push:()=>{},replace:()=>{},refresh:()=>{}});export const usePathname=()=>window.location.pathname;export const useSearchParams=()=>new URLSearchParams(window.location.search);`],
+  ["next/link", `import {createElement} from "react";export default function Link({href,prefetch,scroll,...rest}){return createElement("a",{href,onClick:e=>e.preventDefault(),...rest})}export const useLinkStatus=()=>({pending:false});`],
+  ["@/components/system/arrival-settle", `export const ArrivalSettle=()=>null;export const playSurfaceSettle=()=>{};`],
   ["@/lib/analytics/client", `export const captureClientEvent=e=>{(window.homeEvents??=[]).push(e)};`],
 ]);
 
