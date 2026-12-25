@@ -21,8 +21,9 @@ export function askForLetters(tool: ToolName) {
   askForLeaves();
 }
 
+export const FIRST_FACE = '20px "Wedding Geist"';
 /** The second is the same file once more, cut closer above and below for Money's large fields. */
-const FACES = ['20px "Wedding Geist"', '20px "Wedding Geist Field"'], KEYS = '12px "Wedding Geist Mono"';
+const FACES = [FIRST_FACE, '20px "Wedding Geist Field"'], KEYS = '12px "Wedding Geist Mono"';
 /** Nobody waits longer than this for them. The words come when they can then. */
 const AT_MOST = 400;
 

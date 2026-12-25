@@ -6,12 +6,12 @@
  * the three, and their own code is only for the three.
  */
 
-import { use, useSyncExternalStore, type ReactNode } from "react";
+import { use, useLayoutEffect, useSyncExternalStore, type ReactNode } from "react";
 import { usePathname } from "next/navigation";
 import type { ToolName } from "@wedding-tools/host/open.mjs";
 import "@wedding-tools/made/document.css";
 import { PendingWait } from "@/components/system/pending-wait";
-import { askForLetters } from "./letters";
+import { askForLetters, FIRST_FACE, whenLettersAreIn } from "./letters";
 import { GroundLine, type ToolsHead } from "./ground";
 import { GROUND_MENU, standingPage, useToolsFit, useToolsUp } from "./shown-page";
 import { toolIn } from "./tools-address";
@@ -20,7 +20,7 @@ import ground from "./ground.module.css";
 import styles from "./tools.module.css";
 
 /**
- * Two things for the first answer of the server, before any other script runs.
+ * Three things for the first answer of the server, before any other script runs.
  *
  * React keeps what follows a waiting page back until 300 ms after the page was
  * first drawn, so that waiting pages don't chase each other. `$RT` is where
@@ -28,10 +28,13 @@ import styles from "./tools.module.css";
  * itself, so it needn't wait. If React does it another way one day, the pause
  * is back and nothing else.
  *
- * And a press on the menu button before the shell can hear it is kept for it
+ * A press on the menu button before the shell can hear it is kept for it
  * (useGroundMenu).
+ *
+ * And the ground hears that its letters are there. What has lines and words
+ * comes with them, not its lines first (ground.module.css).
  */
-const EARLY = `Object.defineProperty(window,"$RT",{configurable:true,get:()=>-1e4,set(){}});addEventListener("click",e=>{if(window.${GROUND_MENU}!==null&&e.target.closest("[data-tools-menu]"))window.${GROUND_MENU}=1},true)`;
+const EARLY = `Object.defineProperty(window,"$RT",{configurable:true,get:()=>-1e4,set(){}});addEventListener("click",e=>{if(window.${GROUND_MENU}!==null&&e.target.closest("[data-tools-menu]"))window.${GROUND_MENU}=1},true);document.fonts.load('${FIRST_FACE}').finally(()=>{document.documentElement.dataset.toolsLetters=""})`;
 const never = () => () => {};
 
 function Early() {
@@ -42,6 +45,7 @@ function Early() {
 /** The tools' ground, with their first line on it (ground.tsx). `waits`: the page isn't here yet, and the shell says so. */
 export function Ground({ tool, head, guess = false, waits = false }: { tool: ToolName; head?: ToolsHead; guess?: boolean; waits?: boolean }) {
   askForLetters(tool);
+  useLayoutEffect(() => whenLettersAreIn(() => { document.documentElement.dataset.toolsLetters = ""; }), []);
   return (
     <div className={ground.ground} data-tools-ground={guess ? "guess" : ""} aria-busy={waits || undefined}>
       {waits ? <Early /> : null}

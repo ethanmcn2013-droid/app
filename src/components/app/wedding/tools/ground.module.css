@@ -43,6 +43,9 @@
 .find svg, .add svg { flex: none; width: 16px; height: 16px; }
 .find svg { color: var(--g-fg2); } .find > span { margin-top: 2px; } /* words in a field stand one pixel lower than words on a button */
 @container (max-width: 1061px) { .when { display: none; } }
+/* No empty field that gets its word a moment later: these wait for their letters as long as the tool does (letters.ts), and no longer. */
+.find, .add, .tabs { animation: with-letters 0s .4s backwards; } :global(html[data-tools-letters]) :is(.find, .add, .tabs) { animation: none; }
+@keyframes with-letters { from { visibility: hidden; } }
 
 /* Guests and Money: the line between the two columns. Seating: its three tabs, and the card of whom they seat next. */
 .under { position: relative; flex: 1; min-height: 0; margin-top: var(--under); }
@@ -68,7 +71,7 @@
   .menu svg, .find svg, .add svg { width: 20px; height: 20px; }
   .who { margin-left: 12px; } .name { font-size: 17px; }
   .page .when, .line { display: none; } .phone { display: block; min-width: 0; overflow: hidden; text-overflow: ellipsis; font-size: 13px; color: var(--g-fg3); font-variant-numeric: tabular-nums; }
-  .side { gap: 0; padding: 0; } .find, .add { flex: none; justify-content: center; width: 44px; padding: 0; background: none; box-shadow: none; color: var(--g-fg2); } .find > span, .add > span { display: none; }
+  .side { gap: 0; padding: 0; } .find, .add { flex: none; justify-content: center; width: 44px; padding: 0; background: none; box-shadow: none; color: var(--g-fg2); animation: none; } .find > span, .add > span { display: none; }
   .page.page[data-tool="seating"] .head { grid-template: "menu who side" 52px "tabs tabs tabs" 44px / 44px minmax(0, 1fr) auto; }
   .tabs { gap: 0; height: 44px; margin: 0 12px; padding: 2px; border-radius: 8px; background: var(--v3-fill); }
   .tab { flex: 1; justify-items: center; height: 40px; padding: 0; border-radius: 6px; } .tab[data-on] { background: var(--v3-surface); box-shadow: var(--v3-shadow-1), 0 0 0 1px var(--v3-border); } .tab[data-on]::after { display: none; }
