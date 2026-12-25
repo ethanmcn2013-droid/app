@@ -110,6 +110,8 @@
 .clearing .rt.leaving .rt-ring { opacity: .6; }
 /* one table open: the others step back */
 .m-floor.open .rt:not(.open, :focus-visible) { opacity: var(--away); }
+/* on a phone their words stay easy to read, because the next table is found by its name. The table, its chairs and its light step back */
+@media (max-width: 900px) { .m-floor.open .rt:not(.open, :focus-visible) { opacity: 1; } .m-floor.open .rt:not(.open, :focus-visible) > :is(.rt-ring, .rt-leaf.on) { opacity: var(--away); } .m-floor.open .rt:not(.open, :focus-visible) > :is(.rt-name, .rt-cnt) { opacity: .6; } [data-theme="light"] .m-floor.open .rt:not(.open, :focus-visible) > :is(.rt-name, .rt-cnt) { opacity: .7; } }
 .m-floor:is(.open, .finding) .rt.sug .rt-sug { opacity: 0; }
 /* one that is behind the names of the open one is a shape on the floor and nothing else */
 .m-floor.open .rt.gone { opacity: 0; pointer-events: none; }
