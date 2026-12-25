@@ -671,7 +671,7 @@ const VIEW = (() => {
   /* v: the parts, and what is over is free. next: from where to where the piece goes that a press will pay */
   const paintRing = (svg, v, next) => { let a = 0; const draw1 = (p, a, n, half) => { if (n < .0004) p.removeAttribute("d"); else p.setAttribute("d", sector(a, Math.min(1, a + n), half)); }, all = [...v, 1 - v.reduce((x, y) => x + Math.max(0, y), 0)]; $$("path:not(.n, .v, .w)", svg).forEach((p, i) => { const n = Math.max(0, all[i]); draw1(p, a, n, i ? THIN : THICK); a += n; }); draw1($(".n", svg), next[0], next[1] - next[0], THICK); };
   /* a payment goes through in this order: what they pressed says so, its piece of the ring takes the colour of what is paid and the figures beside it say it, and then what is next comes up, with the name and the sum of its month */
-  Move.beat = (e) => (e.closest(".pane") ? READ : 0);
+  Move.beat = (e) => (e.closest(".pane, .ph-next") ? READ : 0);
   /* the part that would be paid (n) is another piece as soon as it has another length, and that one must not fade out, or in, where nobody saw it: with Cancel a pale ring flashed all the way round */
   const paintNew = (svg, to, will) => { const n = $(".n", svg), d = n.getAttribute("d"); paintRing(svg, to, will); if (n.getAttribute("d") === d) return; n.style.transition = "none"; getComputedStyle(n).opacity; n.style.transition = ""; };
   AFTER.push(() => {

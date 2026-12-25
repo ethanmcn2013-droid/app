@@ -159,7 +159,8 @@ const onPage = (b) => (isPhone() ? b.shell : null); // on a phone half of the ru
 const inPlace = (a, b) => isPhone() && Math.abs(a.width - b.width) > 1 && (a.left <= b.left + 1 && a.right >= b.right - 1 || b.left <= a.left + 1 && b.right >= a.right - 1);
 const clip = (top, bottom) => `inset(${top}px -16px ${bottom}px -16px)`, beyond = (r, q) => (q ? [Math.max(0, q.top - r.top), Math.max(0, r.bottom - q.bottom)] : [0, 0]);
 /* what can be seen of a part that scrolls. The heading that stays in sight lies over the rest of it */
-const seenPart = (s) => { const q = s.getBoundingClientRect(), h = [...s.children].find((x) => x.matches("header, .heads")); return h ? { left: q.left, right: q.right, top: Math.max(q.top, h.getBoundingClientRect().bottom), bottom: q.bottom } : q; };
+/* on a phone the bill to pay next stands over that heading, and it is in sight until the heading has come to the top */
+const seenPart = (s) => { const q = s.getBoundingClientRect(), h = [...s.children].find((x) => x.matches("header, .heads"))?.getBoundingClientRect(); return h && (!isPhone() || h.top < q.top + 2) ? { left: q.left, right: q.right, top: Math.max(q.top, h.bottom), bottom: q.bottom } : q; };
 const NAMES = ["id", "data-k", "data-fly", "data-swap", "data-n", "data-do", "data-pay", "data-cost"];
 const ghost = (g, r, look, frames, ms, delay = 0, q, ease, shell) => {
   for (const x of [g, ...g.querySelectorAll("[id], [data-k], [data-fly], [data-swap], [data-do]")]) { if (x.dataset.fly) x.dataset.was = x.dataset.fly; for (const n of NAMES) x.removeAttribute(n); }

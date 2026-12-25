@@ -30,7 +30,7 @@
   .r { flex-wrap: wrap; gap: 0; min-height: 56px; } .r > .nb { flex: 1 1 0; min-height: 56px; padding: 8px 0; } .n { font-size: 17px; line-height: 24px; } .nb .f { flex: 1 1 100%; }
   .r > button.nb::before { inset: 0 -16px; border-radius: 0; } .r .opn { margin: 0 -3px 0 8px; }
   .r:has(> .q) { padding: 10px 0 14px; } .r:has(> .q) > .nb { flex: 1 1 100%; min-height: 0; padding: 0 0 8px; }
-  .r > .q { flex: 1 1 100%; width: auto; } .q, .q.inv { grid-template-columns: 1fr 1fr; gap: 8px; height: 44px; box-shadow: none; } .q.one { grid-template-columns: 1fr; } .q button, .q button + button { border-radius: 8px; box-shadow: var(--ring); } .q button::before { inset: 0; } .q.did button, .q.did button + button { box-shadow: none; }
+  .r > .q { flex: 1 1 100%; width: auto; } .q, .q.inv { grid-template-columns: 1fr 1fr; gap: 8px; height: 44px; box-shadow: none; } .q.q3 { grid-template-columns: 1.08fr 1.14fr 1fr; } .q.one { grid-template-columns: 1fr; } .q button, .q button + button { border-radius: 8px; box-shadow: var(--ring); } .q button::before { inset: 0; } .q.did button, .q.did button + button { box-shadow: none; }
 
   .app:has([data-k="find"]:focus) .r.hit:not(.on) > button.nb::before { background: none; } /* Enter only puts the keyboard away here */
 
