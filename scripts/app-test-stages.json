@@ -261,6 +261,7 @@
     "src/modules/timeline/server/big-day.test.ts",
     "src/modules/timeline/server/big-day-target.test.ts",
     "src/modules/timeline/server/dates-port.test.ts",
+    "src/modules/timeline/server/home-port.test.ts",
     "src/modules/timeline/server/project-identity.test.ts",
     "src/modules/timeline/server/db/effective-nodes.test.ts",
     "src/modules/timeline/server/actions/say-the-day.test.ts",
@@ -373,7 +374,9 @@
     "src/server/db/seed.test.ts",
     "src/app/api/calendar/calendar-file.test.ts",
     "src/lib/error-reference.test.ts",
-    "src/server/home/home-bento-read.test.ts"
+    "src/server/home/home-bento-read.test.ts",
+    "src/server/home/home-picture.test.ts",
+    "src/server/actions/home-picture.test.ts"
   ],
   [
     "node",
@@ -402,7 +405,7 @@
     "node",
     "--test",
     "scripts/run-app-tests.test.mjs",
-    "wedding-tools/build/build.test.mjs", "wedding-tools/build/head.test.mjs", "wedding-tools/build/ground.test.mjs", "wedding-tools/build/foot.test.mjs", "wedding-tools/build/food.test.mjs", "wedding-tools/build/letters.test.mjs", "wedding-tools/build/days.test.mjs", "wedding-tools/build/seating.test.mjs",
+    "wedding-tools/build/build.test.mjs", "wedding-tools/build/head.test.mjs", "wedding-tools/build/ground.test.mjs", "wedding-tools/build/foot.test.mjs", "wedding-tools/build/food.test.mjs", "wedding-tools/build/letters.test.mjs", "wedding-tools/build/days.test.mjs", "wedding-tools/build/seating.test.mjs", "wedding-tools/build/home.test.mjs",
     "wedding-tools/host/leaves.test.mjs",
     "wedding-tools/host/host.test.mjs"
   ],

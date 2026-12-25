@@ -1373,7 +1373,7 @@
     },
     {
       "id": "tasks.state.app-home-loading",
-      "source": "tasks/src/app/(signed-in)/[wedding]/(home)/(overview)/loading.tsx",
+      "source": "tasks/src/app/(signed-in)/[wedding]/(overview)/loading.tsx",
       "reviewTier": "supporting",
       "evidence": "rendered",
       "kind": "component",
@@ -1386,7 +1386,7 @@
     },
     {
       "id": "tasks.state.app-home-error",
-      "source": "tasks/src/app/(signed-in)/[wedding]/(home)/(overview)/error.tsx",
+      "source": "tasks/src/app/(signed-in)/[wedding]/(overview)/error.tsx",
       "reviewTier": "supporting",
       "evidence": "rendered",
       "kind": "component",

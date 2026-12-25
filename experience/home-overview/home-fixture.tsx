@@ -12,8 +12,8 @@
 
 import { createRoot } from "react-dom/client";
 import { HomeBentoUnavailable, HomeBentoView } from "../../src/components/app/home/bento/home-bento-view";
-import HomeLoading from "../../src/app/(signed-in)/[wedding]/(home)/(overview)/loading";
-import HomeError from "../../src/app/(signed-in)/[wedding]/(home)/(overview)/error";
+import HomeLoading from "../../src/app/(signed-in)/[wedding]/(overview)/loading";
+import HomeError from "../../src/app/(signed-in)/[wedding]/(overview)/error";
 import { buildHomeBento } from "../../src/lib/home/home-bento";
 import { homeBentoFixture, type HomeBentoFixtureState } from "../../src/lib/home/home-bento.fixture";
 import "../../src/ds/v3.css";

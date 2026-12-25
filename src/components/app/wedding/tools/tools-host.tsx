@@ -59,8 +59,8 @@ export type OpenedTools = Readonly<{
 }>;
 type Page = OpenedTools & Readonly<{ tool: WeddingTool }>;
 
-/** The demo's wedding is as they left it until the page is closed. */
-const untilClosed = inMemory();
+/** The demo's wedding is as they left it until the page is closed, on Home as well (home-picture-host.tsx). */
+export const untilClosed = inMemory();
 
 /** For whoever has this here before a page of the three is open (tools-ahead.ts). */
 export const readCore = () => readAhead(makeCore);

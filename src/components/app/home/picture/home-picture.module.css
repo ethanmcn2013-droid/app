@@ -1,0 +1,79 @@
+/* The box a wedding's Home stands in, the ground it comes on, and the three
+   links in the top bar. The picture's own styles are inside the box, where none
+   of the app's can reach (wedding-tools/home/). */
+
+/* It fills the page under the top bar, one pixel larger on every side, as the
+   box of Guests, Money and Seating does (tools.module.css). */
+.box { position: absolute; inset: 0; overflow: clip; background: var(--v3-canvas); --wt-edge: 1px; }
+.box[hidden] { display: none; }
+@media (max-width: 899px) { .box { --wt-edge: 0px; } }
+
+/* The ground. Every length and colour here is one of wedding-tools/home/page.css,
+   and where things begin is what measure() in start.js there says of the same
+   page: --k is one pixel of the drawing, --n the large number, --ground the line
+   the things stand on, --foot-y where the figures begin. Change them together. */
+.ground {
+  position: absolute; inset: 0; overflow: clip; background: var(--v3-canvas); color: var(--ink);
+  font: 400 15px/22px "Wedding Geist", system-ui, sans-serif; -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility;
+  --ink: rgba(255, 255, 255, .92); --ink2: rgba(255, 255, 255, .72); --stands: rgba(255, 255, 255, .6);
+}
+:global(html[data-theme="light"]) .ground { background: #fff; --ink: #1c1743; --ink2: #57518a; --stands: var(--ink); }
+.page { position: absolute; inset: -1px; container-type: size; }
+@media (max-width: 899px) { .page { inset: 0; } }
+
+.head, .floor, .foot {
+  --x: 33px; --k: calc((100cqw - 2 * var(--x)) / 1568); --n: max(124.8px, 208 * var(--k));
+  --ground: calc(100cqh - 137px); --head-y: 23px; --foot-y: calc(100cqh - 37px); --next: 1099;
+}
+@container (min-width: 1503px) { .head, .floor, .foot { --x: 48px; } }
+@container (max-height: 641px) { .head, .floor, .foot { --ground: calc(100cqh - 123px); } }
+@container (min-height: 783px) { .head, .floor, .foot { --n: min(232.96px, 208 * var(--k)); --ground: calc(100cqh - 197px); --head-y: 35px; --foot-y: calc(100cqh - 99px); } }
+
+.head { position: absolute; left: var(--x); top: var(--head-y); display: flex; align-items: flex-end; max-width: calc(min(var(--next) * var(--k), 100cqw - 2 * var(--x) - 300px) - 24px); white-space: nowrap; }
+.big { flex: none; margin-left: -.034em; font-size: var(--n); font-weight: 600; line-height: .8; letter-spacing: -.026em; }
+.head[data-kind="clock"] .big { font-size: calc(var(--n) * .88); }
+.head[data-kind="word"] .big { font-size: calc(var(--n) * var(--word, .72)); letter-spacing: -.05em; }
+.words { display: grid; min-width: 0; margin: 0 0 calc(var(--n) * .02) 26px; }
+.words > * { overflow: hidden; text-overflow: ellipsis; }
+.words b { font-size: 24px; font-weight: 400; line-height: 30px; letter-spacing: -.01em; }
+.line, .short { color: var(--ink2); font-size: 16px; line-height: 24px; }
+.short { display: none; }
+
+.floor { position: absolute; left: var(--x); right: var(--x); top: var(--ground); height: 1.25px; background: var(--stands); }
+
+.foot { position: absolute; left: var(--x); right: var(--x); top: var(--foot-y); height: 0; }
+.figure { position: absolute; top: 0; left: calc(var(--at) * var(--k)); max-width: calc(var(--wide) * var(--k) - 20px); color: var(--ink); text-decoration: none; white-space: nowrap; --at: 0; --wide: 404; }
+.figure[data-figure="chairs"] { --at: 404; --wide: 358; }
+.figure[data-figure="money"] { --at: 762; --wide: 372; }
+.figure[data-figure="tasks"] { --at: 1134; --wide: 434; }
+.figure > * { display: block; overflow: hidden; text-overflow: ellipsis; }
+.figure > span { font-size: 16px; line-height: 34px; }
+.figure b { margin-right: 8px; font-size: 30px; font-weight: 600; line-height: 34px; letter-spacing: -.03em; }
+.figure small { color: var(--ink2); font-size: 14px; line-height: 20px; }
+
+/* What start.js calls small: the drawing is below .9 of its size. The edge is wider from 1503 on, so the next few are once more. */
+@container (max-width: 1477px) or ((min-width: 1503px) and (max-width: 1507px)) {
+  .head { --next: 1042; }
+  .words { margin-left: 20px; }
+  .words b { font-size: 20px; line-height: 26px; }
+  .line { display: none; }
+  .short { display: block; font-size: 15px; line-height: 21px; }
+  .figure > span { font-size: 14px; line-height: 24px; }
+  .figure b { margin-right: 6px; font-size: 19px; line-height: 24px; }
+  .figure small { display: none; }
+}
+
+/* A phone: the picture is a strip that is pushed sideways, and the figures stand two by two under it. Where they begin depends on what is next, so they come with the picture. */
+@container (max-width: 699px) {
+  .head { --x: 20px; --n: 76px; --head-y: 26px; max-width: calc(100cqw - 40px); }
+  .words { margin-left: 16px; }
+  .foot, .floor { display: none; }
+  .head[data-kind="word"] { flex-direction: column; align-items: flex-start; }
+  .head[data-kind="word"] .big { font-size: 66px; }
+  .head[data-kind="word"] .words { margin: 17px 0 0; max-width: 100%; }
+}
+
+/* In the top bar, after the name of the page. */
+.pages { display: flex; align-items: center; gap: 2px; margin-left: 14px; }
+.pages a { padding: 2px 8px; border-radius: 6px; color: var(--v3-text-3); font-size: 13px; line-height: 20px; text-decoration: none; }
+:global([data-lights]) .pages a:hover { color: var(--v3-text); background: var(--v3-hover); }
