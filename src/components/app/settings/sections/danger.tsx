@@ -219,7 +219,7 @@ export function DangerSection({
             label={<>Delete {name}</>}
             labelTone="danger"
             description={isWeddingProject
-              ? "Erases the project and everything in it: guests, money, seating, run sheet, tasks, files, comments, members, timeline and photos. Shared links and your guests’ reply links stop working. There is no undo."
+              ? "Erases the project and everything in it: guests, money, seating, run sheet, tasks, files, comments, members, timeline and photos. Shared links, your guests’ reply links and the links to your run sheet stop working. There is no undo."
               : "Erases the project and everything in it: tasks, files, comments, members, timeline and photos. Any shared link stops working. There is no undo."}
           >
             <button
@@ -408,7 +408,7 @@ export function DangerSection({
         >
           <p>
             {isWeddingProject
-              ? "This deletes the project and everything inside it, with its guests, money, seating, run sheet, timeline and photos. Shared links and your guests’ reply links stop working."
+              ? "This deletes the project and everything inside it, with its guests, money, seating, run sheet, timeline and photos. Shared links, your guests’ reply links and the links to your run sheet stop working."
               : "This deletes the project and everything inside it, including its timeline and photos. Any shared link stops working."}{" "}
             Type{" "}
             <span className={ui.code}>{workspaceName}</span>{" "}

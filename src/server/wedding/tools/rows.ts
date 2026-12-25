@@ -698,7 +698,7 @@ function chairs(cap: number, sitting: readonly { id: string; at: number }[]): (s
 /* ---------- the run sheet ---------- */
 
 /** What there is while nobody has touched it. */
-export const NO_RUN: RunPart = { list: [], given: [], live: { on: null, done: {}, late: null } };
+export const NO_RUN: RunPart = { list: [], given: [], live: { on: null, done: {}, late: null }, without: [] };
 
 const inJson = (text: string | null): Record<string, unknown> => {
   try {
@@ -741,7 +741,7 @@ function runPart(r: RunRow | null, places: Places): RunPart {
     list: (list(things) as RunThing[]).map((x) => (x.who ? { ...x, who: x.who.map((id) => unplaced(places, id)) } : x)),
     given: (list(given) as RunGiven[]).map((x) => ({ ...x, id: unplaced(places, x.id) })),
     live: { on: day(on), done: isMap(done) ? (done as Record<string, number>) : {}, late: isMap(late) ? lateOf(late as RunLive["late"], (id) => unplaced(places, id)) : null },
-    ...(Array.isArray(without) && { without: without as RunPart["without"] }),
+    without: list(without) as RunPart["without"],
   };
 }
 /** Who has the run sheet, by the ids of their links. */

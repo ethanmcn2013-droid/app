@@ -193,6 +193,12 @@ test("only a list of steps is one, and nobody writes what the project says", () 
   assert.deepEqual(check.stepsOf([[["day", "place"], "The Barn \ud83c"]])?.steps, [[["day", "place"], "The Barn \ufffd"]]);
 });
 
+test("letters are counted as where the tools cut them: a flower is one", () => {
+  const W = full(), h = W.people.households[0]!, tulips = (n: number) => "\u{1f337}".repeat(n);
+  const fields: [path: string[], most: number][] = [[["people", "households", h.id, "people", h.people[0]!.id, "first"], 60], [["people", "households", h.id, "ours"], 1000], [["money", "costs", W.money.costs[0]!.id, "who"], 1000], [["room", "tables", W.room.tables[0]!.id, "name"], 120]];
+  for (const [path, most] of fields) assert.deepEqual([taken(W, [[path, tulips(most)]]), taken(W, [[path, tulips(most + 1)]])], ["taken", "refused"], path.join(" "));
+});
+
 test("what was wrong already is not held against somebody who changes something else", () => {
   const W = full();
   const old = { ...W, money: { ...W.money, costs: W.money.costs.map((c, i) => (i ? c : { ...c, note: "x".repeat(30_000) })) } };

@@ -19,7 +19,7 @@ import { doneByLink } from "./told";
  * The run sheet for whoever has a link to it: no account, one phone, the
  * wedding day. What it says is worked out by the tools' own rules (`Run.sheet`).
  *
- *   sheetFor(W, id)                        all that leaves
+ *   sheetFor(W, id, over)                  all that leaves
  *   readPress(input)                       all that comes in
  *   sheetByLink(database, secret, rev)     what a page asks for, also every 30 seconds while it is seen
  *   pressByLink(database, secret, input)   what somebody pressed on it
@@ -29,8 +29,12 @@ import { doneByLink } from "./told";
 
 const callOf = ({ who, phone }: RunCall): RunCall => ({ who, phone });
 
-/** Field by field, so nothing new in a wedding or in the tools can ever slip out by itself. Null for somebody who doesn't have the sheet. */
-export function sheetFor(W: Wedding, id: string): RunSheet | null {
+/**
+ * Field by field, so nothing new in a wedding or in the tools can ever slip out
+ * by itself. Null for somebody who doesn't have the sheet. `over`: the day has
+ * been. Then no guest's name, food or seat stays about on somebody's phone.
+ */
+export function sheetFor(W: Wedding, id: string, over = false): RunSheet | null {
   const s = sheetOf(W, id);
   return s && {
     v: 1,
@@ -43,9 +47,9 @@ export function sheetFor(W: Wedding, id: string): RunSheet | null {
     late: s.late && { from: s.late.from, by: s.late.by, ...(s.late.who && { who: s.late.who }) },
     dinner: { n: s.dinner.n, children: s.dinner.children },
     later: { n: s.later.n },
-    food: s.food.map(({ name, eats, allergy, table }) => ({ name, eats, allergy, table })),
-    needs: s.needs.map(({ name, needs, table }) => ({ name, needs, table })),
-    tables: s.tables.map(({ name, who }) => ({ name, who: [...who] })),
+    food: over ? [] : s.food.map(({ name, eats, allergy, table }) => ({ name, eats, allergy, table })),
+    needs: over ? [] : s.needs.map(({ name, needs, table }) => ({ name, needs, table })),
+    tables: over ? [] : s.tables.map(({ name, who }) => ({ name, who: [...who] })),
     calls: s.calls.map((c) => ({ ...callOf(c), name: c.name, id: c.id })),
     list: s.list.map((x) => ({
       id: x.id, at: x.at, plan: x.plan, late: x.late, long: x.long, end: x.end, usual: x.usual, fixed: x.fixed,
@@ -89,17 +93,18 @@ const dayThere = (zone: string | null, at: number): string => {
     return "";
   }
 };
+/** Wherever the wedding is, its night is over at the latest when it is evening again where the couple are at home. */
+const isOver = (day: string | null, { dayOf }: Pick<RowContext, "dayOf">, at: number): boolean => day !== null && dayOf(at - 18 * 3600) > day;
 /**
  * Whether something can be pressed at that moment, and if not, why. The day is
  * the one where the couple are at home. A wedding far away can have begun by
  * then already, and the minute it is on that phone says so, or the zone that it
- * seems to be in. Its night is over at the latest when it is evening again at
- * home.
+ * seems to be in.
  */
-export function notThen(day: string | null, { dayOf }: Pick<RowContext, "dayOf">, at: number, press: RunPress, zone: string | null = null): "day" | "over" | null {
-  const minute = "done" in press ? press.done[1] : null;
+export function notThen(day: string | null, context: Pick<RowContext, "dayOf">, at: number, press: RunPress, zone: string | null = null): "day" | "over" | null {
+  const { dayOf } = context, minute = "done" in press ? press.done[1] : null;
   if (day === null || (dayOf(at) < day && dayThere(zone, at) < day && (minute === null || dayOf(at + (AHEAD - minute) * 60) < day))) return "day";
-  return dayOf(at - 18 * 3600) > day ? "over" : null;
+  return isOver(day, context, at) ? "over" : null;
 }
 
 /* ---------- a page asks ---------- */
@@ -119,8 +124,9 @@ export async function sheetByLink(database: Pick<ToolsDatabase, "select" | "batc
   if (open && now - (found.openedAt ?? 0) >= HOUR) await opened(database, found, now);
   if (found.rev === rev) return { ok: true, rev };
   const stored = await readStored(database, found.workspaceId, null, now);
-  const sheet = stored && sheetFor(toWedding(stored.rows, stored.context), holderAt(stored.context, found.personId));
-  return sheet ? { ok: true, rev: stored.rev, sheet } : { ok: false, why: "gone" };
+  if (!stored) return { ok: false, why: "gone" };
+  const { rows, context, rev: is } = stored, W = toWedding(rows, context), sheet = sheetFor(W, holderAt(context, found.personId), isOver(W.day.day, context, now));
+  return sheet ? { ok: true, rev: is, sheet } : { ok: false, why: "gone" };
 }
 /** The first time is news for the couple, whose open pages ask only for another revision. Nobody has to hear of the times after that. */
 async function opened(database: Pick<ToolsDatabase, "update" | "insert">, { workspaceId, personId, openedAt }: FoundRunLink, now: number): Promise<void> {
@@ -150,7 +156,7 @@ export async function pressByLink(database: Pick<ToolsDatabase, "transaction">, 
     const stored = found && (await readStoredWith(tx, found.workspaceId, null, now));
     if (!stored) return { ok: false, why: "gone" };
     const { rows, context, rev } = stored, W = toWedding(rows, context), id = holderAt(context, found.personId);
-    const sheet = sheetFor(W, id);
+    const over = isOver(W.day.day, context, now), sheet = sheetFor(W, id, over);
     if (!sheet) return { ok: false, why: "gone" };
     const at = now - (press?.ago ?? 0), not = press ? notThen(W.day.day, context, at, press, zone) : "invalid";
     if (!press || not) return { ok: false, why: not ?? "invalid", rev, sheet };
@@ -162,7 +168,7 @@ export async function pressByLink(database: Pick<ToolsDatabase, "transaction">, 
     const { name } = W.run.given.find((g) => g.id === id)!;
     const did = is.said ? [{ part: "run" as const, text: is.said, at: "done" in press ? press.done[0] : null }] : [];
     const next = await writeStoredWith(tx, stored, { ...rows, run }, null, { now, done: doneByLink(name, rev + 1, now, did) });
-    return { ok: true, rev: next, sheet: sheetFor(is.W, id)! };
+    return { ok: true, rev: next, sheet: sheetFor(is.W, id, over)! };
   }, { behavior: "immediate" });
 }
 

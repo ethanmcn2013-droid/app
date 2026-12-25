@@ -109,13 +109,13 @@ const { onto, meeting, ready, listed, nothingLost, upon, knownIn, knownOf, budge
   /* a usual cost that has only just got something: before that it was an empty line on both screens. What was filled in on the page goes onto the one that is here, and nothing goes over it that was left empty */
   const blank = (v, day) => ({ id: v.id, name: v.usual, group: v.group, state: "guess", amount: null, guess: null, head: null, who: v.who && v.who === day?.place ? v.who : null, phone: null, email: null, note: null, pays: [], quotes: [], split: null, usual: v.usual, ...("typed" in v && { typed: v.typed }) });
   /* A thing of the day stands in its list only for as long as something about it isn't usual, so it comes and goes with one press, while the other one may have typed something else about the same thing. So it goes by its fields: what was typed goes into the
-     one that is here, only what was known of it leaves with it, and when it isn't here at all the first field brings it back. One of their own that is gone was taken back by whoever made it: then there is nothing to write into */
+     one that is here, only what was known of it leaves with it, and when it isn't here at all the first field brings it back. One of their own that is gone was taken back by whoever made it: then there is nothing to write into. And whoever takes it back takes all of it, whatever the other one knows of it by now: half a thing says nothing */
   const theDay = (W, steps, was) => {
     if (!W.run || !steps.some(([p]) => p[0] === "run" && p[1] === "list")) return steps; const { list } = W.run, about = new Map(), said = new Set(), usual = new Set(Run.USUAL.map((u) => u.id));
     const mine = ([p]) => p[0] === "run" && p[1] === "list" && typeof p[2] === "string" && !/^[>+#=-]$/.test(p[2]); for (const x of steps) if (mine(x)) about.set(x[0][2], [...(about.get(x[0][2]) || []), x]);
     const one = (step) => {
       if (!mine(step)) return [step]; const [[, , id, f, ...deep], v] = step, is = list.find((x) => x.id === id), k = { ...was("run", `run:${id}`), id }; counts(list.length / 2);
-      if (f === undefined) return !is ? [step] : diff({ list: [k] }, { list: [v || { id }] }).flatMap(([p, ...x]) => one([["run", ...p], ...x])); if (is && (!deep.length || Object.hasOwn(is, f)) || !is && !usual.has(id)) return [step];
+      if (f === undefined) return !is || v === undefined && !usual.has(id) ? [step] : diff({ list: [k] }, { list: [v || { id }] }).flatMap(([p, ...x]) => one([["run", ...p], ...x])); if (is && (!deep.length || Object.hasOwn(is, f)) || !is && !usual.has(id)) return [step];
       if (said.has(`${id} ${f}`)) return []; said.add(`${id} ${f}`); const x = apply({ run: { list: [k] } }, about.get(id)).run.list[0]?.[f]; if (x === undefined) return []; if (is || said.has(id)) return [[["run", "list", id, f], x]]; said.add(id); return [[["run", "list", id], { id, [f]: x }]];
     };
     return steps.flatMap(one);

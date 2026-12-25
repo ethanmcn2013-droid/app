@@ -86,7 +86,7 @@ What somebody typed, moved, took out or gave away on Run sheet. Everything else 
 
 | Field | Kept in |
 | --- | --- |
-| `list`, `given`, `without` | `wedding_run.more`. The couple stand in it as `couple-1` and `couple-2`, as on a chair |
+| `list`, `given`, `without` | `wedding_run.more`. The couple stand in it as `couple-1` and `couple-2`, as on a chair. `without` is always a list, and empty when nothing is kept off the page: so each of the two can keep something off at the same moment, and both of it stays off. A row that says nothing of it has an empty one |
 | `live` | `wedding_run.live`. Beside it `pressed` says when each thing was last pressed, so the later press counts and not the one that arrives later. That is never part of `W`. `late.who` is whoever said so on their page, and goes when the sheet is taken away from them |
 | the link of everybody in `given` | `wedding_run_links`: `token_hash`, `token_sealed`, `off_at`, `opened_at` (`run-links.ts`). Not part of `W`. It opens for as long as they stand in `given`. The row stays after that, so Undo brings the same link back |
 

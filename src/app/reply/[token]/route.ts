@@ -7,7 +7,7 @@ import type { Couple } from "@/lib/wedding/couple";
 import { db } from "@/server/db";
 import { replyClient, replyLimiter, replyViewAllowed } from "@/server/wedding/reply-limits";
 import { familyByLink } from "@/server/wedding/tools/answer";
-import { guestHead } from "@/server/wedding/tools/reply-head";
+import { cardOnly, guestHead } from "@/server/wedding/tools/reply-head";
 import { sampleGuestPlan, saySample } from "@/server/wedding/tools/reply-sample";
 import { guestPlan, sendGuestSay, type GuestResult } from "@/server/wedding/tools/reply";
 
@@ -19,7 +19,7 @@ import { guestPlan, sendGuestSay, type GuestResult } from "@/server/wedding/tool
  * its one small script come in this one answer (wedding-tools/reply), and none
  * of the app's own scripts or styles are asked for.
  *
- *   GET                       the page.  Asked for JSON: the plan as it is now
+ *   GET                       the page.  Asked for JSON: the plan as it is now.  For the card of a link in a message: only the head
  *   GET ?calendar             the day, as a file for their calendar
  *   POST { say, seen }        an answer
  *
@@ -53,12 +53,14 @@ export async function GET(request: Request, { params }: Context): Promise<Respon
     if (plan === "limited") return wantsPlan ? json({ ok: false, why: "limit" }, 429) : sorry("limited", 429);
     if (!plan) return wantsPlan ? json({ ok: false, why: "gone" }, 404) : sorry("gone", 404);
     if (wantsPlan) return json({ ok: true, plan });
+    const head = guestHead(coupleIn(plan)), card = cardOnly(request, head);
+    if (card) return page(card);
     if (new URL(request.url).searchParams.has("calendar")) {
       const file = makeReply().calendar(plan);
       if (!file) return sorry("gone", 404);
       return new Response(file.text, { headers: { ...HEADERS, "Content-Type": "text/calendar; charset=utf-8", "Content-Disposition": `inline; filename="wedding.ics"; filename*=UTF-8''${encodeURIComponent(`${file.name}.ics`).replace(/['()*]/g, (c) => `%${c.charCodeAt(0).toString(16).toUpperCase()}`)}` } });
     }
-    return page(makeReply().screen(plan, guestHead(coupleIn(plan))));
+    return page(makeReply().screen(plan, head));
   } catch (error) {
     Sentry.captureException(error);
     return wantsPlan ? json({ ok: false, why: "unavailable" }, 503) : sorry("broken", 503);

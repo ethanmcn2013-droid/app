@@ -68,7 +68,7 @@ const CHANGE = {
   give: (S, id, on, name = "") => { const n = G.clean(name, 120) || nameOfId(S, id), l = S.run.given; if (!n || !G.isDate(on) || l.length >= 12 || l.some((g) => g.id === id)) return null; l.push({ id, name: n, on }); return `${firstOf(S, id) || n} has the run sheet now.`; },
   take: (S, id) => { const i = S.run.given.findIndex((g) => g.id === id); if (i < 0) return null; const [g] = S.run.given.splice(i, 1); return `${firstOf(S, id) || g.name} doesn't have the run sheet any more.`; },
   along: (S, what, goes) => {
-    if (what !== "tables" && what !== "food") return null; const not = S.run.without || [], l = ["tables", "food"].filter((k) => (k === what ? !goes : not.includes(k))); if (l.length === not.length) return null; if (l.length) S.run.without = l; else delete S.run.without; return `${what === "tables" ? "Who sits where" : "What people can't eat or need"} ${goes ? "goes along again" : "doesn't go along now"}.`;
+    if (what !== "tables" && what !== "food") return null; const not = S.run.without || [], l = ["tables", "food"].filter((k) => (k === what ? !goes : not.includes(k))); if (l.length === not.length) return null; S.run.without = l; return `${what === "tables" ? "Who sits where" : "What people can't eat or need"} ${goes ? "goes along again" : "doesn't go along now"}.`;
   },
   done: (S, id, m) => onIt(S, { done: [id, m] }), late: (S, late) => onIt(S, { late }),
 };

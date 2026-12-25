@@ -46,7 +46,7 @@ export function PrivacySection({ userEmail }: { userEmail: string }) {
       <SettingsGroup>
         <SettingsRow
           label="Export your data"
-          description="One JSON file with your profile and every project you own: tasks, comments, timeline, guests and their replies, money and seating, and anything you saved in Notes before it was retired. From projects you share it has what you added yourself. Uploaded files are only listed, and your guests’ reply links are left out."
+          description="One JSON file with your profile and every project you own: tasks, comments, timeline, guests and their replies, money, seating and run sheet, and anything you saved in Notes before it was retired. From projects you share it has what you added yourself. Uploaded files are only listed, and your guests’ reply links and the links to your run sheet are left out."
         >
           <a
             href="/api/account/export"

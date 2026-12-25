@@ -20,6 +20,18 @@ type Card = Readonly<{ title: string; description: string; siteName?: string; ty
 export const guestHead = (couple: Couple): string => headFor(replyCard(couple));
 export const dayHead = (couple: Couple): string => headFor(dayCard(couple));
 
+/**
+ * Whoever makes the little card of a link that stands in a message, by the name
+ * they ask with. Apple's own says two of the others'. Only these names: "bot"
+ * is in the name of a phone too, and whoever is taken for one of them by mistake
+ * has an empty page on the wedding day. WhatsApp is also an app that can open
+ * a page itself, so its name counts only where the maker of its cards has it.
+ */
+const CARD_MAKERS = /^WhatsApp\/|facebookexternalhit|TelegramBot|Slackbot|Discordbot|Twitterbot|LinkedInBot|Applebot|Googlebot|Google-PageRenderer/i;
+/** What they get of a page behind a private link: its head, and nothing of what is on it. Null for everybody else. */
+export const cardOnly = (request: Request, head: string): string | null =>
+  CARD_MAKERS.test(request.headers.get("user-agent") ?? "") ? `<!DOCTYPE html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n${head}\n</head>\n<body></body>\n</html>\n` : null;
+
 function headFor(shown: Metadata): string {
   const { title, description, openGraph, twitter } = shown as Metadata & Readonly<{ title: string; description: string; openGraph: Card; twitter: Card }>;
   const picture = ({ images: [image] }: Card, kind: "name" | "property", at: string): string[] => (image ? [

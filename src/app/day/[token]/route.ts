@@ -6,7 +6,7 @@ import type { Couple } from "@/lib/wedding/couple";
 import type { RunAnswer, RunSheet } from "@/lib/wedding/tools/run-sheet";
 import { db } from "@/server/db";
 import { dayLimiter, replyClient, replyViewAllowed } from "@/server/wedding/reply-limits";
-import { dayHead } from "@/server/wedding/tools/reply-head";
+import { cardOnly, dayHead } from "@/server/wedding/tools/reply-head";
 import { answerSample } from "@/server/wedding/tools/run-sample";
 import { sendPress, sheetByLink } from "@/server/wedding/tools/run-sheet";
 
@@ -15,7 +15,7 @@ import { sendPress, sheetByLink } from "@/server/wedding/tools/run-sheet";
  * page a guest answers on (`/reply`), it is a document of its own that is there
  * at once on any phone, made by wedding-tools/hers.
  *
- *   GET                        the page.  Asked for JSON: the sheet as it is now
+ *   GET                        the page.  Asked for JSON: the sheet as it is now.  For the card of a link in a message: only the head
  *   GET ?rev=<the last one>    the same, and only its number when nothing is newer
  *   POST                       one press (`RunPress`)
  *
@@ -46,7 +46,10 @@ export async function GET(request: Request, { params }: Context): Promise<Respon
       : !(await replyViewAllowed(dayLimiter, await replyClient())) ? { ok: false, why: "limit" }
       : await sheetByLink(db, token, asks && rev !== null && /^\d{1,15}$/.test(rev) ? Number(rev) : null, asks);
     if (asks) return json(answer);
-    if (answer.ok && answer.sheet) return page(makeHers().screen(answer.sheet, dayHead(coupleIn(answer.sheet)), { rev: answer.rev, worker: WEDDING_DAY_WORKER_PATH, guess: zoneOf(request) }));
+    if (answer.ok && answer.sheet) {
+      const head = dayHead(coupleIn(answer.sheet));
+      return page(cardOnly(request, head) ?? makeHers().screen(answer.sheet, head, { rev: answer.rev, worker: WEDDING_DAY_WORKER_PATH, guess: zoneOf(request) }));
+    }
     const limited = !answer.ok && answer.why === "limit";
     return page(makeHers().sorry(limited ? "limited" : "gone", dayHead(NOBODY)), limited ? STATUS.limit : STATUS.gone);
   } catch (error) {

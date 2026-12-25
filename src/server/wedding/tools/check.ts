@@ -32,7 +32,9 @@ const ENOUGH = 50;
 const isMap = (x: unknown): x is Record<string, unknown> => x !== null && typeof x === "object" && !Array.isArray(x);
 const must = (ok: (x: unknown) => boolean, words: string): Check => (x, at, bad) => { if (!ok(x) && bad.length < ENOUGH) bad.push(`${at} is not ${words}`); };
 
-const text = (most: number, least = 0) => must((x) => typeof x === "string" && x.length >= least && x.length <= most, `a text of ${least} to ${most} letters`);
+/** Counted by the sign, as where the tools cut what is typed: a flower is one, though `length` says two. */
+const fits = (x: string, most: number): boolean => x.length <= most || (x.length <= 2 * most && [...x].length <= most);
+const text = (most: number, least = 0) => must((x) => typeof x === "string" && x.length >= least && fits(x, most), `a text of ${least} to ${most} letters`);
 const whole = (least: number, most: number) => must((x) => Number.isInteger(x) && (x as number) >= least && (x as number) <= most, `a whole number from ${least} to ${most}`);
 const number = (least: number, most: number) => must((x) => typeof x === "number" && x >= least && x <= most, `a number from ${least} to ${most}`);
 const one = (...of: unknown[]) => must((x) => of.includes(x), `one of ${of.join(", ")}`);
@@ -161,7 +163,7 @@ const NIGHT = 1800;
 const minute = whole(0, NIGHT);
 const hour = must((x) => (typeof x === "string" ? /^(ceremony|evening)[+-]\d{1,4}$/.test(x) && Number(x.replace(/^\D+/, "")) <= NIGHT : Number.isInteger(x) && (x as number) >= 0 && (x as number) <= NIGHT), "an hour of that day");
 /** In their own words, and in one line. The page tidies what is pasted, and this is never stricter than that. */
-const line = (most: number) => must((x) => typeof x === "string" && x.trim() !== "" && x.length <= most && !/[\n\r\u2028\u2029]/.test(x), `a line of 1 to ${most} letters`);
+const line = (most: number) => must((x) => typeof x === "string" && x.trim() !== "" && fits(x, most) && !/[\n\r\u2028\u2029]/.test(x), `a line of 1 to ${most} letters`);
 const short = must((x) => typeof x === "string" && /^[\w-]{1,80}$/.test(x), "a short id");
 const somebody = must((x) => typeof x === "string" && (PAIR.includes(x) || /^[\w-]{1,80}$/.test(x)), "somebody");
 /** Nothing in the list is there twice. */
@@ -179,7 +181,7 @@ const runThing: Check = (x, at, bad) => (isMap(x) && (x.id === "ceremony" || x.i
 const RUN = thing({
   list: once(list(runThing, 200)), given: once(list(thing({ id: somebody, name: line(120), on: day }), 12)),
   live: thing({ on: none(day), done: each(short, minute, 200), late: none(thing({ from: minute, by: whole(1, 240) }, { who: somebody })) }),
-}, { without: once(list(one("tables", "food"), 2, 1)) });
+}, { without: once(list(one("tables", "food"), 2)) });
 
 /** `typed` is only there once the count has been over the bills, never in what a page sends. */
 const typed = { typed: each(id, cost, 1000) };

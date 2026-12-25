@@ -3,14 +3,14 @@
      list    [{ id, at, long, what, where, who, note, gone }]   what isn't usual about the day, and their own things. at: minutes after midnight, or "ceremony-60", "evening+30": then it moves along with that
      given   [{ id, name, on }]                                 who has the sheet
      live    { on, done: { id: minute }, late: null | { from, by, who } }   the day itself. who: the id of whoever pressed it on their phone, and not there when nobody knows
-     without ["tables", "food"], one of them or both: what doesn't go along to who has it. Not there: both do
+     without ["tables", "food"], one of them, both or none: what doesn't go along to who has it. It is always there, so that each of the two can leave something out at the same time, and both are left out
    Everything else is looked up when somebody asks, in the other quarters: so it is always the latest, and nobody types it twice.
      of(W)               the wedding with an empty run sheet, when it has none: everything that was saved before there was one
      dayOf(W)            the whole day, worked out. See below what is in it
      nowOf(D, m)         what is now, what is next and in how many minutes, at minute m of the day. D: a day, or a sheet
      sheetOf(W, id)      all that the page without an account gets, for the one it was given to. No amount, no surname, nobody's own number and no note of another tool is in it
      textOf(sheet)       the same as plain words, for a message
-     faults(run)         what is wrong with a quarter, field by field.   tidied(run)  without the things that are as usual again.   mended(run)  only what is right in it
+     faults(run)         what is wrong with a quarter, field by field.   tidied(run)  without the things that are as usual again, and with all that has to be there.   mended(run)  only what is right in it
      onDay(W, ask, who)  the wedding with what somebody ticked off, or how late they are. Only live is another one. null: that isn't allowed
    dayOf(W) gives
      { asks,                              the first thing to ask: "hour" when nobody has said when the ceremony is, in words one can read. Then all of it stands around 2 o'clock. null: nothing
@@ -28,7 +28,7 @@
        book,                              null, or { name, who, phone, booked, cost }: the cost in Money it belongs to. booked: false when nobody is yet. cost: its id there, or null when there is none
        n, done } */
 const { of, dayOf, nowOf, sheetOf, textOf, faults, tidied, mended, onDay, usualBy, nameOfId, hang, behind, isAt, isMany, NONE, USUAL, liveOn } = (() => {
-const NONE = { list: [], given: [], live: { on: null, done: {}, late: null } }, of = (W) => (W.run ? W : { ...W, run: NONE });
+const NONE = { list: [], given: [], live: { on: null, done: {}, late: null }, without: [] }, of = (W) => (W.run ? W : { ...W, run: NONE });
 
 /* ---------- a usual day ----------
    by: so many minutes from what it hangs on. Between the ceremony and the evening guests it gets closer together when there is less time than usual. first: never earlier than that
@@ -152,8 +152,8 @@ const textOf = (s) => [`${s.title}${s.place ? `, ${s.place}` : ""}`, ...(s.day ?
 /* ---------- what may never be ---------- */
 const ID = /^[\w-]{1,80}$/, isPair = (id) => id === PAIR[0] || id === PAIR[1], FIELDS = ["id", "at", "long", "what", "where", "who", "note", "gone"];
 const faults = (run) => {
-  const bad = [], obj = (x) => !!x && typeof x === "object" && !Array.isArray(x), must = (ok, say) => { if (!ok && bad.length < 50) bad.push(`run sheet: ${say}`); }, whole = (n, a, b) => Number.isInteger(n) && n >= a && n <= b, words = (t, most) => typeof t === "string" && t.trim() !== "" && t.length <= most && !/[\n\r]/.test(t);
-  if (!obj(run) || !Array.isArray(run.list) || !Array.isArray(run.given) || !obj(run.live) || !obj(run.live.done)) return ["run sheet: it has another shape"]; must(run.list.length <= 200, "more than 200 things"); must(run.given.length <= 12, "given to more than 12"); must(run.without === undefined || Array.isArray(run.without) && run.without.length > 0 && run.without.every((k, i, l) => (k === "tables" || k === "food") && l.indexOf(k) === i), "what doesn't go along is neither the tables nor the food"); must(new Set(run.list.map((x) => x?.id)).size === run.list.length, "a thing is in it twice"); must(new Set(run.given.map((x) => x?.id)).size === run.given.length, "somebody has it twice");
+  const bad = [], obj = (x) => !!x && typeof x === "object" && !Array.isArray(x), must = (ok, say) => { if (!ok && bad.length < 50) bad.push(`run sheet: ${say}`); }, whole = (n, a, b) => Number.isInteger(n) && n >= a && n <= b, words = (t, most) => typeof t === "string" && t.trim() !== "" && [...t].length <= most && !/[\n\r]/.test(t); // a flower is one sign, as where it was cut
+  if (!obj(run) || !Array.isArray(run.list) || !Array.isArray(run.given) || !obj(run.live) || !obj(run.live.done)) return ["run sheet: it has another shape"]; must(run.list.length <= 200, "more than 200 things"); must(run.given.length <= 12, "given to more than 12"); must(run.without === undefined || Array.isArray(run.without) && run.without.every((k, i, l) => (k === "tables" || k === "food") && l.indexOf(k) === i), "what doesn't go along is neither the tables nor the food"); must(new Set(run.list.map((x) => x?.id)).size === run.list.length, "a thing is in it twice"); must(new Set(run.given.map((x) => x?.id)).size === run.given.length, "somebody has it twice");
   for (const x of run.list) {
     if (!obj(x) || typeof x.id !== "string" || !ID.test(x.id)) { must(false, "a thing without an id"); continue; } const u = OF.get(x.id), no = (k) => x[k] === undefined; must(Object.keys(x).every((k) => FIELDS.includes(k)), `${x.id} has a field nobody knows`);
     must(no("at") || whole(x.at, 0, LAST) || typeof x.at === "string" && AT.test(x.at) && Math.abs(+AT.exec(x.at)[2]) <= LAST, `${x.id}: its time can't be read`); must(no("at") || x.id !== "ceremony" && x.id !== "evening", `${x.id}: its hour stands in the details of the day`); must(no("long") || whole(x.long, 0, 1440), `${x.id}: how long isn't whole minutes`);
@@ -163,13 +163,13 @@ const faults = (run) => {
   for (const g of run.given) must(obj(g) && typeof g.id === "string" && (ID.test(g.id) || isPair(g.id)) && words(g.name, 120) && G.isDate(g.on), "somebody it was given to has no id, no name or no day");
   const { on, done, late } = run.live; must(on === null || G.isDate(on), "the day it was written for is none"); must(Object.keys(done).length <= 200 && Object.entries(done).every(([id, m]) => ID.test(id) && whole(m, 0, LAST)), "something is ticked off at no minute"); must(late === null || obj(late) && whole(late.from, 0, LAST) && whole(late.by, 1, 240) && (late.who === undefined || ID.test(late.who) || isPair(late.who)), "how late they are can't be read"); return bad;
 };
-const tidied = (run) => { let r = run; if (r.list.some((x) => Object.keys(x).length < 2)) r = { ...r, list: r.list.filter((x) => Object.keys(x).length > 1) }; if (r.without && !r.without.length) { const { without, ...rest } = r; r = rest; } return r; };
+const tidied = (run) => { let r = run; if (r.list.some((x) => Object.keys(x).length < 2)) r = { ...r, list: r.list.filter((x) => Object.keys(x).length > 1) }; if (!r.without) r = { ...r, without: [] }; return r; };
 /* what two versions of it have made together, or what somebody else wrote: whatever is right in it stays, field by field */
 const mended = (run) => {
   const fine = (r) => !faults({ ...NONE, ...r }).length, list = [], given = [], obj = (x) => !!x && typeof x === "object" && !Array.isArray(x), l = obj(run.live) ? run.live : {};
   for (const x of Array.isArray(run.list) ? run.list : []) { if (!obj(x) || list.length >= 200 || list.some((y) => y.id === x.id)) continue; const y = Object.fromEntries(Object.entries(x).filter(([k, v]) => k === "id" || fine({ list: [{ id: "car", [k]: v }] }) && !(k === "at" && (x.id === "ceremony" || x.id === "evening")))); if (fine({ list: [y] })) list.push(y); }
   for (const x of Array.isArray(run.given) ? run.given : []) if (given.length < 12 && fine({ given: [...given, x] })) given.push(x);
-  const on = fine({ live: { ...NONE.live, on: l.on } }) ? l.on : null, late = fine({ live: { ...NONE.live, late: l.late } }) ? l.late : null; return { list, given, ...(run.without && fine({ without: run.without }) && { without: run.without }), live: { on, late, done: Object.fromEntries(Object.entries(obj(l.done) ? l.done : {}).filter(([id, m]) => fine({ live: { ...NONE.live, done: { [id]: m } } })).slice(0, 200)) } };
+  const on = fine({ live: { ...NONE.live, on: l.on } }) ? l.on : null, late = fine({ live: { ...NONE.live, late: l.late } }) ? l.late : null; return { list, given, without: ["tables", "food"].filter((k) => Array.isArray(run.without) && run.without.includes(k)), live: { on, late, done: Object.fromEntries(Object.entries(obj(l.done) ? l.done : {}).filter(([id, m]) => fine({ live: { ...NONE.live, done: { [id]: m } } })).slice(0, 200)) } };
 };
 return { of, dayOf, nowOf, sheetOf, textOf, faults, tidied, mended, onDay, usualBy, nameOfId, hang, behind, isAt, isMany, NONE, USUAL, liveOn };
 })();

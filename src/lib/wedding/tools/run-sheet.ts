@@ -53,7 +53,7 @@ export type RunSheet = {
   dinner: { n: number; children: number };
   /** Who comes for the evening only. */
   later: { n: number };
-  /** Who can't eat what, what somebody else needs ("a seat near the door"), and who sits where. The first two are empty when the couple keep food off the page, the last when they keep the tables off. A name is a first name and the first letter of the other one. */
+  /** Who can't eat what, what somebody else needs ("a seat near the door"), and who sits where. The first two are empty when the couple keep food off the page, the last when they keep the tables off, and all three once the day has been. A name is a first name and the first letter of the other one. */
   food: { name: string; eats: string; allergy: boolean; table: string | null }[];
   needs: { name: string; needs: string; table: string | null }[];
   tables: { name: string; who: string[] }[];

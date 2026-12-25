@@ -110,7 +110,7 @@ export function ProjectRecoveryPanel({ recovery, cursor = {}, action, preview = 
     </section> : null}
     {!deleted && tasks.kind === "ready" && tasks.canDelete ? <section className={card}>
       <h2 className="text-[15px] font-semibold text-ink">Delete this project</h2>
-      <p className="mt-2 text-[13px] text-ink-quiet">Only the primary owner can permanently remove it. Everything in it goes too, with its timeline and photos and, for a wedding, its guests, money, seating and run sheet. Any shared link stops working, and so do guests’ reply links. Download what you need first. If removal cannot finish, the project is not reported as deleted; return here to retry.</p>
+      <p className="mt-2 text-[13px] text-ink-quiet">Only the primary owner can permanently remove it. Everything in it goes too, with its timeline and photos and, for a wedding, its guests, money, seating and run sheet. Any shared link stops working, and so do guests’ reply links and the links to the run sheet. Download what you need first. If removal cannot finish, the project is not reported as deleted; return here to retry.</p>
       <label className="mt-4 block text-[13px] text-ink" htmlFor="recovery-confirmation">Type “{tasks.project.name}” to confirm</label>
       <input id="recovery-confirmation" className="mt-2 block min-h-[44px] w-full rounded-md border border-line bg-bg-elevated px-3 text-[14px] text-ink" value={confirmation} onChange={event => setConfirmation(event.target.value)} disabled={pending} autoComplete="off" />
       <button className={`${control} mt-3`} disabled={pending || confirmation !== tasks.project.name} onClick={() => perform("delete-project", { confirmation })}>{tasks.deletionPending ? "Retry project removal" : "Delete project"}</button>

@@ -25,10 +25,11 @@ import { asProject, ONE, putWedding, seeded, storedOf, TWO, weddingIn } from "./
 
 /**
  * What reads, changes, takes along or removes a wedding's rows without being
- * one of the three tools: Home, the Calendar, Settings, the export, deleting the
+ * one of the four tools: Home, the Calendar, Settings, the export, deleting the
  * project, deleting an account. All of them on a wedding with the rows that are
  * easy to trip over: a payment without a day, a guest without a name, tables that have no
- * number of their own, a family that is off the list, every kind of reply link.
+ * number of their own, a family that is off the list, every kind of reply link,
+ * a run sheet that two people have.
  *
  * Run with: node --import tsx --import ./src/test/register-server-only.mjs --test src/server/wedding/around.contract.test.ts
  */
@@ -42,6 +43,7 @@ after(() => KEYS.forEach((name, i) => { if (had[i] === undefined) delete process
 const TABLES = {
   weddingSettings: "settings", weddingHouseholds: "households", weddingGuests: "guests", weddingCosts: "costs", weddingPayments: "payments",
   weddingQuotes: "quotes", weddingSources: "sources", weddingTables: "tables", weddingSeats: "seats", weddingSeatRules: "rules",
+  weddingRun: "run", weddingRunLinks: "runLinks",
 } as const satisfies Record<string, keyof WeddingRows>;
 type Name = keyof typeof TABLES;
 const NAMES = Object.keys(TABLES) as Name[];
@@ -72,22 +74,26 @@ async function wedding(name: Parameters<typeof example>[0] = "mara") {
   await asProject(db, ONE, W);
   await putWedding(db, ONE, W, now);
   await putWedding(db, TWO, example("building"), now);
+  // The links to a run sheet are made with the save that gives it to somebody.
+  const guest = W.people.households.flatMap((h) => h.people).find((p) => p.first && p.last)!;
+  await saved(db, now, (was) => ({ ...was, run: { ...was.run, list: [{ id: "drinks", note: "By the lake" }], given: [{ id: guest.id, name: guest.first!, on: W.day.today }, { id: "couple:1", name: "Finn", on: W.day.today }] } }));
   return { db, now, W: await weddingIn(db, ONE, "mara", now) };
 }
 
-/** Takes the first family off the list, the way a page does: its links go with it. */
-async function takenOff(db: ToolsDatabase, now: number, id: string): Promise<void> {
+/** What Mara does on a page, saved the way a page does. */
+async function saved(db: ToolsDatabase, now: number, change: (was: Wedding) => Wedding | null): Promise<void> {
   const open = await openWith(db, "mara", ONE, now);
   assert.ok(open);
   const was = await weddingIn(db, ONE, "mara", now);
-  const is = rules.changed(was, "removeHousehold", id);
+  const is = change(was);
   assert.ok(is);
   const doc = ({ rev: _, ...rest }: Wedding) => rest;
   const { couple: _c, called: _n, host: _h, day: _d, today: _t, cur: _m, ...day } = is.day;
   const steps: Step[] = [[["mark"], [crypto.randomUUID(), rules.digest({ day, people: is.people, money: is.money, room: is.room })]], ...rules.diff(doc(rules.asTyped(was)), doc(rules.asTyped(is)))];
-  const saved = await saveWith(db, "mara", ONE, steps, open.rev, now);
-  assert.ok(saved.ok);
+  assert.ok((await saveWith(db, "mara", ONE, steps, open.rev, now)).ok);
 }
+/** Takes a family off the list: its links go with it. */
+const takenOff = (db: ToolsDatabase, now: number, id: string): Promise<void> => saved(db, now, (was) => rules.changed(was, "removeHousehold", id));
 
 test("Home and the Calendar bear a payment without a day, a guest without a name and a table without a number", async () => {
   const { db, now, W } = await wedding();
@@ -160,7 +166,7 @@ test("a tool that is open hears of a new date and another currency, which are se
   assert.equal(await pullWith(db, "finn", ONE, pounds!.rev, now), null);
 });
 
-test("the export has all of a wedding, so that it can be made out of the file again, and nothing of a reply link", async () => {
+test("the export has all of a wedding, so that it can be made out of the file again, and nothing of a link that opens a page", async () => {
   const { db, now, W } = await wedding();
   const [live, anew, older, off, gone] = W.people.households.map((h) => h.id) as [string, string, string, string, string];
   const secrets = new Set<string>();
@@ -168,6 +174,7 @@ test("the export has all of a wedding, so that it can be made out of the file ag
   /** Every code and every sealed copy there has been, whatever became of it. */
   const remember = async () => {
     for (const row of await households()) for (const s of [row.replyTokenHash, row.replyTokenSealed, row.replyTokenHashBefore]) if (s) secrets.add(s);
+    for (const row of await db.select().from(schema.weddingRunLinks)) for (const s of [row.tokenHash, row.tokenSealed]) { assert.ok(s); secrets.add(s); }
   };
   const opened = await openWith(db, "mara", ONE, now);
   for (const address of Object.values(opened!.links)) secrets.add(address.split("/").at(-1)!);
@@ -182,7 +189,7 @@ test("the export has all of a wedding, so that it can be made out of the file ag
 
   const file = JSON.stringify(await exportAccountData(db, "mara"));
   for (const secret of secrets) assert.ok(!file.includes(secret), "a code, or a sealed copy of one, is in the file");
-  assert.ok(!/replyToken|recentSaves/.test(file));
+  assert.ok(!/replyToken|tokenHash|tokenSealed|recentSaves/.test(file));
 
   const stored = await storedOf(db, ONE, "mara", now);
   const own = (JSON.parse(file) as { ownedWorkspaces: Record<Name, Record<string, unknown>[]> }).ownedWorkspaces;
@@ -194,15 +201,16 @@ test("the export has all of a wedding, so that it can be made out of the file ag
     return rows.map((row) => {
       const is = by.get(of(row));
       assert.ok(is, name);
-      assert.ok(!("more" in is) || is.more === null || typeof is.more === "object", `${name}: more is JSON, not text`);
-      return "more" in is ? { ...is, more: is.more && JSON.stringify(is.more) } : is;
+      const inJson = ["more", "live"].filter((k) => k in is);
+      for (const k of inJson) assert.ok(typeof is[k] === "object", `${name}: ${k} is JSON, not text`);
+      return { ...is, ...Object.fromEntries(inJson.map((k) => [k, is[k] && JSON.stringify(is[k])])) };
     });
   };
   const again = Object.fromEntries(NAMES.map((name) => {
     const key = TABLES[name];
-    return [key, key === "settings" ? out(name, [stored.rows.settings!])[0] : out(name, stored.rows[key])];
+    return [key, key === "settings" || key === "run" ? out(name, [stored.rows[key]!])[0] : out(name, stored.rows[key])];
   })) as unknown as WeddingRows;
-  assert.ok(again.settings && again.guests.length > 50 && again.seats.length > 0 && again.payments.length > 5);
+  assert.ok(again.settings && again.run && again.runLinks.length === 2 && again.guests.length > 50 && again.seats.length > 0 && again.payments.length > 5);
   assert.deepEqual(toWedding(again, stored.context), toWedding(stored.rows, stored.context));
   // Finn plans this wedding and doesn't own it. It is Mara's to take home.
   assert.ok(!JSON.stringify(await exportAccountData(db, "finn")).includes(live));
@@ -230,9 +238,9 @@ test("an account that is deleted takes its own wedding along, and leaves the one
   const others = await counted(db, TWO);
   // Finn goes. Mara opens the same wedding afterwards, and only what he looked after is nobody's.
   await eraseAccountData(db, "finn");
-  const { people, money, room } = await weddingIn(db, ONE, "mara", now);
+  const { people, money, room, run } = await weddingIn(db, ONE, "mara", now);
   const households = W.people.households.map((h) => ({ ...h, care: h.care === 1 ? null : h.care }));
-  assert.deepEqual({ people, money, room }, { people: { ...W.people, households }, money: W.money, room: W.room });
+  assert.deepEqual({ people, money, room, run }, { people: { ...W.people, households }, money: W.money, room: W.room, run: W.run });
   assert.ok(await readFiguresWith(db, ONE, "mara", now));
   await eraseAccountData(db, "mara");
   assert.deepEqual([await counted(db, ONE), await counted(db, TWO)], [NOTHING, others]);

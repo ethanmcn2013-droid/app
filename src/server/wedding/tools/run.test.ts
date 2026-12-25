@@ -3,9 +3,11 @@ import { randomBytes, randomUUID } from "node:crypto";
 import { after, afterEach, before, test } from "node:test";
 import { eq } from "drizzle-orm";
 import type { SaveResult, Step } from "@/lib/wedding/tools/door";
+import type { RunSheet } from "@/lib/wedding/tools/run-sheet";
 import type { RunPart, Wedding } from "@/lib/wedding/tools/wedding";
 import { users, weddingRun, weddingRunLinks, workspaces } from "../../db/schema";
-import { hashShareToken } from "../../share-token";
+import { generateShareSecret, hashShareToken } from "../../share-token";
+import { dayLimiter } from "../reply-limits";
 import type { ToolsDatabase } from "./stored";
 
 /**
@@ -36,6 +38,8 @@ after(() => key(had));
 
 const noon = (day: string): number => Date.parse(`${day}T12:00:00Z`) / 1000;
 const own = () => `wr-${randomUUID()}`;
+/** One sign, and two in `length`. */
+const TULIP = "\u{1f337}";
 /** What a page sends: which save it is, what the wedding is now in short, and the steps. `old`: a page that knows nothing of a run sheet. */
 const steps = (was: Wedding, is: Wedding, old = false): Step[] => {
   const { couple: _c, called: _n, host: _h, day: _d, today: _t, cur: _m, ...day } = is.day;
@@ -70,7 +74,7 @@ test("what was typed on a run sheet is in its row, and comes back as it was", as
   assert.deepEqual((await read()).run, rows.NO_RUN, "nobody has touched it");
   const run: RunPart = {
     list: [
-      { id: "drinks", at: "ceremony+75", who: ["couple:1"] }, { id: "car", gone: true }, { id: "ceremony", long: 60, where: "St. Kevin’s Church" }, { id: "some-new-thing-of-a-newer-page", note: "?" },
+      { id: "drinks", at: "ceremony+75", who: ["couple:1"] }, { id: "car", gone: true }, { id: "ceremony", long: 60, where: "St. Kevin’s Church" }, { id: "some-new-thing-of-a-newer-page", note: TULIP.repeat(500) },
       { id: mine, what: "Granny’s lift \u{1f697}", at: 780, long: 0, who: [a!.p.id, "couple:0", b!.p.id], note: "The side \"door\"" },
     ],
     given: [{ id: a!.p.id, name: `${a!.p.first} ${a!.last}`, on: "2026-09-12" }, { id: "couple:0", name: "Mara", on: "2026-09-12" }, { id: own(), name: "The venue", on: "2026-09-13" }],
@@ -83,8 +87,10 @@ test("what was typed on a run sheet is in its row, and comes back as it was", as
   const [row] = await db.select().from(weddingRun);
   assert.equal(row!.updatedBy, "mara");
   assert.doesNotMatch(row!.more! + row!.live!, /couple:/, "one of the two is their place in the rows, as with a chair");
-  await press(() => ({ list: [], given: [], live: rows.NO_RUN.live, without: undefined }));
+  await press(() => ({ list: [], given: [], live: rows.NO_RUN.live, without: [] }));
   assert.deepEqual((await read()).run, rows.NO_RUN);
+  await db.update(weddingRun).set({ more: JSON.stringify({ list: [], given: [] }) });
+  assert.deepEqual((await read()).run, rows.NO_RUN, "a row that says nothing of what is kept off the page");
 });
 
 test("the largest one there can be goes in, and one thing more doesn't", async () => {
@@ -110,12 +116,12 @@ test("whatever isn't one is refused, field by field, and nothing changes", async
   const nonsense: object[] = [
     thing({ id: "drinks", at: 1801 }), thing({ id: "drinks", at: -1 }), thing({ id: "drinks", at: 10.5 }), thing({ id: "drinks", at: "ceremony" }), thing({ id: "drinks", at: "ceremony+1801" }), thing({ id: "drinks", at: "dinner+10" }), thing({ id: "drinks", at: "ceremony+75 " }), thing({ id: "drinks", at: null }),
     thing({ id: "ceremony", at: 840 }), thing({ id: "evening", at: "ceremony+300" }),
-    thing({ id: "drinks", long: 1441 }), thing({ id: "drinks", what: "" }), thing({ id: "drinks", what: " " }), thing({ id: "drinks", what: "a".repeat(121) }), thing({ id: "drinks", what: "two\nlines" }), thing({ id: "drinks", where: "a".repeat(121) }), thing({ id: "drinks", note: "a".repeat(501) }), thing({ id: "drinks", note: 7 }),
+    thing({ id: "drinks", long: 1441 }), thing({ id: "drinks", what: "" }), thing({ id: "drinks", what: " " }), thing({ id: "drinks", what: "a".repeat(121) }), thing({ id: "drinks", what: "two\nlines" }), thing({ id: "drinks", where: "a".repeat(121) }), thing({ id: "drinks", note: "a".repeat(501) }), thing({ id: "drinks", note: TULIP.repeat(501) }), thing({ id: "drinks", note: 7 }),
     thing({ id: "drinks", who: [] }), thing({ id: "drinks", who: [id, id] }), thing({ id: "drinks", who: "couple:0" }), thing({ id: "drinks", who: ["couple:2"] }), thing({ id: "drinks", gone: false }), thing({ id: "drinks", cost: 12 }),
     thing({ id: "two words", long: 5 }), thing({ id: own(), at: 780 }), thing({ id: own(), what: "No time" }), thing({ id: "wr-1", what: "Not an id of this wedding", at: 780 }), { list: [{ id: "car", gone: true }, { id: "car", long: 5 }] }, { list: { drinks: {} } },
     { given: [{ id: "wg-of-somebody-else", name: "A stranger", on: "2026-09-12" }] }, { given: [{ id, name: "", on: "2026-09-12" }] }, { given: [{ id, name: "Twice", on: "2026-09-12" }, { id, name: "Twice", on: "2026-09-12" }] }, { given: [{ id, name: "When", on: "soon" }] }, { given: [{ id, name: "With a link", on: "2026-09-12", link: "https://example.test" }] },
     live({ on: "tomorrow" }), live({ done: { flowers: 1801 } }), live({ done: { flowers: null } }), live({ done: { "two words": 5 } }), live({ late: { from: 990, by: 0 } }), live({ late: { from: 990, by: 241 } }), live({ late: { from: 990 } }), live({ late: { from: 990, by: 15, who: "two words" } }), live({ late: { from: 990, by: 15, who: null } }), live({ pressed: { flowers: 1 } }),
-    { without: [] }, { without: ["money"] }, { without: ["food", "food"] }, { without: "food" }, { more: true },
+    { without: ["money"] }, { without: ["food", "food"] }, { without: "food" }, { more: true },
   ];
   const was = await read();
   for (const x of nonsense) {
@@ -249,7 +255,7 @@ test("whoever has a link gets the day, and nothing that wasn't meant for them", 
   const { W, marks } = marked(example("mara")), now = noon(W.day.today), guests = W.people.households.flatMap((h) => h.people).filter((p) => p.first && p.last && p.reply === "yes");
   const [a, b] = guests, silent = W.people.households.flatMap((h) => h.people).filter((p) => p.reply === null && p.first).map((p) => p.first);
   await kit.asProject(db, kit.ONE, W);
-  const run: RunPart = { list: [{ id: "speeches", who: [a!.id, b!.id], note: "Aoife first" }, { id: "car", gone: true }, { id: own(), what: "Granny’s lift", at: 700, where: "The side door", who: ["couple:1"] }], given: [{ id: a!.id, name: `${a!.first} ${a!.last}`, on: "2026-09-12" }, { id: b!.id, name: `${b!.first} ${b!.last}`, on: "2026-09-12" }], live: { on: W.day.day, done: {}, late: { from: 900, by: 15, who: b!.id } } };
+  const run: RunPart = { list: [{ id: "speeches", who: [a!.id, b!.id], note: "Aoife first" }, { id: "car", gone: true }, { id: own(), what: "Granny’s lift", at: 700, where: "The side door", who: ["couple:1"] }], given: [{ id: a!.id, name: `${a!.first} ${a!.last}`, on: "2026-09-12" }, { id: b!.id, name: `${b!.first} ${b!.last}`, on: "2026-09-12" }], live: { on: W.day.day, done: {}, late: { from: 900, by: 15, who: b!.id } }, without: [] };
   await kit.putWedding(db, kit.ONE, { ...W, run }, now);
   assert.ok(marks.length > 200, `${marks.length} marks`);
   await db.update(users).set({ email: "marked-mail@example.test" });
@@ -418,6 +424,21 @@ test("only on the day, wherever the wedding is, and only what is in it", async (
   assert.equal((await read()).run.live.done.flowers, 1500);
 });
 
+test("once the day has been, no guest's name, food or seat is on anybody's page any more, whatever it asks or presses", async () => {
+  const { db, now, aoife, send } = await onTheDay(), hour = 3600, night = now + 13 * hour, after = now + 40 * hour;
+  const get = async (at: number) => { const answer = await sheet.sheetByLink(db, aoife, null, false, at); assert.ok(answer.ok && answer.sheet); return answer; };
+  const names = (s: RunSheet) => [s.food, s.needs, s.tables].map((l) => l.length > 0), there = await get(night), gone = await get(after);
+  assert.deepEqual([names(there.sheet!), names(gone.sheet!)], [[true, true, true], [false, false, false]]);
+  assert.deepEqual({ ...gone.sheet, food: 0, needs: 0, tables: 0 }, { ...there.sheet, food: 0, needs: 0, tables: 0 }, "the hours, who does what and whom to ring stay");
+  assert.deepEqual(await sheet.sheetByLink(db, aoife, gone.rev, true, after), { ok: true, rev: gone.rev }, "a page that has the newest still only hears so");
+  // Refused because it is over, because it is nonsense, and one of the day itself that had no signal until now.
+  for (const [press, why] of [[{ done: ["flowers", 604] }, "over"], [{ nonsense: true }, "invalid"], [{ done: ["flowers", 604], ago: 40 * hour }, null], [{ done: ["flowers", 600], ago: 41 * hour }, null]] as const) {
+    const answer = await send(aoife, press, after);
+    assert.ok("sheet" in answer && answer.sheet);
+    assert.deepEqual([answer.ok ? null : answer.why, names(answer.sheet)], [why, [false, false, false]], JSON.stringify(press));
+  }
+});
+
 test("how often a phone may press is counted for its address and for its link, and a link that is none isn't looked up", async () => {
   const { db, aoife } = await onTheDay(), asked: string[] = [];
   const send = (secret: string, most: number) => sheet.sendPress(db, async (bucket, who) => { asked.push(`${bucket} ${who}`); return asked.length <= most; }, "203.0.113.7", secret, { late: null });
@@ -425,4 +446,29 @@ test("how often a phone may press is counted for its address and for its link, a
   assert.deepEqual(asked, []);
   assert.deepEqual(await send(aoife, 1), { ok: false, why: "limit" });
   assert.deepEqual(asked, ["send ip:203.0.113.7", `send link:${hashShareToken(aoife).slice(0, 32)}`]);
+});
+
+test("a phone that has pressed too often is refused, and the others on the same Wi-Fi are not", async () => {
+  const [aoife, liam] = [generateShareSecret(), generateShareSecret()], counted = new Map<string, number>();
+  // Only how often is asked here, so nothing is saved. The counter is a stand-in that counts as Redis does.
+  const db = { transaction: async () => ({ ok: true, rev: 1 }) } as unknown as ToolsDatabase, press = (secret: string) => sheet.sendPress(db, dayLimiter, "203.0.113.7", secret, { late: null });
+  const env: Record<string, string | undefined> = process.env, names = ["UPSTASH_REDIS_REST_URL", "UPSTASH_REDIS_REST_TOKEN", "KV_REST_API_URL", "KV_REST_API_TOKEN"], before = names.map((name) => env[name]), realFetch = globalThis.fetch;
+  try {
+    for (const name of names) delete env[name];
+    Object.assign(env, { KV_REST_API_URL: "https://redis.example.invalid", KV_REST_API_TOKEN: "synthetic-token" });
+    globalThis.fetch = async (_url, init) => {
+      const [[, k]] = JSON.parse(String(init!.body)) as [[string, string]];
+      counted.set(k, (counted.get(k) ?? 0) + 1);
+      return Response.json([{ result: counted.get(k) }, { result: 1 }]);
+    };
+    for (let i = 1; i <= 120; i++) assert.ok((await press(aoife)).ok, `press ${i}`);
+    assert.deepEqual(await press(aoife), { ok: false, why: "limit" });
+    assert.ok((await press(liam)).ok);
+    // All of them together have an end too, ten times as far away.
+    for (let i = 123; i <= 1200; i++) assert.ok((await press(generateShareSecret())).ok, `press ${i}`);
+    assert.deepEqual(await press(liam), { ok: false, why: "limit" });
+  } finally {
+    globalThis.fetch = realFetch;
+    names.forEach((name, i) => { if (before[i] === undefined) delete env[name]; else env[name] = before[i]; });
+  }
 });

@@ -116,8 +116,8 @@ export type RunGiven = { id: string; name: string; on: string };
 export type RunLive = { on: string | null; done: Record<string, number>; late: { from: number; by: number; who?: string } | null };
 export type RunPart = {
   list: RunThing[]; given: RunGiven[]; live: RunLive;
-  /** What the couple keep off the page that goes with a link: who sits where, who can't eat what. */
-  without?: ("tables" | "food")[];
+  /** What the couple keep off the page that goes with a link: who sits where, who can't eat what. Always a list, and empty when nothing is, so each of the two can keep something off at the same moment. */
+  without: ("tables" | "food")[];
 };
 
 export type Wedding = { rev: number; day: WeddingDayPart; people: PeoplePart; money: MoneyPart; room: RoomPart; run: RunPart };

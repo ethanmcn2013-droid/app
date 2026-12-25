@@ -25,7 +25,7 @@ export function UseInvitedAccount({ redirectUrl }: { redirectUrl: string }) {
   };
   return (
     <>
-      {is === "unsaved" ? <p role="alert" className="mt-3">Your last changes in Guests, Money and Seating aren&rsquo;t saved yet. If you sign out now, you lose them.</p> : null}
+      {is === "unsaved" ? <p role="alert" className="mt-3">Your last changes aren&rsquo;t saved yet. If you sign out now, you lose them.</p> : null}
       {is === "failed" ? <p role="alert" className="mt-3">Couldn&rsquo;t sign you out. Check your connection and try again.</p> : null}
       <button type="button" disabled={is === "busy"} onClick={() => void press()} className="mt-3 min-h-[44px] font-medium underline disabled:opacity-60">
         {is === "unsaved" ? "Sign out anyway" : "Sign out and use the invited account"}
