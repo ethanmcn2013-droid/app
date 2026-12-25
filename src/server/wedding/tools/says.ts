@@ -1,7 +1,7 @@
 import "server-only";
 
 import type { SaveMark, Step } from "@/lib/wedding/tools/door";
-import type { Person, Wedding } from "@/lib/wedding/tools/wedding";
+import type { Household, Person, Wedding } from "@/lib/wedding/tools/wedding";
 import type { Sent } from "./check";
 import { alike, type Known } from "./rules";
 import type { Stored } from "./stored";
@@ -89,12 +89,18 @@ export function lastSaves(text: string | null | undefined) {
  * has been answered for since, by themselves or by the other one of the two, the
  * newest answer counts, and not the one that happens to arrive last.
  *
+ * That is so in every save. A page that was offline first takes in the newest
+ * wedding, puts what was pressed on top of it, and sends that as if nobody had
+ * done anything in between.
+ *
  * What the page knew already is no news: whoever pressed had seen it. What it
  * didn't know is never lost without a trace, it stands as the answer before.
+ * `stayed` gets the families in which an answer that was pressed didn't count.
  */
-export function newestAnswers({ rows, context }: Stored, W: Wedding, pressed: PageSays["pressed"]): (is: Wedding) => Wedding {
+export function newestAnswers({ rows, context }: Stored, W: Wedding, pressed: PageSays["pressed"], stayed: Set<string> = new Set()): (is: Wedding) => Wedding {
   if (!pressed.size) return (is) => is;
-  const stored = new Map(W.people.households.flatMap((h) => h.people.map((p) => [p.id, { p, invited: h.invited }] as const)));
+  // Whoever is on the list is meant, before a copy of them that was taken off it.
+  const stored = new Map([...W.people.off.map((x) => x.h), ...W.people.households].flatMap((h) => h.people.map((p) => [p.id, { p, h }] as const)));
   const replied = new Map(rows.households.map((r) => [r.id, r.repliedAt]));
   // Never earlier than that answer. Both can be later, when something else about them was changed.
   const written = new Map(rows.guests.map((r) => [r.id, Math.min(r.updatedAt, replied.get(r.householdId) ?? r.updatedAt)]));
@@ -104,11 +110,26 @@ export function newestAnswers({ rows, context }: Stored, W: Wedding, pressed: Pa
     const o = is?.p;
     if (!press || !o?.reply || !o.on || alike({ reply: o.reply, how: o.how, on: o.on }, press.was)) return p;
     // Asked for something else now, so an answer to the old invitation is none to the new one.
-    if (!p.reply && invited !== is!.invited) return p;
+    if (!p.reply && invited !== is!.h.invited) return p;
     const on = press.at === null ? p.on ?? o.on : context.dayOf(press.at);
     const later = o.on === on ? press.at !== null && written.get(p.id)! > press.at : o.on > on;
     if (later || !p.reply || p.reply === o.reply) return { ...p, reply: o.reply, how: o.how, on: o.on, before: o.before };
     return { ...p, before: { reply: o.reply, on: o.on } };
   };
-  return (is) => ({ ...is, people: { ...is.people, households: is.people.households.map((h) => (h.people.some((p) => pressed.has(p.id)) ? { ...h, people: h.people.map((p) => newest(p, h.invited)) } : h)) } });
+  const family = (h: Household): Household => {
+    const people = h.people.map((p) => newest(p, h.invited));
+    if (people.every((p, i) => p === h.people[i])) return h;
+    const other = (k: "reply" | "how") => people.filter((p, i) => p[k] !== h.people[i]![k]).map((p) => stored.get(p.id)!);
+    for (const x of other("reply")) stayed.add(h.id).add(x.h.id);
+    // The page has taken it out of what came from their page. It is in there again.
+    const kept = new Set(other("how").map((x) => x.p.id));
+    const was = other("how").find((x) => x.h.id === h.id)?.h.came;
+    const came = !was ? h.came : was.length !== h.came.length ? was : h.came.map((c, i) => ({ ...c, said: [...was[i]!.said.filter((id) => kept.has(id) || c.said.includes(id)), ...c.said.filter((id) => !was[i]!.said.includes(id))] }));
+    return { ...h, people, came, answers: came.length };
+  };
+  return (is) => {
+    const { households: on, off } = is.people;
+    const now = { households: on.map(family), off: off.map((x) => { const h = family(x.h); return h === x.h ? x : { ...x, h }; }) };
+    return now.households.every((h, i) => h === on[i]) && now.off.every((x, i) => x === off[i]) ? is : { ...is, people: { ...is.people, ...now } };
+  };
 }

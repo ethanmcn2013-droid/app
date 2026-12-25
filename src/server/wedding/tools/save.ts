@@ -79,7 +79,8 @@ export function changedWedding(W: Wedding, steps: Sent["steps"], merged: boolean
   const sent = merged ? nothingLost(was, given, steps, says?.known, both) : given;
   told.push(...both.map((x) => ({ ...x, both: true as const })));
   if (merged && alike(sent, was)) return W;
-  const is = remembered(merged ? newest(sent) : sent, W);
+  const own = newest(sent);
+  const is = remembered(own, W);
   if (!merged) refuse("ids", strangers(is, W), () => []);
   let N: Wedding | null = null;
   try {
@@ -88,7 +89,7 @@ export function changedWedding(W: Wedding, steps: Sent["steps"], merged: boolean
     // Its sums can't even be done. Two changes that don't go together can come to that, one alone can't.
     if (!merged) throw error;
   }
-  if (!N || (merged && wrong(N).length)) N = mended(is, was);
+  if (!N || ((merged || own !== sent) && wrong(N).length)) N = mended(is, was);
   refuse("rules", wrong(N), () => wrong(W));
   // One of them can mean somebody the other has let go of. Then only what is new in it has to be theirs.
   if (merged) refuse("ids", strangers(N, W, true), () => []);
@@ -133,7 +134,12 @@ async function keep(tx: Parameters<typeof writeStoredWith>[0], stored: Stored, a
   if (says.after && !((saves.of(says.after[0])?.nr ?? 0) >= says.after[1])) return { part: says.from - 1 };
 
   const merged = stored.rev !== rev;
-  const N = changedWedding(W, sent.steps, merged, says, newestAnswers(stored, W, says.pressed), told);
+  const stayed = new Set<string>();
+  const newest = newestAnswers(stored, W, says.pressed, stayed);
+  let answered = false;
+  const N = changedWedding(W, sent.steps, merged, says, (is) => { const now = newest(is); answered ||= now !== is; return now; }, told);
+  // An answer that didn't count, because a newer one was here, is nothing to tell.
+  const did = says.did.filter((d) => d.part !== "guests" || d.at === null || !stayed.has(d.at));
   const next = N === W && stored.rows.settings ? stored.rows : toRows(N, stored.rows, stored.context, { at: now, by: actor });
   const other = (sum: string) => merged || turned || (sent.sum !== null && sum !== sent.sum);
   // What was done and taken back again is written down all the same: another window may still send only the first half of it.
@@ -146,9 +152,9 @@ async function keep(tx: Parameters<typeof writeStoredWith>[0], stored: Stored, a
   const back = toWedding(rows, stored.context);
   const sum = sumOf(back);
   if (sum !== sumOf(N)) opLog("error", "wedding_tools", "The rows say something else than what was saved", {});
-  const is = await writeStoredWith(tx, stored, rows, actor, { now, recentSaves: sent.mark === null ? undefined : saves.with(sent.mark, says.nr, stored.rev + 1), done: doneBy(actor, stored.rev + 1, now, [...says.did, ...told]) });
+  const is = await writeStoredWith(tx, stored, rows, actor, { now, recentSaves: sent.mark === null ? undefined : saves.with(sent.mark, says.nr, stored.rev + 1), done: doneBy(actor, stored.rev + 1, now, [...did, ...told]) });
   if (!other(sum)) return { rev: is, ...(Object.keys(links).length && { links }) };
-  if (!merged && !turned) opLog("warn", "wedding_tools", "A page had another wedding than its rows", {});
+  if (!merged && !turned && !answered) opLog("warn", "wedding_tools", "A page had another wedding than its rows", {});
   const all = everything(back, rows);
   return { rev: is, ...all, links: { ...all.links, ...links } };
 }

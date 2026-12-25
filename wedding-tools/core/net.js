@@ -120,7 +120,8 @@ if (typeof DOOR !== "undefined" && DOOR) Core.net = (() => {
   /* A guest has answered, or the other one of the two has done something: that is said, and the light comes on where it was. Several answers at once are one sentence, and of several things they did it is the last one */
   const words = (was, is, did) => {
     const d = did.at(-1), n = did.reduce((n, x) => n + (x.n || 1), -1), more = n > 0 && `${n} more ${n > 1 ? "changes" : "change"}`, t0 = d && byThem(d.name, d.text), by = d && (!more ? t0 : d.name && /[^.]\.$/.test(t0) ? `${t0.slice(0, -1)}, and ${more}.` : `${t0} And ${more}.`);
-    const old = new Map(was.people.households.map((h) => [h.id, h])), l = is.people.households.filter((h) => old.has(h.id) && h.came.length > old.get(h.id).came.length); if (!l.length) return d ? { part: d.part, op: "theirs", a: [d.at], text: by } : {};
+    const old = new Map(was.people.households.map((h) => [h.id, h])), l = is.people.households.filter((h) => old.has(h.id) && h.came.length > old.get(h.id).came.length); if (!l.length && !d) { const t = folk(was, is), h = t && is.people.households.find((h) => h.people.some((p) => { const o = old.get(h.id)?.people.find((x) => x.id === p.id); return o && o.reply !== p.reply; })); return h ? { part: "guests", op: "send", a: [h.id, {}], text: t } : {}; } // what was pressed here came later than a guest's own answer, and that one counts
+    if (!l.length) return { part: d.part, op: "theirs", a: [d.at], text: by };
     const h = l.at(-1), t = l.length > 1 && folk(was, is) || G.cameIn(old.get(h.id), h), both = (t) => (by ? `${t} ${by}` : t), wider = l.length === 1 && far(t, () => G.cameIn(old.get(h.id), h)).far; return { part: "guests", op: "send", a: [h.id, {}], text: both(t), ...(wider && { far: both(wider) }) };
   };
   /* whoever was offline reads what the other one did in the meantime, and behind it that everything is saved now. By itself that would take its place at once */

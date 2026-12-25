@@ -191,6 +191,66 @@ test("whatever two of them do to a few invitations at the same time, whoever was
   }
 });
 
+/* ---------- what a guest has answered ---------- */
+
+/** Adults who were asked and haven't answered, each with a family of their own. */
+const unanswered = (W: Wedding) => W.people.households.filter((h) => h.sent && h.invited === "day").flatMap((h) => h.people.filter((p) => !p.reply && !p.plusOf && !p.child && p.first).slice(0, 1).map((p) => ({ family: h.id, id: p.id })));
+const personIn = (W: Wedding, id: string): Person => W.people.households.flatMap((h) => h.people).find((p) => p.id === id) ?? assert.fail("on the list");
+const answerIn = (W: Wedding, id: string) => { for (const h of W.people.households) for (const p of h.people) if (p.id === id) return [p.reply, p.how, h.came.at(-1)?.said.includes(id) ?? false]; return assert.fail("on the list"); };
+
+test("an answer that was pressed offline never takes the place of a newer one from the guest: not the second press, and not when the wedding was closed in between", async () => {
+  // Four guests, and a press for each of them. Then the guests answer themselves.
+  const s = await two(780), { w, mara, finn } = s, four = unanswered(await s.is()).slice(0, 4);
+  assert.equal(four.length, 4);
+  mara.nav.onLine = false;
+  for (const g of four) { guests("reply", g.id, "yes")(mara); await w.run(20_000); }
+  await w.run(HOUR);
+  const say = ["no", "no", "yes", "no"] as const;
+  for (const [i, g] of four.entries()) { await byLink(s, g.family, { answers: { [g.id]: say[i]! } }); await w.run(60_000); }
+  mara.nav.onLine = true;
+  mara.tell("online");
+  await w.run(HEARD);
+  const W = await s.all("the tab stayed open");
+  assert.deepEqual(four.map((g) => answerIn(W, g.id)), say.map((x) => [x, "link", true]));
+  // Nobody is told of an answer that didn't count, and Undo doesn't bring it back.
+  assert.ok(!finn.heard.some((h) => /mara: .*coming/i.test(h.line) && !h.line.includes(personIn(W, four[2]!.id).first!)), finn.heard.map((h) => h.line).join(" | "));
+  for (let n = 0; n < 4; n++) undo(mara);
+  await w.run(HEARD);
+  const U = await s.all("she takes back all four");
+  assert.deepEqual(four.map((g) => answerIn(U, g.id)), say.map((x) => [x, "link", true]));
+
+  // The wedding is closed before it can be saved, and opened again after the guest has answered. Or the other one of the two has.
+  for (const theirs of ["the guest", "Finn"]) {
+    const t = await two(781), disk = new Map<string, string>(), [g] = unanswered(await t.is());
+    const phone = await t.w.open("mara", disk);
+    await t.w.run(1000);
+    phone.nav.onLine = false;
+    guests("reply", g!.id, "yes")(phone);
+    money("rename", costOf(phone.CORE.core.W, "Cake").id, "The cake")(phone);
+    await t.w.run(3000);
+    phone.close();
+    await t.w.run(HOUR);
+    if (theirs === "Finn") guests("reply", g!.id, "no")(t.finn); else await byLink(t, g!.family, { answers: { [g!.id]: "no" } });
+    await t.w.run(HOUR);
+    const again = await t.w.open("mara", disk);
+    await t.w.run(HEARD);
+    const N = await t.all(`closed, and ${theirs} answered`);
+    assert.deepEqual(answerIn(N, g!.id), theirs === "Finn" ? ["no", "told", false] : ["no", "link", true], theirs);
+    assert.equal(answerIn(again.CORE.core.W, g!.id)[0], "no", `${theirs}: on her own screen as well`);
+    assert.ok(costOf(N, "The cake"), "and what else she did is there");
+  }
+});
+
+test("an answer that is pressed after the guest's own counts, and what the guest had said stands behind it", async () => {
+  const s = await two(782), [g] = unanswered(await s.is());
+  await byLink(s, g!.family, { answers: { [g!.id]: "no" } });
+  await s.w.run(HEARD);
+  guests("reply", g!.id, "yes")(s.mara);
+  await s.w.run(HEARD);
+  const p = personIn(await s.all("she knew of it"), g!.id);
+  assert.deepEqual([p.reply, p.how, p.before?.reply], ["yes", "told", "no"]);
+});
+
 /* ---------- what has been paid ---------- */
 
 const money = (op: string, ...a: unknown[]): Press => (p) => { p.wake("money"); assert.ok(p.M.Store.change(op, ...a), `${op} ${JSON.stringify(a)}: nothing has changed`); };
