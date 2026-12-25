@@ -21,7 +21,7 @@ import styles from "./home-bento.module.css";
  */
 export function HomeBentoView({ model, targetHref = PROJECT_APP_PATH, wedding = null }: { model: HomeBento; /** Where "Set a target date" goes, with its wedding. Null for whoever can't set it there. */ targetHref?: string | null; wedding?: HomeWedding | null }) {
   const newUser = !model.hasProjects;
-  const beside = bigDayBesideWedding(model, wedding?.projectId ?? null);
+  const beside = bigDayBesideWedding(model, wedding);
   return (
     <div className={`${styles.page} thin-scroll`}>
       <HomeArrival className={styles.inner}>

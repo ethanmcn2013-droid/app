@@ -24,6 +24,8 @@ export type HomeWeddingStep = Readonly<{
 export type HomeWedding = Readonly<{
   projectId: string;
   projectName: string;
+  /** "2027-03-13", or null without one. */
+  day: string | null;
   /** "79 days to go" */
   countdown: string;
   steps: readonly HomeWeddingStep[];
@@ -130,5 +132,5 @@ export function calmOf({ today, day, guests, seating, money }: WeddingFigures): 
 }
 
 export const homeWedding = (f: WeddingFigures, { id, name }: Readonly<{ id: string; name: string }>, may: HomeMay): HomeWedding => ({
-  projectId: id, projectName: name, countdown: countdownOf(f), steps: stepsOf(f, { id, name }, may), calm: calmOf(f),
+  projectId: id, projectName: name, day: f.day, countdown: countdownOf(f), steps: stepsOf(f, { id, name }, may), calm: calmOf(f),
 });
