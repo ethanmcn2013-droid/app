@@ -101,6 +101,8 @@
 .edge:not(.open, .finding) .rt.sug .rt-body, .edge .rt:is(.takes, .aim:not(.cant)) .rt-body { stroke: var(--accent); stroke-width: 2; }
 .edge:not(.open, .finding) .rt.first .rt-body { stroke: var(--accent-half); }
 .edge:not(.arr) .rt:focus-visible .rt-body { stroke: var(--fg); stroke-width: 2.5; }
+/* that ring leaves the one table and stands round the other in the same frame, with everything else that a press changes */
+.edge:not(.arr, .carrying) .rt:is(.sug, .first, :not(:hover)) .rt-body { transition: fill 120ms var(--ease); }
 /* a table without room for them steps back, and its people don't. Its name stays lighter than the number under it */
 .m-grid:not(.finding, .carrying) .rt.cant:not(.looked) .rt-face { opacity: .6; }
 .m-grid:not(.finding, .carrying) .rt.cant:not(.looked) .rt-leaf.on { opacity: .5; }
