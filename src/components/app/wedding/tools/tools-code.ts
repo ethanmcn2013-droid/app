@@ -1,13 +1,17 @@
 /** The code of the three tools. Each is a chunk of its own: the one in the address comes with its page, the others when there is time or somebody goes there. */
 
 import { readAhead, type ToolName, type WeddingTool } from "@wedding-tools/host/open.mjs";
+import { fetchLeaves, whenLeavesAreIn } from "./leaves";
 import { whenLettersAreIn } from "./letters";
 
 const FETCH: Readonly<Record<ToolName, () => Promise<{ tool: WeddingTool }>>> = {
   guests: () => import("@wedding-tools/made/guests"),
   money: () => import("@wedding-tools/made/money"),
-  // Its signs and cards are set in letters the app has nowhere else.
-  seating: () => Promise.all([import("@wedding-tools/made/seating"), import("./print-letters")]).then(([made]) => made),
+  // Its signs and cards are set in letters the app has nowhere else, and its tables carry leaves.
+  seating: () => {
+    void fetchLeaves();
+    return Promise.all([import("@wedding-tools/made/seating"), import("./print-letters")]).then(([made]) => new Promise((then) => { whenLeavesAreIn(() => then(made)); }));
+  },
 };
 const here: Partial<Record<ToolName, WeddingTool>> = {};
 
