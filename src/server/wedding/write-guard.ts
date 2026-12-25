@@ -13,11 +13,12 @@ import { isProjectId } from "@/lib/projects/project-ref";
  *
  * The action passes the Project id the page rendered and the signed-in
  * person. Inside one immediate writer transaction this proves, in order:
- * membership with the `createOrEditTasks` capability (ADR 0001 §9, object
+ * membership with the `editWedding` capability (ADR 0001 §9, object
  * operation), an archived Project refused, a Project being deleted refused,
- * and the Project must be a wedding. Only then does the write run, with the
- * proven Project id; every statement it makes carries that id, so an id from
- * another Project matches nothing.
+ * and the Project must be a wedding. A completed one is not refused: that is
+ * only about its tasks. Only then does the write run, with the proven Project
+ * id; every statement it makes carries that id, so an id from another Project
+ * matches nothing.
  *
  * The proofs are asked in one tick, because the database answers those in one
  * trip across the network, and are looked at in the order above.
@@ -62,7 +63,7 @@ export async function provenWrite<T, R>(
   try {
     const value = await database.transaction(async (tx) => {
       const [grant, deleting, project, read] = await Promise.all([
-        authorizeStoredProject({ storedProjectId: projectId, capability: "createOrEditTasks", actorUserId, archivePolicy: "enforce", executor: tx }),
+        authorizeStoredProject({ storedProjectId: projectId, capability: "editWedding", actorUserId, archivePolicy: "enforce", executor: tx }),
         assertProjectNotDeleting(tx, projectId).then(() => null, (error: unknown) => ({ error })),
         readWeddingProjectWith(tx, projectId),
         beside(projectId, tx),

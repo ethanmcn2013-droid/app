@@ -42,6 +42,7 @@ export function coreAuthorization(
       open: true,
       viewPrivateTimeline: true,
       createOrEditTasks: true,
+      editWedding: true,
       manageProject,
       moveIntoPlanningPeriod: manageProject,
       curatePrimaryTimeline: manageProject,

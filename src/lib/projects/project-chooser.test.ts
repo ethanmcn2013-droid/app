@@ -16,6 +16,7 @@ test("an archived Project shows the day it was archived", () => {
       open: true,
       viewPrivateTimeline: true,
       createOrEditTasks: true,
+      editWedding: true,
       manageProject: true,
       moveIntoPlanningPeriod: true,
       curatePrimaryTimeline: true,

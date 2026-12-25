@@ -233,28 +233,42 @@ test("a wedding that is being deleted can be looked at, and whoever changes some
   assert.equal(!away.ok && away.why, "away");
 });
 
-test("a page knows from the start why nothing can be changed, and who can open a completed wedding again", async () => {
-  const { db, now } = await wedding();
+test("a completed wedding goes on in all three tools, for both of them; and a page knows from the start why nothing can be changed", async () => {
+  const { db, now, W } = await wedding();
   const at = new Date((now - 4 * 86_400) * 1000);
   const set = (values: Partial<typeof workspaces.$inferInsert>) => db.update(workspaces).set(values).where(eq(workspaces.id, kit.ONE));
-  const can = async (who: string) => (await save.openWith(db, who, kit.ONE, now))?.can;
-  assert.deepEqual([await can("mara"), await can("finn"), await save.whyNot(db, "mara", kit.ONE)], [{ edit: true }, { edit: true }, null]);
+  const open = (who: string) => save.openWith(db, who, kit.ONE, now), can = async (who: string) => (await open(who))?.can;
+  /** A note with a family, one with a cost, and what a table is called. */
+  const noted = (V: Wedding, text: string): Wedding => ({
+    ...V, people: { ...V.people, households: V.people.households.map((h, i) => (i ? h : { ...h, ours: text })) },
+    money: { ...V.money, costs: V.money.costs.map((c, i) => (i ? c : { ...c, note: text })) }, room: { ...V.room, tables: V.room.tables.map((t, i) => (i ? t : { ...t, name: text })) },
+  });
+  const notes = async () => { const { people, money, room } = await kit.weddingIn(db, kit.ONE, "mara", now); return [people.households[0]!.ours, money.costs[0]!.note, room.tables[0]!.name]; };
+  const saves = async (who: string, text: string) => { const V = await kit.weddingIn(db, kit.ONE, "mara", now), done = await save.saveWith(db, who, kit.ONE, steps(V, noted(V, text)), await kit.revisionOf(db, kit.ONE), now); return done.ok || done.why; };
+
   await set({ completedAt: at });
-  const done = { edit: false, why: "completed", on: at.toISOString() };
-  assert.deepEqual([await can("mara"), await can("finn")], [{ ...done, reopen: true }, { ...done, reopen: false }]);
-  assert.deepEqual([await save.whyNot(db, "mara", kit.ONE), await save.whyNot(db, "finn", kit.ONE)], [{ ...done, reopen: true }, { ...done, reopen: false }]);
-  // More than one can hold. Reopening wouldn't help then, so it isn't offered.
+  assert.equal(Object.keys((await open("mara"))?.links ?? {}).length, W.people.households.length, "its families get their links, as in any other");
+  for (const who of ["mara", "finn"]) {
+    const text = `${who} was here`;
+    assert.deepEqual([await can(who), await save.whyNot(db, who, kit.ONE), await saves(who, text), await notes()], [{ edit: true }, null, true, [text, text, text]]);
+  }
+  assert.deepEqual([await saves("aoife", "a stranger was here"), await open("aoife")], ["denied", null]);
+
+  // Archived or being deleted, it is as shut as any other. More than one can hold.
   await set({ archivedAt: at });
-  assert.deepEqual(await can("mara"), { edit: false, why: "archived" });
+  assert.deepEqual([await can("mara"), await save.whyNot(db, "mara", kit.ONE), await saves("mara", "too late")], [{ edit: false, why: "archived" }, { edit: false, why: "archived" }, "denied"]);
   await db.insert(projectDriveOperations).values({ id: "op-2", workspaceId: kit.ONE, operationKind: "project_delete", status: "pending", dedupeKey: "b".repeat(64) });
   assert.deepEqual(await can("mara"), { edit: false, why: "deleting" });
+  await set({ archivedAt: null });
+  assert.deepEqual([await can("mara"), await saves("mara", "too late")], [{ edit: false, why: "deleting" }, "denied"]);
+  assert.deepEqual(await notes(), Array(3).fill("finn was here"));
   // A stranger is told no reason, or it would say that there is such a wedding.
   for (const id of [kit.ONE, "p-0000000000000000000099", ""]) assert.equal(await save.whyNot(db, "aoife", id), null);
 });
 
 test("somebody who may only look at a wedding is told that", () => {
-  const capabilities = { createOrEditTasks: false, manageProject: false } as Parameters<typeof save.canOf>[0]["capabilities"];
-  assert.deepEqual(save.canOf({ capabilities, archived: false }, false, null), { edit: false, why: "look" });
+  const capabilities = { editWedding: false } as Parameters<typeof save.canOf>[0]["capabilities"];
+  assert.deepEqual(save.canOf({ capabilities, archived: false }, false), { edit: false, why: "look" });
 });
 
 test("an id of another wedding is never written to, and never taken in", async () => {

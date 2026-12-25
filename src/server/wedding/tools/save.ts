@@ -1,8 +1,6 @@
 import "server-only";
 
-import { eq } from "drizzle-orm";
 import { proveProjectCapability, type ProjectGrant } from "@/server/actions/project-authz";
-import { workspaces } from "@/server/db/schema";
 import { opLog } from "@/server/operational-log";
 import { projectsBeingDeleted } from "@/server/projects/project-deletion-fence";
 import { GuestListError } from "@/server/wedding/guests";
@@ -228,19 +226,18 @@ export async function pullWith(database: Pick<ToolsDatabase, "select" | "batch" 
   if (!grant.ok || !at || (at.rev === rev && (typeof day !== "string" || day === at.day))) return null;
   const first = await readStored(database, id, actor, now);
   if (!first?.isWedding) return null;
-  const edit = grant.capabilities.createOrEditTasks;
+  const edit = grant.capabilities.editWedding;
   const { stored = first, links, later } = edit && day === LINKS_TO_COME && linksWanted(first.rows.households) ? await allLinks(database, actor, id, now) : { later: false };
   if (later && stored.rev === rev) return null;
   const did = toldTo(actor, rev as number, stored.done, stored.context);
   return { W: docOf(toWedding(stored.rows, stored.context)), rev: stored.rev, has: hasOf(stored.rows), ...(did.length && { did }), day: later ? LINKS_TO_COME : projectSum(stored.context), ...(edit && { links: { ...linksOf(stored.rows.households), ...links } }) };
 }
 
-/** Whether they can change it, and if not, why. More than one can hold, and then it is the first of these: what is being deleted can't be reopened, and nor can what is archived. */
-export function canOf({ capabilities, archived }: Pick<ProjectGrant, "capabilities" | "archived">, deleting: boolean, completedAt: Date | null): ToolsCan {
-  if (capabilities.createOrEditTasks && !deleting) return { edit: true };
+/** Whether they can change it, and if not, why. More than one can hold, and then it is the first of these. That it is completed is never the reason: that is only about its tasks. */
+export function canOf({ capabilities, archived }: Pick<ProjectGrant, "capabilities" | "archived">, deleting: boolean): ToolsCan {
+  if (capabilities.editWedding && !deleting) return { edit: true };
   if (deleting) return { edit: false, why: "deleting" };
   if (archived) return { edit: false, why: "archived" };
-  if (completedAt) return { edit: false, why: "completed", on: completedAt.toISOString(), reopen: capabilities.manageProject };
   return { edit: false, why: "look" };
 }
 
@@ -248,12 +245,11 @@ export function canOf({ capabilities, archived }: Pick<ProjectGrant, "capabiliti
 export async function whyNot(database: Pick<ToolsDatabase, "select">, actor: string, projectId: string): Promise<ToolsCan | null> {
   const id = parseProjectId(projectId);
   if (id === null) return null;
-  const [grant, [project], going] = await Promise.all([
+  const [grant, going] = await Promise.all([
     proveProjectCapability(actor, id, "open", "defer", database as never),
-    database.select({ completedAt: workspaces.completedAt }).from(workspaces).where(eq(workspaces.id, id)).limit(1),
     projectsBeingDeleted(database as never, [id]),
   ]);
-  const can = grant.ok && project ? canOf(grant, going.has(id), project.completedAt) : null;
+  const can = grant.ok ? canOf(grant, going.has(id)) : null;
   return can?.edit ? null : can;
 }
 
@@ -263,7 +259,7 @@ export async function openWith(database: Pick<ToolsDatabase, "select" | "batch" 
   if (id === null) return null;
   const [grant, first, going] = await Promise.all([proveProjectCapability(actor, id, "open", "defer", database as never), readStored(database, id, actor, now), projectsBeingDeleted(database as never, [id])]);
   if (!grant.ok || !first?.isWedding) return null;
-  const can = canOf(grant, going.has(id), first.completedAt), { edit } = can;
+  const can = canOf(grant, going.has(id)), { edit } = can;
   const { stored = first, links, later } = edit && linksWanted(first.rows.households) ? await allLinks(database, actor, id, now) : { later: false };
   return {
     W: docOf(toWedding(stored.rows, stored.context)), rev: stored.rev, has: hasOf(stored.rows), day: later ? LINKS_TO_COME : projectSum(stored.context), name: stored.name ?? "", me: placeOf(stored.context, actor), can,
