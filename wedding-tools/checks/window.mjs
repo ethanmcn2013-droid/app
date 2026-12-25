@@ -27,7 +27,7 @@ const G = ((addEventListener, document) => {\n${read("guests", upTo("guests", "s
 const M = ((addEventListener, document) => {\n${read("money", upTo("money", "store"))}\nreturn { Store, CHANGE, faults, facts, rowOf, WEDDINGS };\n})(ears.money.on, ears.money.doc);
 const X = ((addEventListener, document) => {\n${read("seating", upTo("seating", "venue")).replace("const picture = (", 'const picture = () => "", picture0 = (')}
 const drawAll = () => {}, drawView = drawAll, go = (v) => { S.view = v; }, drawHead = () => 0, minded = () => 0, pointAt = () => 0, NEXT = { line: () => [], heard: (why) => CORE.heard?.("seating", why) ?? null, find: () => [], to: () => 0 }; pose.V = { up: false, kx: 1, ky: 1, ox: 0, oy: 0, w: RW, h: RH }; pose.s = 1; pose.at = { get: (id) => T(id) && { x: T(id).x, y: T(id).y, s: 1, turns: 0, lab: {} } }; wireStage();
-return { S, P, HH, GROUP, COUPLE, D, T, history, future, sit, snap, save, remember, undo, redo, undoIn, startAgain, counts, offerTable, upTable, choicesFor, clashAt, ${PRESS} };\n})(ears.seating.on, ears.seating.doc);
+return { S, P, HH, GROUP, COUPLE, D, T, history, future, sit, snap, save, remember, undo, redo, undoIn, startAgain, counts, offerTable, upTable, firstUp, passedBy, penText, choicesFor, clashAt, ${PRESS} };\n})(ears.seating.on, ears.seating.doc);
 return { CORE, G, M, X };`);
 let SEEN;
 /** A window. disk: what is kept in this browser. door: where the server is, or null, and fetch: the way there. timers: { set, clear, now }, for a test that has its own clock. crypto: for ids that are the same every time. */
