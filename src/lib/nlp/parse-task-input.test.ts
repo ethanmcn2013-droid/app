@@ -2,8 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { parseTaskInput } from "@/lib/nlp/parse-task-input";
 
-const now = new Date(2026, 11, 25, 12);
-const title = (input: string) => parseTaskInput(input, now).title;
+const title = (input: string) => parseTaskInput(input).title;
 
 test("a word that ends in on, at or by keeps its end when a date follows it", () => {
   assert.equal(title("Write the words for the invitation 8 January"), "Write the words for the invitation");
