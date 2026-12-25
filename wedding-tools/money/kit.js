@@ -113,9 +113,11 @@ const meant = (from) => { const at = from.closest?.("[data-do]"), f = from.close
      data-again: it may be pressed again and again. Only the same thing, though: Undo twice is never Undo and then Redo
      A finger doesn't rest on the glass: what it comes down on after 300 ms they have looked for. The menu always answers, because it stands where the way back was. As in Guests */
 const THROWS = /^(noForm|noQuote|noMoney)$/; /* these throw away what they typed, and there is no Undo for that: one that has come up under a pointer that rests waits longer */
+/* paid with a finger: the bill says so for READ ms, and then the next one has its button in the same place. Whoever wasn't sure and taps again must not pay that one too, so it takes a finger half a second after it has come */
+const AGAIN = 300 + 500;
 const slip = (e, b, does = b?.dataset.do) => {
   const t = e.timeStamp, same = kindOf(does) === kindOf(last.does); if (e.detail || e.type === "pointerdown" ? Math.hypot(e.clientX - last.x, e.clientY - last.y) >= (finger ? 44 : 14) : !b || walked) return false; // a finger never comes down twice in quite the same place, so its place is larger, as in Guests
-  const hand = e.detail || e.type === "pointerdown"; if (hand && does === "phMenu") return false; if (finger && hand) return !(b && "again" in b.dataset && same) && t - last.at < 300;
+  const hand = e.detail || e.type === "pointerdown"; if (hand && does === "phMenu") return false; if (finger && hand) return !(b && "again" in b.dataset && same) && t - last.at < (same && kindOf(does) === "pay" ? AGAIN : 300);
   return !(b && "again" in b.dataset && same) && (t - last.any < 350 || t - last.at < (THROWS.test(kindOf(does)) ? 1500 : 700) && (b ? does !== last.does && !(same && b.dataset.enter) : isBox(e.target)));
 };
 /* and what the first press has set off goes on, also when there is nothing in that place any more */
