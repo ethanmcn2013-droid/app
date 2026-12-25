@@ -80,7 +80,7 @@ const sendEl = (S, h) => {
   const run = UI.run?.includes(h.id) && UI.run, to = mobile(h.phone), done = !run && askedToday(S, h), n = done && nextFor(S, h.id), said = withName(h.people.filter((p) => p.reply)).map((p) => called(h, p));
   const sub = [run ? `Message ${run.indexOf(h.id) + 1} of ${run.length}` : done ? "" : esc(headOfMsg(S, h)) + (roundOf(S, h) && `. ${roundOf(S, h)}`), to ? `<span class="nobr">To ${esc(h.phone)}</span>` : landline(h) && !done && `${esc(h.phone)} is a landline, so ring them`, said.length && `${esc(list(said))} ${said.length > 1 ? "have" : "has"} replied`].filter(Boolean).join(". ");
   return `<div class="card ph-send" data-k="send-${h.id}"><header><div><h2 tabindex="-1">${whole1(h, nameLine(h, h.people))}</h2><p class="sub">${sub}</p></div><button type="button" class="x" data-k="shut" data-do="shut" aria-label="${run ? "Stop here" : "Close"}">${ico("cross")}</button></header>${done ? `<section class="msg" data-k="msg"><p class="ok">${ico("tick")}${h.again.length ? "You asked them again today." : "You invited them today."}</p>${n ? btn(`Next: ${nameLine(n, toAsk(n) ? n.people : waitingIn(n))}`, "sendTo:" + n.id, { k: "nx", cls: "pri" }) : `<p class="hint">That's everybody for now.</p>`}</section>`
-    : `<section class="msg" data-k="msg">${letterEl(S, h)}${goHere(S, h, run ? btn("Skip", "skip:" + h.id, { k: "sk" }) : "")}</section>`}</div>`;
+    : `<section class="msg" data-k="msg">${letterEl(S, h)}${goHere(S, h, run ? btn("Skip", "skip:" + h.id, { k: "sk" }) : skipFed(S, h))}</section>`}</div>`;
 };
 const gone1 = (h, how) => { UI.went = aboutNow(h); UI.by = how; UI.copied = null; };
 Object.assign(ACT, {
