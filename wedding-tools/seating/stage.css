@@ -91,12 +91,15 @@
    faint, where a press would put it */
 @media (hover: hover) { .m-grid .rt:hover .rt-sug { opacity: 1; stroke: var(--rule-2); } }
 .m-grid .rt.sug .rt-sug { stroke: var(--accent); }
+/* another one is being tried. The one that was suggested keeps a thin ring of the same colour, so nobody has to remember which it was */
+.m-grid .rt.first .rt-sug { opacity: 1; stroke: var(--accent-half); stroke-width: 1; }
 .m-grid .rt.looked .rt-sug { opacity: 1; stroke: var(--fg-2); }
 /* where the room itself is drawn a table is marked at its own edge: a ring round its chairs would run through names and into its neighbours */
 #stage.edge .rt .rt-sug, .edge:not(.arr) .rt:focus-visible .rt-foc { opacity: 0; }
 @media (hover: hover) { .edge:not(.arr) .rt:hover .rt-body { stroke: var(--fg-3); } .edge.carrying .rt.can:hover .rt-body { stroke: var(--accent); stroke-width: 2; } }
 .edge .rt.looked .rt-body { stroke: var(--fg); stroke-width: 1.5; }
 .edge:not(.open, .finding) .rt.sug .rt-body, .edge .rt:is(.takes, .aim:not(.cant)) .rt-body { stroke: var(--accent); stroke-width: 2; }
+.edge:not(.open, .finding) .rt.first .rt-body { stroke: var(--accent-half); }
 .edge:not(.arr) .rt:focus-visible .rt-body { stroke: var(--fg); stroke-width: 2.5; }
 /* a table without room for them steps back, and its people don't. Its name stays lighter than the number under it */
 .m-grid:not(.finding, .carrying) .rt.cant:not(.looked) .rt-face { opacity: .6; }

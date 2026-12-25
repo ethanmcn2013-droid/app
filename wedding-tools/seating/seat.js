@@ -127,9 +127,9 @@ const drawSign = (back = false) => {
 };
 
 /* ----- the words ----- */
-/* a table somebody chose is only being tried until they press the button, and the card says so */
+/* A table somebody chose is only being tried until they press the button, and the card says so. The one that was suggested is that again when they come back to it, whichever way, unless they chose the chair as well */
 const trying = () => { const h = S.queue[0]; return !!S.mine[h] && S.offer[h] === upTable()?.id; };
-const penText = () => trying() ? "Trying this one" : moreTable() || !kinTable() && offerTable() === firstFor() ? "Suggested" : "Also free";
+const penText = () => { const t = firstUp(), first = !!t && isUp(t); return trying() && !(first && S.pick?.h !== S.queue[0]) ? "Trying this one" : first ? "Suggested" : "Also free"; };
 const firstFor = (h = S.queue[0]) => choicesFor(h)[0];
 /* why this table: who is there already, and what they are to the ones who are going */
 const crowdText = (t, ids, card = false) => {
@@ -406,7 +406,7 @@ const split = (first) => {
   remember(`${cap1(HH[h].short)} separately`); const k = partsOf(h).sort((a, b) => HH[b].people.includes(first) - HH[a].people.includes(first)); S.queue.splice(0, 1, ...k); if (S.offer[h]) S.offer[k[0]] = S.offer[h];
   if (i != null) S.pick = { h: k[0], id: t.id, i };
   // the next one of them is offered another table, since they are being seated apart
-  const mine = offerTable(k[0]); if (k[1]) { const o = choicesFor(k[1]).find((t) => t !== mine); if (o) S.offer[k[1]] = o.id; }
+  const mine = offerTable(k[0]); if (k[1]) { const o = choicesFor(k[1]).find((t) => t !== mine); if (o) { S.offer[k[1]] = o.id; nextBest.set(k[1], o.id); } }
   S.note = { text: `One at a time: ${andList(names(HH[h].people))}.` }; drawAll();
 };
 /* the ones they came with sit at a table that has no chair left for them. It gets the chairs, and they sit down there: one press, and one Undo */

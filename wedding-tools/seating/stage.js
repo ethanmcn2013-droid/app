@@ -398,7 +398,16 @@ const spread = (V, z, stay = null) => {
   }
   return new Map(l.map((q) => [q.id, [q.x, q.y]]));
 };
-const poseNow = () => {
+/* Another table is being tried: the one that was suggested says so under itself, before whose table it is. It takes no more floor for that than there is, and nothing makes way for it: what would touch another table, or a word on the floor, is said shorter */
+const saySuggested = (p) => {
+  const t = p && !isPhone() && !S.arrange && !S.going && !S.open ? passedBy() : null, a = t && p.at.get(t.id); if (!a || a.lab.out || a.lab.low) return p;
+  const like = [...p.at].find(([, b]) => b.lab?.sub), y = a.lab.sub?.y ?? (like && half(t, a.turns)[1] * a.s + like[1].lab.sub.y - half(T(like[0]), like[1].turns)[1] * like[1].s); if (y == null) return p;
+  const B = p.B || p.R, g = kindOf(t)?.g, words = [...(g ? [`Suggested, ${g}`, `Suggested, ${g.replace(/^(\S+'s \S+) friends$/, "$1")}`] : []), "Suggested"], x = a.x + (a.lab.sub?.x || 0), at = (q, w) => [q.x - w, q.y - 13, q.x + w, q.y + 4], solid = [];
+  for (const o of S.tables) if (o !== t) { const b = p.at.get(o.id), [hx, hy] = half(o, b.turns), l = b.lab.sub; solid.push([b.x - hx * b.s, b.y - hy * b.s, b.x + hx * b.s, b.y + hy * b.s]); if (l) solid.push(at({ x: b.x + l.x, y: b.y + l.y }, textW(l.txt, subSize()) / 2)); }
+  if (p.V) { const d = S.dance; if (d.on && d.w) { const [X, Y] = pt(d.x, d.y, p.V); solid.push([X - d.w * p.V.kx / 2, Y - d.h * p.V.ky / 2, X + d.w * p.V.kx / 2, Y + d.h * p.V.ky / 2]); } for (const q of firmAt(p.V)) solid.push([q.x - q.hw, q.y - q.hh, q.x + q.hw, q.y + q.hh]); for (const c of $$("#ground .fl-cap:not(.off)")) { const [X, Y, r] = c.dataset.at.split(" ").map(Number), w = textW(c.textContent, 13) / 2; solid.push(r ? [X - 14, Y - w, X + 14, Y + w] : [X - w, Y - 13, X + w, Y + 4]); } }
+  const txt = words.find((s) => { const w = textW(s, subSize()) / 2, r = at({ x, y: a.y + y }, w + 6); return r[0] > B.x + 2 && r[2] < B.x + B.w - 2 && !solid.some((q) => hits4(q, r)); }) || (a.lab.sub ? "" : "Suggested"); if (txt) a.lab.sub = { x: 0, ...a.lab.sub, y, txt }; return p;
+};
+const poseNow = () => saySuggested(poseOf()), poseOf = () => {
   if (S.view === "room") { const R = areaOf("#canvas"); return R && floorPose(R, "floor"); }
   if (S.view !== "seat") return null;
   const f = areaOf("#finRoom"), R = f || areaOf("#gridArea"), q = R && !f && S.tables.length ? floorPose(R, "grid") : null;
@@ -616,13 +625,13 @@ const lightIn = (glow, t, a, V) => {
 };
 const el = (n, cls) => { const e = document.createElementNS(NS, n); if (cls) e.setAttribute("class", cls); return e; };
 const put = (e, a) => { const v = `translate(${f2(a.x)}px,${f2(a.y)}px)${a.r ? ` rotate(${a.r}deg)` : ""}`; if (e.style.transform !== v) e.style.transform = v; };
-const stageLabel = (t, ot, kin) => {
+const stageLabel = (t, ot, kin, first) => {
   const c = `${t.name}, ${taken(t)} of ${t.cap}`, hh = nowHH(), more = t === kin ? ", with more chairs" : "";
   if (S.carry) return `${c}. ${free(t) ? `Move ${P[S.carry].m} here` : `Full. Swap ${P[S.carry].m} with somebody here`}`;
-  if (S.view === "seat" && hh) return `${c}${t === ot ? `, suggested for ${hh.short}${more}${fits(t) && !S.look && !S.hi ? `. Enter seats ${hh.people.length > 1 ? "them" : hh.short} there` : ""}` : fits(t) || more ? `. Try ${hh.short} here${more}` : free(t) ? ", not enough chairs together" : ", full"}`;
+  if (S.view === "seat" && hh) return `${c}${t === first ? ", suggested first" : ""}${t === ot ? `, ${first ? "being tried" : "suggested"} for ${hh.short}${more}${fits(t) && !S.look && !S.hi ? `. Enter seats ${hh.people.length > 1 ? "them" : hh.short} there` : ""}` : fits(t) || more ? `. Try ${hh.short} here${more}` : free(t) ? ", not enough chairs together" : ", full"}`;
   // what a press does to it, and who sits there: that stands under it, and is not read there
   if (S.arrange && !S.going) return S.sel === t.id ? `${t.name}, chosen. Arrow keys move it` : `${c}. Enter chooses it`;
-  const k = kindOf(t); return `${c}${k ? `, ${k.g}` : ""}${t === ot ? `, suggested for ${hh.short}${more}` : ""}`;
+  const k = kindOf(t); return `${c}${k ? `, ${k.g}` : ""}${t === ot ? `, ${first ? "being tried" : "suggested"} for ${hh.short}${more}` : t === first ? `, suggested first for ${hh.short}` : ""}`;
 };
 /* a word on the wall or by the door is not there while a table stands on it */
 const wordClear = (c, x, y) => {
@@ -715,7 +724,7 @@ const drawStage = ({ still = false, how = "", hold = null, pop = null } = {}) =>
   ground.classList.toggle("on", !!next.V); if (next.V) { const e = $("#dance"), as = () => [e.style.transform, e.dataset.key, e.classList.contains("off")].join(), was = as(); drawDance(still || opening); if (back && !plain && was !== as()) isBack(e); placeWords(still || opening); }
   if (grew) { const [x1, y1] = grew, own = `scale(${x1.toFixed(4)},${y1.toFixed(4)})`; for (const c of $$("#ground .fl-cap:not(.off)")) { const [x, y, r] = c.dataset.at.split(" "), at = (z) => ({ transform: `translate(${x}px,${y}px) ${z} rotate(${r}deg)` }); anim(c, [at(own), at("scale(1,1)")], pace()); } for (const c of $$("#dance :is(.df-pl, .df-lab)")) anim(c, [{ transform: own }, { transform: "scale(1,1)" }], pace()); }
   const route = !still && how === "travel" && from.mode === "floor" && next.mode === "floor" ? routeFor(from, next) : null;
-  const seen = new Set(), ot = S.arrange || S.going ? null : offerTable(), kin = S.arrange || S.going ? null : kinTable(), up = kin && moreTable() ? kin : ot, off = ot ? offerSeats(ot) : [], two = lookedAt(), hits = S.hi && !S.show ? new Set(two) : asked() ? new Set([...findGuests(asked()).map((o) => o.p.id), ...(S.hi ? [S.hi] : [])]) : null;
+  const seen = new Set(), ot = S.arrange || S.going ? null : offerTable(), kin = S.arrange || S.going ? null : kinTable(), up = kin && moreTable() ? kin : ot, first = up && !isPhone() ? passedBy() : null, off = ot ? offerSeats(ot) : [], two = lookedAt(), hits = S.hi && !S.show ? new Set(two) : asked() ? new Set([...findGuests(asked()).map((o) => o.p.id), ...(S.hi ? [S.hi] : [])]) : null;
   S.tables.forEach((t) => {
     seen.add(t.id);
     const a = next.at.get(t.id), sl = t.shape === "round" ? 0 : slant(a.turns), tn = a.turns - sl, ln = sl ? ` rotate(${f2(sl * 90)}deg)` : "", my = S.going ? S.going.moves.filter((m) => m.id === t.id).map((m) => m.seat) : t === ot && S.carry == null ? off : [];
@@ -754,8 +763,8 @@ const drawStage = ({ still = false, how = "", hold = null, pop = null } = {}) =>
     // one that had stepped back, or was out of sight behind the names of the open table, waits until those have gone in: then it is on clear floor
     const w1 = from.at.get(t.id), faint = !still && !fresh && !calm && !a.open && (w1?.gone || w1?.far) && !a.gone && !a.far ? +getComputedStyle(g).opacity : null; if (faint != null) queueMicrotask(() => anim(g, [{ opacity: faint }, {}], { duration: MS.new, delay: 50 }));
     const found = hits && t.seats.some((s) => hits.has(s)), can = S.carry && free(t) && !t.seats.includes(S.carry);
-    g.setAttribute("class", ["rt", spun ? "spun" : "", g.classList.contains("drag") ? "drag" : "", t === up && !S.carry && !S.look ? "sug" : "", S.sel === t.id && S.arrange ? "sel" : "", a.open ? a.lab.out && a.lab.leaf ? "open bareleaf" : "open" : "", a.under ? "under" : "", a.gone ? "gone" : a.far ? "far" : "", a.lab.out && !a.open ? "low" : "", a.bare ? "bare" : "", S.look === t.id && S.view === "seat" ? "looked" : "", found ? "found" : "", can ? "can" : "", S.carry && t.seats.includes(S.carry) ? "from" : "", S.renaming && a.open ? "renaming" : "", S.going?.id === t.id ? "leaving" : "", S.going?.moves.some((m) => m.id === t.id) ? "takes" : "", S.view === "seat" && S.queue.length && !S.carry && !fits(t) && t !== kin ? "cant" : ""].filter(Boolean).join(" "));
-    g.setAttribute("aria-label", stageLabel(t, up, kin)); const opens = S.view === "room" && !S.arrange && !S.carry && !S.going; opens ? g.setAttribute("aria-expanded", S.open === t.id) : g.removeAttribute("aria-expanded");
+    g.setAttribute("class", ["rt", spun ? "spun" : "", g.classList.contains("drag") ? "drag" : "", t === up && !S.carry && !S.look ? "sug" : t === first ? "first" : "", S.sel === t.id && S.arrange ? "sel" : "", a.open ? a.lab.out && a.lab.leaf ? "open bareleaf" : "open" : "", a.under ? "under" : "", a.gone ? "gone" : a.far ? "far" : "", a.lab.out && !a.open ? "low" : "", a.bare ? "bare" : "", S.look === t.id && S.view === "seat" ? "looked" : "", found ? "found" : "", can ? "can" : "", S.carry && t.seats.includes(S.carry) ? "from" : "", S.renaming && a.open ? "renaming" : "", S.going?.id === t.id ? "leaving" : "", S.going?.moves.some((m) => m.id === t.id) ? "takes" : "", S.view === "seat" && S.queue.length && !S.carry && !fits(t) && t !== kin ? "cant" : ""].filter(Boolean).join(" "));
+    g.setAttribute("aria-label", stageLabel(t, up, kin, first)); const opens = S.view === "room" && !S.arrange && !S.carry && !S.going; opens ? g.setAttribute("aria-expanded", S.open === t.id) : g.removeAttribute("aria-expanded");
     g.setAttribute("tabindex", S.view === "room" && S.open && S.open !== t.id && !S.carry ? "-1" : "0"); // the arrows go from an open table to the next one, and Tab goes on to its first name
     const b = route && !fresh && from.at.get(t.id); if (b && Math.abs(b.x - a.x) > 6 && Math.abs(b.y - a.y) > 6) anim(g, Array.from({ length: 21 }, (_, k) => { const [x, y] = onRoute(route, k / 20, b, a); return { transform: `translate(${f2(x)}px,${f2(y)}px)` }; }), { duration: MS.far, easing: "linear" });
     // a count that was not there comes up in its place, it does not cross its table's name to get there

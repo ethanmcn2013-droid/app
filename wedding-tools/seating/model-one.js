@@ -280,6 +280,10 @@ const morePlus = (t) => t.plus > 1 ? plural(t.plus, "more chair") : `${[8, 11, 1
 /* the table with room that is suggested for them now. None while it is the one that gets a chair more */
 const offerTable = (h = S.queue[0]) => { if (!h || moreTable(h)) return null; const t = T(S.offer[h]); return t && fits(t, h) ? t : choicesFor(h)[0] || null; };
 const upTable = (h) => moreTable(h) || offerTable(h), isUp = (t) => upTable()?.id === t.id;
+/* The table that is suggested for them, whichever one is on the card: that of the ones they came with, or the best with room. nextBest: whoever has just been taken up from the best, or is seated apart from the others of their family who sit there, had the one after it suggested */
+const nextBest = new Map(), firstUp = (h = S.queue[0]) => !h ? null : kinTable(h) || [T(nextBest.get(h))].find((t) => fits(t, h)) || choicesFor(h)[0] || null;
+/* the same one while another is being tried. It is marked in the room, so nobody has to remember which it was. Null as long as it is the one on the card */
+const passedBy = () => { const t = S.carry || S.look ? null : firstUp(); return t && !isUp(t) ? t : null; };
 /* the free chairs side by side that take in the one somebody pressed */
 const runWith = (t, n, i) => {
   for (let k = 0; k < n; k++) { let a = i; for (let m = 0; m < k && a != null; m++) a = nextSeat(t, a, -1); const run = []; for (let j = a; j != null && run.length < n && !t.seats[j] && !run.includes(j); j = nextSeat(t, j)) run.push(j); if (run.length === n) return run; }

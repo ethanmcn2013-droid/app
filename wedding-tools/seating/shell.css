@@ -6,7 +6,7 @@
   --canvas: #0f0f10; --panel: #141415; --card: #1d1d1f; --raise: #202023; --ink: #111111;
   --fg: #fff; --fg-2: rgba(255, 255, 255, .72); --fg-3: rgba(255, 255, 255, .6);
   --rule: rgba(255, 255, 255, .16); --rule-soft: rgba(255, 255, 255, .09); --rule-2: rgba(255, 255, 255, .36); --wash: rgba(255, 255, 255, .04); --fill: rgba(255, 255, 255, .08); --chosen: rgba(255, 255, 255, .14); --point: rgba(255, 255, 255, .06); --tile: rgba(255, 255, 255, .12);
-  --accent: #8b8cf8; --accent-hi: #9a9bfa; --accent-text: #abacfa; --accent-soft: rgba(139, 140, 248, .16);
+  --accent: #8b8cf8; --accent-hi: #9a9bfa; --accent-text: #abacfa; --accent-soft: rgba(139, 140, 248, .16); --accent-half: rgba(139, 140, 248, .5);
   --done: #10b981; --wait: #f59e0b; --need: #ef4444;
   --key: rgba(17, 17, 17, .14); --sel: rgb(139 140 248 / .35); --on-sel: #fff; --edge: #414142; --rim: var(--rule); --drop: 0 16px 40px rgba(0, 0, 0, .5); --drop-far: 0 24px 60px rgba(0, 0, 0, .5); --scrim: rgba(15, 15, 16, .5);
   /* the room and what stands in it: the floor, and the same while a table is open. A table, the large one on the card and that one under the pointer, one in the room under the pointer and one in the hand. Its edge, and that of one that can be moved. Somebody on a chair, somebody who hasn't said, and the ring of the two */
