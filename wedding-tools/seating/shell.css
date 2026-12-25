@@ -330,10 +330,11 @@ html:not(.anim) *, html:not(.anim) *::before, html:not(.anim) *::after { transit
   .bs-row { min-height: 52px; }
 }
 /* Nothing can be changed in this wedding (data-my-shut, host/open.mjs), and the words that say why stay. There is no Undo then, so at a computer they end where the list does. On a phone they have the line at the foot that Guests and Money have, and the page ends above it */
+.said a.lnk { color: inherit; }
 @media (min-width: 901px) { :root[data-my-shut] #undoB { display: none; } }
 @media (max-width: 900px) and (min-height: 481px) {
   :root[data-my-shut] { --shut: calc(56px + env(safe-area-inset-bottom, 0px)); } :root[data-my-shut] .panel { padding-bottom: var(--shut); }
-  :root[data-my-shut] .head .said.said { position: fixed; z-index: 30; inset: auto 0 0; height: auto; min-height: var(--shut); padding: 8px calc(16px + env(safe-area-inset-right, 0px)) calc(8px + env(safe-area-inset-bottom, 0px)) calc(16px + env(safe-area-inset-left, 0px)); font-size: 15px; line-height: 20px; text-wrap: pretty; background: var(--raise); box-shadow: inset 0 1px 0 var(--rule-soft); opacity: 1; pointer-events: auto; } :root[data-my-shut] .said .bit { display: inline; }
+  :root[data-my-shut] .head .said.said { position: fixed; z-index: 30; inset: auto 0 0; height: auto; min-height: var(--shut); padding: 8px calc(16px + env(safe-area-inset-right, 0px)) calc(8px + env(safe-area-inset-bottom, 0px)) calc(16px + env(safe-area-inset-left, 0px)); font-size: 15px; line-height: 20px; text-wrap: pretty; background: var(--raise); box-shadow: inset 0 1px 0 var(--rule-soft); opacity: 1; pointer-events: auto; } :root[data-my-shut] .said .bit { display: inline; } :root[data-my-shut] .said .lnk::after { inset: -12px -6px; }
   :root[data-my-shut] .head:has(.said.on) :is(.prog p, .gl-n, .hint, .ph-tells) { visibility: visible; }
 }
 /* a phone on its side: everything above the screen goes on one line */
