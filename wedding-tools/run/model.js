@@ -17,7 +17,7 @@
        at, evening,                       the ceremony and the evening guests, in minutes
        list, out,                         the things of the day in their order, and those that were taken out
        dinner: { n, children, waiting }, later: { n, waiting }, food, needs, tables, noChair,     how many eat and how many more come in the evening, who can't eat what, who needs what, who sits where, who said yes and has no chair
-       calls,                             everybody who is booked and has a number: [{ name, who, phone, id }]. id: their thing in the list, or null
+       calls,                             everybody who has a number: [{ name, who, phone, id }], in words that may leave the house (bookOut). id: their thing in the list, or null
        given, without, late, usual, stands }   who has it, what they don't get, how late they are, the usual minute of each usual thing, and which of those are there without anybody saying so
    and each thing
      { id, own,                           own: one of theirs, and none of the usual ones
@@ -78,7 +78,13 @@ const hang = (W, id, m) => {
 const costOf = (W, re) => { const l = W.money.costs.filter((c) => c.state !== "cancelled" && c.state !== "aside" && re.test(c.name)); return l.find((c) => c.state === "agreed" && c.who) || l.find((c) => c.who) || l[0] || null; };
 const bookOf = (c, name) => ({ name: c?.name || name, who: c?.who || null, phone: c?.phone || null, booked: !!c && (c.state === "agreed" || c.pays.some((p) => p.paid)), cost: c?.id || null });
 const photoOf = (W) => { const c = costOf(W, OF.get("photographer").book); return c?.note ? spanOf(c.note) : null; };
-const NOTTHERE = /outfit|dress|suit|ring|invit|station|insur|honeymoon|licen[cs]e|gift|favou?r|hen\b|stag\b|save the date|legal|surprise/i;
+const NOTTHERE = /outfit|\bdress(?:es)?\b|\bsuits?\b|\brings?\b|invit|station|insur|honeymoon|licen[cs]e|gift|favou?r|hen\b|stag\b|save the date|legal|surprise|secret/i; // "catering" has a ring in it, and a hairdresser a dress
+const KIND = { hair: "Hair and make-up", flowers: "Flowers", cake: "Cake", photographer: "Photography", car: "Transport", onward: "Transport", ceremony: "Ceremony", dinner: "Dinner and drinks", dance: "Music" };
+/* Whom one can call goes to everybody who has the page, so nothing the couple noted for themselves in Money goes along. For what every wedding has there is the usual word, "Photography", whatever they called it; for the rest their own, without what stands in brackets and without a sum: "Videographer (2k, Mam pays)" is "Videographer". What is a surprise stays one.
+   And the number is a number: "ask Mara" is none, and "087 555 0119 (owes us 50)" is only the first half */
+const SUM = /[€£$]\s?\d[\d.,]*k?\b|\b\d[\d.,]*\s?(?:k\b|euros?\b|pounds?\b|dollars?\b|quid\b|[€£$])|\b\d{1,3}(?:[.,]\d{3})+\b|\b\d{3,}\b/gi, outward = (t) => String(t || "").replace(/\([^)]*\)/g, " ").replace(SUM, " ").replace(/\s{2,}/g, " ").replace(/\s+([,.])/g, "$1").replace(/^[\s,.:;-]+|(?:[\s,:;-]|\s(?:for|at|about|from|only))+$/gi, "");
+const numberOf = (t) => String(t || "").replace(/\([^)]*\)/g, (m) => (/^\(\s*\d{1,5}\s*\)$/.test(m) ? m : " ")).replace(/\bext(?:ension)?\b\.?|[^\d+()\s.,/-]+/gi, (m) => (/^ext/i.test(m) ? "ext." : " ")).replace(/\s+([,.])/g, "$1").replace(/\s{2,}/g, " ").replace(/^[\s,./-]+|[\s,./(-]+$/g, "");
+const bookOut = (c, id = null) => { const phone = numberOf(c?.phone), who = outward(c?.who); return !c || !who || phone.replace(/\D/g, "").length < 3 || /surprise|secret/i.test(c.name) ? null : { name: KIND[id] || outward(c.name) || who, who, phone, id }; };
 
 /* one of them on the list, coming or not, or one of the two. null: nobody there has this id any more */
 const finder = (W) => { const by = new Map(W.people.households.flatMap((h) => h.people.map((p) => [p.id, { id: p.id, name: fullOf(h, p), out: p.reply === "no" }]))); Couple.seats(W.day).forEach((n, i) => by.set(PAIR[i], { id: PAIR[i], name: n, out: false })); return (id) => by.get(id) || null; };
@@ -105,11 +111,11 @@ const workOut = (W) => {
     return {
       id, own, at: plan + late, plan, late, long, end: plan + late + long, usual: by === null, by, on: moved ? AT.exec(x.at)?.[1] || null : own || told === "money" ? null : u.on, fixed,
       what: x.what || (id === "dress" && Couple.known(W.day) ? `${W.day.couple[0]} gets dressed` : id === "onward" && place ? `On to ${place}` : u.what), the: x.what || u.the, where: x.where || (id === "ceremony" && two ? there : ""), who: (x.who || []).map(find).filter(Boolean), note: x.note || "", gone: !!x.gone,
-      book: u?.book ? bookOf(c, { hair: "Hair and make-up", flowers: "Flowers", cake: "Cake", photographer: "Photography", car: "Transport", onward: "Transport", ceremony: "Ceremony", dinner: "Dinner and drinks", dance: "Music" }[id]) : null, n: id === "dinner" || id === "tables" ? n.adults + n.children : id === "evening" ? f.eveningYes : null, done,
+      book: u?.book ? bookOf(c, KIND[id]) : null, n: id === "dinner" || id === "tables" ? n.adults + n.children : id === "evening" ? f.eveningYes : null, done,
     };
   };
   const all = [...USUAL.filter((u) => some(u) || had.has(u.id)).map((u) => one(u.id)), ...run.list.filter((x) => !OF.has(x.id) && x.what && x.at !== undefined).map((x) => one(x.id))], place1 = new Map(all.map((x, i) => [x.id, i])), list = all.filter((x) => !x.gone).sort((a, b) => a.at - b.at || place1.get(a.id) - place1.get(b.id));
-  const calls = [], met = new Set(), call = (c, id) => { if (!c?.who || !c.phone || met.has(c.who)) return; met.add(c.who); calls.push({ name: c.name, who: c.who, phone: c.phone, id }); }; for (const x of list) if (x.book?.who) call(x.book, x.id); for (const c of W.money.costs) if (c.state === "agreed" && !NOTTHERE.test(c.name)) call(c, null);
+  const calls = [], met = new Set(), call = (c, id) => { const o = bookOut(c, id); if (!o || met.has(o.who)) return; met.add(o.who); calls.push(o); }; for (const x of list) if (x.book?.who) call(x.book, x.id); for (const c of W.money.costs) if (c.state === "agreed" && !NOTTHERE.test(c.name)) call(c, null);
   const { food, needs, tables, noChair } = folk(W);
   return { asks: h.told ? null : "hour", at: h.at, evening: h.evening, list, out: all.filter((x) => x.gone), dinner: { n: n.adults + n.children, children: n.children, waiting: n.adultsWaiting + n.childrenWaiting }, later: { n: f.eveningYes, waiting: f.eveningWaiting + f.eveningNotInvited }, food, needs, tables, noChair, calls, given: run.given, without: run.without || [], late: live.late, usual, stands: USUAL.filter(some).map((u) => u.id) };
 };
@@ -136,7 +142,7 @@ const saidBy = (D) => (D.late && D.late.who && D.given.find((g) => g.id === D.la
   return {
     v: 1, to: { name: first.get(id) || to.name }, title: Couple.guest(day), couple: Couple.known(day) ? [...day.couple] : null, day: day.day, place: day.place || "", where: day.where || "", late: D.late && { from: D.late.from, by: D.late.by, ...(saidBy(D) && { who: first.get(D.late.who) || saidBy(D) }) }, dinner: { n: D.dinner.n, children: D.dinner.children }, later: { n: D.later.n },
     food: goes("food") ? D.food.map(({ id, eats, allergy, table }) => ({ name: cut.get(id), eats, allergy, table: goes("tables") ? table : null })) : [], needs: goes("food") ? D.needs.map(({ id, needs, table }) => ({ name: cut.get(id), needs, table: goes("tables") ? table : null })) : [], tables: goes("tables") ? D.tables.map((t) => ({ name: t.name, who: t.ids.map((id) => cut.get(id)) })) : [], calls: D.calls.map(({ name, who, phone, id }) => ({ name, who, phone, id })),
-    list: D.list.map((x) => ({ id: x.id, at: x.at, plan: x.plan, late: x.late, long: x.long, end: x.end, usual: x.usual, fixed: x.fixed, what: x.what, where: x.where, who: x.who.filter((p) => !p.out).map((p) => first.get(p.id)), mine: x.who.some((p) => p.id === id), note: x.note, call: x.book?.who && x.book.phone ? { who: x.book.who, phone: x.book.phone } : null, n: x.n, done: x.done })),
+    list: D.list.map((x) => ({ id: x.id, at: x.at, plan: x.plan, late: x.late, long: x.long, end: x.end, usual: x.usual, fixed: x.fixed, what: x.what, where: x.where, who: x.who.filter((p) => !p.out).map((p) => first.get(p.id)), mine: x.who.some((p) => p.id === id), note: x.note, call: ((o) => o && { who: o.who, phone: o.phone })(bookOut(x.book, x.id)), n: x.n, done: x.done })),
   };
 };
 /* am and pm stand where the day turns from one to the other, as on the paper */

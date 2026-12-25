@@ -176,3 +176,12 @@ test("what may never be", () => {
   l.forEach((f, i) => assert.ok(bad(f) > 0, `the ${i + 1}. goes through: ${f}`)); same(Run.tidied({ list: [{ id: "car" }, { id: "cake", gone: true }], given: [], live: {} }).list, [{ id: "cake", gone: true }]);
 });
 test("every wedding of the demo has a day without a fault, also one that says nothing about it", () => { for (const [n, f] of Object.entries(R.WEDDINGS)) { const W = f(), D = Run.dayOf(W); assert.ok(D.list.length > 15, n); same(Run.faults(Run.of(W).run), [], n); assert.ok(D.list.every((x) => x.what && x.at >= 0 && x.at <= 1800), n); } });
+
+test("whom one can call: the usual word, no sum and no surprise, and a number that is one", () => {
+  const W = structuredClone(mara()), cost = (name, who, phone, more = {}) => ({ id: "c" + Math.random().toString(36).slice(2), name, group: W.money.costs[0].group, state: "agreed", amount: 100, guess: 100, head: null, who, phone, email: null, note: null, pays: [], quotes: [], split: null, ...more });
+  W.money.costs = W.money.costs.filter((c) => !/photo|music|band|cake/i.test(c.name)); W.money.costs.push(cost("Photographer (half paid by Mam, 900)", "Lark Studio", "+353 (0)87 555 0119"), cost("Surprise band for Finn", "The Lads", "087 555 0101"), cost("Cake about 450", "Sugar and Rye (450)", "ask Mara"), cost("Videographer (2k, Mam pays)", "Lens", "087 555 0111 (owes us 50)"), cost("Catering staff 1,200", "Fork and Co", "01 555 0142 ext. 12"));
+  W.run = { ...W.run, given: [{ id: "couple:1", name: "Finn", on: W.day.today }] }; const s = Run.sheetOf(W, "couple:1"), said = JSON.stringify([s.calls, s.list.map((x) => x.call)]), by = (who) => s.calls.find((c) => c.who === who);
+  assert.deepEqual(by("Lark Studio"), { name: "Photography", who: "Lark Studio", phone: "+353 (0)87 555 0119", id: "photographer" }); assert.deepEqual(by("Lens"), { name: "Videographer", who: "Lens", phone: "087 555 0111", id: null }); assert.deepEqual(by("Fork and Co"), { name: by("Fork and Co").name, who: "Fork and Co", phone: "01 555 0142 ext. 12", id: by("Fork and Co").id });
+  assert.ok(!/Lads|[Ss]urprise|Mam|2k|450|900|1,200|owes|ask Mara/.test(said), said.match(/.{30}(?:Lads|[Ss]urprise|Mam|2k|450|900|1,200|owes|ask Mara).{30}/)?.[0]);
+  assert.equal(s.list.find((x) => x.id === "dance").call, null); assert.equal(s.list.find((x) => x.id === "cake").call, null); assert.deepEqual(s.list.find((x) => x.id === "photographer").call, { who: "Lark Studio", phone: "+353 (0)87 555 0119" });
+});
