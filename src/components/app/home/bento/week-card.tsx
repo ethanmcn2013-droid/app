@@ -2,13 +2,13 @@
 
 /**
  * Done this week: this week against last week, day by day, with the plain
- * comparison spelled out. Arrow keys read each day; the bars grow from the
- * baseline once, on arrival.
+ * comparison spelled out. Arrow keys read each day. The number and the bars
+ * are true from the first picture on: nothing counts up to what it already is.
  */
 
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import type { WeekView } from "@/lib/home/home-bento";
-import { plural, prefersReducedMotion, rollNumber, useHoverTips, useRove } from "./chart-kit";
+import { plural, useHoverTips, useRove } from "./chart-kit";
 import styles from "./home-bento.module.css";
 
 type Props = Readonly<{ week: WeekView; historyKnown: boolean; hasProjects: boolean; dueThisWeek: number; /** The whole row, when Next big day is not shown. */ wide?: boolean }>;
@@ -73,27 +73,8 @@ function pace(week: WeekView, dueThisWeek: number): { tone: "good" | "neutral" |
 
 export function WeekCard({ week, historyKnown, hasProjects, dueThisWeek, wide = false }: Props) {
   const tipsRef = useHoverTips<HTMLElement>();
-  const numRef = useRef<HTMLElement>(null);
-  const weekRef = useRef<HTMLDivElement>(null);
   const [spoken, setSpoken] = useState("");
   const rove = useRove({ right: 1, down: 1 }, setSpoken);
-
-  useEffect(() => {
-    const bars = weekRef.current;
-    if (!numRef.current || !bars) return;
-    if (!prefersReducedMotion()) {
-      // The bars grow once, on arrival; the class is a DOM detail, not render state.
-      const grow = styles.grow ?? "";
-      bars.classList.add(grow);
-      const t = setTimeout(() => bars.classList.remove(grow), 1000);
-      const stop = rollNumber(numRef.current, week.thisSum, 0, 160);
-      return () => {
-        clearTimeout(t);
-        bars.classList.remove(grow);
-        stop();
-      };
-    }
-  }, [week.thisSum]);
 
   if (!hasProjects || !historyKnown) {
     return (
@@ -118,14 +99,14 @@ export function WeekCard({ week, historyKnown, hasProjects, dueThisWeek, wide = 
 
   const p = pace(week, dueThisWeek);
   const max = Math.max(...week.days.map((d) => Math.max(d.lastWeek, d.thisWeek ?? 0)), 4) * 1.28;
-  const bar = (value: number | null, series: "this" | "last", delay: number, label: boolean) => {
+  const bar = (value: number | null, series: "this" | "last", label: boolean) => {
     if (value === null) return <span className={styles.barCol} />;
     // Nothing done draws no bar; a stub read as a small value. This week says 0.
     if (value === 0)
       return (
         <span className={styles.barCol}>
           {label ? (
-            <b className={styles.value} data-zero="" style={{ "--d": `${delay}ms` } as React.CSSProperties}>
+            <b className={styles.value} data-zero="">
               0
             </b>
           ) : null}
@@ -134,11 +115,11 @@ export function WeekCard({ week, historyKnown, hasProjects, dueThisWeek, wide = 
     return (
       <span className={styles.barCol}>
         {label ? (
-          <b className={styles.value} style={{ "--d": `${delay}ms` } as React.CSSProperties}>
+          <b className={styles.value}>
             {value}
           </b>
         ) : null}
-        <span className={styles.bar} data-series={series} style={{ height: `${(value / max) * 100}%`, "--d": `${delay}ms` } as React.CSSProperties} />
+        <span className={styles.bar} data-series={series} style={{ height: `${(value / max) * 100}%` }} />
       </span>
     );
   };
@@ -154,12 +135,11 @@ export function WeekCard({ week, historyKnown, hasProjects, dueThisWeek, wide = 
         </span>
       </div>
       <div className={styles.doneBig}>
-        <b ref={numRef}>{week.thisSum}</b>
+        <b>{week.thisSum}</b>
         <span>done so far</span>
       </div>
       <p className={styles.pace}>{p.text}</p>
       <div
-        ref={weekRef}
         className={styles.week}
         tabIndex={0}
         role="group"
@@ -174,8 +154,8 @@ export function WeekCard({ week, historyKnown, hasProjects, dueThisWeek, wide = 
             data-tip={`${d.long}: ${d.thisWeek === null ? "still to come" : plural(d.thisWeek, "task")} this week · ${plural(d.lastWeek, "task")} last week`}
           >
             <div className={styles.weekBars}>
-              {bar(d.lastWeek, "last", i * 30, false)}
-              {bar(d.thisWeek, "this", i * 30 + 50, true)}
+              {bar(d.lastWeek, "last", false)}
+              {bar(d.thisWeek, "this", true)}
             </div>
             <span className={styles.dayLabel}>{i === week.todayIndex ? "Today" : d.label}</span>
           </div>

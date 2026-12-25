@@ -6,7 +6,7 @@
  * for each view; the map opens scrolled to the latest weeks.
  */
 
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { ShellIcon } from "@/components/shell/shell-icons";
 import { formatLongDay } from "@/lib/home/home-words";
 import { HOUR_COUNT, HOUR_FIRST, type ActivityView } from "@/lib/home/home-bento";
@@ -38,7 +38,6 @@ function legendLabels(level: (v: number) => number, maxValue: number): (string |
 export function ActivityCard({ activity, historyKnown, hasProjects }: Props) {
   const [mode, setMode] = useState<Mode>("daily");
   const [sweep, setSweep] = useState(false);
-  const [pulse, setPulse] = useState(true);
   const [spoken, setSpoken] = useState("");
   const tipsRef = useHoverTips<HTMLElement>();
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -53,11 +52,6 @@ export function ActivityCard({ activity, historyKnown, hasProjects }: Props) {
     const el = scrollRef.current;
     if (el) el.scrollLeft = el.scrollWidth;
   }, [mode]);
-
-  useEffect(() => {
-    const t = setTimeout(() => setPulse(false), 2600);
-    return () => clearTimeout(t);
-  }, []);
 
   // The segmented highlight slides to the pressed view.
   useLayoutEffect(() => {
@@ -229,7 +223,7 @@ export function ActivityCard({ activity, historyKnown, hasProjects }: Props) {
                 return (
                   <i
                     key={cell.date}
-                    className={`${styles.cell} ${mode === "daily" && cell.today && pulse ? styles.pulse : ""}`}
+                    className={styles.cell}
                     data-l={level}
                     data-today={mode === "daily" && cell.today ? "" : undefined}
                     data-partial={partial ? "" : undefined}
