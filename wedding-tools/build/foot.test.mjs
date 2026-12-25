@@ -51,3 +51,19 @@ test("two sentences beside Undo that lead to the same table have names of their 
     assert.equal(names.length, 2, file); assert.notEqual(names[0], names[1], file);
   }
 });
+
+/** One line of a tool as it stands in its file, by the name it gives */
+const lineOf = (file, name) => part(file).replaceAll("\r\n", "\n").match(new RegExp(`^const ${name} = .*;`, "m"))[0];
+
+test("On a phone the bill that is to be paid next counts as seen, so it can say Paid before it goes", () => {
+  const seen = (phone, headsAt) => new Function("isPhone", `${lineOf("money/motion.js", "seenPart")} return seenPart;`)(() => phone)({ getBoundingClientRect: () => ({ left: 0, right: 390, top: 60, bottom: 800 }), children: [{ matches: () => false }, { matches: () => true, getBoundingClientRect: () => ({ top: headsAt, bottom: headsAt + 44 }) }] }).top;
+  assert.equal(seen(true, 440), 60, "the heading stands under the bill: all of the list is in sight");
+  assert.equal(seen(true, 60), 104, "the heading has come to the top: what is under it is hidden");
+  assert.equal(seen(false, 60), 104, "a computer has it at the top all the time");
+});
+
+test("On a phone two or more have a third answer, and whoever is invited alone keeps two", () => {
+  const some = (phone) => new Function("isPhone", `${lineOf("guests/list.js", "SOME")} return SOME;`)(() => phone);
+  assert.deepEqual([1, 2, 3, 5].map(some(true)), ["", "One of them", "Some of them", "Some of them"]);
+  assert.deepEqual([1, 2, 3].map(some(false)), ["", "", ""], "a computer stays as it is");
+});
