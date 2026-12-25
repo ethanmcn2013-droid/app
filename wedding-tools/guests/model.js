@@ -18,6 +18,7 @@
    us: what the two of them eat themselves, [{ diet, allergy }, { diet, allergy }] in the order of couple. They are at dinner, so the kitchen has to hear it.
    answers: how many times something came from their own page. came: each of those times, and the ids of who it was about. What the couple write over an answer takes the
    id out of it again. Who of the couple has seen which answer is not in the plan, it is in mine.js. looked: the last day before today, for a sample wedding.
+   fed: the last day somebody asked them what they eat. Only there once that has happened. It is in the plan because there are two who ask.
    ate: they have said about food, even when it is that they eat everything. false: nobody has asked them, and the screen may never say that they eat everything.
    pair: who they are together with. It always points both ways. A plus-one is with whoever they are the guest of: partnerOf() works that out, it is not written down.
    note: what they wrote with their reply. Only their own page writes it, and it is shown to them again.
@@ -194,6 +195,7 @@ const faults = (S) => {
     own(h.id, "h"); must(h.people.length > 0, `${h.id} has nobody in it`); must(h.name && tidy(h.name, 120), `${h.id} has no proper name`);
     must(["day", "evening"].includes(h.invited), `${h.id} is invited to ${h.invited}`); must(h.sent === null ? h.sentFor === null : past(h.sent) && ["day", "evening"].includes(h.sentFor), `${h.id} was invited on ${h.sent}, for ${h.sentFor}`);
     must(Array.isArray(h.again) && h.again.every((d, i) => h.sent && past(d) && d >= (h.again[i - 1] || h.sent)), `${h.id} was asked again on ${h.again}, after ${h.sent}`);
+    must(h.fed === undefined || isDate(h.fed), `${h.id} was asked what they eat on ${h.fed}`);
     must([null, 0, 1].includes(h.care), `${h.id} is looked after by ${h.care}`); must(typeof h.undated === "boolean" && (h.sent || !h.undated), `${h.id}: nobody knows whether the day they were asked is known`);
     must(h.was === null || h.sent && h.was.to === h.sentFor && h.was.to !== h.invited && Object.entries(h.was.said).length > 0 && Object.entries(h.was.said).every(([id, a]) => h.people.some((p) => p.id === id) && a.reply === "yes" && past(a.on)), `${h.id}: the yes that was put aside is not right`);
     must(h.answers === h.came.length && h.came.every((c, i) => past(c.on) && c.on >= (h.came[i - 1]?.on || c.on) && typeof c.note === "boolean" && ["said", "food", "needs", "named"].every((k) => c[k].every((id) => h.people.some((p) => p.id === id && (k !== "said" || p.how === "link"))))), `${h.id}: what came from their page is not whole`);
