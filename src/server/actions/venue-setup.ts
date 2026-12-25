@@ -3,12 +3,16 @@ import { APP_ORIGIN } from "@/lib/product-urls";
 import { NotClean, whole, words } from "@/lib/venue-console/clean";
 import { irishDay, plus } from "@/lib/venue-console/days";
 import { weddingName } from "@/lib/projects/wedding-address";
+import type { VenueState } from "@/lib/venue-console/types";
 import { getCurrentUserOrNull } from "@/server/auth";
 import { db } from "@/server/db";
 import { opLog } from "@/server/operational-log";
+import { VenueRefusal } from "@/server/venue-console/access";
+import { openVenue } from "@/server/venue-console/open";
 import { maySetUpVenues } from "@/server/venue-console/operator";
 import { provisionVenue, VenueExists } from "@/server/venue-console/provision";
-import { consoleOpen } from "@/server/venue-console/session";
+import { fillTestVenue } from "@/server/venue-console/sample-season";
+import { consoleOpen, venueSeat } from "@/server/venue-console/session";
 
 export type SetUp = { name: string; owner: string; allowance: number; kind: "test" | "pilot" | "standard"; again?: boolean };
 /** Sets up a venue for a year and gives the owner's link, once. A name already set up is refused until they say it is the same venue. */
@@ -29,4 +33,17 @@ export async function setUpVenueAction(input: SetUp): Promise<{ ok: true; link: 
     opLog("error", "venue_console", "Set-up failed", { failureKind: error instanceof Error ? error.name : "unknown" });
     return { ok: false, message: "That did not save. Nothing was changed. Try again." };
   }
+}
+
+export type FilledVenue = { ok: true; venue: VenueState } | { ok: false; message: string };
+/** Fills the caller's own test venue with a sample season, once. It takes nothing from the browser: `fillTestVenue` proves the venue, the role and that it is empty. */
+export async function fillTestVenueAction(): Promise<FilledVenue> {
+  if (!consoleOpen()) return { ok: false, message: "You can’t fill this venue." };
+  const userId = await getCurrentUserOrNull();
+  try { await fillTestVenue(db, { userId, operator: await maySetUpVenues(userId) }); } catch (error) {
+    if (error instanceof VenueRefusal) return { ok: false, message: error.message };
+    opLog("error", "venue_console", "Filling a test venue failed", { failureKind: error instanceof Error ? error.name : "unknown" });
+    return { ok: false, message: "That did not save. Nothing was changed. Try again." };
+  }
+  return { ok: true, venue: await openVenue(db, (await venueSeat()).seat!) };
 }

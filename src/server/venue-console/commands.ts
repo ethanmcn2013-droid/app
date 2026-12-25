@@ -11,6 +11,7 @@ import { APP_ORIGIN } from "@/lib/product-urls";
 import { opLog } from "@/server/operational-log";
 import { hashInviteToken, need, newId, newInviteToken, refuse, seatOf, VenueRefusal, type Seat, type VenueDb, type VenueTx } from "./access";
 import { eligible, forgetUnmade, newIssuanceIds, noticeStarts, planCode, stopPlanCode } from "./plans";
+import { isSampleUser } from "./sample-team";
 
 /**
  * Every change a venue can make. One command is one immediate transaction:
@@ -147,8 +148,9 @@ async function myMember(c: Ctx, memberId: unknown) {
 }
 /** A venue always keeps one owner who can sign in. */
 async function anotherOwner(c: Ctx, not: string) {
-  const [o] = await c.tx.select({ n: count() }).from(organisationMembers).where(and(eq(organisationMembers.organisationId, c.org), eq(organisationMembers.role, "owner"), isNull(organisationMembers.pausedAt), ne(organisationMembers.id, not)));
-  if (!o?.n) refuse("invalid", "A venue always keeps one owner. Make someone else an owner first.");
+  const others = await c.tx.select({ userId: organisationMembers.userId }).from(organisationMembers).where(and(eq(organisationMembers.organisationId, c.org), eq(organisationMembers.role, "owner"), isNull(organisationMembers.pausedAt), ne(organisationMembers.id, not)));
+  if (!others.length) refuse("invalid", "A venue always keeps one owner. Make someone else an owner first.");
+  if (others.every((o) => isSampleUser(o.userId))) refuse("invalid", "The other owners of this test venue are invented and cannot sign in, so you stay its owner.");
 }
 const role = (v: unknown): Role => ROLES.find((r) => r.id === v)?.id ?? refuse("invalid", "Choose a role.");
 const revise = (l: { revision: number }, expected: unknown) => { if (l.revision !== expected) refuse("stale", "Someone on your team changed this layout while you had it open. Here is theirs."); };

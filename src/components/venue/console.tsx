@@ -2,6 +2,7 @@
 
 import { useEffect, useState, type ReactNode } from "react";
 import { roleOf, type VenueState } from "@/lib/venue-console/types";
+import type { FilledVenue } from "@/server/actions/venue-setup";
 import { Couples } from "./couples";
 import { Dialog, listenPresses } from "./dialog";
 import { Editor } from "./editor";
@@ -25,7 +26,16 @@ import { setTheme, useTheme, VenueUi } from "./wrapper";
  * place in the page (`state.ts`), which on a server would be shared between
  * venues.
  */
-export function VenueConsole({ initial, signOut }: { initial: VenueState; signOut: () => void | Promise<void> }) {
+export function VenueConsole({
+  initial,
+  signOut,
+  fill,
+}: {
+  initial: VenueState;
+  signOut: () => void | Promise<void>;
+  /** Only for whoever may fill this venue with a sample season. */
+  fill?: Fill;
+}) {
   // Before anything is drawn, so no page ever sees an empty venue.
   useState(() => startWire(initial));
   useEffect(() => {
@@ -50,7 +60,7 @@ export function VenueConsole({ initial, signOut }: { initial: VenueState; signOu
   };
   return (
     <VenueUi page>
-      <Pages signOut={leave} />
+      <Pages signOut={leave} fill={fill} />
       {staying ? (
         <Unsaved
           title="Not everything is saved"
@@ -140,7 +150,8 @@ function Message() {
   );
 }
 
-function Pages({ signOut }: { signOut: () => Promise<void> }) {
+type Fill = () => Promise<FilledVenue>;
+function Pages({ signOut, fill }: { signOut: () => Promise<void>; fill?: Fill }) {
   const route = useRoute() || "home";
   const [finding, setFinding] = useState(false);
   useEffect(() => {
@@ -168,14 +179,14 @@ function Pages({ signOut }: { signOut: () => Promise<void> }) {
       </a>
       <Rail page={page} find={() => setFinding(true)} signOut={signOut} />
       <main id="main" tabIndex={-1} className="panel" key={page === "couples" || page === "team" ? page : route}>
-        <Page page={page} arg={arg} />
+        <Page page={page} arg={arg} fill={fill} />
       </main>
       {finding ? <Find onClose={() => setFinding(false)} /> : null}
     </div>
   );
 }
 
-function Page({ page, arg }: { page: string; arg: string }) {
+function Page({ page, arg, fill }: { page: string; arg: string; fill?: Fill }) {
   if ((page === "couples" && !may("couples")) || (page === "give" && !may("give")))
     return (
       <div className="page">
@@ -202,7 +213,7 @@ function Page({ page, arg }: { page: string; arg: string }) {
     case "team":
       return <Team />;
     default:
-      return <Home />;
+      return <Home fill={fill} />;
   }
 }
 

@@ -8,7 +8,7 @@ import { roleOf, type Role } from "./types";
 export type RecordDetail = { name?: string; version?: number; n?: number; role?: Role; how?: string };
 const a = (r?: Role) => (r === "owner" ? "an owner" : `a ${roleOf(r ?? "viewer").label.toLowerCase()}`);
 const SAY: Record<string, (d: RecordDetail) => string> = {
-  plan_given: () => "gave a plan", plan_withdrawn: () => "withdrew a plan", plan_link: () => "copied the link for|for",
+  plan_given: () => "gave a plan", plan_withdrawn: () => "withdrew a plan", plan_link: () => "copied the link|for",
   couple_saved: () => "changed a couple’s details", couple_carer: () => "changed who looks after a couple",
   count_set: (d) => `set the final number to ${d.n}|for`, count_asked: (d) => (d.n === 1 ? "asked for the final number" : `asked ${d.n} couples for their final number`),
   count_sent: (d) => `sent their final number, ${d.n}`,

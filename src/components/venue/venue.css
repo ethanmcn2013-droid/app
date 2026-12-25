@@ -4136,7 +4136,7 @@
 .venue-ui .invite-links strong {
   overflow-wrap: anywhere;
 }
-.venue-ui .btn[aria-busy="true"] {
+.venue-ui :is(.btn, .link)[aria-busy="true"] {
   opacity: 0.75;
   cursor: progress;
 }
@@ -4213,6 +4213,9 @@
 .venue-ui .step-foot {
   margin-top: 28px;
   color: var(--fg2);
+}
+.venue-ui .step-foot + .step-foot {
+  margin-top: 0;
 }
 .venue-ui.anim .steps > li {
   animation: venue-step 0.5s var(--ease) backwards;

@@ -7,7 +7,7 @@ import { SignIn, useClerk } from "@clerk/nextjs";
 import { VENUE_HOME, VENUE_SET_UP, VENUE_SIGN_IN, venueSignInUrl } from "@/lib/venue-console/addresses";
 import { roleOf, type VenueState } from "@/lib/venue-console/types";
 import type { InvitePreview } from "@/server/venue-console/join";
-import { setUpVenueAction, type SetUp } from "@/server/actions/venue-setup";
+import { fillTestVenueAction, setUpVenueAction, type FilledVenue, type SetUp } from "@/server/actions/venue-setup";
 import { joinVenueAction } from "@/server/actions/venue-join";
 import { venueClerkAppearance } from "./appearance";
 
@@ -21,12 +21,14 @@ const Console = dynamic(() => import("@/components/venue/console").then((m) => m
 const Gate = dynamic(() => import("@/components/venue/gate").then((m) => m.Gate), { ssr: false });
 
 type Local = { clerk: boolean };
-export function OpenConsole({ initial, clerk }: Local & { initial: VenueState }) {
-  return clerk ? <SignedConsole initial={initial} /> : <Console initial={initial} signOut={() => window.location.assign(VENUE_SIGN_IN)} />;
+/** `mayFill` only decides whether the offer is shown. The server asks everything again when it is taken. */
+export function OpenConsole({ initial, clerk, mayFill }: Local & { initial: VenueState; mayFill: boolean }) {
+  const fill = mayFill ? fillTestVenueAction : undefined;
+  return clerk ? <SignedConsole initial={initial} fill={fill} /> : <Console initial={initial} fill={fill} signOut={() => window.location.assign(VENUE_SIGN_IN)} />;
 }
-function SignedConsole({ initial }: { initial: VenueState }) {
+function SignedConsole({ initial, fill }: { initial: VenueState; fill?: () => Promise<FilledVenue> }) {
   const { signOut } = useClerk();
-  return <Console initial={initial} signOut={() => signOut({ redirectUrl: VENUE_SIGN_IN })} />;
+  return <Console initial={initial} fill={fill} signOut={() => signOut({ redirectUrl: VENUE_SIGN_IN })} />;
 }
 
 function SignOut({ to, children }: { to: string; children: React.ReactNode }) {
