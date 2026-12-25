@@ -1159,7 +1159,7 @@ const endZoom = (now) => {
   const done = closing = () => { if (closing !== done) return; const a = document.activeElement, lost = had && !now && (el.contains(a) || a === document.body || !!a?.closest(".pz-b")); closing = null; el.remove(); d.style.visibility = ""; v.classList.remove("in", "out"); slack(); if (isPhone() && S.view === "print") rowGo(S.doc); if (lost && doc === S.doc) focusOn(d, hand); }; setHTML($("#pHead"), headHTML()); if (!isPhone() && !now && S.view === "print") $$(WORDS.left).forEach((e) => comeUp(e)); // the card comes back as it came, with its button in full
   d.tabIndex = doc === S.doc ? 0 : -1; if (now || calm) { done(); return marks(); }
   land(); const r0 = d.getBoundingClientRect(), r1 = el.getBoundingClientRect(); v.classList.add("out"); el.style.pointerEvents = "none";
-  if (isPhone()) anim(box, [{ opacity: 1 }, { opacity: 0 }], { duration: MS.new, delay: MS.far - MS.new, fill: "both", pseudoElement: "::before" });
+  if (isPhone()) anim(box, [{ opacity: 1 }, { opacity: 0 }], { duration: MS.new, fill: "both", pseudoElement: "::before" }); // the page is there again with the press, and the sheet goes back over it, as in Money
   el.animate([{ transform: "none" }, { transform: `translate(${r0.left - r1.left}px,${r0.top - r1.top}px) scale(${r0.width / r1.width})` }], { duration: isPhone() ? MS.far : MS.way, easing: TRAVEL, fill: "forwards" }).finished.then(done, done); marks();
 };
 /* a name that is out of sight is brought to the middle */
