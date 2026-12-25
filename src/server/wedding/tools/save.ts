@@ -224,8 +224,8 @@ export async function pullWith(database: Pick<ToolsDatabase, "select" | "batch" 
   const first = await readStored(database, id, actor, now);
   if (!first?.isWedding) return null;
   const edit = grant.capabilities.createOrEditTasks;
-  const { stored = first, links, later } = edit && linksWanted(first.rows.households) ? await allLinks(database, actor, id, now) : { later: false };
-  if (later && stored.rev === rev && day === LINKS_TO_COME) return null;
+  const { stored = first, links, later } = edit && day === LINKS_TO_COME && linksWanted(first.rows.households) ? await allLinks(database, actor, id, now) : { later: false };
+  if (later && stored.rev === rev) return null;
   const did = toldTo(actor, rev as number, stored.done, stored.context);
   return { W: docOf(toWedding(stored.rows, stored.context)), rev: stored.rev, has: hasOf(stored.rows), ...(did.length && { did }), day: later ? LINKS_TO_COME : projectSum(stored.context), ...(edit && { links: { ...linksOf(stored.rows.households), ...links } }) };
 }
