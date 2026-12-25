@@ -74,6 +74,16 @@ test("the table that was suggested after Change goes with the plan, there and ba
   assert.deepEqual([word(), w.X.passedBy().id], [[other, "Also free"], first], "also when something else has come in meanwhile");
 });
 
+test("whoever leaves a table that wasn't the best one still has the best one suggested, now and later", () => {
+  const disk = new Map(), w = window1({ disk }).start("mara", "seating"), { S } = w.X, h = S.queue[0], first = w.X.firstUp().id, card = (x) => [x.X.upTable().id, x.X.penText(), x.X.passedBy()?.id];
+  w.X.another(); const other = w.X.upTable().id;
+  w.X.commitKeep(); w.X.save(); w.X.unseat(h); w.X.save();
+  assert.deepEqual([S.queue[0], card(w)], [h, [other, "Also free", first]], "theirs stays on the card");
+  w.X.save(); w.X.sit();
+  assert.deepEqual(card(w), [other, "Also free", first], "also when something else has come in meanwhile");
+  assert.deepEqual(card(window1({ disk }).start(null, "seating")), [other, "Also free", first], "and in a window that is opened anew");
+});
+
 test("the phone's list says of the table on the card what the card says of it", () => {
   const row = (offer, best, mine) => new Function("trying", "firstUp", "isUp", "S", `"use strict"; ${of("seat", "penKind")}\n${of("seat", "penText")}\nreturn [penText(), rowText()];`)(() => mine, () => best, (t) => t === offer, { queue: ["h"], pick: null });
   assert.deepEqual(row("rowan", "rowan", false), ["Suggested", "Suggested"]);

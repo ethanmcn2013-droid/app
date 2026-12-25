@@ -65,7 +65,7 @@ const unseat = (h) => {
   remember(`Changing ${HH[h].short}`); const was = new Set(ids.map(tableOf)), t0 = was.size === 1 && tableOf(ids[0]), seats = t0 && ids.map((id) => t0.seats.indexOf(id)); /* the chairs they had, see backAt */ S.had = t0 ? { h, id: t0.id, seats, together: seats.flatMap((i, k) => seats.slice(k + 1).filter((j) => beside(t0, i, j))).length >= seats.length - 1 } : null;
   for (const t of S.tables) t.seats = t.seats.map((s) => ids.includes(s) ? null : s);
   S.queue.unshift(h); S.did = S.did.filter((x) => x !== h);
-  const l = choicesFor(h); nextBest.delete(h); delete S.mine[h]; if (l[1] && was.has(l[0])) { S.offer[h] = l[1].id; nextBest.set(h, l[1].id); } // they are being moved, so it isn't the table they have just left that is suggested, but the next best
+  const l = choicesFor(h); nextBest.delete(h); delete S.mine[h]; if (l[1] && was.has(l[0])) { S.offer[h] = l[1].id; nextBest.set(h, l[1].id); } else if (S.offer[h]) S.mine[h] = false; // they are being moved, so it isn't the table they have just left that is suggested, but the next best. Was it another one they left, then the best one is suggested, and theirs stays on the card
   S.look = S.hi = null; S.note = { text: `${cap1(HH[h].short)} ${ids.length > 1 ? "have" : "has"} no table now.` };
 };
 
