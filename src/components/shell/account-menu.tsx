@@ -109,6 +109,12 @@ function AccountMenuView({ identity, onSignOut }: { identity: Identity; onSignOu
     return () => window.removeEventListener("pointerdown", onPointer);
   }, [open, close]);
 
+  // The menu is gone with the press: logging out can wait for the last changes, and a toast says so.
+  const logOut = (go: () => void) => {
+    close(true);
+    go();
+  };
+
   // Up and down walk the entries, Home and End jump, Escape hands focus back.
   const onMenuKey = (event: KeyboardEvent<HTMLDivElement>) => {
     const items = [...(menuRef.current?.querySelectorAll<HTMLElement>('[role="menuitem"]') ?? [])];
@@ -166,7 +172,7 @@ function AccountMenuView({ identity, onSignOut }: { identity: Identity; onSignOu
           ) : null}
           <div className={styles.menuGroup} role="group" aria-label="Session">
             {onSignOut ? (
-              <button type="button" role="menuitem" onClick={onSignOut}>
+              <button type="button" role="menuitem" onClick={() => logOut(onSignOut)}>
                 <ShellIcon.close /> Log out
               </button>
             ) : (
