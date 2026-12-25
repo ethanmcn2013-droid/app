@@ -219,7 +219,7 @@ document.addEventListener("keydown", (e) => {
   if (k === "Escape") {
     if (dr) return void cancelDrag(); if (heldHH()) { dropHH(); hold0 = { dead: true, on: true }; return; } if (S.carry) { letGo(); return goHome(); }
     if (S.view === "seat" && (S.look || S.hi)) return ACT.back(); if (S.view === "room" && S.open) return closeTable(); if (S.find) return endFind(); if (S.show) return ACT.endshow();
-    if (S.view === "seat" && movedFrom()) return stayPut();
+    if (S.view === "seat" && movedFrom()) return stayPut(); if (S.view === "seat" && untry()) return;
     if (S.view === "room") { if (S.going) return ACT.staygo(); if (S.sel) return select(null); if (S.arrange) return ACT.arrdone(); }
     return printKey(e);
   }
