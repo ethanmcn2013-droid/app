@@ -28,6 +28,7 @@ import { useShell } from "@/components/shell/app-shell";
 import type { ToolsDoor, WeddingDoc } from "@/lib/wedding/tools/door";
 import { useWaitingRouter } from "@/lib/connection/navigation-wait";
 import { readThemeChoice, subscribeThemeChoice } from "@/lib/theme-mode";
+import type { ToolsHead } from "./ground";
 import { keptFor, tellUnsaved } from "./kept-here";
 import { whenLettersAreIn } from "./letters";
 import { lightPage, showPage, tellSettle, tellToolKeys, tellToolsUp, useToolsFit, useToolsUp } from "./shown-page";
@@ -48,6 +49,8 @@ export type OpenedTools = Readonly<{
   door: ToolsDoor | null;
   /** Whether this person can set the wedding's date, which is done on the Project page. */
   setDate: boolean;
+  /** What their first line says, for the ground they come on. */
+  head: ToolsHead;
   /** The demo's wedding, and only there. */
   sample?: WeddingDoc;
   /** What the couple's venue has told them, for Seating. */
@@ -275,7 +278,7 @@ export function ToolsHost({ children }: { children: ReactNode }) {
   return (
     <HostContext.Provider value={host}>
       {children}
-      {here && !up && page ? <Ground tool={page.tool.name} /> : null}
+      {here && !up && page ? <Ground tool={page.tool.name} head={page.head} /> : null}
       <div ref={box} className={styles.box} data-wedding-tools="" hidden={!up} />
       <p ref={said} className="sr-only" role="status" />
       {broken ? <ToolsBroken /> : null}
@@ -288,14 +291,14 @@ export function ToolsHost({ children }: { children: ReactNode }) {
  * window or a theme the tools have no look for yet. The server guesses whether
  * they are needed (which.ts), and is asked again when it was wrong.
  */
-export function ToolsPage({ tool, keep, door, setDate, sample, venue, children }: OpenedTools & { tool: WeddingTool; children?: ReactNode }) {
+export function ToolsPage({ tool, keep, door, setDate, head, sample, venue, children }: OpenedTools & { tool: WeddingTool; children?: ReactNode }) {
   const { give, fits } = useContext(HostContext)!;
   const router = useRouter(), pathname = usePathname();
   // Whoever comes from another page sees this one when all of it is there. Of
   // the three it is the one they pressed, and else the one in the address.
   const entering = useEntering(), up = useToolsUp();
   if (entering && !up && fits) use(forFirstPicture(wishedTool() ?? toolIn({ pathname }) ?? tool.name));
-  useLayoutEffect(() => give({ tool, keep, door, setDate, sample, venue }), [give, tool, keep, door, setDate, sample, venue]);
+  useLayoutEffect(() => give({ tool, keep, door, setDate, head, sample, venue }), [give, tool, keep, door, setDate, head, sample, venue]);
   // They may have gone on to another of the three since, and that was no trip
   // to the server: the screen from before has to be the one in the address.
   const missing = fits === false && (!children || toolIn({ pathname }) !== tool.name);
@@ -304,5 +307,5 @@ export function ToolsPage({ tool, keep, door, setDate, sample, venue, children }
     document.cookie = `${OLD_SCREENS_COOKIE}=${fits ? "new" : "old"}; path=/; samesite=lax`;
     if (missing) router.refresh();
   }, [fits, missing, router]);
-  return fits ? null : <Before tool={tool.name} fits={fits}>{missing ? null : children}</Before>;
+  return fits ? null : <Before tool={tool.name} head={head} fits={fits}>{missing ? null : children}</Before>;
 }
