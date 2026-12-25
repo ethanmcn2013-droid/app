@@ -1,6 +1,6 @@
 import "server-only";
 
-/** What a page of Guests, Money or Seating sends: the tools, the screen they replace, or both. */
+/** What a page of Guests, Money, Seating or Run sheet sends: the tools, the screen they replace, or both. Run sheet replaces none. */
 
 import { cookies, headers } from "next/headers";
 import { isDemoMode } from "@/lib/access-mode";

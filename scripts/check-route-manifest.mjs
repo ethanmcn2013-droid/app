@@ -44,6 +44,7 @@ const MANIFEST = [
   "(signed-in)/[wedding]/(home)/projects",
   "(signed-in)/[wedding]/(tools)/guests",
   "(signed-in)/[wedding]/(tools)/money",
+  "(signed-in)/[wedding]/(tools)/run-sheet",
   "(signed-in)/[wedding]/(tools)/seating",
   "(signed-in)/[wedding]/archived",
   "(signed-in)/[wedding]/automations",
@@ -73,6 +74,9 @@ const MANIFEST = [
   "app/[[...path]]",
 
   // ── Sharing / collaboration surface routes ───────────────────────────────
+  "day",
+  "day/[token]",
+  "day/worker.js",
   "embed",
   "embed/[slug]",
   "invite",

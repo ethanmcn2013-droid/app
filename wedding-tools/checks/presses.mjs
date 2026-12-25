@@ -1,4 +1,4 @@
-// What somebody can press in the three tools, picked by the dice: for the tests of what is saved. The same presses as in the demo's own checks.
+// What somebody can press in the tools, picked by the dice: for the tests of what is saved. The same presses as in the demo's own checks.
 //   press(w, R, tool)     one press in a window (window.mjs). It gives back what was done, or null when there was nothing to do it to
 //   dice(seed)            dice that fall the same way every time.     ids(seed): long ids that are the same every time
 export const dice = (seed) => { let z = (seed * 7919) | 0; return () => { z = (z + 0x6D2B79F5) | 0; let x = Math.imul(z ^ (z >>> 15), 1 | z); x = (x + Math.imul(x ^ (x >>> 7), 61 | x)) ^ x; return ((x ^ (x >>> 14)) >>> 0) / 4294967296; }; };
@@ -83,4 +83,16 @@ const seating = (w, R) => {
   }
   return X.history.length !== n ? op : null;
 };
-export const press = (w, R, tool) => ({ guests, money, seating })[tool](w, R);
+/* lines as somebody types them, hours that are no hour, and people who may be gone by then */
+const LINES = ["Granny's lift at 1, Rob", "6 pm speeches", "Cake at 11.30", "Bus for the guests at noon, 40 minutes", "Fireworks 10pm, Aoife and Rob", "last song 2am", "髪とメイク 8:00", "photos", "Granny's lift", "<b>Oak</b> at 3", "   "];
+const run = (w, R) => {
+  const St = w.Y.Store, { S } = St, any = (l) => l[Math.floor(R() * l.length)], x = any(S.list), id = x?.id || "cake", m = R() < .9 ? 5 * Math.floor(R() * 360) : any([-5, 1800, 1805, 90.5]), some = () => St.people(any(["a", "mar", "ro", "k", "s", "fi"])).slice(0, 1 + Math.floor(R() * 3)).map((p) => p.id), go = (...a) => St.change(...a);
+  switch (any(["move", "move", "move", "after", "after", "usual", "usual", "long", "out", "out", "back", "add", "add", "add", "say", "place", "note", "who", "who", "give", "take", "along", "done", "done", "late", "hour", "evening"])) {
+    case "move": return go("move", id, m); case "after": return go("move", id, x ? x.plan + any([-60, -15, 5, 15, 30, 90]) : m, true); case "usual": return go("usual", any(S.list.filter((y) => y.by === "run"))?.id || id); case "long": return go("long", id, any([0, 10, 45, 90, 1440, 1441]), R() < .5); case "out": return go("out", id); case "back": return go("back", any(S.out)?.id || id); case "add": return go("add", St.read(any(LINES)));
+    case "say": return go("say", id, any(["", "Hen breakfast", "a".repeat(300), "Bouquets"])); case "place": return go("place", id, any(["", "St Brigid's", "The barn"])); case "note": return go("note", id, any(["", "By the side door", "b".repeat(900)])); case "who": return go("who", id, R() < .2 ? [] : some());
+    case "give": return R() < .3 ? go("give", `wr-${crypto1(R)}`, S.day.today, "Auntie Noreen") : go("give", some()[0], S.day.today); case "take": return go("take", any(S.given)?.id); case "along": return go("along", any(["tables", "food"]), R() < .5); case "done": return go("done", id, R() < .7 ? m : null); case "late": return go("late", R() < .3 ? null : { from: Math.max(0, x ? x.plan : 0), by: any([10, 15, 20, 30]) });
+    case "hour": return R() < .4 ? go("hour", "ceremony", any([660, 720, 780, 840, 870, 945, 1080])) : null; case "evening": return R() < .4 ? go("hour", "evening", any([1140, 1200, 1230, 1290])) : null;
+  }
+};
+const crypto1 = (R) => ids(Math.floor(R() * 1e6)).randomUUID();
+export const press = (w, R, tool) => ({ guests, money, seating, run })[tool](w, R);

@@ -17,7 +17,7 @@ const APP = all(), CHECKS = all({ hooks: true });
 
 test("the parts fit together, for the app and for the page of the checks", () => {
   for (const [made, hooks] of [[APP, false], [CHECKS, true]]) {
-    assert.deepEqual(made.tools.map((t) => t.name), ["guests", "money", "seating"]);
+    assert.deepEqual(made.tools.map((t) => t.name), ["guests", "money", "run", "seating"]);
     for (const t of made.tools) assert.equal(/window\.__t\b/.test(t.make), hooks, `${t.name}: the door for the checks`);
     assert.equal(made.tools.some((t) => /UklGR[\w+/]{200}/.test(t.make)), false, "a picture is a file, and not text in a script");
   }
@@ -29,7 +29,7 @@ test("a script that is only read ahead of time runs nothing", () => {
   assert.equal(read(APP.core), null);
 });
 
-test("what Guests and Money take from the wedding under them asks for nothing of a page", () => {
+test("what Guests, Money and Run sheet take from the wedding under them asks for nothing of a page", () => {
   const page = new Set(["document", "window", "location", "localStorage", "navigator", "WHOLE", "CORE", "innerWidth", "innerHeight", "setTimeout", "clearTimeout", "addEventListener", "removeEventListener", "getSelection", "requestAnimationFrame", "matchMedia", "getComputedStyle"]);
   for (const [tool, { lends, stays }] of Object.entries(CORE).filter(([, part]) => part.lends)) for (const part of lends) {
     const file = ts.createSourceFile(`${part}.js`, read(`${tool}/${part}.js`).replace(stays?.[part] ?? "", ""), ts.ScriptTarget.Latest, true, ts.ScriptKind.JS), asks = [];

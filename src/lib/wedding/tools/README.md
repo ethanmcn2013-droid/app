@@ -1,6 +1,6 @@
 # One wedding, and where each field of it is kept
 
-Guests, Money and Seating work on one wedding, `W = { rev, day, people, money, room }`. Its fields and their types are in `wedding.ts`, the way it goes over the wire is in `door.ts`, and `src/server/wedding/tools/rows.ts` turns the rows into it and back.
+Guests, Money, Seating and Run sheet work on one wedding, `W = { rev, day, people, money, room, run }`. Its fields and their types are in `wedding.ts`, the way it goes over the wire is in `door.ts`, and `src/server/wedding/tools/rows.ts` turns the rows into it and back.
 
 ## How a row and its `more` go together
 
@@ -79,6 +79,18 @@ Somebody who gives: `promised_cents` is everything they give, `arrived_cents` wh
 | `tables` | `wedding_tables`. `x` and `y` are a part of the room's width and height, and `more.xy` has them exactly. `more` also has `rot`, `no`, `of` and `gap` |
 | `tables[].seats` | `wedding_seats`. The couple sit there as `couple-1` and `couple-2` (`couplePlaces` in `src/lib/wedding/couple.ts`) |
 | everything else | `wedding_settings.more.room` |
+
+## run
+
+What somebody typed, moved, took out or gave away on Run sheet. Everything else on it is worked out from the other parts (`wedding-tools/run/model.js`). It has two tables of its own and is never in `wedding_settings.more`: the release before writes that anew with every save, and would lose it.
+
+| Field | Kept in |
+| --- | --- |
+| `list`, `given`, `without` | `wedding_run.more`. The couple stand in it as `couple-1` and `couple-2`, as on a chair |
+| `live` | `wedding_run.live`. Beside it `pressed` says when each thing was last pressed, so the later press counts and not the one that arrives later. That is never part of `W`. `late.who` is whoever said so on their page, and goes when the sheet is taken away from them |
+| the link of everybody in `given` | `wedding_run_links`: `token_hash`, `token_sealed`, `off_at`, `opened_at` (`run-links.ts`). Not part of `W`. It opens for as long as they stand in `given`. The row stays after that, so Undo brings the same link back |
+
+Whoever has a link opens `/day/<secret>`, a page made by `wedding-tools/hers`. What it gets and what it may send is in `run-sheet.ts` here, and the server makes the one and checks the other in `src/server/wedding/tools/run-sheet.ts`.
 
 ## Beside the wedding
 

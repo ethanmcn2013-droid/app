@@ -15,7 +15,7 @@ import { digest } from "./rules";
  * the wedding.
  */
 
-const PARTS = ["guests", "money", "seating"] as const;
+const PARTS = ["guests", "money", "seating", "run"] as const;
 /** So many are kept, so many come with one save, and so many letters each can have. */
 const KEPT = 30;
 const EACH = 5;
@@ -26,7 +26,7 @@ const LETTERS = 160;
  * `typed`: the sums that were typed for all of it in this save, in the order they were typed: "budget", "own", the id of somebody who gives something, and "here " with an id for how much of it is here.
  */
 export type Did = Readonly<{ part: ToolsDid["part"]; text: string; at: string | null; n?: number; both?: true; typed?: readonly string[] }>;
-/** `who`: a short sum of the account's id. It says which of the people in the wedding it was, and nothing about anybody who has left it. */
+/** `who`: a short sum of the account's id. It says which of the people in the wedding it was, and nothing about anybody who has left it. Somebody with a link to the run sheet has no account, so there it is LINK and their first name. */
 export type Done = readonly [rev: number, who: string, when: number, part: Did["part"], text: string, at: string | null, n?: number, typed?: readonly string[]];
 
 const isMap = (x: unknown): x is Record<string, unknown> => x !== null && typeof x === "object" && !Array.isArray(x);
@@ -87,6 +87,9 @@ export function placeOf({ couple, accounts }: Pick<RowContext, "couple" | "accou
 }
 
 const who = (id: string): string => digest(id);
+/** No short sum begins with it. */
+const LINK = "=";
+const firstOf = (name: string | null): string => (name ?? "").trim().split(/\s+/)[0]!;
 
 /** What one save did, to stand beside the wedding. */
 export const doneBy = (id: string, rev: number, now: number, did: readonly Did[]): Done[] => did.map(({ part, text, at, n, both, typed }): Done => {
@@ -95,12 +98,16 @@ export const doneBy = (id: string, rev: number, now: number, did: readonly Did[]
   return n ? [rev, by, now, part, text, at, n] : [rev, by, now, part, text, at];
 });
 
+/** The same for what somebody pressed on the page that the run sheet's link opens. `name`: as the couple gave it to them. */
+export const doneByLink = (name: string, ...what: [rev: number, now: number, did: readonly Did[]]): Done[] => doneBy("", ...what).map(([rev, , ...rest]): Done => [rev, LINK + firstOf(name), ...rest]);
+
 /** The first name of whoever did it, and null when they have left the wedding, or never said it. */
 export function whoDid(them: string, context: Pick<RowContext, "couple" | "accounts">): string | null {
+  if (them.startsWith(LINK)) return them.slice(LINK.length) || null;
   const account = context.accounts.find((a) => who(a.id) === them);
   if (!account) return null;
   const place = placeOf(context, account.id);
-  return ((place === null ? account.name : context.couple.names![place]) ?? "").trim().split(/\s+/)[0] || null;
+  return firstOf(place === null ? account.name : context.couple.names![place]) || null;
 }
 
 /**

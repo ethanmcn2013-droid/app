@@ -2219,6 +2219,42 @@ export const weddingSeatRules = sqliteTable("wedding_seat_rules", {
   check("wedding_seat_rule_pair", sql`${table.guestA} <> ${table.guestB}`),
 ]);
 
+// ── Wedding tools: the run sheet (25 Dec 2026, 0054) ───────────────────
+// The wedding day hour by hour, and who has a private link to it. Both belong
+// to the wedding's Project and go with it on deletion.
+export const weddingRun = sqliteTable("wedding_run", {
+  workspaceId: text("workspace_id").primaryKey().references(() => workspaces.id, { onDelete: "cascade" }),
+  /** JSON: what the couple typed, moved, took out and gave away. Everything else about the day is looked up in the other tables. */
+  more: text("more"),
+  /** JSON: what happened on the day itself. Written by whoever holds a link, so it is by itself. */
+  live: text("live"),
+  /** The member who wrote it last, or 'link'. */
+  updatedBy: text("updated_by").notNull(),
+  updatedAt: integer("updated_at").notNull(),
+}, table => [
+  check("wedding_run_more", sql`${table.more} IS NULL OR (json_valid(${table.more}) AND length(${table.more}) <= 600000)`),
+  check("wedding_run_live", sql`${table.live} IS NULL OR (json_valid(${table.live}) AND length(${table.live}) <= 40000)`),
+]);
+
+/** One for each person the couple gave it to. It opens for as long as they stand in `more` of `wedding_run`. */
+export const weddingRunLinks = sqliteTable("wedding_run_links", {
+  workspaceId: text("workspace_id").notNull().references(() => workspaces.id, { onDelete: "cascade" }),
+  /** A guest's id, `couple-1` or `couple-2`, or an id of its own for somebody who isn't on the list. No reference: Undo brings the same person back. */
+  personId: text("person_id").notNull(),
+  /** sha256 of the link's secret, never the secret itself (`src/server/share-token.ts`). Null when it is turned off. */
+  tokenHash: text("token_hash"),
+  /** The secret, sealed (`crypto/secret-box.ts`), so the couple can copy the link again. */
+  tokenSealed: text("token_sealed"),
+  madeAt: integer("made_at").notNull(),
+  offAt: integer("off_at"),
+  openedAt: integer("opened_at"),
+}, table => [
+  primaryKey({ columns: [table.workspaceId, table.personId] }),
+  uniqueIndex("idx_wedding_run_links_token").on(table.tokenHash),
+  check("wedding_run_link_person", sql`length(${table.personId}) BETWEEN 1 AND 80`),
+  check("wedding_run_link_hash", sql`${table.tokenHash} IS NULL OR length(${table.tokenHash}) = 64`),
+]);
+
 /** Private self-chat rows; no Project membership or shared-conversation link. */
 export const personalChatMessages = sqliteTable("personal_chat_messages", {
   id: text("id").primaryKey(),

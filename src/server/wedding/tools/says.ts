@@ -20,7 +20,7 @@ const isCount = (x: unknown): x is number => Number.isInteger(x) && (x as number
 
 /** An answer that was given for somebody on the page: when, on the server's clock, and what stood there before. */
 type Pressed = Readonly<{ at: number | null; was: Pick<Person, "reply" | "how" | "on"> }>;
-export type PageSays = Readonly<{ from: number; nr: number; after: readonly [page: string, nr: number] | null; known: Known; pressed: ReadonlyMap<string, Pressed>; did: readonly Did[]; /** The sums that were typed for all of it (`Did`). */ typed: readonly string[] }>;
+export type PageSays = Readonly<{ from: number; nr: number; after: readonly [page: string, nr: number] | null; known: Known; pressed: ReadonlyMap<string, Pressed>; did: readonly Did[]; /** The sums that were typed for all of it (`Did`). */ typed: readonly string[]; /** What their run sheet is now, as a short sum. Null from a page that has none. */ run: string | null }>;
 
 /** What the presses did to the budget stands beside them (`budgeted` in mend.js). `set` and `here` are the sums that were typed. The last ones, each of them once. */
 function typedIn(budget: unknown): string[] {
@@ -32,7 +32,7 @@ function typedIn(budget: unknown): string[] {
 /** Read out of what a page sent. Whatever isn't there, or makes no sense, is left out. */
 export function pageSays(steps: unknown, now: number): PageSays {
   const more = ((steps as readonly [SaveMark, ...Step[]] | null)?.[0]?.[1] as SaveMark[1] | undefined)?.[2] as unknown;
-  const { nr: last, from, after, was, said, did, now: sent } = isMap(more) ? more : {};
+  const { nr: last, from, after, was, said, did, run, now: sent } = isMap(more) ? more : {};
   const nr = isCount(last) ? last : 1;
   const things = new Map((Array.isArray(was) ? was : []).filter(isMap).filter((x) => x.id === "budget" || isKnown(x)).map((x) => [x.id, x]));
   // Whoever is on one of these invitations was known with it.
@@ -48,6 +48,7 @@ export function pageSays(steps: unknown, now: number): PageSays {
   return {
     from: isCount(from) && from < nr ? from : nr, nr, after: Array.isArray(after) && typeof after[0] === "string" && isCount(after[1]) ? [short(after[0]), after[1]] : null,
     known: (_part, id) => things.get(id), pressed: new Map(pressed), did: didOf(did), typed: typedIn(things.get("budget")),
+    run: typeof run === "string" && run.length <= 40 ? run : null,
   };
 }
 

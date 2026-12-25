@@ -1,4 +1,4 @@
-// The wedding tools (Guests, Money, Seating), made ready for the app out of their parts.
+// The wedding tools (Guests, Money, Seating, Run sheet), made ready for the app out of their parts.
 //   node wedding-tools/build.mjs                  makes wedding-tools/made: a module for each tool, one for the wedding under them and one for the frame. `pnpm dev` and `pnpm build` call it first
 //   node wedding-tools/build.mjs --page <folder>  makes <folder>/index.html: the same in one page without the app, with a bar on the left as wide as the app's. For the checks
 // Nothing in made/ is in Git but its types, so typecheck, lint and the tests need no build. A part that isn't where it should be stops the build.
@@ -27,7 +27,7 @@ const once = (s, a, b) => { const n = s.split(a).length - 1; if (n !== 1) throw 
 const pictures = (js, art) => js.replace(/"(UklGR[\w+/]{200,}={0,2})"/g, (_, text) => `ART[${art.push(Buffer.from(text, "base64")) - 1}]`);
 
 /* ---------- what is there once ---------- */
-/* Guests' and Money's rules stand in the wedding under all three, and that is always there first. In the demo each of the two tools brings them once more. Here it takes them from there, so there is less to fetch */
+/* Guests', Money's and Run sheet's rules stand in the wedding under all of them, and that is always there first. In the demo each of these tools brings them once more. Here it takes them from there, so there is less to fetch */
 const stays = (dir) => Object.entries(CORE[dir]?.stays || {}).map(([n, line]) => { const l = line.exec(part(`${dir}/${n}.js`)); if (!l) throw new Error(`${dir}/${n}.js no longer has the line that stays with the tool: ${line}`); return l[0]; }).join("\n");
 /** A part of these rules. The demo's weddings are only in the page of the checks: in the app a wedding comes from the server, and so does the sample one (made/sample.js). */
 const rule = (dir, hooks) => (n) => (n === "weddings" && !hooks ? "const WEDDINGS = {};" : part(`${dir}/${n}.js`).replace(CORE[dir].stays?.[n] ?? "", ""));
@@ -56,7 +56,7 @@ const rules = (dir, hooks) => `(() => {\n${join(dir, CORE[dir].js, rule(dir, hoo
 /** The wedding under all three. DOOR: the way to the server (src/lib/wedding/tools/door.ts), or null when nothing is saved there. SAMPLE: the wedding that opens then. */
 const FIRST = "if (DOOR) { ALL.first = () => DOOR.first.W; Core.links = DOOR.first.links; Core.start(\"first\"); }"; // the wedding of the page is the one that opens. Until core/net.js does it, which sends what changes as well
 const core = ({ hooks }) => {
-  const make = `(window, document, localStorage, DOOR, SAMPLE) => {\n${READ(" null")}\nconst { addEventListener, removeEventListener, setTimeout, clearTimeout } = window;\nconst CORE = (() => {\n"use strict";\n${join("core", CORE.first)}\nconst G = ${rules("guests", hooks)};\nconst M = ${rules("money", hooks)};\n${join("core", CORE.js)}\nif (SAMPLE) ALL.mara = () => SAMPLE;\n${CORE.js.includes("net") ? "" : FIRST}\nreturn { ${CORE.gives}, rules: { guests: G, money: M } };\n})();\nreturn CORE;\n}`;
+  const make = `(window, document, localStorage, DOOR, SAMPLE) => {\n${READ(" null")}\nconst { addEventListener, removeEventListener, setTimeout, clearTimeout } = window;\nconst CORE = (() => {\n"use strict";\n${join("core", CORE.first)}\nconst G = ${rules("guests", hooks)};\nconst M = ${rules("money", hooks)};\nconst Run = ${rules("run", hooks)};\n${join("core", CORE.js)}\nif (SAMPLE) ALL.mara = () => SAMPLE;\n${CORE.js.includes("net") ? "" : FIRST}\nreturn { ${CORE.gives}, rules: { guests: G, money: M, run: Run } };\n})();\nreturn CORE;\n}`;
   sound("core", `(${own(make)})`); return own(make);
 };
 const frame = () => { const js = read("frame/frame.js"), tail = js.indexOf('if (typeof module !== "undefined")'); if (tail < 0) throw new Error("the frame doesn't end as it did"); return named(js.slice(js.indexOf("const makeWhole = ") + "const makeWhole = ".length, tail).trim().replace(/;$/, "")); };

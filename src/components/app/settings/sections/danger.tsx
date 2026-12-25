@@ -27,7 +27,7 @@ function isDomainId(value: string | null | undefined): value is DomainId {
  * replaces work, so each one, and each confirm, names the Project it acts on.
  * The Starter pack switch moved here from General because it deletes every
  * task. The sample tasks are offered only on a wedding Project. On one, each
- * text also says what becomes of its guests, money and seating.
+ * text also says what becomes of its guests, money, seating and run sheet.
  */
 export function DangerSection({
   myRole,
@@ -48,7 +48,7 @@ export function DangerSection({
    * rendered (ADR 0001 §9).
    */
   projectId: string | null;
-  /** Guests, Money and Seating belong to a wedding Project and to no other. */
+  /** Guests, Money, Seating and Run sheet belong to a wedding Project and to no other. */
   isWeddingProject?: boolean;
   /** The Project's starter pack, for the Starter pack switch. */
   activeDomain?: string | null;
@@ -68,7 +68,7 @@ export function DangerSection({
   const isOwner = myRole === "owner";
   const name = workspaceName;
   /** Everybody's first question here: what of ours does this leave alone? */
-  const stays = isWeddingProject ? "Guests, money, seating, members and billing" : "Members and billing";
+  const stays = isWeddingProject ? "Guests, money, seating, run sheet, members and billing" : "Members and billing";
   const leavesWedding = isWeddingProject && packConfirm !== null && !isWeddingWorkspace({ contextType, activeDomain: packConfirm, templateId });
 
   function applyPack(next: DomainId) {
@@ -175,7 +175,7 @@ export function DangerSection({
             <>
               Replaces the tasks in {name} with a sample set for a wedding.
               Your own tasks are deleted first, so treat it like a reset.
-              Guests, money and seating stay as they are.
+              Guests, money, seating and run sheet stay as they are.
               {!isOwner ? <GateNote /> : null}
             </>
           }
@@ -197,7 +197,7 @@ export function DangerSection({
           description={
             <>
               Deletes every task, comment and activity in it.{" "}
-              {isWeddingProject ? "Guests, money, seating, members" : "Members"}, billing
+              {isWeddingProject ? "Guests, money, seating, run sheet, members" : "Members"}, billing
               and the project itself stay, with an empty board to start from.
               {!isOwner ? <GateNote /> : null}
             </>
@@ -219,7 +219,7 @@ export function DangerSection({
             label={<>Delete {name}</>}
             labelTone="danger"
             description={isWeddingProject
-              ? "Erases the project and everything in it: guests, money, seating, tasks, files, comments, members, timeline and photos. Shared links and your guests’ reply links stop working. There is no undo."
+              ? "Erases the project and everything in it: guests, money, seating, run sheet, tasks, files, comments, members, timeline and photos. Shared links and your guests’ reply links stop working. There is no undo."
               : "Erases the project and everything in it: tasks, files, comments, members, timeline and photos. Any shared link stops working. There is no undo."}
           >
             <button
@@ -408,7 +408,7 @@ export function DangerSection({
         >
           <p>
             {isWeddingProject
-              ? "This deletes the project and everything inside it, with its guests, money, seating, timeline and photos. Shared links and your guests’ reply links stop working."
+              ? "This deletes the project and everything inside it, with its guests, money, seating, run sheet, timeline and photos. Shared links and your guests’ reply links stop working."
               : "This deletes the project and everything inside it, including its timeline and photos. Any shared link stops working."}{" "}
             Type{" "}
             <span className={ui.code}>{workspaceName}</span>{" "}

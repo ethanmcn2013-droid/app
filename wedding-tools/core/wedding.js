@@ -1,13 +1,14 @@
 /* === wedding ===
    One wedding, kept once.
-     W = { rev, day, people, money, room }: four quarters, and a number that goes up by one with every change.
-     day      who marries, where, when, and in which money they count. All three tools read it
+     W = { rev, day, people, money, room, run }: five quarters, and a number that goes up by one with every change.
+     day      who marries, where, when, and in which money they count. All of the tools read it
      people   everybody, as Guests keeps them
      money    what it costs and who gives what, as Money keeps it. How many are coming is not in it: heads(W) counts them.
               typed: a cost whose bills follow the count, as they last typed it
      room     the tables and who sits where, as Seating keeps them. freed: whose chair came free by itself, to be given back
+     run      what isn't usual about the day hour by hour, who has that sheet, and what is done on the day (run/model.js). What was saved before there was one has none: Run.of(W) gives it an empty one, wherever a wedding comes in
    Nobody writes into a quarter. A change puts a new one in its place, so a step only keeps the ones it replaced, and what hasn't changed is the same object as before */
-const PARTS = ["day", "people", "money", "room"], DAY = ["couple", "called", "host", "place", "where", "today", "day", "at", "eveningAt", "replyBy", "finalBy", "seats", "meals"], PAIR = ["couple:0", "couple:1"];
+const PARTS = ["day", "people", "money", "room", "run"], DAY = ["couple", "called", "host", "place", "where", "today", "day", "at", "eveningAt", "replyBy", "finalBy", "seats", "meals"], PAIR = ["couple:0", "couple:1"];
 const pick = (o, l) => Object.fromEntries(l.filter((k) => k in o).map((k) => [k, o[k]])), omit = (o, l) => Object.fromEntries(Object.entries(o).filter(([k]) => !l.includes(k)));
 /* a quarter as text. It never changes once it is here, so each is written out once: with 40 steps to keep that is most of the work of a press */
 const texts = new WeakMap(), text = (o) => { let t = texts.get(o); if (!t) texts.set(o, t = JSON.stringify(o)); return t; }, copy = (o) => JSON.parse(text(o)), same = (is, was) => is === was || text(is) === text(was) ? was : is;
@@ -58,7 +59,7 @@ const fits = new WeakMap(), bills = (W) => {
   const next = same(moneyIn(A, now), was); fits.set(next, k); return next;
 };
 /* After every change, every Undo, every Redo and every answer from a phone. It gives the same wedding back when nothing follows */
-const settle = (W) => { let N = W; const room = chairs(N); if (room !== N.room) N = { ...N, room }; const money = bills(N); return money !== N.money ? { ...N, money } : N; };
+const settle = (W) => { let N = W; const room = chairs(N); if (room !== N.room) N = { ...N, room }; const money = bills(N); if (money !== N.money) N = { ...N, money }; const run = N.run && Run.tidied(N.run); return run !== N.run ? { ...N, run } : N; };
 
 /* ---------- what may never be ---------- */
 const roomFaults = (W) => {
@@ -67,4 +68,4 @@ const roomFaults = (W) => {
   for (const t of R.tables) { if (t.seats.length !== t.cap) bad.push(`${t.name}: ${t.seats.length} chairs for ${t.cap} places`); for (const id of t.seats) if (id) { if (seen.has(id)) bad.push(`${id} sits twice`); seen.add(id); if (!PAIR.includes(id) && !may.has(id)) bad.push(`${id} has a chair at ${t.name} and isn't coming`); } }
   return bad;
 };
-const wrong = (W, l = PARTS) => [...(l.includes("day") || l.includes("people") ? G.faults(guestsOf(W)) : []), ...(l.includes("money") ? M.faults(moneyOf(W), true) : []), ...(l.includes("room") || l.includes("people") ? roomFaults(W) : [])];
+const wrong = (W, l = PARTS) => [...(l.includes("day") || l.includes("people") ? G.faults(guestsOf(W)) : []), ...(l.includes("money") ? M.faults(moneyOf(W), true) : []), ...(l.includes("room") || l.includes("people") ? roomFaults(W) : []), ...(l.includes("run") && W.run ? Run.faults(W.run) : [])];

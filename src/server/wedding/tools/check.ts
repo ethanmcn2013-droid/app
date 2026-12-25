@@ -1,7 +1,7 @@
 import "server-only";
 
 import type { Step } from "@/lib/wedding/tools/door";
-import type { Cost, Household, Wedding } from "@/lib/wedding/tools/wedding";
+import type { Cost, Household, RunLive, RunThing, Wedding } from "@/lib/wedding/tools/wedding";
 import { isDay, PAIR } from "./rules";
 
 /**
@@ -154,11 +154,40 @@ const ROOM_MORE = {
   }),
 };
 
+/* ---------- the run sheet ---------- */
+
+/** The day has the night after it, until 6 in the morning. */
+const NIGHT = 1800;
+const minute = whole(0, NIGHT);
+const hour = must((x) => (typeof x === "string" ? /^(ceremony|evening)[+-]\d{1,4}$/.test(x) && Number(x.replace(/^\D+/, "")) <= NIGHT : Number.isInteger(x) && (x as number) >= 0 && (x as number) <= NIGHT), "an hour of that day");
+/** In their own words, and in one line. The page tidies what is pasted, and this is never stricter than that. */
+const line = (most: number) => must((x) => typeof x === "string" && x.trim() !== "" && x.length <= most && !/[\n\r\u2028\u2029]/.test(x), `a line of 1 to ${most} letters`);
+const short = must((x) => typeof x === "string" && /^[\w-]{1,80}$/.test(x), "a short id");
+const somebody = must((x) => typeof x === "string" && (PAIR.includes(x) || /^[\w-]{1,80}$/.test(x)), "somebody");
+/** Nothing in the list is there twice. */
+const once = (check: Check): Check => (x, at, bad) => {
+  check(x, at, bad);
+  if (Array.isArray(x) && new Set(x.map((y: unknown) => (isMap(y) ? y.id : y))).size < x.length) must(() => false, "a list with each of them once")(x, at, bad);
+};
+const about: Fields = { long: whole(0, 1440), what: line(120), where: line(120), who: once(list(somebody, 12, 1)), note: line(500), gone: one(true) };
+const usual = thing({ id: short }, { ...about, at: hour });
+/** The hour of these two stands in the day, for all tools. */
+const told = thing({ id: short }, about);
+/** One of their own says what it is, and when. */
+const theirs = thing({ id: short, what: line(120), at: hour }, about);
+const runThing: Check = (x, at, bad) => (isMap(x) && (x.id === "ceremony" || x.id === "evening") ? told : isMap(x) && typeof x.id === "string" && x.id.startsWith("wr-") ? theirs : usual)(x, at, bad);
+const RUN = thing({
+  list: once(list(runThing, 200)), given: once(list(thing({ id: somebody, name: line(120), on: day }), 12)),
+  live: thing({ on: none(day), done: each(short, minute, 200), late: none(thing({ from: minute, by: whole(1, 240) }, { who: somebody })) }),
+}, { without: once(list(one("tables", "food"), 2, 1)) });
+
 /** `typed` is only there once the count has been over the bills, never in what a page sends. */
 const typed = { typed: each(id, cost, 1000) };
 const parts = { day: thing(DAY), people: thing(PEOPLE_PART), room: thing(ROOM_PART, ROOM_MORE) };
-const asSent = thing({ ...parts, money: thing(MONEY_PART, MONEY_MORE) }, { rev: () => {} });
-const asKept = thing({ ...parts, money: thing(MONEY_PART, { ...MONEY_MORE, ...typed }) }, { rev: () => {} });
+/** A wedding without a run sheet is one in which nobody has touched it yet. */
+const maybe = { rev: () => {}, run: RUN };
+const asSent = thing({ ...parts, money: thing(MONEY_PART, MONEY_MORE) }, maybe);
+const asKept = thing({ ...parts, money: thing(MONEY_PART, { ...MONEY_MORE, ...typed }) }, maybe);
 
 /** Every field that isn't as it has to be, by its path. `sent`: before the rules have been over it. */
 export function faults(W: Wedding, sent = false): string[] {
@@ -176,6 +205,8 @@ const KINDS: readonly (readonly [field: string, Check])[] = [["people", househol
  */
 export function isKnown(x: Readonly<Record<string, unknown>>): boolean {
   const bad: string[] = [];
+  // A thing of the day is asked for as "run:flowers", because a cost can have the same name for its id.
+  if (typeof x.id === "string" && x.id.startsWith("run:")) { runThing({ ...x, id: x.id.slice(4) }, "", bad); return !bad.length; }
   const kind = KINDS.find(([field]) => Object.hasOwn(x, field));
   kind?.[1](x, "", bad);
   return kind !== undefined && !bad.length;
@@ -185,7 +216,7 @@ export function isKnown(x: Readonly<Record<string, unknown>>): boolean {
 
 const UUID = "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}";
 /** A new id, made in the browser. */
-const NEW = Object.fromEntries(["wh", "wg", "wc", "wp", "wq", "ws", "gi"].map((k) => [k, new RegExp(`^${k}-${UUID}$`)])) as Record<string, RegExp>;
+const NEW = Object.fromEntries(["wh", "wg", "wc", "wp", "wq", "ws", "gi", "wr"].map((k) => [k, new RegExp(`^${k}-${UUID}$`)])) as Record<string, RegExp>;
 
 type See = (id: string, at: string, kind?: string, made?: boolean) => void;
 /** Shows every id in a wedding: `kind` for the thing itself, none where somebody else is meant. */
@@ -205,7 +236,7 @@ function walk(W: Wedding, see: See): void {
     for (const p of c.pays) { see(p.id, `${at}.pays`, "wp", p.id.startsWith(`${c.id}-s`)); all([...p.parts.map((x) => x.from), p.off, p.gave?.to].filter((x) => x !== undefined), `${at}.pays.${p.id}`); }
     for (const q of c.quotes) see(q.id, `${at}.quotes`, "wq");
   };
-  const { people: P, money: M, room: R } = W;
+  const { people: P, money: M, room: R, run } = W;
   for (const h of P.households) house(h, "people.households");
   all(P.apart.flat(), "people.apart");
   if (P.told) all([...P.told.ids, ...Object.keys(P.told.food)], "people.told");
@@ -215,6 +246,9 @@ function walk(W: Wedding, see: See): void {
   for (const t of R.tables) { see(t.id, "room.tables", "wt", true); all(t.seats.filter((x) => x !== null && !PAIR.includes(x)) as string[], "room.tables.seats"); }
   waiting([...R.queue, ...R.did, ...Object.keys(R.offer), ...Object.keys(R.mine)], "room.queue");
   all([...Object.values(R.offer), ...R.freed.flatMap((x) => [x.at, ...(PAIR.includes(x.id) ? [] : [x.id])])], "room.freed");
+  // A usual thing of the day has its name for its id, and a newer page may know more of those than this server does.
+  for (const x of run?.list ?? []) { see(x.id, "run.list", "wr", !x.id.startsWith("wr-")); all((x.who ?? []).filter((id) => !PAIR.includes(id)), "run.list.who"); }
+  for (const x of run?.given ?? []) if (x.id.startsWith("wr-")) see(x.id, "run.given", "wr"); else if (!PAIR.includes(x.id)) see(x.id, "run.given");
 }
 
 /** Every id there is: all that the wedding had, and the things that are new in it. */
@@ -230,7 +264,8 @@ const siftBy = <T>(map: Record<string, T>, ok: (key: string, x: T) => boolean): 
 
 /**
  * Some ids only remember something: the table Seating offered last, which
- * payment another one was taken off, whose chair came free. Between two saves
+ * payment another one was taken off, whose chair came free, who was to look
+ * after something on the day. Between two saves
  * a table can come and go again, and then one of these means nothing the
  * server has ever seen. Nothing hangs on it, so it is let go of, and no save
  * is refused for it. An id of another wedding goes the same way.
@@ -251,7 +286,12 @@ export function remembered(W: Wedding, was: Wedding): Wedding {
       return { ...rest, ...(off && here(off) && { off }), ...(gave && here(gave.to) && { gave }) };
     }),
   });
-  const { people: P, money: M, room: R } = W;
+  /** Somebody who looked after it is nobody here any more. When that was all there was to say about it, it is as usual again. */
+  const todo = (x: RunThing): RunThing | null => {
+    const { who, ...rest } = x, left = who && sift(who, here);
+    return left === who ? x : left?.length ? { ...rest, who: left } : Object.keys(rest).length > 1 ? rest : null;
+  };
+  const { people: P, money: M, room: R, run: N } = W;
   const people = same(P, {
     ...P,
     households: each(P.households, house),
@@ -262,7 +302,10 @@ export function remembered(W: Wedding, was: Wedding): Wedding {
   });
   const money = same(M, { ...M, costs: each(M.costs, cost), ...(M.gone && { gone: each(M.gone, (x) => same(x, { ...x, c: cost(x.c) })) }) });
   const room = same(R, { ...R, queue: sift(R.queue, waiting), did: sift(R.did, waiting), offer: siftBy(R.offer, (k, table) => waiting(k) && here(table)), mine: siftBy(R.mine, waiting), freed: sift(R.freed, (x) => here(x.id) && here(x.at)) });
-  return same(W, { ...W, people, money, room });
+  /** Whoever said that it is late is only named while they have the sheet. */
+  const late = (l: RunLive["late"]): RunLive["late"] => (l?.who && !N.given.some((g) => g.id === l.who) ? { from: l.from, by: l.by } : l);
+  const run = N && same(N, { ...N, list: each(N.list as (RunThing | null)[], (x) => x && todo(x)).filter((x) => x !== null), live: same(N.live, { ...N.live, late: late(N.live.late) }) });
+  return same(W, { ...W, people, money, room, ...(run && { run }) });
 }
 
 /**
@@ -311,7 +354,7 @@ function plain(x: unknown, left: { n: number }, deep = 0): unknown {
 const isPath = (path: unknown): path is (string | number)[] => {
   if (!Array.isArray(path) || path.length < 2 || path.length > 14 || !path.every((k) => (typeof k === "string" ? k.length <= 300 && k !== "__proto__" : Number.isInteger(k)))) return false;
   const [part, field] = path;
-  return part === "day" ? path.length === 2 && OPEN_DAY.includes(field as string) : part === "people" || part === "room" || (part === "money" && field !== "typed");
+  return part === "day" ? path.length === 2 && OPEN_DAY.includes(field as string) : part === "people" || part === "room" || part === "run" || (part === "money" && field !== "typed");
 };
 
 export type Sent = Readonly<{

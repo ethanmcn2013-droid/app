@@ -2,12 +2,12 @@ import "server-only";
 
 import { createHash } from "node:crypto";
 import type {
-  weddingCosts, weddingGuests, weddingHouseholds, weddingPayments, weddingQuotes, weddingSeatRules, weddingSeats, weddingSettings, weddingSources, weddingTables,
+  weddingCosts, weddingGuests, weddingHouseholds, weddingPayments, weddingQuotes, weddingRun, weddingRunLinks, weddingSeatRules, weddingSeats, weddingSettings, weddingSources, weddingTables,
 } from "@/server/db/schema";
 import { couplePlaces, type Couple } from "@/lib/wedding/couple";
 import { COUPLE_PREFIX, COUPLE_SEATS } from "@/lib/wedding/seating";
 import type {
-  Before, Came, Cost, Diet, Eats, Gift, Giver, Household, InvitedTo, MoneyPart, Pay, PeoplePart, Person, PutAside, Quote, Reply, RoomPart, Share, Table, Told, Wedding, WeddingDayPart,
+  Before, Came, Cost, Diet, Eats, Gift, Giver, Household, InvitedTo, MoneyPart, Pay, PeoplePart, Person, PutAside, Quote, Reply, RoomPart, RunGiven, RunLive, RunPart, RunThing, Share, Table, Told, Wedding, WeddingDayPart,
 } from "@/lib/wedding/tools/wedding";
 import type { Step } from "@/lib/wedding/tools/door";
 import { addDays, alike, apply, diff, G, isDay, M, mended, moneyFor, PAIR, roomOf, settle, wrong } from "./rules";
@@ -40,6 +40,8 @@ export type SourceRow = typeof weddingSources.$inferSelect;
 export type TableRow = typeof weddingTables.$inferSelect;
 export type SeatRow = typeof weddingSeats.$inferSelect;
 export type RuleRow = typeof weddingSeatRules.$inferSelect;
+export type RunRow = typeof weddingRun.$inferSelect;
+export type RunLinkRow = typeof weddingRunLinks.$inferSelect;
 
 /** A household's reply link (`links.ts`). */
 const LINK = ["replyTokenHash", "replyLinkAt", "replyTokenSealed", "replyTokenHashBefore", "replyLinkOffAt"] as const;
@@ -56,8 +58,11 @@ export type WeddingRows = Readonly<{
   tables: readonly TableRow[];
   seats: readonly SeatRow[];
   rules: readonly RuleRow[];
+  run: RunRow | null;
+  /** Who has a link to the run sheet (`run-links.ts`). The wedding doesn't know them, so they are only carried along. */
+  runLinks: readonly RunLinkRow[];
 }>;
-export const NO_ROWS: WeddingRows = { settings: null, households: [], guests: [], costs: [], payments: [], quotes: [], sources: [], tables: [], seats: [], rules: [] };
+export const NO_ROWS: WeddingRows = { settings: null, households: [], guests: [], costs: [], payments: [], quotes: [], sources: [], tables: [], seats: [], rules: [], run: null, runLinks: [] };
 
 /** What the rows don't say about the wedding. */
 export type RowContext = Readonly<{
@@ -157,6 +162,14 @@ function placesOf(c: RowContext): Places {
   };
   return { seats: [COUPLE_SEATS[order[0]], COUPLE_SEATS[order[1]]], accounts: [account(order[0]), account(order[1])] };
 }
+
+/** Somebody as the rows name them. One of the couple is their place, and everybody else has an id of their own. */
+const placed = (places: Places, id: string): string => places.seats[PAIR.indexOf(id as never)] ?? id;
+/** And as the wedding names them. */
+const unplaced = (places: Places, id: string): string => PAIR[places.seats.indexOf(id)] ?? id;
+/** The same for whoever has a link to the run sheet, whose row says no more than that (`run-links.ts`). */
+export const placeOfHolder = (c: RowContext, id: string): string => placed(placesOf(c), id);
+export const holderAt = (c: RowContext, place: string): string => unplaced(placesOf(c), place);
 
 /* ---------- order ---------- */
 
@@ -682,6 +695,69 @@ function chairs(cap: number, sitting: readonly { id: string; at: number }[]): (s
   return seats;
 }
 
+/* ---------- the run sheet ---------- */
+
+/** What there is while nobody has touched it. */
+export const NO_RUN: RunPart = { list: [], given: [], live: { on: null, done: {}, late: null } };
+
+const inJson = (text: string | null): Record<string, unknown> => {
+  try {
+    const value: unknown = JSON.parse(text ?? "null");
+    return isMap(value) ? value : {};
+  } catch {
+    return {};
+  }
+};
+/** How late they are, among the presses. No thing has this for its id. */
+export const LATE = "";
+/**
+ * When each thing was last pressed on the day, in seconds, whoever pressed it.
+ * It stands beside `live` and the wedding doesn't have it: only the server asks,
+ * when a press comes in that had to wait for a signal (`run-sheet.ts`).
+ */
+export const pressedIn = (r: Pick<RunRow, "live"> | null): Record<string, number> => {
+  const { pressed } = inJson(r?.live ?? null);
+  return isMap(pressed) ? (pressed as Record<string, number>) : {};
+};
+/** As many as there can be ticks. */
+const PRESSES = 200;
+function presses(r: RunRow | null, before: RunLive, live: RunLive, at: number): Record<string, number> | undefined {
+  const same = live.on === before.on, was = same ? before : NO_RUN.live;
+  const ids = Object.keys({ ...was.done, ...live.done }).filter((id) => was.done[id] !== live.done[id]);
+  // Whoever said so may be forgotten in between. That is no press.
+  if (was.late?.from !== live.late?.from || was.late?.by !== live.late?.by) ids.push(LATE);
+  const all = [...Object.entries(same ? pressedIn(r) : {}).filter(([id]) => !ids.includes(id)), ...ids.map((id) => [id, at] as const)];
+  return all.length ? Object.fromEntries(all.slice(-PRESSES)) : undefined;
+}
+
+/** Field by field, and whoever said so by the name that `named` gives them. */
+const lateOf = (late: RunLive["late"], named: (id: string) => string): RunLive["late"] => late && { from: late.from, by: late.by, ...(late.who && { who: named(late.who) }) };
+
+function runPart(r: RunRow | null, places: Places): RunPart {
+  if (!r) return NO_RUN;
+  const { list: things, given, without } = moreOf(r) ?? {};
+  const { on, done, late } = inJson(r.live);
+  return {
+    list: (list(things) as RunThing[]).map((x) => (x.who ? { ...x, who: x.who.map((id) => unplaced(places, id)) } : x)),
+    given: (list(given) as RunGiven[]).map((x) => ({ ...x, id: unplaced(places, x.id) })),
+    live: { on: day(on), done: isMap(done) ? (done as Record<string, number>) : {}, late: isMap(late) ? lateOf(late as RunLive["late"], (id) => unplaced(places, id)) : null },
+    ...(Array.isArray(without) && { without: without as RunPart["without"] }),
+  };
+}
+/** Who has the run sheet, by the ids of their links. */
+export const givenIn = (r: Pick<RunRow, "more"> | null): string[] => (list(moreOf(r)?.given) as RunGiven[]).map((x) => x.id);
+/** `at`: when it was pressed, for what happened on the day. */
+export function runRow(run: RunPart, r: RunRow | null, c: RowContext, w: Written, at = w.at): RunRow | null {
+  const places = placesOf(c), { live: before, ...was } = runPart(r, places), { live, ...rest } = run;
+  const typed = alike(rest, was), stood = alike(live, before);
+  if (typed && stood) return r;
+  const more = { ...rest, list: rest.list.map((x) => (x.who ? { ...x, who: x.who.map((id) => placed(places, id)) } : x)), given: rest.given.map((x) => ({ ...x, id: placed(places, x.id) })) };
+  return {
+    workspaceId: c.workspaceId, updatedBy: w.by, updatedAt: w.at,
+    more: typed ? r?.more ?? null : written(more), live: stood ? r?.live ?? null : written({ ...live, late: lateOf(live.late, (id) => placed(places, id)), pressed: presses(r, before, live, at) }),
+  };
+}
+
 /* ---------- the whole wedding ---------- */
 
 type Raw = Readonly<{
@@ -782,7 +858,7 @@ function build(rows: WeddingRows, c: RowContext): Raw {
     ? ({ ...plain, dance: { on: false }, ...R, tables } as unknown as RoomPart)
     : { ...plain, tables, dance: { on: false }, w, h };
 
-  return { W: { rev: 0, day: dayPart(s, part("day"), c), people, money, room }, virtual: { own: virtual, room: fresh }, places };
+  return { W: { rev: 0, day: dayPart(s, part("day"), c), people, money, room, run: runPart(rows.run, places) }, virtual: { own: virtual, room: fresh }, places };
 }
 
 function dayPart(s: SettingsRow | null, more: More | null, c: RowContext): WeddingDayPart {
@@ -959,6 +1035,7 @@ export function toRows(W: Wedding, was: WeddingRows, c: RowContext, w: Written):
     guests: [...guests, ...was.guests.filter((r) => !shownGuests.has(r.id) && !here.has(r.id))],
     costs: [...costs, ...held], payments, quotes: [...quotes, ...was.quotes.filter((q) => held.some((r) => r.id === q.costId))], sources, tables, seats,
     rules: [...rules, ...was.rules.filter((r) => !shown.includes(r))],
+    run: runRow(W.run ?? NO_RUN, was.run, c, w), runLinks: was.runLinks,
   };
 }
 

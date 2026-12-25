@@ -23,7 +23,7 @@ const filled = (W, left) => {
   return { ...W, room: R };
 };
 const CODE = /<[/\w]/, odd = (g, m) => filled(joined(g, m, roomOf()), 3);
-const joined = (g, m, room) => settle({ rev: 0, day: dayIn(g, m.cur), people: peopleIn(g), money: moneyIn(m), room });
+const joined = (g, m, room) => settle({ rev: 0, day: dayIn(g, m.cur), people: peopleIn(g), money: moneyIn(m), room, run: Run.NONE });
 const ALL = {
   mara: () => joined(G.WEDDINGS.mara(), M.WEDDINGS.mara(), maraRoom()),
   empty: () => joined(G.WEDDINGS.empty(), M.WEDDINGS.empty(), roomOf()),

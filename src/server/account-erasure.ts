@@ -30,6 +30,8 @@ import {
   weddingTables,
   weddingSeats,
   weddingSeatRules,
+  weddingRun,
+  weddingRunLinks,
   shareLinkVisits,
   shareLinks,
   tasks,
@@ -930,6 +932,8 @@ export async function eraseAccountData(
       .delete(resources)
       .where(eq(resources.workspaceId, wsId));
     // Seating and money first, then the guest list: children before parents, no cascade relied on.
+    await database.delete(weddingRunLinks).where(eq(weddingRunLinks.workspaceId, wsId));
+    await database.delete(weddingRun).where(eq(weddingRun.workspaceId, wsId));
     await database.delete(weddingSeats).where(eq(weddingSeats.workspaceId, wsId));
     await database.delete(weddingSeatRules).where(eq(weddingSeatRules.workspaceId, wsId));
     await database.delete(weddingTables).where(eq(weddingTables.workspaceId, wsId));

@@ -3,7 +3,7 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { test } from "node:test";
 import type { Metadata } from "next";
-import { boardCard, giftCard, invitationCard, invoiceCard, replyCard } from "@/lib/link-card";
+import { boardCard, dayCard, giftCard, invitationCard, invoiceCard, replyCard } from "@/lib/link-card";
 import { linkLabel } from "@/lib/link-label";
 import { coupleOf } from "@/lib/wedding/couple";
 
@@ -18,6 +18,9 @@ const cards: readonly Metadata[] = [
   replyCard(coupleOf("The Murphy wedding", "Orla Doyle")),
   replyCard(coupleOf(null, "Orla Doyle")),
   replyCard(null),
+  dayCard(coupleOf("Aoife & Conor", "Orla Doyle")),
+  dayCard(coupleOf("The Murphy wedding", "Orla Doyle")),
+  dayCard(null),
   invoiceCard({ kind: "invoice", number: "INV-1" }),
   invoiceCard(null),
 ];

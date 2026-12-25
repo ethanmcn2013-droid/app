@@ -8,13 +8,14 @@ import { weddingsIn } from "@/lib/projects/wedding-address";
  * people's names. The person being measured on them is a wedding guest or a
  * supplier who followed a link from a couple, has no relationship with Signal
  * Studio, and whose presence on the page is itself information about the
- * couple's wedding. A guest's `/reply` page is the same case.
+ * couple's wedding. A guest's `/reply` page and the run sheet at `/day` are the
+ * same case.
  *
  * The whole venue console is the same case: its pages carry couples' names.
  *
- * `/reply`, `/invite`, `/redeem`, `/venue/join` and `/i`, an invoice, are here for a second
+ * `/reply`, `/day`, `/invite`, `/redeem`, `/venue/join` and `/i`, an invoice, are here for a second
  * reason: the address is the key. Whoever has it can answer for a household,
- * open an invite, claim a gift or read a bill, and a tracker reports the
+ * read the names and numbers of a wedding day, open an invite, claim a gift or read a bill, and a tracker reports the
  * address of every page it runs on. No decision is recorded for `/invite`,
  * `/redeem` and `/i`; off is the safe default.
  *
@@ -22,7 +23,7 @@ import { weddingsIn } from "@/lib/projects/wedding-address";
  * question (does this route get the stripped bearer-link runtime) and governs
  * the proxy. Folding the two together would silently change `/p`'s runtime.
  */
-export const SECRET_ADDRESS_ROOTS = ["/reply", "/invite", "/redeem", "/i", "/venue/join"] as const;
+export const SECRET_ADDRESS_ROOTS = ["/reply", "/day", "/invite", "/redeem", "/i", "/venue/join"] as const;
 
 const ANALYTICS_EXCLUDED_ROOTS = [
   "/p",

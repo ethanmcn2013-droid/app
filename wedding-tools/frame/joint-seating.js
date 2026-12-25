@@ -11,6 +11,6 @@
   if (WHOLE.doors) {
     NEXT = { line: () => CORE.line("seating"), newFor: () => CORE.newFor(), heard: (why) => CORE.heard("seating", why), to: (part, id, f, own) => { const d = CORE.door(part, id); WHOLE.to(d && own ? { ...d, own } : d, f); }, find: (words, had) => CORE.beyond("seating", words, had), add: (name) => WHOLE.to({ part: "guests", act: "add", id: name }, endFind), guests: () => WHOLE.to({ part: "guests", act: "add", id: "" }),
       ask: (id) => { const h = CORE.W.people.households.find((h) => h.people.some((p) => p.id === id)); return !h ? "" : h.sent ? "Ask again" : "Invite"; } };
-    /* on a phone, where there is no left bar, the button at the top left opens the one menu all three have, or the app's drawer (core/ways.js) */
+    /* on a phone, where there is no left bar, the button at the top left opens the one menu all of them have, or the app's drawer (core/ways.js) */
     ACT.menu = () => { closeSheet(false); CORE.core.ways.menu?.(); };
   } }

@@ -1,5 +1,5 @@
 /* ===== the address =====
-   The frame knows five words: guests, money, seat, room and print. In a page of its own they stand behind the #, as they do in the demo (byHash). In the app each tool has an address of its own, and Seating's three screens are a view of it (byPath).
+   The frame knows six words: guests, money, seat, room, print and run. In a page of its own they stand behind the #, as they do in the demo (byHash). In the app each tool has an address of its own, and Seating's three screens are a view of it (byPath).
    Both give what the tools ask for: `location`, `history` and the title. heard(type, e, tell): the browser's own event about the address, and what the tools are told of it. */
 
 /** A page of its own, for the checks. */

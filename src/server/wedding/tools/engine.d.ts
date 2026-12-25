@@ -6,9 +6,10 @@
  * Only `rules.ts` calls it: these functions want a wedding with a day.
  */
 import type { Step } from "@/lib/wedding/tools/door";
-import type { Cost, Giver, MoneyPart, Pay, PeoplePart, Person, Household, RoomPart, Wedding, WeddingDayPart } from "@/lib/wedding/tools/wedding";
+import type { RunPress, RunSheet } from "@/lib/wedding/tools/run-sheet";
+import type { Cost, Giver, MoneyPart, Pay, PeoplePart, Person, Household, RoomPart, RunPart, Wedding, WeddingDayPart } from "@/lib/wedding/tools/wedding";
 
-export type Quarter = "day" | "people" | "money" | "room";
+export type Quarter = "day" | "people" | "money" | "room" | "run";
 export type GuestsPlan = Omit<WeddingDayPart, "cur"> & PeoplePart & { v: number; rev: number };
 export type MoneyPlan = MoneyPart & Pick<WeddingDayPart, "cur" | "couple" | "place" | "today" | "day"> & { guests: { about?: number; adults: number; children: number; adultsWaiting: number; childrenWaiting: number } };
 type Said = string | true | null;
@@ -83,6 +84,17 @@ export const M: {
   toGo(S: Pick<WeddingDayPart, "today" | "day">): string;
   /** "Joint account", "Ourselves": a name that can only be the couple's own money. Never "Our parents" or "Dad's savings". */
   ownName(S: Readonly<{ couple: readonly [string, string] }>, name: string): boolean;
+};
+/** The wedding day, hour by hour (wedding-tools/run). */
+export const Run: {
+  /** What is wrong with it, field by field, in words. */
+  faults(run: RunPart): string[];
+  /** All that the page behind a link gets. Null for somebody it was never given to. */
+  sheet(W: Wedding, id: string): RunSheet | null;
+  /** The wedding with what somebody pressed on the day: only `run.live` is another one. `who`: whose page it was. Null: that can't be. */
+  onDay(W: Wedding, press: RunPress, who?: string | null): Wedding | null;
+  /** What came of it, in one sentence. Null: nothing one would tell. */
+  said(was: Wedding, is: Wedding): string | null;
 };
 /** How the tools speak of the day and the place (wedding-tools/core/couple.js). */
 export const Couple: {

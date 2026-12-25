@@ -1,6 +1,7 @@
 import "server-only";
 
 import type { Step } from "@/lib/wedding/tools/door";
+import type { RunPress, RunSheet } from "@/lib/wedding/tools/run-sheet";
 import type { Wedding, WeddingDayPart } from "@/lib/wedding/tools/wedding";
 import * as engine from "./engine";
 import type { Quarter } from "./engine";
@@ -11,7 +12,7 @@ import type { Quarter } from "./engine";
  * year from now. Nobody ever sees it: what comes back has its own day again.
  */
 
-export const { alike, apply, asTyped, diff, digest, heads, listed, meeting, nothingLost, onto, ready, roomOf, within, G, M, PAIR, PARTS } = engine;
+export const { alike, apply, asTyped, diff, digest, heads, listed, meeting, nothingLost, onto, ready, roomOf, within, G, M, PAIR, PARTS, Run } = engine;
 export type { Known, MoneyPlan, Quarter, Told } from "./engine";
 
 /**
@@ -68,4 +69,22 @@ export function changed(W: Wedding, op: string, ...a: unknown[]): Wedding | null
     return said === null ? own : engine.settle({ ...own, people: engine.peopleIn(S) });
   });
   return said === null ? null : out;
+}
+/** The run sheet for somebody who was given it, or null. With the wedding's own day, also when there is none yet. */
+export function sheetOf(W: Wedding, id: string): RunSheet | null {
+  const sheet = Run.sheet({ ...W, day: ruled(W.day) }, id);
+  return sheet && { ...sheet, day: W.day.day };
+}
+/** The wedding with what somebody pressed on the day, and the sentence for it when there is something to tell. `who`: whose page it was. Null when it can't be. */
+export function pressed(W: Wedding, press: RunPress, who: string): Readonly<{ W: Wedding; said: string | null }> | null {
+  let said: string | null | undefined;
+  const is = withDay(W, (own) => {
+    const { on, late } = own.run.live;
+    // Two who say the same are not late twice, and it stays with the one who said it first.
+    if ("late" in press && press.late && on === own.day.day && late?.from === press.late.from && late.by === press.late.by) { said = null; return own; }
+    const out = Run.onDay(own, press, who);
+    if (out) said = Run.said(own, out);
+    return out ?? own;
+  });
+  return said === undefined ? null : { W: is, said };
 }

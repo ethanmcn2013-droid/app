@@ -1,0 +1,56 @@
+{
+  "schemaVersion": "tasks-migration-receipt/1",
+  "id": "wedding-run-sheet-2026-12-25",
+  "reviewedBy": "Implementation self-check; independent revision-bound review required before release.",
+  "authorizedBy": "The founder's instruction of 25 December 2026 to add a run sheet to the wedding tools. Migration file only, run against local databases only.",
+  "authorizationSource": "Delegated feat/wedding-tools-third build; no production apply.",
+  "migrations": [
+    {
+      "id": "0054_wedding_run_sheet",
+      "sha256": "0a0ae3dd4b0835ac586e1fe1b28a1f95900d5ed3a3d7e7f6123f120ba5c66275",
+      "reviewedAt": "2026-12-25T00:00:00.000Z",
+      "risk": "low (additive only: two new tables and one unique index on one of them). No existing table, column, index or row changes; no backfill. The code that is live before this never names the new tables, so it goes on reading and writing as it did.",
+      "rollbackPlan": "Nothing has to be rolled back for the older code to run. To take it out: DROP TABLE wedding_run_links, then DROP TABLE wedding_run; the index goes with its table and nothing references either. Once the new code has run they hold what couples typed and whom they gave a link, so take a backup first.",
+      "postconditions": [
+        "wedding_run and wedding_run_links exist, with their columns",
+        "both go with their Project: a cascading foreign key to workspaces each",
+        "a link's hash is unique, and one person of a wedding has one link",
+        "both are empty and no existing row was modified",
+        "integrity check passes",
+        "foreign keys remain clean"
+      ],
+      "proofs": [
+        {
+          "id": "wedding-run-columns",
+          "sql": "SELECT COUNT(*) AS value FROM (SELECT 1 FROM pragma_table_info('wedding_run') WHERE name = 'workspace_id' AND \"type\" = 'TEXT' AND \"notnull\" = 1 AND pk = 1 UNION ALL SELECT 1 FROM pragma_table_info('wedding_run') WHERE name = 'more' AND \"type\" = 'TEXT' AND \"notnull\" = 0 AND pk = 0 UNION ALL SELECT 1 FROM pragma_table_info('wedding_run') WHERE name = 'live' AND \"type\" = 'TEXT' AND \"notnull\" = 0 AND pk = 0 UNION ALL SELECT 1 FROM pragma_table_info('wedding_run') WHERE name = 'updated_by' AND \"type\" = 'TEXT' AND \"notnull\" = 1 AND pk = 0 UNION ALL SELECT 1 FROM pragma_table_info('wedding_run') WHERE name = 'updated_at' AND \"type\" = 'INTEGER' AND \"notnull\" = 1 AND pk = 0)",
+          "expected": 5
+        },
+        {
+          "id": "wedding-run-link-columns",
+          "sql": "SELECT COUNT(*) AS value FROM (SELECT 1 FROM pragma_table_info('wedding_run_links') WHERE name = 'workspace_id' AND \"type\" = 'TEXT' AND \"notnull\" = 1 AND pk = 1 UNION ALL SELECT 1 FROM pragma_table_info('wedding_run_links') WHERE name = 'person_id' AND \"type\" = 'TEXT' AND \"notnull\" = 1 AND pk = 2 UNION ALL SELECT 1 FROM pragma_table_info('wedding_run_links') WHERE name = 'token_hash' AND \"type\" = 'TEXT' AND \"notnull\" = 0 AND pk = 0 UNION ALL SELECT 1 FROM pragma_table_info('wedding_run_links') WHERE name = 'token_sealed' AND \"type\" = 'TEXT' AND \"notnull\" = 0 AND pk = 0 UNION ALL SELECT 1 FROM pragma_table_info('wedding_run_links') WHERE name = 'made_at' AND \"type\" = 'INTEGER' AND \"notnull\" = 1 AND pk = 0 UNION ALL SELECT 1 FROM pragma_table_info('wedding_run_links') WHERE name = 'off_at' AND \"type\" = 'INTEGER' AND \"notnull\" = 0 AND pk = 0 UNION ALL SELECT 1 FROM pragma_table_info('wedding_run_links') WHERE name = 'opened_at' AND \"type\" = 'INTEGER' AND \"notnull\" = 0 AND pk = 0)",
+          "expected": 7
+        },
+        {
+          "id": "wedding-run-cascades",
+          "sql": "SELECT COUNT(*) AS value FROM (SELECT 1 FROM pragma_foreign_key_list('wedding_run') WHERE \"table\" = 'workspaces' AND on_delete = 'CASCADE' UNION ALL SELECT 1 FROM pragma_foreign_key_list('wedding_run_links') WHERE \"table\" = 'workspaces' AND on_delete = 'CASCADE')",
+          "expected": 2
+        },
+        {
+          "id": "wedding-run-link-index",
+          "sql": "SELECT COUNT(*) AS value FROM pragma_index_list('wedding_run_links') WHERE name = 'idx_wedding_run_links_token' AND \"unique\" = 1",
+          "expected": 1
+        },
+        {
+          "id": "integrity",
+          "sql": "SELECT integrity_check AS value FROM pragma_integrity_check",
+          "expected": "ok"
+        },
+        {
+          "id": "foreign-keys",
+          "sql": "SELECT COUNT(*) AS value FROM pragma_foreign_key_check",
+          "expected": 0
+        }
+      ]
+    }
+  ]
+}

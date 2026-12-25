@@ -19,7 +19,7 @@ test("the search leads to the pages the sidebar's hub lists, on the wedding it o
 test("with no wedding the search has the hub itself, once, and says what it is", () => {
   const [hub, ...more] = hubPages({ demo: false, wedding: null }, open);
   assert.deepEqual([hub!.label, more.length], ["Wedding hub", 0]);
-  assert.match(hub!.promise, /Guests, Money and Seating/);
+  assert.match(hub!.promise, /Guests, Money, Seating and Run sheet/);
 });
 
 test("somebody who types an ordinary word finds the tool that has it", () => {
@@ -31,5 +31,6 @@ test("somebody who types an ordinary word finds the tool that has it", () => {
   assert.deepEqual(found("budget"), ["Money"]);
   assert.deepEqual(found("payment"), ["Money"]);
   assert.deepEqual(found("table"), ["Seating"]);
-  assert.deepEqual(found("wedding"), ["Guests", "Money", "Seating"]);
+  assert.deepEqual(found("order"), ["Run sheet"]);
+  assert.deepEqual(found("wedding"), ["Guests", "Money", "Seating", "Run sheet"]);
 });

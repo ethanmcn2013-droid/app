@@ -29,7 +29,7 @@ ${SHELL}
 </style>
 </head>
 <body>
-<div class="shell"><aside class="sb"><nav aria-label="Pages"><button class="nv">Guests</button><button class="nv">Money</button><button class="nv">Seating</button></nav></aside><div class="main"><header class="bar" id="crumb"></header><div class="content"><div id="tools" data-wedding-tools></div></div></div></div>
+<div class="shell"><aside class="sb"><nav aria-label="Pages"><button class="nv">Guests</button><button class="nv">Money</button><button class="nv">Seating</button><button class="nv">Run sheet</button></nav></aside><div class="main"><header class="bar" id="crumb"></header><div class="content"><div id="tools" data-wedding-tools></div></div></div></div>
 <script>
 {
 "use strict";
@@ -39,8 +39,8 @@ ${o.tools.map((t) => `${t.name}: { name: ${js(t.name)}, title: ${js(t.title)}, p
 };
 const made = { frameCss: ${safe(js(o.frameCss))}, makeWhole: ${safe(o.frame)}, makeCore: ${safe(o.core)} };
 const Q = new URLSearchParams(location.search), $1 = (q) => document.querySelector(q), late = Q.has("late") ? +Q.get("late") : null, bar = $1(".sb"), host = $1("#tools"), rows = [...document.querySelectorAll(".nv")]; if (["56", "60"].includes(Q.get("side"))) $1(".shell").dataset.folded = "";
-const lit = (name) => { for (const b of rows) { if (b.textContent.toLowerCase() === name) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current"); } $1("#crumb").textContent = PARTS[name].title; };
-const WORD = { "#money": "money", "#seat": "seating", "#room": "seating", "#print": "seating" }[location.hash.toLowerCase()] || (!location.hash && localStorage.getItem("signal-wedding-part")) || "guests";
+const lit = (name) => { for (const b of rows) { if (b.textContent === PARTS[name].title) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current"); } $1("#crumb").textContent = PARTS[name].title; };
+const WORD = { "#money": "money", "#seat": "seating", "#room": "seating", "#print": "seating", "#run": "run" }[location.hash.toLowerCase()] || (!location.hash && localStorage.getItem("signal-wedding-part")) || "guests";
 const leaves = Uint8Array.from(atob("${fs.readFileSync(new URL("../seating/leaves.webp", import.meta.url)).toString("base64")}"), (c) => c.charCodeAt(0)).buffer, unfold = () => openLeaves(leaves).catch((e) => console.error(e)); if (Q.has("leaves")) setTimeout(unfold, +Q.get("leaves")); else unfold();
 const tools = openTools({ host, made, parts: late === null ? Object.values(PARTS) : [PARTS[WORD]], leaves: LEAVES, fetch: (name) => new Promise((ok) => setTimeout(() => ok(PARTS[name]), late || 0)), address: byHash(), store: localStorage, door: window.__door ?? null, side: () => (innerWidth < 900 ? 0 : bar.getBoundingClientRect().width), theme: Q.get("theme") || "dark", changed: lit, ways: { menu: () => $1(".shell").toggleAttribute("data-drawer"), ...window.__ways }, failed: (e) => { console.error(e); location.reload(); } });
 lit(tools.up || WORD); bar.addEventListener("click", (e) => { const b = e.target.closest(".nv"); if (!b) return; $1(".shell").removeAttribute("data-drawer"); if (b.hasAttribute("aria-current")) { if (!e.detail) tools.enter(); } else tools.open(b.textContent); });

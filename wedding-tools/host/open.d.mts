@@ -3,9 +3,9 @@ import type { ToolsAddress } from "./address.mjs";
 import type { Leaves } from "./leaves.mjs";
 import type { ToolsStore } from "./store.mjs";
 
-export type ToolName = "guests" | "money" | "seating";
+export type ToolName = "guests" | "money" | "seating" | "run";
 /** The word on a tool's row. */
-export type ToolLabel = "Guests" | "Money" | "Seating";
+export type ToolLabel = "Guests" | "Money" | "Seating" | "Run sheet";
 export type ToolsTheme = "light" | "dark";
 
 /** One tool as the build makes it. Nobody but openTools() looks inside. */
@@ -24,7 +24,7 @@ export type ToolWays = Readonly<{ date?: string; name?: string; money?: string; 
 /** What Seating shows of the couple's venue, and the three things they can tell it. */
 export type ToolsVenue = Readonly<{ venue: object; door: object }>;
 
-/** One thing in a tool: a family, a cost or a table. */
+/** One thing in a tool: a family, a cost, a table or a thing of the day. */
 export type ToolThing = Readonly<{ part: ToolName; id: string }>;
 
 export type OpenTools = Readonly<{

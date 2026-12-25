@@ -64,7 +64,7 @@ export function PrivacySection({ userEmail }: { userEmail: string }) {
       {/* Delete account */}
       <SettingsGroup
         title="Delete account"
-        description="This permanently deletes your sign-in account and all personal data. Projects you own are deleted too, for everyone in them. For a wedding that means its guests, money and seating, and your guests’ reply links stop working. This cannot be undone."
+        description="This permanently deletes your sign-in account and all personal data. Projects you own are deleted too, for everyone in them. For a wedding that means its guests, money, seating and run sheet, and your guests’ reply links and the links to your run sheet stop working. This cannot be undone."
         tone="danger"
       >
         <div className="px-4 py-4 md:px-5">

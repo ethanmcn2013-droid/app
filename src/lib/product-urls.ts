@@ -178,12 +178,17 @@ export function automationPath(automationId: string): string {
   return `${AUTOMATIONS_APP_PATH}/${encodeURIComponent(automationId)}`;
 }
 
-/** The Wedding hub: Guests, Money and Seating. Never a product of their own. */
+/** The Wedding hub: Guests, Money, Seating and Run sheet. Never a product of their own. */
 export const WEDDING_GUESTS_APP_PATH = "/guests";
 export const WEDDING_MONEY_APP_PATH = "/money";
 export const WEDDING_SEATING_APP_PATH = "/seating";
+export const WEDDING_RUN_APP_PATH = "/run-sheet";
 /** In front of the word in a family's own link: the page where they answer. */
 export const WEDDING_REPLY_PATH = "/reply";
+/** The same for the run sheet, and whoever holds it on the day. */
+export const WEDDING_DAY_PATH = "/day";
+/** Beside its pages: what keeps one of them on the phone for where there is no signal. */
+export const WEDDING_DAY_WORKER_PATH = "/day/worker.js";
 /** Every app and tool, in one list. */
 export const TOOLS_APP_PATH = "/tools";
 /** The list of the reader's weddings, each opening its guest list. */

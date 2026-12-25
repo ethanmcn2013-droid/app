@@ -2,9 +2,18 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { SETTINGS_APP_PATH, SETTINGS_CURRENCY_ANCHOR, TASKS_VIEW_PATHS, WEDDING_DATE_PAGE, WEDDING_REPLY_PATH, WEDDING_SEATING_APP_PATH } from "@/lib/product-urls";
-import { waysFrom } from "./tools-address";
+import { addressOf, toolIn, waysFrom, wordIn } from "./tools-address";
 
 const open = "/mara-and-finn-7acc01", here = { pathname: `${open}${WEDDING_SEATING_APP_PATH}`, origin: "https://app.example.com" };
+
+test("every screen of the tools has an address on the wedding that is open, and is found by it again", () => {
+  const at = (word: Parameters<typeof addressOf>[0]) => new URL(addressOf(word, here), here.origin);
+  for (const word of ["guests", "money", "seat", "room", "print", "run"] as const) assert.equal(wordIn(at(word)), word);
+  assert.equal(at("run").pathname, `${open}/run-sheet`);
+  assert.equal(toolIn(at("run")), "run");
+  // Whoever has the couple's link has a page of their own, and no tool.
+  assert.equal(toolIn({ pathname: "/day/run-sheet" }), null);
+});
 
 /** The tools' own words for a wedding without a date, with the ways the app gives them. */
 const undated = (ways: object, place?: string): string =>

@@ -143,7 +143,7 @@ export function chooseWedding<T extends WeddingRef>(segment: WeddingSegment, own
 /** Page words this app chose. Anything else in a path is someone's. */
 const PAGE_WORDS: ReadonlySet<string> = new Set([
   "projects", "files", "analytics", "tasks", "list", "calendar", "my-tasks", "archived", "import",
-  "timeline", "audience", "current-preview", "guests", "money", "seating", "overview", "summary",
+  "timeline", "audience", "current-preview", "guests", "money", "seating", "run-sheet", "overview", "summary",
   "settings", "tools", "wedding-planner", "automations", "welcome", "print", "board",
 ]);
 

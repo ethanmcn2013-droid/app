@@ -4,7 +4,7 @@ import type { Wedding } from "../../src/lib/wedding/tools/wedding";
 export type Timers = { set(f: () => void, ms?: number): unknown; clear(id: unknown): void; now?(): number };
 /** What a browser keeps, as one window of it sees it. */
 export type Disk = Pick<Map<string, string>, "get" | "set" | "delete">;
-type Tool = "guests" | "money" | "seating";
+type Tool = "guests" | "money" | "seating" | "run";
 /** One window of a browser, without the browser. */
 export type Window1 = {
   readonly W: Wedding;
@@ -25,6 +25,8 @@ export type Window1 = {
   G: { Store: { change(op: string, ...a: unknown[]): unknown; undo(): unknown; redo(): unknown; S: Record<string, unknown> } };
   M: { Store: { change(op: string, ...a: unknown[]): unknown; undo(): unknown; redo(): unknown; S: Record<string, unknown> } };
   X: Record<string, (...a: unknown[]) => unknown>;
+  /** Run sheet. */
+  Y: { Store: { change(op: string, ...a: unknown[]): string | null; undo(): unknown; redo(): unknown; S: Record<string, unknown> } };
 };
 export function window1(options?: { disk?: Disk; said?: string[]; door?: ToolsDoor | null; fetch?: typeof fetch | null; timers?: Timers | null; crypto?: object }): Window1;
 export const TOOLS: readonly Tool[];

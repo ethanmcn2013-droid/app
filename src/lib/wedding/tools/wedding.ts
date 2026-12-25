@@ -100,7 +100,27 @@ export type RoomPart = {
   passed?: true;
 };
 
-export type Wedding = { rev: number; day: WeddingDayPart; people: PeoplePart; money: MoneyPart; room: RoomPart };
+/** What isn't usual about one thing of the day, or a thing of their own. A field that isn't there is as usual. */
+export type RunThing = {
+  /** One of the usual things by its name, "flowers", or one of theirs, "wr-…". */
+  id: string;
+  /** Whole minutes after midnight of the wedding day, or how many from what it hangs on: "ceremony-60", "evening+30". */
+  at?: number | string;
+  /** In minutes. 0: a moment. */
+  long?: number;
+  what?: string; where?: string; who?: string[]; note?: string; gone?: true;
+};
+/** Who has the sheet. Their link is not in here: the server keeps it (`run-links.ts`). */
+export type RunGiven = { id: string; name: string; on: string };
+/** The day itself, by whoever holds the sheet. `done`: the minute each thing was ticked off. `late`: what was planned for `from` or later is `by` minutes later. `who`: the id of whoever said so on their page, for as long as they have the sheet. */
+export type RunLive = { on: string | null; done: Record<string, number>; late: { from: number; by: number; who?: string } | null };
+export type RunPart = {
+  list: RunThing[]; given: RunGiven[]; live: RunLive;
+  /** What the couple keep off the page that goes with a link: who sits where, who can't eat what. */
+  without?: ("tables" | "food")[];
+};
+
+export type Wedding = { rev: number; day: WeddingDayPart; people: PeoplePart; money: MoneyPart; room: RoomPart; run: RunPart };
 
 /** A wedding as the door carries it. */
-export const docOf = ({ day, people, money, room }: Wedding): WeddingDoc => ({ day, people, money, room });
+export const docOf = ({ day, people, money, room, run }: Wedding): WeddingDoc => ({ day, people, money, room, run });

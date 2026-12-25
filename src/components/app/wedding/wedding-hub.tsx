@@ -24,7 +24,7 @@ export function WeddingHub({
         <header className={styles.header}>
           <div>
             <h1 className={styles.title}>Wedding hub</h1>
-            <p className={styles.intro}>Guests, Money and Seating for every wedding you can open.</p>
+            <p className={styles.intro}>Guests, Money, Seating and Run sheet for every wedding you can open.</p>
           </div>
           <WeddingLink page={PROJECT_APP_PATH} className={styles.projectsLink}>
             Choose or create a project
@@ -63,7 +63,7 @@ export function WeddingHub({
             ) : (
               <div className={styles.empty}>
                 <h3>No weddings yet</h3>
-                <p>Guests, Money and Seating open on a project made for a wedding. Start one in Projects, or ask whoever has yours to invite you.</p>
+                <p>Guests, Money, Seating and Run sheet open on a project made for a wedding. Start one in Projects, or ask whoever has yours to invite you.</p>
                 <WeddingLink page={PROJECT_APP_PATH} className={styles.recoveryLink}>Go to Projects</WeddingLink>
               </div>
             )}

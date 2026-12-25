@@ -1,0 +1,4 @@
+/* What the frame changes in Run sheet. Read last, inside its wrapper */
+{ const was = ACT.nav; ACT.nav = (l, ...a) => WHOLE.open(l) || was(l, ...a); WHOLE.joint({ news: () => CORE.waiting("run"), open: (d, keys) => ACT.show(d.id, keys), land, /* the first time they come, what was just done elsewhere has its light here as well */ came: (first) => { const l = first && CORE.newFor() ? CORE.last(false, "run")?.touched || [] : []; if (l.length === 1) ACT.show(l[0]); },
+  keys: (on) => { byTab = byKeys = on; }, undo: () => ACT.undo(), redo: () => ACT.redo(), say: (l) => { say(l.map((x) => x.text).join(" "), false, false, l); draw({ plain: true }); }, begin: () => focusFirst() });
+  if (WHOLE.doors) NEXT = { line: () => CORE.line("run"), heard: (why) => CORE.heard("run", why), to: (part, id, f) => WHOLE.to(CORE.door(part, id), f), find: (words, had) => CORE.beyond("run", words, had), sits: () => null }; }

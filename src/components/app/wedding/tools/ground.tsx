@@ -1,5 +1,5 @@
 /**
- * What Guests, Money and Seating come on: their own first line, and the edges
+ * What Guests, Money, Seating and Run sheet come on: their own first line, and the edges
  * that are the same in every wedding, on the pixels where the tool has them. So
  * nothing of it moves when the tool comes, and it needs no script. Only the
  * button for the menu can be pressed.
@@ -26,7 +26,7 @@ export type ToolsHead = Readonly<{
     phone: string;
     seatingPhone: string;
   }> | null;
-  /** Which of the three have something to look for, and which a button to add beside it. */
+  /** Which of them have something to look for, and which a button to add beside it. */
   find: Readonly<Record<ToolName, boolean>>;
   add: Readonly<Record<ToolName, boolean>>;
   /** Under Seating's tabs: their card, the same with room for a line about the venue over it, or the rooms of the venue to choose from. */
@@ -37,6 +37,8 @@ const WORDS: Readonly<Record<ToolName, readonly [find: string, add: string]>> = 
   guests: ["Find a guest", "Add guests"],
   money: ["Find a cost", "Add a cost"],
   seating: ["Find a guest", "Add a table"],
+  // It has neither in its first line (head.ts).
+  run: ["", ""],
 };
 const TABS = [["seat", "Seat"], ["room", "Room"], ["print", "Print"]] as const;
 
