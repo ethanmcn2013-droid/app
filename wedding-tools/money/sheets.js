@@ -8,12 +8,13 @@ const { sheetsOf, sheetOf, sheetText } = (() => {
 const flat = (t) => String(t).replace(/\u00a0/g, " "), eur = (S, n, about) => (about ? "about " : "") + fmt(n, S.cur), dayOn = (S, iso) => flat(withDay(S, iso)), asOf = (S) => flat(dayText(S.today, 0));
 const about = (S) => `${[Couple.title(S), S.day && flat(`${weekday(S.day)} ${dayText(S.day)} ${S.day.slice(0, 4)}`), S.place].filter(Boolean).join(", ")}. As it is on ${asOf(S)}.`;
 const helpers = (S) => S.people.filter((p) => !mine(S, p) && (givesOf(S, p) > 0 || usedOf(S, p.id) > 0));
+const guessed = (S, n) => n ? `${eur(S, n)} of it is still a guess. Those prices say “about”.` : "", unpriced = (n) => n ? `${n === 1 ? "1 cost has" : `${n} costs have`} no price yet and can't be counted.` : ""; // what a sum can't be sure of
 const called = (c, p) => { const l = payLabel(c, p); return l === "All of it" ? "" : `, ${l.toLowerCase()}`; };
 const nameOf = (p) => p.name.replace(/^my\s/i, "");
 const sheetsOf = (S) => [{ id: "costs", name: "What the wedding costs" }, { id: "pay", name: "What to pay, and when" }, ...helpers(S).map((p) => ({ id: `from:${p.id}`, name: `For ${nameOf(p)}` }))];
 const MAKE = {
   costs: (S) => {
-    const f = facts(S), rows = costsOf(S).map((c) => rowOf(S, c)), note = [f.guesses ? `${eur(S, f.guesses)} of it is still a guess. Those prices say “about”.` : "", f.noPrice ? `${f.noPrice === 1 ? "1 cost has" : `${f.noPrice} costs have`} no price yet and can't be counted.` : ""];
+    const f = facts(S), rows = costsOf(S).map((c) => rowOf(S, c)), note = [guessed(S, f.guesses), unpriced(f.noPrice)];
     return { title: "What the wedding costs", file: "wedding-costs.pdf", note: note.filter(Boolean).join(" "), heads: ["Cost", "Who it's with", "Price", "Paid", "Still to pay"], none: "There are no costs yet.",
       sums: [...(f.budget == null ? [] : [{ label: "Budget", n: f.budget }]), { label: "Everything costs", n: f.cost }, ...(f.surprises ? [{ label: "For surprises", n: f.surprises }] : []), ...(f.budget == null ? [] : [f.over ? { label: "Over your budget", n: f.over, big: true } : { label: "Left over", n: f.leftOver, big: true }]), { label: "Paid", n: f.paid }, { label: "Still to pay", n: f.toPay }],
       parts: [{ rows: rows.map((r) => ({ cells: [r.name + (r.off ? " (called off)" : ""), r.who, r.noPrice ? "no price yet" : eur(S, r.price, r.about), r.paid ? eur(S, r.paid) : "", r.toPay ? eur(S, r.toPay, r.about) : r.done ? "paid in full" : ""] })) }],
@@ -23,7 +24,7 @@ const MAKE = {
     const f = facts(S), all = toPay(S), parts = [], row = (x) => ({ box: true, n: x.amount, cells: [x.due ? dayOn(S, x.due) : "", x.c.name + (x.p ? called(x.c, x.p) : ""), x.c.who || "", eur(S, x.amount, x.about)] });
     for (const x of all) { const m = x.due ? x.due < S.today ? "Late" : MONTHS[+x.due.slice(5, 7) - 1] + (+x.due.slice(0, 4) === yearOf(S) ? "" : " " + x.due.slice(0, 4)) : "No date yet"; if (parts.at(-1)?.head !== m) parts.push({ head: m, rows: [] }); parts.at(-1).rows.push(row(x)); }
     parts.forEach((p) => { p.sum = eur(S, total(p.rows, (r) => r.n)); }); const dated = f.dated && f.undated;
-    return { title: "What to pay, and when", file: "wedding-payments.pdf", heads: ["", "By", "What", "To", "Amount"], none: f.allPaid ? "Everything is paid." : "There is nothing to pay yet.", parts, note: f.noPrice ? `${f.noPrice === 1 ? "1 cost has" : `${f.noPrice} costs have`} no price yet and can't be counted.` : "",
+    return { title: "What to pay, and when", file: "wedding-payments.pdf", heads: ["", "By", "What", "To", "Amount"], none: f.allPaid ? "Everything is paid." : "There is nothing to pay yet.", parts, note: [guessed(S, total(all.filter((x) => x.about), (x) => x.amount)), unpriced(f.noPrice)].filter(Boolean).join(" "),
       sums: [{ label: "Still to pay", n: f.toPay, big: true }, ...(dated ? [{ label: "With a date", n: f.dated }, { label: "No date yet", n: f.undated }] : []), { label: "Paid already", n: f.paid }], total: all.length ? ["", "Everything", "", "", eur(S, f.toPay)] : null };
   },
   from: (S, id) => {
