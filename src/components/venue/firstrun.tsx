@@ -1,11 +1,13 @@
-import type { CSSProperties, ReactNode } from "react";
+import { useState, type CSSProperties, type ReactNode } from "react";
 import { arrange, type Plan, type Room } from "@/lib/venue-console/room";
+import type { FilledVenue } from "@/server/actions/venue-setup";
 import { hello, NO_GIVING } from "./home";
 import { VENUE } from "./live";
 import { PlanDrawing } from "./plan";
 import { Envelope, Seal } from "./seal";
 import { giving, go, may, me, sealOf, useStore, type State } from "./store";
 import { Icon } from "./ui";
+import { startWire } from "./wire";
 
 /** A room nobody owns, for a venue that has not drawn one of its own yet. */
 const EXAMPLE: Room = {
@@ -96,7 +98,7 @@ const giveStep = (s: State): Step => ({
 
 const COUNT = ["", "One step", "Two steps", "Three steps"];
 /** The home page until the first plan is given: what a couple will be handed, piece by piece. */
-export function FirstRun() {
+export function FirstRun({ fill }: { fill?: () => Promise<FilledVenue> }) {
   const s = useStore();
   const steps = [sealStep(s), roomStep(s), giveStep(s)];
   const next = steps.find((x) => !x.done && x.act);
@@ -147,6 +149,38 @@ export function FirstRun() {
           </button>
         </p>
       ) : null}
+      {fill ? <SampleSeason fill={fill} /> : null}
     </div>
+  );
+}
+
+/** For whoever runs Signal Studio, in a test venue with nobody in it. No venue ever sees this line. */
+function SampleSeason({ fill }: { fill: () => Promise<FilledVenue> }) {
+  const [busy, setBusy] = useState(false);
+  const [wrong, setWrong] = useState("");
+  const press = async () => {
+    if (busy) return;
+    setBusy(true);
+    setWrong("");
+    const lost = { ok: false as const, message: "We lost touch with the server. Load the page again to see if it is done." };
+    const made = await fill().catch(() => lost);
+    if (made.ok) {
+      // This line was at the foot of the page, and the year starts at the top. On a phone the window scrolls, elsewhere the panel does.
+      for (const it of [window, document.getElementById("main")]) it?.scrollTo(0, 0);
+      return startWire(made.venue);
+    }
+    setBusy(false);
+    setWrong(made.message);
+  };
+  return (
+    <p className="step-foot">
+      This is a test venue.{" "}
+      <button className="link" aria-busy={busy || undefined} onClick={press}>
+        {busy ? "Filling it now" : "Fill it with a sample season"}
+      </button>{" "}
+      <span className="err" role="alert">
+        {wrong}
+      </span>
+    </p>
   );
 }

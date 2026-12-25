@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { plus } from "@/lib/venue-console/days";
 import { FEWEST, type Couple, type ToolId } from "@/lib/venue-console/types";
+import type { FilledVenue } from "@/server/actions/venue-setup";
 import { ahead, away, chairs, pair, planning, roomTalk, theirs, uncounted } from "./couple";
 import { plural, short, show, weekday } from "./dates";
 import { FirstRun } from "./firstrun";
@@ -45,8 +46,8 @@ function headline(s: State, mine: boolean, on: number, soon: number, coming: num
 }
 
 /** Until the first plan is given there is no year to show, so a new venue starts with what makes one. */
-export function Home() {
-  return useStore().couples.length ? <Year /> : <FirstRun />;
+export function Home({ fill }: { fill?: () => Promise<FilledVenue> }) {
+  return useStore().couples.length ? <Year /> : <FirstRun fill={fill} />;
 }
 
 function Year() {
