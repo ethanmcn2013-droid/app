@@ -689,6 +689,75 @@ test("both type the same sum, or one of them says that somebody gives nothing af
   assert.deepEqual(budgetIn(await s.all("Undo of what she did before")), { ...AS_IT_WAS, budget: 27_000, own: 20_000 });
 });
 
+test("she types a sum and closes the page, and an hour later he types another one: when she opens it again, Undo doesn't touch his", async () => {
+  const here = (W: Wedding, name: string) => (giverOf(W, name)?.gifts ?? []).reduce((n, g) => n + (g.on ? g.amount : 0), 0) / 100;
+  const cases: [string, Press, Press, Record<string, unknown>][] = [
+    ["the budget", money("setBudget", euro(25_000)), money("setBudget", euro(26_000)), { budget: 26_000, own: 19_000 }],
+    ["their own money", money("weGive", euro(18_000)), money("weGive", euro(19_000)), { budget: 26_000, own: 19_000 }],
+    ["what her mam gives", giver(MAM, "gives", euro(5000)), giver(MAM, "gives", euro(6000)), { budget: 26_500, [MAM]: 6000 }],
+    ["how much of her mam's is here", giver(MAM, "hereIs", euro(3500)), giver(MAM, "hereIs", euro(3000)), { [`${MAM}, some day`]: 1000 }],
+    ["the budget, and he only adds something", money("setBudget", euro(25_000)), from("Aunt Rose", 1000), { budget: 25_500, "Aunt Rose": 1000 }],
+  ];
+  for (const [i, [what, first, then, undone]] of cases.entries()) {
+    const s = await net.start(870 + i), disk = new Map<string, string>(), finn = await s.w.open("finn");
+    let mara = await s.w.open("mara", disk);
+    first(mara); await s.w.run(HEARD); mara.close(); await s.w.run(1000);
+    then(finn); await s.w.run(HOUR);
+    mara = await s.w.open("mara", disk); await s.w.run(HEARD);
+    undoMoney(mara); await s.w.run(HEARD);
+    const W = await s.is(); net.same([["the rows", W], ["mara", mara.CORE.core.still], ["finn", finn.CORE.core.still]], [mara, finn], s.w.nos, what);
+    assert.deepEqual(budgetIn(W), { ...AS_IT_WAS, ...undone }, what);
+    if (what.startsWith("how much")) assert.equal(here(W, MAM), 3000, what);
+  }
+});
+
+test("a sum that was paid by mistake and isn't any more, while the other one does something else: nothing more is here than before", async () => {
+  const venue = (p: Parameters<Press>[0]) => costOf(p.CORE.core.W, "Venue hire"), mistake: Press = (p) => {
+    on("Venue hire", "paidIn", { amount: euro(1000), from: giverOf(p.CORE.core.W, PARENTS)!.id })(p);
+    money("notPaid", venue(p).pays.findLast((x) => x.paid && x.amount === euro(1000))!.id)(p);
+  };
+  for (const late of [true, false]) {
+    const s = await two(880), W = await s.press(on("Music", "price", euro(990), false), mistake, late, "a price, and a mistake");
+    assert.deepEqual(budgetIn(W), AS_IT_WAS, late ? "offline" : "at once");
+  }
+});
+
+test("one changes the day on which money comes and takes that back, offline: the day that the other one has set meanwhile stays", async () => {
+  const day = (on: string): Press => (p) => { p.wake("money"); p.M.Store.change("comesOn", giverOf(p.CORE.core.W, "Aunt Rose")!.gifts.find((g) => !g.on)!.id, on); };
+  const s = await two(881, from("Aunt Rose", 2000, { come: true, due: "2026-08-15" }));
+  await s.press(day("2026-10-01"), each(day("2026-09-10"), undoMoney), true, "both");
+  assert.equal(budgetIn(await s.is())["Aunt Rose, 2026-10-01"], 2000);
+});
+
+test("somebody has paid more than they give, and then something of their own is added, offline: nothing of it gets lost", async () => {
+  const s = await two(882, money("weGive", 0)), rose: Press = (p) => on("Venue hire", "paidIn", { amount: euro(1500), from: giverOf(p.CORE.core.W, "Aunt Rose")!.id })(p);
+  const his = each(from("Aunt Rose", 1000), rose, money("moneyIn", { amount: euro(500) }));
+  const W = await s.press(on("Music", "price", euro(990), false), his, true, "both");
+  assert.deepEqual([budgetIn(W).budget, budgetIn(W).own, budgetIn(W)["Aunt Rose"]], [9000, 500, 1500]);
+});
+
+test("one takes somebody off the list, and the other one writes that they have paid something: with Undo it is as much as before", async () => {
+  for (const late of [true, false]) {
+    const s = await two(883), at = late ? "offline" : "at once", paid: Press = (p) => on("Venue hire", "paidIn", { amount: euro(700), from: giverOf(p.CORE.core.W, PARENTS)!.id })(p);
+    const W = await s.press(paid, giver(PARENTS, "unhelp"), late, at);
+    assert.deepEqual([budgetIn(W).budget, budgetIn(W).own, budgetIn(W)[PARENTS]], [22_200, 17_500, 700], at);
+    undoMoney(s.finn); await s.w.run(HEARD);
+    const back = budgetIn(await s.all(`${at}, and he presses Undo`));
+    assert.deepEqual([back.budget, back.own, back[PARENTS]], [24_500, 17_500, 3000], `${at}, and he presses Undo`);
+  }
+});
+
+test("one says how much of their own money is here, and the other one, offline, what it is in all: with Undo of that, what is here stays", async () => {
+  const s = await two(898);
+  s.finn.nav.onLine = false; money("weGive", euro(21_639))(s.finn); await s.w.run(1000);
+  giver("Our savings", "hereIs", euro(7253))(s.mara); await s.w.run(HOUR);
+  s.finn.nav.onLine = true; s.finn.tell("online"); await s.w.run(HEARD);
+  const here = async (at: string) => { const { budget, people } = (await s.all(at)).money, l = people[0]!.gifts, all = (on: boolean) => l.reduce((n, g) => n + (!!g.on === on ? g.amount : 0), 0) / 100; return { budget: budget! / 100, here: all(true), come: all(false) }; };
+  assert.deepEqual(await here("both"), { budget: 28_639, here: 7253, come: 14_386 });
+  undoMoney(s.finn); await s.w.run(HEARD);
+  assert.deepEqual(await here("he presses Undo"), { budget: 24_500, here: 7253, come: 10_247 });
+});
+
 test("one says who has paid for something, and the other one takes back something else: what is still to come from them stays as they said", async () => {
   const s = await two(899), paidOne = (W: Wedding) => costOf(W, "Outfits").pays.find((p) => p.paid)!.id;
   on("Cake", "rename", "The cake")(s.finn); await s.w.run(HEARD);
