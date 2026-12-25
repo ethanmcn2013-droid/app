@@ -233,12 +233,17 @@ const fits2 = new Map(), famRoom = () => {
   for (const x of l) set(x, fits2.get(x.k));
 };
 document.fonts.addEventListener("loadingdone", () => { fits1.clear(); fits2.clear(); fits3.clear(); sideRoom(); famRoom(); roomy(); }); // the letters have come, and they are wider or narrower than the ones that stood in for them
+/* how much of a line is cut by the foot of the list: nothing while its letters and the edges of its answers end above it, all of it when none of them can be seen. The empty end of a line doesn't count: the last name in sight was whole and looked switched off */
+const cutOf = (e, foot) => {
+  const at = (e.matches(".r") ? $$(".n, .f, .q", e) : [e]).map((x) => { if (x.matches(".q")) return x.getBoundingClientRect(); const g = document.createRange(); g.selectNodeContents(x); const r = g.getBoundingClientRect(); return { top: r.top, bottom: r.bottom - parseFloat(getComputedStyle(x).fontSize) * .1 }; }).filter((r) => r.bottom > r.top); // under a letter that hangs down there is a little room still
+  const top = Math.min(...at.map((r) => r.top)), end = Math.max(...at.map((r) => r.bottom)) - offBy(e); return Math.min(1, Math.max(0, (end - foot) / (end + offBy(e) - top)));
+};
 /* where words run on under something they fade into it, over the last 24 px: a row that is cut by the headings that wait at the foot of the list, and the end of the column on the right */
 const edges = () => {
   const l = field("lst"), v = field("veil"), c = field("col"); for (const s of [l, c]) s?.toggleAttribute("data-my-none", s.scrollHeight <= s.clientHeight + 1);
   if (l && v) {
-    const q = between(l), r = l.scrollHeight - l.clientHeight - l.scrollTop > 2 && $$(".r, .tail .lnk, .offs", l).map((e) => { const r = homeOf(e), in1 = e.matches(".lnk") ? Math.max(0, (r.height - 24) / 2) : 0; return { top: r.top + in1, bottom: r.bottom - in1, height: r.height - 2 * in1 }; }).find((r) => r.top < q.bottom - .4 && r.bottom > q.bottom - 2), see = r ? Math.min(24, q.bottom - r.top + 2) : 0; // with the line above it: two lines close together would say that this is a total
-    v.style.bottom = `${field("left").getBoundingClientRect().bottom - q.bottom}px`; v.style.height = `${see}px`; v.style.opacity = r && r.bottom > q.bottom + 1 ? Math.min(1, (r.bottom - q.bottom) / r.height * 4) : 0;
+    const q = between(l), r = l.scrollHeight - l.clientHeight - l.scrollTop > 2 && $$(".r, .tail .lnk, .offs", l).map((e) => { const r = homeOf(e), in1 = e.matches(".lnk") ? Math.max(0, (r.height - 24) / 2) : 0; return { e, top: r.top + in1, bottom: r.bottom - in1 }; }).find((r) => r.top < q.bottom - .4 && r.bottom > q.bottom - 2), see = r ? Math.min(24, q.bottom - r.top + 2) : 0; // with the line above it: two lines close together would say that this is a total
+    v.style.bottom = `${field("left").getBoundingClientRect().bottom - q.bottom}px`; v.style.height = `${see}px`; v.style.opacity = r ? Math.min(1, cutOf(r.e, q.bottom) * 4) : 0;
   }
   if (c && !offBy(c.firstElementChild)) { // while the card is on its way (cardTo) its end can't be measured: it was before it set off, and is again when it has come
     /* the main button of a message is never cut and never faded. While its message runs on under the edge it waits there (held), as long as some of the words that it sends can be read above it. The card with the code (b: the box of the code) keeps its buttons in the same way. fd: how far what runs on fades, which is never as far as the button */
