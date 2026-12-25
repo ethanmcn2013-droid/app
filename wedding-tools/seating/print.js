@@ -673,7 +673,8 @@ const inkOf = (c, f) => { if (typeof f === "string") return f; const g = f.l ? c
 /* a leaf on a canvas, with the top left of it at 0, 0 */
 const paintLeaf = (c, art) => { const { list, box } = art, shapes = art.shapes ||= list.map((q) => new Path2D(q[0])); c.translate(-box[0], -box[1]); c.lineJoin = "round"; list.forEach(([, f, o, st, w], i) => { c.globalAlpha = o; if (f) { c.fillStyle = inkOf(c, f); c.fill(shapes[i]); } if (st) { c.strokeStyle = inkOf(c, st); c.lineWidth = w; c.stroke(shapes[i]); } }); };
 const bytesOf = (b64) => Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
-const painting = async (k) => { try { return await createImageBitmap(await (await fetch(PAINTED[k])).blob()); } catch { const im = new Image(); im.src = PAINTED[k]; await im.decode(); return im; } };
+/* one that neither comes nor fails, on a weak line, is let go after ten seconds. It is asked for again the next time it is drawn, and Save as PDF says that it could not be made */
+const painting = (k) => Promise.race([(async () => { try { return await createImageBitmap(await (await fetch(PAINTED[k])).blob()); } catch { const im = new Image(); im.src = PAINTED[k]; await im.decode(); return im; } })(), wait(10000).then(() => { throw new Error(`the painting ${k} didn't come`); })]);
 /* the shadow, cut in nine and stretched round a sheet: a tight one from close by and a soft one from further up */
 const lift = () => {
   const n = 154, m = 44, w = n - 2 * m, cv = document.createElement("canvas"), c = cv.getContext("2d", { willReadFrequently: true }), edge = (v, s) => 1 / (1 + Math.exp(-1.7 * v / s)), side = (s, dy) => Array.from({ length: n }, (_, i) => { const v = i + .5 - m - dy; return edge(v, s) * edge(w - v, s); }), X1 = side(1, 0), Y1 = side(1, 1), X2 = side(14, 0), Y2 = side(14, 10); cv.width = cv.height = n;
@@ -771,7 +772,7 @@ const faint = async (make) => { while (document.hidden) await wait(400); await q
 /* a document that can be shown: its typeface is in, so its words are measured in it, and every picture on its first page is made. What
    is missing goes first and waits for nothing. A typeface that is very late is not waited for */
 const stands = (d) => faces > 0 && pagesOf(d)[0].it.every((q) => !(q.art || q.leaf) || pics.has(idOf(q))); // it could be shown this very moment
-const ready = async (d) => { await Promise.race([facesIn, wait(1500)]); await Promise.all(pagesOf(d)[0].it.map((q) => (q.art || q.leaf) && want(idOf(q), true))); };
+const ready = async (d) => { await Promise.race([facesIn, wait(1500)]); await Promise.race([Promise.all(pagesOf(d)[0].it.map((q) => (q.art || q.leaf) && want(idOf(q), true))), wait(2000)]); }; // and neither is a picture: it comes onto the sheet by itself, see pack
 /* The sign stands on Seat's card and opens up at the end, so it is made ready before anything else: its paintings, its leaves, and its
    words as soon as the typeface is in. What is not there yet when the last household is one press away is hurried */
 const signPics = () => ["a-a", "a-b", "a-c", "a-d", ...new Set(S.tables.map((t) => (S.style === "az" ? "m-" : "t-") + treeOf(t)))].map((id) => want(id));
