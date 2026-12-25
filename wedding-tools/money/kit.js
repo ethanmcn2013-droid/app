@@ -25,7 +25,7 @@ const act = (name, ...a) => ` data-do="${esc(name + (a.length ? ":" + a.join("|"
 const btn = (label, does, o = {}) => `<button type="button" class="btn ${o.cls || ""}" data-k="${esc(o.k || does)}" data-do="${esc(does)}"${o.off ? " disabled" : ""}${o.label ? ` aria-label="${esc(o.label)}"` : ""}>${o.icon ? ico(o.icon) : ""}<span>${o.html || esc(label)}</span>${o.key ? `<kbd aria-hidden="true">${o.key}</kbd>` : ""}</button>`;
 const count = (n, one, more = one + "s") => `${n} ${n === 1 ? one : more}`;
 /* "today", "yesterday", "on Tuesday", "on 8 June" */
-const whenOn = (S, iso) => { const n = daysTo(iso, S.today); return n < 1 ? "today" : n < 2 ? "yesterday" : n < 7 ? "on " + weekday(iso) : "on " + dayText(iso, yearOf(S)); };
+const whenOn = (S, iso) => { const n = daysTo(iso, S.today); return n < 1 ? "today" : n < 2 ? "yesterday" : n < 7 ? "on " + weekday(iso) : "on " + dayText(iso, S); };
 
 /* ---------- the window: the same one Guests and Seating have ---------- */
 const nav = (k, l) => { const n = ["guests", "money", "seating"].indexOf(k) + 1; return `<button type="button" class="nv" data-k="nav-${k}"${n ? ` aria-keyshortcuts="Alt+${n}"` : ' tabindex="-1"'}${k === "money" ? ' aria-current="page"' : ""} data-do="nav:${l}" title="${l}">${ico(k)}<span class="wd">${l}</span></button>`; };

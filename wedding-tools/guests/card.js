@@ -83,7 +83,7 @@ const nextFor = (S, id) => {
 /* Asking again goes from one family to the next, and says how far they are: "Ask them again. 2 of 7". A test user took the words in the heading for all of them at once.
    UI.round   the household they have come to that way, by those words or by Next. Whoever presses a name is with that family alone, and sees no number */
 UI.round = null; const roundOf = (S, h) => {
-  if (UI.round === h.id && UI.about === "food") { const l = fedHomes(S), due = l.filter((x) => unasked(S, x)), n = l.filter((x) => Mine.asked[x.id] === S.today).length; return due.includes(h) && n + due.length > 1 ? `${n + 1} of ${n + due.length}` : ""; }
+  if (UI.round === h.id && UI.about === "food") { const l = fedHomes(S), due = l.filter((x) => unasked(S, x)), n = l.filter((x) => x.fed === S.today).length; return due.includes(h) && n + due.length > 1 ? `${n + 1} of ${n + due.length}` : ""; }
   if (UI.round !== h.id || UI.about) return ""; const l = S.households.filter((x) => x.sent && !toAsk(x) && waitingIn(x).length), due = l.filter((x) => daysTo(lastAsked(x), S.today) > 6), n = l.filter((x) => x.again.at(-1) === S.today).length;
   return due.includes(h) && n + due.length > 1 ? `${n + 1} of ${n + due.length}` : "";
 };
@@ -101,10 +101,10 @@ const copyBtn = (does, k, words1, o = {}) => { const on = UI.did === does; retur
 const sentBtn = (h, cls, as = "I've sent it") => btn("", "sent:" + h.id, { k: "mb", cls, label: as, html: steady("sn", esc(as), as, "Send from your phone") });
 let didT = 0; const did = (does) => { UI.did = does; clearTimeout(didT); didT = setTimeout(() => { UI.did = null; draw(); }, 2000); };
 /* On that way, once it has been sent: a tick, and the next family. Until then their question makes room for it, as it does for the words (UI.fedSaid: the family). An answer that is given meanwhile brings the question back */
-UI.fedSaid = null; const fedSaid = (h) => UI.fedSaid === h.id && !landline(h) && foodless(h).length > 0;
+UI.fedSaid = null; const fedNow = (h) => UI.fedSaid === h.id && h.fed === Store.S.today && foodless(h).length > 0, fedSaid = (h) => fedNow(h) && !landline(h); // it isn't said any more once Undo has taken it back
 const fedOn = (S, h) => { const n = nextFed(S, h.id); return `<p class="ok">${ico("tick")}You asked them today.</p>${n ? btn(`Next: ${nameLine(n, n.people)}`, "fedTo:" + n.id, { k: "nx" }) : `<p class="hint">That's everybody for now.</p>`}`; };
 const msgEl = (S, h) => {
-  if (!UI.about && UI.fedSaid === h.id && foodless(h).length) return `<section class="msg" data-k="msg"${part(h.id + "-msg")}>${fedOn(S, h)}</section>`;
+  if (!UI.about && fedNow(h)) return `<section class="msg" data-k="msg"${part(h.id + "-msg")}>${fedOn(S, h)}</section>`;
   const text = wordsNow(S, h, ""), copied = UI.copied === h.id + (UI.about || "") || !UI.about && Mine.copied[h.id]; if (!text) return "";
   if (askedToday(S, h)) { const n = nextFor(S, h.id); return `<section class="msg" data-k="msg"${part(h.id + "-msg")}><p class="ok">${ico("tick")}${h.undated && !h.again.length ? "They have been invited." : h.again.length ? "You asked them again today." : "You invited them today."}</p>${n ? btn(`Next: ${nameLine(n, toAsk(n) ? n.people : waitingIn(n))}`, "sendTo:" + n.id, { k: "nx" }) : `<p class="hint">That's everybody for now.</p>`}</section>`; }
   const land = landline(h), land1 = land && !copied, viaPhone = (t) => `<button type="button" class="lnk" data-k="vp" data-do="phone:wa">${t}</button>`;
@@ -263,7 +263,7 @@ Object.assign(ACT, {
   },
   off: (id) => { const h = personBy(Store.S, id).h; UI.out = false; if (withName(h.people).length < 2) UI.open = null; do1("removePerson", id); }, offAll: (id) => { UI.open = null; UI.out = false; do1("removeHousehold", id); },
   copy: async (id) => { const h = houseBy(Store.S, id); if (await copyText(landline(h) && !UI.code ? wordsNow(Store.S, h, "") : wordsNow(Store.S, h))) { UI.copied = id + (UI.about || ""); if (!UI.about) Mine.copy(id); did("copy:" + id); } else say(isPhone() ? "This browser won't copy. Keep your finger on the words to mark them." : "This browser won't copy. Mark the words and press Ctrl and C.", false); draw(); }, phone: (how) => { UI.code = how || null; UI.words = false; $('[data-k="col"]')?.scrollTo(0, 0); draw(); }, byText: (id) => { UI.how[id] = UI.how[id] === "sms" ? "wa" : "sms"; draw({ plain: true }); },
-  sent: (id) => { const h = houseBy(Store.S, id); UI.copied = null; UI.fast ||= !!UI.code; if (UI.about) { const l = toWhom(Store.S, h), n = l.length > 1 && l.length === h.people.length ? nameLine(h, h.people) : list(l); if (UI.about === "food") { Mine.ask(id); UI.fedSaid = UI.round === id ? id : null; } UI.about = UI.code = null; say(`You asked ${typed(n)}.`, false); return draw(); } if (CORE.shut().length) return void do1("ask", id); Mine.uncopy(id); onward(id); do1("ask", id); if (UI.run === null && UI.ran) { UI.ran = false; say("The invitations are all out."); draw(); } else if (UI.open !== id) inSight(); }, // the next family's line comes into sight. Theirs has moved, and the list stays where it is
+  sent: (id) => { const h = houseBy(Store.S, id); UI.copied = null; UI.fast ||= !!UI.code; if (UI.about === "food") { UI.fedSaid = UI.round === id ? id : null; UI.about = UI.code = null; if (h.fed === Store.S.today) say("You asked them today.", false); else do0("askFood", id); return draw(); } if (UI.about) { const l = toWhom(Store.S, h), n = l.length > 1 && l.length === h.people.length ? nameLine(h, h.people) : list(l); UI.about = UI.code = null; say(`You asked ${typed(n)}.`, false); return draw(); } if (CORE.shut().length) return void do1("ask", id); Mine.uncopy(id); onward(id); do1("ask", id); if (UI.run === null && UI.ran) { UI.ran = false; say("The invitations are all out."); draw(); } else if (UI.open !== id) inSight(); }, // the next family's line comes into sight. Theirs has moved, and the list stays where it is
   skip: (id) => { onward(id); draw(); inSight(); }, peek: (id) => peekAt(id),
 });
 /* one after the other: the next family has the code up already */
