@@ -49,7 +49,7 @@ const drawNote = () => {
 };
 /* where, how long it still is, and who they are: the wedding's, and not this tool's */
 const toGo = () => { const { today, day } = D.S.day; if (!day) return ""; const n = Math.round((Date.parse(day) - Date.parse(today)) / 864e5); return n < 0 ? "Married" : !n ? "Today" : n === 1 ? "Tomorrow" : `${n} days to go`; };
-const drawDay = () => { const t = toGo(); setHTML($("#meta"), !t ? Couple.undated(PLACE && `<span${Couple.far(PLACE) ? ' class="far1"' : ""}>${esc(PLACE)}</span>`) : Couple.far(PLACE) ? Couple.headEl(DAY1, t, esc) : PLACE && t !== "Married" ? `<span>${esc(PLACE)}, </span>${t[0].toLowerCase()}${t.slice(1)}` : esc(Couple.head(DAY1, t))); };
+const drawDay = () => { const t = toGo(); setHTML($("#meta"), !t ? Couple.undated(!isPhone() && PLACE && `<span${Couple.far(PLACE) ? ' class="far1"' : ""}>${esc(PLACE)}</span>`) : Couple.far(PLACE) ? Couple.headEl(DAY1, t, esc) : PLACE && t !== "Married" ? `<span>${esc(PLACE)}, </span>${t[0].toLowerCase()}${t.slice(1)}` : esc(Couple.head(DAY1, t))); };
 const drawHead = () => {
   drawDay();
   document.documentElement.toggleAttribute("data-arr", S.arrange && S.view === "room");
