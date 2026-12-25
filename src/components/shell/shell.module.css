@@ -868,10 +868,24 @@
 .shell[data-collapsed] .comingRow { display: none; }
 .shell[data-collapsed] .section ~ .section,
 .shell[data-collapsed] .section[data-folded] ~ .section { margin-top: 10px; }
-/* The drawer is the full sidebar with a little more room for a thumb. */
+/* The drawer is the full sidebar with room for a thumb: whatever can be
+   pressed is 44 high, the wedding's three tools 48, and the words are as large
+   as the page's own on a phone. Every sign stands on one line, 27 from the
+   edge, and every word begins at 48. */
 @media (max-width: 899px) {
-  .item { height: 36px; }
-  .section ~ .section { margin-top: 18px; }
+  .brandRow { height: 44px; margin-bottom: 8px; padding: 0 0 0 5px; }
+  .brand { height: 44px; }
+  .brandName { font-size: 16px; }
+  .item { height: 44px; gap: 12px; font-size: 16px; }
+  .item svg,
+  .footerTools svg { width: 18px; height: 18px; }
+  .section[data-group="wedding-hub"] .item { height: 48px; }
+  .section ~ .section,
+  .section[data-folded] ~ .section { margin-top: 8px; }
+  .label { height: 44px; margin-bottom: 0; }
+  .labelToggle { height: 44px; padding: 0 10px 0 8px; font-size: 13px; }
+  .footer { padding-top: 6px; }
+  .footerTools .iconButton { width: 44px; height: 44px; }
 }
 
 /* ── One create button (6 Oct 2026) ──────────────────────────────────

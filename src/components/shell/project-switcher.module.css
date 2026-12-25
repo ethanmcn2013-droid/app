@@ -202,8 +202,10 @@
 /* ── the phone drawer: room for a thumb ──────────────────────────── */
 
 @media (max-width: 899px) {
-  .trigger { height: 44px; }
-  .row { height: 44px; }
+  .switcher { margin-bottom: 12px; }
+  .trigger { height: 44px; gap: 12px; font-size: 16px; }
+  .row { height: 44px; gap: 12px; font-size: 16px; }
+  .note { font-size: 14px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
