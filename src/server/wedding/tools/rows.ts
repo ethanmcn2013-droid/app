@@ -377,7 +377,7 @@ function houseOf(r: HouseholdRow, people: readonly Person[], c: RowContext, plac
     was: isMap(was) ? ({ to: was.to, said: isMap(was.said) ? was.said : {}, came: cameOf(was.came) } as PutAside) : null,
     answers: came.length, came,
     group: clean(r.groupLabel, 120), note: clean(r.replyNote, 1000), ours: clean(r.notes, 1000), email: clean(r.email, 254), phone: clean(r.phone, 60), address: clean(r.address, 500),
-    ...(Array.isArray(more?.newIn) && { newIn: ids(more.newIn) }),
+    ...(Array.isArray(more?.newIn) && { newIn: ids(more.newIn) }), ...(isDay(more?.fed) && { fed: more.fed }),
   };
 }
 
@@ -403,7 +403,7 @@ function householdRow({ people, ...h }: Household, old: HouseholdRow | undefined
   };
   row.more = written({
     ...(h.sent && { sent: h.sent, for: h.sentFor }), undated: h.undated || undefined, again: h.again.length > 1 ? h.again.slice(0, -1) : undefined,
-    was: h.was ? { to: h.was.to, said: h.was.said, came: h.was.came.map(short) } : undefined, came: h.came.length ? h.came.map(short) : undefined, newIn: h.newIn,
+    was: h.was ? { to: h.was.to, said: h.was.said, came: h.was.came.map(short) } : undefined, came: h.came.length ? h.came.map(short) : undefined, newIn: h.newIn, fed: h.fed,
     // Without an account of their own, only this says which of the two it is.
     care: h.care !== null && (!looksAfter || looksAfter !== places.accounts[h.care]) ? places.seats[h.care] : undefined, nr: nr === row.createdAt ? undefined : nr,
   });
@@ -831,6 +831,7 @@ function todayIn(W: Wedding, today: string): string {
   for (const h of W.people.households) {
     see(h.sent);
     see(h.again.at(-1));
+    see(h.fed);
     see(h.came.at(-1)?.on);
     for (const p of h.people) see(p.on);
   }
@@ -843,9 +844,9 @@ function todayIn(W: Wedding, today: string): string {
 }
 /** A day that hasn't come yet becomes today. Only a clock that was wrong ever wrote one. */
 function notYet(W: Wedding, today: string): Wedding {
-  const back = <T>(x: T): T => JSON.parse(JSON.stringify(x), (k, v: unknown) => ((k === "on" || k === "sent" || k === "paid" || k === "looked") && isDay(v) && v > today ? today : k === "again" && Array.isArray(v) ? v.map((d) => (typeof d === "string" && d > today ? today : d)) : v)) as T;
+  const back = <T>(x: T): T => JSON.parse(JSON.stringify(x), (k, v: unknown) => ((k === "on" || k === "sent" || k === "paid" || k === "looked" || k === "fed") && isDay(v) && v > today ? today : k === "again" && Array.isArray(v) ? v.map((d) => (typeof d === "string" && d > today ? today : d)) : v)) as T;
   const seen = (d: string | null | undefined) => !!d && d > today;
-  const late = W.people.households.some((h) => seen(h.sent) || seen(h.again.at(-1)) || h.came.some((x) => seen(x.on)) || h.people.some((p) => seen(p.on)))
+  const late = W.people.households.some((h) => seen(h.sent) || seen(h.again.at(-1)) || seen(h.fed) || h.came.some((x) => seen(x.on)) || h.people.some((p) => seen(p.on)))
     || seen(W.people.told?.on) || seen(W.people.looked) || W.people.off.some((x) => seen(x.on)) || W.money.costs.some((k) => k.pays.some((p) => seen(p.paid)));
   return late ? { ...W, people: back(W.people), money: back(W.money) } : W;
 }

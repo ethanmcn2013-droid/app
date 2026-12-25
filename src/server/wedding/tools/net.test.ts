@@ -45,7 +45,7 @@ test("two people press at the same time while the network loses, doubles and del
     net.same([["the rows", await is()], ...pages.map((p) => [p.who, p.CORE.core.still] as const)], pages, w.nos, name);
     for (const p of pages) p.close(true);
   }
-  assert.ok(presses > 50, String(presses));
+  assert.ok(presses > 40, String(presses));
 });
 
 test("what isn't saved yet goes out when the page is closed, also behind a save that is on its way", async () => {

@@ -55,7 +55,7 @@ const sheetPages = (S, id) => {
       put(cells, Z, 400, "black", LEAD); if (r.box) pages.at(-1).paths.push({ d: `M${EDGE} ${(y + .55).toFixed(2)}L${EDGE + 3.6} ${(y + .55).toFixed(2)}L${EDGE + 3.6} ${(y + 4.15).toFixed(2)}L${EDGE} ${(y + 4.15).toFixed(2)}Z`, width: .3, tone: 1 }); y += h - PAD; line(y);
     }
   }
-  if (s.total) { const cells = cellsOf(s.total, Z, 600), h = high(cells, Z, LEAD) + 2 * PAD; if (y + h + 1 > FOOT) page(); else { pages.at(-1).lines.pop(); line(y, "black", .25); } y += PAD + .6; put(cells, Z, 600, "black", LEAD); y += h; }
+  if (s.total) { const cells = cellsOf(s.total, Z, 600), h = high(cells, Z, LEAD) + 2 * PAD; if (y + h + 1 > FOOT + 6.5 /* it may go lower than the lines, so that it doesn't stand alone on a page */) page(); else { pages.at(-1).lines.pop(); line(y, "black", .25); } y += PAD + .6; put(cells, Z, 600, "black", LEAD); y += h; }
   /* one line, also when what they call the wedding is a whole sentence. All of it stands at the top */ const l0 = wrap(s.foot, 3, 400, WIDE - 24), foot = l0[0] + (l0.length > 1 ? "…" : "");
   pages.forEach((p, i) => { const n = pages.length > 1 ? `${i + 1} of ${pages.length}` : ""; p.words.push({ t: foot, x: EDGE, y: 285, z: 3, w: wide(foot, 3, 400), f: 400, ink: "grey" }); if (n) p.words.push({ t: n, x: EDGE + WIDE - wide(n, 3, 400), y: 285, z: 3, w: wide(n, 3, 400), f: 400, ink: "grey" }); }); return pages;
 };
