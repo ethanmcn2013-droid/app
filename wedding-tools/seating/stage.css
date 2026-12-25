@@ -111,12 +111,14 @@
 .clearing .rt:is(:hover, :focus-visible) { opacity: 1; }
 .clearing .rt.takes .rt-sug { opacity: 1; }
 .clearing .rt.leaving .rt-ring { opacity: .6; }
-/* one table open: the others step back */
-.m-floor.open .rt:not(.open, :focus-visible) { opacity: var(--away); }
+/* One table open: the others step back, chairs, light, leaf and all. Their names and counts stay easy to read, because that is how the next one is found. So a table goes back as far as its words may, and the rest of it goes on from there */
+.m-floor.open .rt:not(.open, :focus-visible) { opacity: var(--away-say); }
+.m-floor.open .rt:not(.open, :focus-visible) .rt-ring { opacity: calc(var(--away) / var(--away-say)); }
+.m-floor.open .rt:not(.open, :focus-visible, .bare) .rt-leaf.on { opacity: calc(.82 * var(--away) / var(--away-say)); }
 .m-floor:is(.open, .finding) .rt.sug .rt-sug { opacity: 0; }
 /* one that is behind the names of the open one is a shape on the floor and nothing else */
 .m-floor.open .rt.gone { opacity: 0; pointer-events: none; }
-.m-floor.open .rt:is(.far, .gone) { transition-duration: 240ms, 0s; } /* and it is that in the first frame: the names are over it in the second */
+.m-floor.open .rt:is(.far, .gone), .m-floor.open .rt:is(.far, .gone) :is(.rt-ring, .rt-leaf) { transition-duration: 240ms, 0s; } /* and it is that in the first frame: the names are over it in the second */
 .rt.open .rt-sug { opacity: 0; }
 .m-floor.open .dance { opacity: .2; }
 .m-floor.open :is(.df-pl, .df-lab, .fl-cap:not(.ask)) { opacity: 0; }
@@ -130,7 +132,7 @@
 .finding .rt:not(:focus-visible) { opacity: .36; }
 .finding .rt.found { opacity: 1; }
 .finding .rt.found:not(.open, .looked) :is(.dot:not(.hit), .tie.s) { opacity: .36; }
-.m-floor.open.finding .rt.found:not(.open) { opacity: .5; }
+.m-floor.open.finding .rt.found:not(.open, .gone) { opacity: 1; } .m-floor.open.finding .rt.found:not(.open) .rt-ring { opacity: .5; } .m-floor.open.finding .rt.found:not(.open, .bare) .rt-leaf.on { opacity: .41; }
 .dot.hit .o { fill: var(--seat); stroke: var(--seat); opacity: 1; stroke-dasharray: none; }
 .dot.hit.me .o { fill: var(--accent); stroke: none; }
 /* somebody is being moved: every table that has a chair for them lights up */
