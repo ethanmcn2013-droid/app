@@ -17,7 +17,7 @@
  * ?burst=off. Everyone on the board gets it; only owners get the finale.
  */
 
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import { completionEligibility } from "@/lib/projects/completion-eligibility";
 import { EASE, MomentClock, prefersReduced, recentTickRect, trackTickOrigin } from "@/components/moments/completion-moment";
 import { playConfetti } from "@/components/finale/confetti";
@@ -28,6 +28,13 @@ import styles from "./finished-bar.module.css";
 
 /** The header's mark closes first; the bar follows inside the 900 ms budget. */
 const BAR_DELAY_MS = 540;
+
+/**
+ * A press this soon after Complete project came was meant for what stood there
+ * before. Reopen project has the very same place, so a double click on it
+ * would complete the project again.
+ */
+const TOO_SOON_MS = 700;
 
 /** Where the last-task burst starts: an opted-in origin on screen (the board's progress bar), then the tick just pressed, then the bar. */
 function burstOrigin(bar: HTMLElement | null): Origin | null {
@@ -76,6 +83,14 @@ export function FinishedBar({
   // null until the first render: arriving at a finished board is not an event. It follows the
   // tasks alone, so reopening a project (which only lifts read-only) is not one either.
   const wasEligible = useRef<boolean | null>(null);
+  const cameAt = useRef(0);
+  const complete = () => {
+    if (performance.now() - cameAt.current >= TOO_SOON_MS) onComplete?.();
+  };
+
+  useLayoutEffect(() => {
+    if (canComplete) cameAt.current = performance.now();
+  }, [canComplete]);
 
   useEffect(() => trackTickOrigin(), []);
 
@@ -144,7 +159,7 @@ export function FinishedBar({
           </p>
           {error ? <p className={styles.error} role="alert">{error}</p> : null}
           {canComplete ? (
-            <Button onClick={onComplete} disabled={pending} data-act="complete-project">
+            <Button onClick={complete} disabled={pending} data-act="complete-project">
               {pending ? "Completing…" : "Complete project"}
             </Button>
           ) : surface.canManage ? null : (
