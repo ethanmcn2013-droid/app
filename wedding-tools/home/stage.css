@@ -1,0 +1,65 @@
+/* ===== Home: the picture =====
+   Everything stands on one line. The things lie over each other from back to front, over them the veil that turns them lilac, over that the one that stepped forward, and the line over all of it. The colours are page.css's.
+   Classes on the picture's own place: tiny (below .9 of its size), hand (a phone), one (a thing stepped forward), lone (only the ring, on the first evening) */
+.still { position: absolute; inset: 0; z-index: 0; user-select: none; -webkit-user-select: none; }
+.strip { position: absolute; left: 0; right: 0; top: 0; bottom: 0; }
+.pic { position: absolute; inset: 0; z-index: 0; background: var(--page); }
+.pic.can { cursor: pointer; }
+.thing { position: absolute; color: var(--page); pointer-events: none; transform-origin: 50% calc(100% - 8px); transition: transform .42s cubic-bezier(.22,1,.36,1); }
+.thing canvas { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
+.thing.up { transform: scale(1.05); z-index: 3; }
+/* what steps back turns lilac, never gray: every line takes the tone of the dashes, the white stays white */
+.veil { position: absolute; inset: 0; z-index: 2; background: #3b3a68; mix-blend-mode: darken; opacity: 0; pointer-events: none; transition: opacity .26s; }
+:root[data-theme="light"] .veil { background: #bbb3f9; mix-blend-mode: screen; }
+.one .veil { opacity: 1; }
+.ground { position: absolute; z-index: 4; height: 1.25px; background: rgba(255,255,255,.6); pointer-events: none; }
+:root[data-theme="light"] .ground { background: var(--ink); }
+/* the dot that flies from what was pressed to the thing it was about */
+.pen { position: absolute; left: 0; top: 0; z-index: 5; width: 8px; height: 8px; border-radius: 50%; background: var(--purple); pointer-events: none; }
+
+/* their photo, in a thin drawn frame */
+.print { --f: 9px; --rim: rgba(255,255,255,.6); box-shadow: 0 0 0 var(--f) var(--page), 0 0 0 calc(var(--f) + 1.25px) var(--rim); transform-origin: 50% 100%; }
+:root[data-theme="light"] .print { --rim: var(--ink); }
+.print.wall { --f: 6px; transform-origin: 50% 50%; }
+.print img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 35%; }
+
+/* two candles on the table: they burn when the menu is ready */
+.lit { position: absolute; width: 0; height: 0; pointer-events: none; }
+.lit svg { position: absolute; left: -7px; bottom: -2px; width: 14px; height: 27px; overflow: visible; transform-origin: 50% 100%; transform: scale(0); }
+.lit .fl { fill: var(--purple); } .lit .in { fill: var(--page); }
+.lit::before { content: ""; position: absolute; left: -42px; top: -54px; width: 84px; height: 84px; border-radius: 50%; background: radial-gradient(closest-side, rgba(163,164,251,.34), rgba(139,140,248,.1) 52%, transparent); opacity: 0; }
+:root[data-theme="light"] .lit::before { background: radial-gradient(closest-side, rgba(79,70,229,.17), rgba(79,70,229,.06) 55%, transparent); }
+.lit.on svg { transform: none; } .lit.on::before { opacity: 1; }
+
+/* ---------- the names under it ---------- */
+.caps { position: absolute; left: 0; right: 0; z-index: 1; height: 0; }
+.cap { position: absolute; top: 0; display: grid; justify-items: start; align-content: start; padding: 10px 0; white-space: nowrap; text-align: left; transition: opacity .2s .04s; }
+.cap b { color: var(--open); font-size: 15px; font-weight: 500; line-height: 20px; transform-origin: 0 50%; transition: transform .26s cubic-bezier(.22,1,.36,1); }
+.cap span { color: var(--ink2); font-size: 14px; line-height: 20px; transition: opacity .1s; }
+.cap.is-ink b { color: var(--ink); }
+.cap.now span { color: var(--purple); font-weight: 500; }
+.cap.at b, .cap:hover b { color: var(--purple); }
+.cap.under { padding: 4px 0; }
+.cap.low { top: 44px; grid-auto-flow: column; column-gap: 8px; align-items: baseline; }
+.one .cap { opacity: 0; pointer-events: none; transition: opacity .08s; }
+.one .cap.up { opacity: 1; pointer-events: auto; } .one .cap.up b { color: var(--ink); transform: scale(1.3334); } .one .cap.up span { opacity: 0; } .one .cap.up.under b { transform: none; } .one .cap.up.under span { opacity: 1; } .one .cap.up.low { top: 0; grid-auto-flow: row; }
+.lone .cap { visibility: hidden; } .lone .thing:not(.sole) { visibility: hidden; }
+.tiny .cap { padding: 7px 0; } .tiny .cap b { font-size: 14px; line-height: 18px; } .tiny .cap span { font-size: 13px; line-height: 17px; } .tiny .cap.low { top: 42px; } .tiny .cap.under { padding: 3px 0; }
+
+/* ---------- what the app knows about the one that stepped forward ---------- */
+.facts { position: absolute; z-index: 3; width: max-content; visibility: hidden; opacity: 0; pointer-events: none; }
+.one .facts { visibility: visible; opacity: 1; pointer-events: auto; }
+.facts h2 { color: var(--ink); font-size: 20px; font-weight: 600; line-height: 28px; letter-spacing: -.015em; }
+.facts .cols { display: flex; align-items: stretch; gap: 8px; margin-left: -12px; padding-top: 2px; }
+.fact { display: grid; align-content: start; justify-items: start; min-width: 150px; padding: 8px 14px 9px 12px; border-radius: 8px; white-space: nowrap; }
+.fact b { color: var(--ink); font-size: 16px; font-weight: 500; line-height: 23px; } .fact span { min-height: 21px; color: var(--ink2); font-size: 14px; line-height: 21px; } .fact i { margin-top: 3px; color: var(--purple); font-size: 14px; font-style: normal; font-weight: 500; line-height: 20px; }
+.fact:hover { background: var(--wash2); }
+.facts .do { display: grid; align-content: start; justify-items: start; padding: 10px 0 0 12px; }
+.facts .pick { flex: none; width: max-content; max-width: 440px; align-self: start; } .facts .pick > :nth-child(3) { white-space: normal; } .wide .fact { min-width: 0; white-space: normal; } .wide .pick { max-width: 330px; } .facts .cols:has(> .pick:first-child) { margin-left: 0; }
+.tiny .facts h2 { font-size: 17px; line-height: 22px; } .tiny .facts .cols { gap: 4px; padding-top: 0; } .tiny .fact { min-width: 0; padding: 3px 10px 4px 12px; } .tiny .fact b { font-size: 14px; line-height: 19px; } .tiny .fact span { min-height: 18px; font-size: 13px; line-height: 18px; } .tiny .fact i { margin-top: 0; font-size: 13px; line-height: 17px; } .tiny .facts .do { padding: 5px 0 0 8px; } .tiny .facts .pick { max-width: 278px; }
+
+/* ---------- a phone: the picture is pushed sideways with the finger, and the facts stand where Next stood ---------- */
+.hand .strip { bottom: auto; overflow: auto hidden; scrollbar-width: none; overscroll-behavior-x: contain; touch-action: pan-x pan-y; }
+.hand .strip::-webkit-scrollbar { display: none; } .hand.lone .strip { overflow: hidden; }
+.hand .pic { inset: 0 auto 0 0; } .hand .caps { right: auto; } .hand .cap { min-height: 44px; }
+.hand .facts { right: 20px; width: auto; } .hand .facts .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 0 4px; margin: 6px 0 0 -12px; } .hand .fact { min-height: 44px; white-space: normal; } .hand .facts .do { grid-column: 1 / -1; padding: 8px 0 0 12px; } .hand .facts .pick { grid-column: 1 / -1; width: auto; max-width: none; margin-left: 12px; }

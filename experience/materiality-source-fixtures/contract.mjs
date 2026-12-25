@@ -26,8 +26,8 @@ export function fixtureInputReceipt(inputs, root) {
 
 export const componentSources = Object.freeze({
   'tasks.state.app-project-loading': 'src/app/(signed-in)/[wedding]/(home)/projects/loading.tsx',
-  'tasks.state.app-home-loading': 'src/app/(signed-in)/[wedding]/(home)/(overview)/loading.tsx',
-  'tasks.state.app-home-error': 'src/app/(signed-in)/[wedding]/(home)/(overview)/error.tsx',
+  'tasks.state.app-home-loading': 'src/app/(signed-in)/[wedding]/(overview)/loading.tsx',
+  'tasks.state.app-home-error': 'src/app/(signed-in)/[wedding]/(overview)/error.tsx',
   'tasks.state.app-tasks-loading': 'src/app/(signed-in)/[wedding]/tasks/loading.tsx',
   'tasks.state.app-analytics-loading': 'src/app/(signed-in)/[wedding]/(home)/analytics/loading.tsx',
   'tasks.state.app-analytics-error': 'src/app/(signed-in)/[wedding]/(home)/analytics/error.tsx',

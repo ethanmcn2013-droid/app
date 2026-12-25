@@ -1,8 +1,8 @@
 import React from 'react';
 import { createRoot } from 'react-dom/client';
 import ProjectLoading from '../../src/app/(signed-in)/[wedding]/(home)/projects/loading';
-import HomeLoading from '../../src/app/(signed-in)/[wedding]/(home)/(overview)/loading';
-import HomeError from '../../src/app/(signed-in)/[wedding]/(home)/(overview)/error';
+import HomeLoading from '../../src/app/(signed-in)/[wedding]/(overview)/loading';
+import HomeError from '../../src/app/(signed-in)/[wedding]/(overview)/error';
 import TasksLoading from '../../src/app/(signed-in)/[wedding]/tasks/loading';
 import AnalyticsLoading from '../../src/app/(signed-in)/[wedding]/(home)/analytics/loading';
 import AnalyticsError from '../../src/app/(signed-in)/[wedding]/(home)/analytics/error';
