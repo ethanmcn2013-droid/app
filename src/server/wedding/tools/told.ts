@@ -23,11 +23,11 @@ const LETTERS = 160;
 
 /**
  * `both`: nobody pressed it, it came of two changes at once. So both of them are told, and no name stands before it.
- * `typed`: a sum was typed for all of it in this save, their budget or their own money (1), what somebody gives (2), or both (3).
+ * `typed`: the sums that were typed for all of it in this save, in the order they were typed: "budget", "own", the id of somebody who gives something, and "here " with an id for how much of it is here.
  */
-export type Did = Readonly<{ part: ToolsDid["part"]; text: string; at: string | null; n?: number; both?: true; typed?: number }>;
+export type Did = Readonly<{ part: ToolsDid["part"]; text: string; at: string | null; n?: number; both?: true; typed?: readonly string[] }>;
 /** `who`: a short sum of the account's id. It says which of the people in the wedding it was, and nothing about anybody who has left it. */
-export type Done = readonly [rev: number, who: string, when: number, part: Did["part"], text: string, at: string | null, n?: number, typed?: number];
+export type Done = readonly [rev: number, who: string, when: number, part: Did["part"], text: string, at: string | null, n?: number, typed?: readonly string[]];
 
 const isMap = (x: unknown): x is Record<string, unknown> => x !== null && typeof x === "object" && !Array.isArray(x);
 /** Signs nobody sees: they could break the line, or turn the words behind them around. */
@@ -91,7 +91,7 @@ const who = (id: string): string => digest(id);
 /** What one save did, to stand beside the wedding. */
 export const doneBy = (id: string, rev: number, now: number, did: readonly Did[]): Done[] => did.map(({ part, text, at, n, both, typed }): Done => {
   const by = both ? "" : who(id);
-  if (typed) return [rev, by, now, part, text, at, n ?? 1, typed];
+  if (typed?.length) return [rev, by, now, part, text, at, n ?? 1, typed];
   return n ? [rev, by, now, part, text, at, n] : [rev, by, now, part, text, at];
 });
 
@@ -111,5 +111,5 @@ export function whoDid(them: string, context: Pick<RowContext, "couple" | "accou
 export function toldTo(id: string, since: number, done: readonly Done[], context: Pick<RowContext, "couple" | "accounts">): ToolsDid[] {
   const me = who(id);
   const last = new Map(done.flatMap(([, them, , part, , at], i) => (them === "" ? [[`${part} ${at}`, i] as const] : [])));
-  return done.filter(([rev, them, , part, , at], i) => rev > since && them !== me && !(i < (last.get(`${part} ${at}`) ?? -1))).map(([rev, them, , part, text, at, n, typed]) => ({ rev, name: whoDid(them, context), part, text, at: at ?? null, ...some(n), ...(typed && { typed }) }));
+  return done.filter(([rev, them, , part, , at], i) => rev > since && them !== me && !(i < (last.get(`${part} ${at}`) ?? -1))).map(([rev, them, , part, text, at, n, typed]) => ({ rev, name: whoDid(them, context), part, text, at: at ?? null, ...some(n), ...(Array.isArray(typed) && { typed }) }));
 }
