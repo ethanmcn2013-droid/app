@@ -16,5 +16,5 @@ export const CORE = {
   guests: { js: ["model", "names", "changes", "weddings"], lends: ["model", "names", "changes", "weddings"], gives: "VERSION, WEDDINGS, CHANGE, faults, facts, houseBy, personBy, cameIn, called, typed, list, shortName, nameOf, find, fold, brief, partnerOf, householdName, clean, isDate" },
   money: { js: ["model", "plain", "weddings"], lends: ["model", "plain", "weddings"], stays: { plain: /^const \$ = .*$/m }, gives: "WEDDINGS, CHANGE, faults, facts, priceOf, costOf, paidOut, openPays, payAmount, keptOf, backOf, ownName, fmt, duePays, renew" },
   js: ["wedding", "weddings", "steps", "mend", "store", "net", "ways", "followed", "doors", "line", "venue"],
-  gives: "guests, money, seating, last, newFor, since, line, heard, waiting, beyond, sits, elsewhere: seek, door: way, on, get W() { return Core.W; }, get name() { return Core.name; }, get saved() { return Core.saved; }, heads: () => heads(Core.W), weddings: MENU, core: Core, Couple, clean: G.clean",
+  gives: "guests, money, seating, last, newFor, since, line, heard, shut, waiting, beyond, sits, elsewhere: seek, door: way, on, get W() { return Core.W; }, get name() { return Core.name; }, get saved() { return Core.saved; }, heads: () => heads(Core.W), weddings: MENU, core: Core, Couple, clean: G.clean",
 };

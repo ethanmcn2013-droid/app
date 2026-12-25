@@ -91,7 +91,8 @@ test("a wedding that can only be looked at is shown, and not changed", async () 
   await database.update(workspaces).set({ archivedAt: new Date(now * 1000) }).where(eq(workspaces.id, kit.ONE));
   try {
     const { status, said } = await ask("mara", net.asPage({ project: kit.ONE, rev, steps }));
-    assert.deepEqual([status, said], [200, { ok: false, why: "denied", message: "That wasn’t saved. This wedding can only be looked at." }]);
+    assert.deepEqual([status, said], [200, { ok: false, why: "denied", message: "That wasn’t saved. This wedding can only be looked at.", can: { edit: false, why: "archived" } }]);
+    assert.deepEqual((await ask("mara", net.asPage({ project: kit.ONE, link: [W.people.households[2]!.id, "off"] }))).said, said, "nor is a family's link");
     const seen = (await ask("mara", net.asPage({ project: kit.ONE, rev: -1 }))).said as unknown as { W: Wedding; links?: object };
     assert.deepEqual([seen.W.people.households.length, seen.links], [W.people.households.length, undefined], "and nobody gets a guest's link with it");
   } finally {

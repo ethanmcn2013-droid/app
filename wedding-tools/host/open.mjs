@@ -12,8 +12,9 @@
      theme     "light" or "dark"
      changed   (name) => another tool is up. Told before the browser draws
      keys      (shown) => whether the keys that lead to the three tools stand beside their names. They do for whoever gets about with the keyboard (frame/frame.js)
-     ways      where things are in the app that the tools only speak of: addresses for { date, name, money, reply }, and menu(), which brings the app's own menu on a small window
+     ways      where things are in the app that the tools only speak of: addresses for { date, name, money, reopen, reply }, and menu(), which brings the app's own menu on a small window
      venue     { venue, door }: what the couple's venue has told them and the way to answer it, for Seating. Or null
+     refused   (words) => something was pressed that can't be done in this wedding any more. words: why, as it stands on the page for as long as that holds. They don't change, so nothing would read them aloud again
      failed    (error) => a tool can't come up */
 import { onPaper } from "./print.mjs";
 import { WRITES, makeWindow } from "./window.mjs";
@@ -24,7 +25,7 @@ const FIRST = "wt-head{display:none}wt-page{display:block;position:absolute;inse
 /* last in order: the window they stand in is the app's, so theirs has no edge, no bars and no room around it. --menu is what lies beside the page: what is fixed to the window begins there */
 const LAST = "wt-body:focus-visible{outline:none}.app{display:block;padding:0}.panel{height:100%;border-radius:0;box-shadow:none}";
 
-export const openTools = ({ host, made, parts, fetch, address, store, door = null, sample = null, side, theme = "dark", changed, keys, ways = {}, venue = null, failed }) => {
+export const openTools = ({ host, made, parts, fetch, address, store, door = null, sample = null, side, theme = "dark", changed, keys, ways = {}, venue = null, refused, failed }) => {
   const page = host.ownerDocument, real = page.defaultView, el = (name, more = {}) => Object.assign(page.createElement(name), more), sheet = (css) => el("style", { textContent: css });
   const root = host.shadowRoot || host.attachShadow({ mode: "open" }), head = el("wt-head"), html = el("wt-html"), body = el("wt-body", { tabIndex: -1 }), first = sheet(""), last = sheet(""); let beside = side(), shut = false; const paper = onPaper(page, root);
   html.setAttribute("data-my-root", ""); html.dataset.theme = theme; html.append(body); head.append(first); const ground = el("wt-page"); ground.append(html); root.replaceChildren(head, ground, last);
@@ -40,6 +41,12 @@ export const openTools = ({ host, made, parts, fetch, address, store, door = nul
 
   const CORE = made.makeCore(W, D, store, door, sample), WHOLE = made.makeWhole(W, D, address.location, { fetch: (name) => fetch(name).then(add), failed });
   CORE.core.ways = Object.assign(CORE.core.ways || {}, ways); const hears = (v) => CORE.core.venue?.set?.(v?.venue ?? null, v?.door ?? null); hears(venue);
+  /* Nothing can be changed in this wedding (Core.can). The words that say why stay, and data-my-shut makes room for them. It is told here before the tools are, so they find it when they draw. A press that can't be makes the words blink once, after the tool has drawn */
+  const shuts = () => { const on = CORE.core.can?.edit === false; if (on !== html.hasAttribute("data-my-shut")) { html.toggleAttribute("data-my-shut", on); return true; } }; shuts(); let blink = null;
+  CORE.core.on((why) => {
+    if (shuts()) Promise.resolve().then(() => tell("resize"));
+    if (why.refused) Promise.resolve().then(() => { const e = body.querySelector(".said > *"); if (!e) return; refused?.(e.textContent); if (blink?.playState !== "running") blink = e.animate([{ opacity: 1 }, { opacity: .3 }, { opacity: 1 }], 360); });
+  });
   const add = (t) => { if (WHOLE.tools[t.name] || shut) return; WHOLE.add(t.name, { css: withSide(t.css, beside), title: t.title }, t.make(W, CORE, store, W.getSelection)); raw[t.name] = t.css; }, raw = {};
   const seen = new MutationObserver((l) => { const has = (name) => l.some((r) => r.attributeName === name); if (has("data-tool")) changed?.(WHOLE.up); if (has("data-my-keys")) keys?.("myKeys" in html.dataset); }); seen.observe(html, { attributes: true, attributeFilter: ["data-tool", "data-my-keys"] });
   parts.forEach(add); CORE.on({ away: WHOLE.away }); WHOLE.start();

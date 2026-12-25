@@ -12,7 +12,8 @@
                    top. A wedding says which presses are in it (has), so nobody has to guess whether another window has sent some of the line
      a look        is there anything newer? When they come back to the window, and every 20 seconds for as long as it is seen. Every 4 for a while, once something was: then both of them are at it
      no answer     the same again, later each time, and at once when they are back or press something. After three seconds the line beside Undo says so, and says it when it is saved
-     a no          what was sent is taken back, with a sentence. When it was more than one press each is sent by itself first, and only the one that can't be saved goes. If they may not change this wedding any more, everything that isn't saved goes
+     a no          what was sent is taken back, with a sentence. When it was more than one press each is sent by itself first, and only the one that can't be saved goes. If they may not change this wedding any more, everything that isn't saved goes, and from
+                   then on the line beside Undo says why (Core.can, and shut in line.js). It does so from the first moment when that is known already as the page opens. What they press then says nothing new
      a window more they all have the same line, out of what is kept in this browser (store.js), and any of them can send it: a press has its number for good, so it counts once however often it comes. When two of them do something in the same
                    moment, neither knows of the other one's, and then both of it counts (meets)
    Each press has the sentence that stands beside Undo, and a save takes it along. So the other one of the two is told what was done, with the name of whoever did it ("Finn: Fiona can't come."), as they are told of a guest's answer: for a while, and Undo stays what
@@ -23,13 +24,14 @@
      Core.net.all(ms)         what isn't saved goes now, because somebody is logging out. A promise: is all of it saved, before so many milliseconds are over */
 if (typeof DOOR !== "undefined" && DOOR) Core.net = (() => {
   const SOON = 400, LATEST = 1500, LATER = 5000, LATE = 3000, LIMIT = 15000, AGAIN = [2, 4, 8, 15, 30, 60], EVERY = 20000, RESTS = 30, BOTH = 4000, WHILE = 30, SMALL = 2e4; // milliseconds, and AGAIN in seconds. RESTS: after so many looks without a press only every third is taken. BOTH: so soon again, WHILE times, when the other one has just done something. SMALL: letters
-  const OFF = "Not saved yet. It will be as soon as you are back online.", SLOW = "Not saved yet. Still trying.", OUT = "Not saved yet. Sign in again to save it.", DONE = "Everything is saved now.", ONLY = "This wedding can only be looked at.", LOST = `That wasn’t saved. ${ONLY}`;
+  const OFF = "Not saved yet. It will be as soon as you are back online.", SLOW = "Not saved yet. Still trying.", OUT = "Not saved yet. Sign in again to save it.", DONE = "Everything is saved now.", LOST = "That wasn’t saved.";
   const BIG = "That was too much to save in one go, so it is as it was before.", NEEDS = "That needs a connection. Try again when you are back online.", FAILED = "That didn’t work. Try again in a moment.";
   const uuid = () => { if (crypto.randomUUID) return crypto.randomUUID(); const b = crypto.getRandomValues(new Uint8Array(16)); b[6] = b[6] & 15 | 64; b[8] = b[8] & 63 | 128; const h = [...b].map((x) => x.toString(16).padStart(2, "0")).join(""); return [h.slice(0, 8), h.slice(8, 12), h.slice(12, 16), h.slice(16, 20), h.slice(20)].join("-"); };
   const clock = (f) => { let t = null, ms = 0; const c = { in: (n) => { clearTimeout(t); ms = n; t = setTimeout(() => { t = null; f(); }, n); }, off: () => { clearTimeout(t); t = null; }, again: () => { if (t !== null) c.in(ms); }, get on() { return t !== null; } }; return c; };
   const page = uuid(); let nr = 1; // this window, and the number of its next press
   let B = null, R = 0, day = null, line = [], sent = null, asking = 0, calls = 0, tries = 0, outs = 0, may = DOOR.first.can.edit; // outs: so often in a row the answer was that they have to sign in
-  let careful = false, why = SLOW, told = null, leaving = false, over = null, gone = false, pulling = 0, idle = 0, both = 0, old = false, asked = false; // careful: one press at a time. old: the page is from before what this browser has seen
+  let careful = false, why = SLOW, told = null, leaving = false, over = null, gone = false, pulling = 0, idle = 0, both = 0, old = false; // careful: one press at a time. old: the page is from before what this browser has seen
+  Core.can = DOOR.first.can; const closed = (r) => { may = false; Core.can = r.can || { edit: false, why: "look" }; Core.drop(); }; // why nothing can be changed (ToolsCan in door.ts), and there is nothing to undo then either
   const has = new Map(), knows = (p, n) => { if (has.get(p) >= n) return; has.delete(p); has.set(p, n); if (has.size > 20) has.delete(has.keys().next().value); };
 
   /* ---------- the way there ---------- */
@@ -131,8 +133,8 @@ if (typeof DOOR !== "undefined" && DOOR) Core.net = (() => {
   const no = (s, r) => {
     const n = r.why === "part" ? s.findIndex((x) => x.nr > r.nr) : 0; if (n > 0) { B = on(B, s.slice(0, n)); line = [...s.slice(n), ...line]; return send(); } // another window had sent the first of them already
     if (r.why === "refused" && s.length > 1) { careful = true; line = [...s, ...line]; return send(); }
-    aside(); const now = here(), all = r.why === "denied", mine = Core.still.room.every, was = all ? now : last(s).is, own = between(was, now), D = between(was, B), knew = knownIn(was); if (all) { may = false; line = []; Core.drop(); }
-    try { Core.met(every(own.length ? take({ ...B, rev: Core.W.rev }, own, knew) : { ...B }, mine), D, over ? null : () => ({}), knew); } finally { moved(); if (all) { Core.late = false; calm(); } else onward(); say(r.message); look(); }
+    aside(); const now = here(), all = r.why === "denied", mine = Core.still.room.every, was = all ? now : last(s).is, own = between(was, now), D = between(was, B), knew = knownIn(was); if (all) { closed(r); line = []; }
+    try { Core.met(every(own.length ? take({ ...B, rev: Core.W.rev }, own, knew) : { ...B }, mine), D, over ? null : () => ({}), knew); } finally { moved(); if (all) { Core.late = false; calm(); } else onward(); say(all && r.can ? LOST : r.message); look(); }
   };
 
   /* ---------- when ---------- */
@@ -146,16 +148,16 @@ if (typeof DOOR !== "undefined" && DOOR) Core.net = (() => {
   /* A family's link is no step: it is made on the server, or it isn't. What was pressed before goes first, because the family can be new */
   const within = (p) => new Promise((ok, no) => { p.then(ok, no); clock(() => no(new Error("no answer"))).in(LIMIT); });
   const link = async (id, what) => {
-    if (!may) { only.in(0); return false; } let r = null, words = NEEDS;
+    if (!may) { refused.in(0); return false; } let r = null, words = NEEDS;
     if (await new Promise((f) => { waits.push(f); if (!asking) send(); })) try { r = await within(post({ link: [id, what] })); words = r?.why === "refused" || r?.why === "denied" ? r.message : FAILED; } catch { if (navigator.onLine !== false) words = FAILED; } else if (navigator.onLine !== false) words = FAILED;
-    if (!r?.ok) { say(words); return false; } if (r.rev === R + 1) R = r.rev; linked({ ...omit(Core.links, [id]), ...r.links }); keep.in(LATEST); return true;
+    if (r?.why === "denied") { closed(r); if (r.can) words = LOST; } if (!r?.ok) { say(words); return false; } if (r.rev === R + 1) R = r.rev; linked({ ...omit(Core.links, [id]), ...r.links }); keep.in(LATEST); return true;
   };
 
   /* what the store asks for (store.js) */
-  const only = clock(() => say(ONLY)), lost = clock(() => say(LOST));
+  const refused = clock(() => { if (!over && !gone) Core.say(null, true); }), lost = clock(() => say(LOST)); // refused: something was pressed that can't be, and the reason stands there already
   Core.wire({
     get over() { return !!over || gone; },
-    may: () => { if (!may && !asked) { asked = true; only.in(0); } return may; }, // it is said once
+    may: () => { if (!may) refused.in(0); return may; },
     /* something is different here, and is written down next. small: it was no press */
     changed: (small, h, kind) => {
       if (!B || !may) return; enter(small, h, kind); keep.off(); if (!any()) return; if (!small && !late.on && !Core.late) late.in(LATE); if (leaving) return send();
