@@ -11,8 +11,8 @@ const besides = () => +!!UI.pop + +inFind();
 const named1 = (t, html) => `<header class="ph-t" data-k="ph-t"><h2 tabindex="-1">${t}</h2></header>${html}`; // the name of a page that has none at a computer, where it is a part of something else
 const phoneView = (S, f, c, at) => {
   const on = lies(S), top = on.at(-1), q = UI.find.trim(), what = { add: at.add, who: at.budget, print: at.print, pays: () => named1(SIDES.pays, at.pays()), more: () => { const l = at.cost(); return named1("Phone, notes, more", l.slice(l.indexOf('<div class="pane one'))); } }[top] || at.cost;
-  const next = q ? null : at.next(), over = q ? "" : `<div class="ph-top" data-k="ph-top">${at.sum()}${f.costs || f.budget != null ? at.ring() : ""}${next?.top ? `<div class="ph-next" data-k="ph-next">${next.top}${next.more ? `<button type="button" class="lnk" data-k="pays-b" data-do="side:pays">All by month</button>` : ""}</div>` : ""}${next?.tip || ""}</div>`;
-  const home = `<div class="duo" data-k="duo"${top ? " inert" : ""}><div class="left" data-k="left">${at.list(over)}</div></div>`;
+  const next = q ? null : at.next(), over = q ? "" : `<div class="ph-top" data-k="ph-top">${at.sum()}${f.costs || f.budget != null ? at.ring() : ""}${next?.top ? `<div class="ph-next" data-k="ph-next">${next.top}</div>` : ""}${next?.tip || ""}</div>`;
+  const home = `<div class="duo" data-k="duo"${top ? " inert" : ""}><div class="left" data-k="left">${at.list(over, !!next?.more)}</div></div>`;
   /* the page scrolls as one, so its panes don't */
   const page = top ? `<section class="ph-page" data-k="page" aria-label="${esc(SIDES[top] || c.name)}">${backRow(top === "more" ? c.name : SIDES[on.at(-2)] || "Money")}<aside class="col" data-k="col" data-scroll>${what().replaceAll(" data-scroll", "")}</aside></section>` : "";
   return titleRow(S, at.tools) + page + (top ? home.replaceAll(" data-fly=", " data-lies=") /* under a page nothing moves: it would be seen over it */ : home);
