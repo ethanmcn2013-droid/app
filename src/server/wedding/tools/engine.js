@@ -1907,7 +1907,7 @@ const elsewhere = (W, [part, list, id, ...on]) => {
   const { households, off } = W.people, pid = on[0] === "people" && on.length > 2 ? on[1] : null, h = pid && households.find((h) => h.people.some((p) => p.id === pid)); if (h) return h.id === id ? null : ["people", "households", h.id, ...on];
   const i = last(off, ({ h }) => (pid ? h.people.some((p) => p.id === pid) : h.id === id)); return i < 0 || !pid && households.some((h) => h.id === id) ? null : ["people", "off", i, "h", ...on];
 };
-const { onto, meeting, ready, listed, nothingLost, upon, knownIn, knownOf, budgeted } = (() => {
+const { onto, meeting, ready, listed, nothingLost, upon, knownIn, knownOf, budgeted, budgetedBy } = (() => {
   const box = (x) => x !== null && typeof x === "object", named = (x) => box(x) && !Array.isArray(x) && typeof x.id === "string", kept = (o, n) => (Object.keys(o).every((k) => n[k] === o[k]) ? o : n);
   /* everything in a quarter that has an id. In the room that can be a table, or somebody whose chair came free: so only in the other two */
   /* whoever is on the list is meant, and not who was taken off it before under the same invitation. Of several times it is the last one, as in elsewhere() */
@@ -2119,7 +2119,7 @@ const { onto, meeting, ready, listed, nothingLost, upon, knownIn, knownOf, budge
     return { ...b, amount, paid: a.paid === c.paid ? b.paid : c.paid, how: how(a) === how(c) ? how(b) : how(c), parts: parts.length === 1 ? [{ ...parts[0], amount }] : [parts, c.parts, b.parts].find((l) => sum(l) === amount) || parts };
   };
   /* what it costs, as somebody typed it. With no price there is only what has been paid */
-  const priced = (c) => [c.open ? null : c.head ?? c.each ?? c.amount ?? null, !!c.open], repriced = (a, b) => ![a, b].some((c) => c.state === "cancelled") && !alike(priced(a), priced(b));
+  const priced = (c) => (c.open ? null : c.head ?? c.each ?? c.amount ?? null), repriced = (a, b) => ![a, b].some((c) => c.state === "cancelled") && !alike(priced(a), priced(b));
   /* a cost that is off the list, and something of it is kept: so much comes back, from the last payment on, to whoever it was from (cancel, in money/model.js) */
   const returned = (c) => {
     if (c.state !== "cancelled") return c; const all = paid(c.pays), n = sum(all), most = new Map(); for (const p of all) for (const x of p.parts) most.set(x.from, (most.get(x.from) || 0) + x.amount); const l = c.backTo || [], kept1 = Math.min(c.kept ?? n, n);
@@ -2144,7 +2144,10 @@ const { onto, meeting, ready, listed, nothingLost, upon, knownIn, knownOf, budge
       if (knownOn && !(v && v.state !== "cancelled") && o && news(B)) {
         if (!costs0.has(id)) { if (!c) continue; } else { c = { ...omit(left ? copy && gone1.get(id) || o : c, OVER), ...pick(o, OVER), pays: o.pays }; if (o.state !== "cancelled") say(STAYS); }
       } else if (knownOn && !(costs0.has(id) && o.state !== "cancelled") && v && news(C)) { c = { ...omit(c || gone1.get(id) || v, OVER), ...pick(v, OVER), pays: v.pays }; if (v.state !== "cancelled") say(STAYS); }
-      if (!c) continue; if (k && v && c.state !== "cancelled" && repriced(k, v)) c = { ...omit(c, PRICE), ...pick(v, PRICE), ...(now1 && k.state === v.state && { state: c.state }) };
+      if (!c) continue; if (k && v && c.state !== "cancelled") {
+        if (repriced(k, v)) c = { ...omit(c, PRICE), ...pick(v, PRICE), ...(k.state === v.state && (now1 || c.state === "agreed") && { state: c.state }) };
+        else if (v.open && !k.open && o && o.state !== "cancelled" && priced(o) !== null) c = { ...omit(c, PRICE), ...pick(o, PRICE) }; // something was paid for it while it had no price there, and the other one has said what it costs
+      }
       /* each payment as it is, and those that are missing */
       const here = new Set(c.pays.map((p) => p.id)), some = new Map([...facts].filter(([id, p]) => p?.paid && !here.has(id)));
       let pays = c.pays.map((p) => { const f = facts.get(p.id); return f?.paid ? (sameFact(p, f) && !p.rest ? p : { ...p, ...pick(f, FACT), rest: false }) : p.paid ? { ...p, paid: null, parts: [], how: null } : p; }); if (some.size) pays = weave(weave(pays, page.pays, some), o?.pays || [], some);
@@ -2187,6 +2190,13 @@ const { onto, meeting, ready, listed, nothingLost, upon, knownIn, knownOf, budge
     const one = b.people[0] || a.people[0], some = Object.keys(gives).length > 0, none = b.budget == null && a.budget != null, own = !some && (a.budget ?? null) === (b.budget ?? null) ? 0 : is.budget - was.budget - Object.values(gives).reduce((n, x) => n + x, 0);
     const set = op === "setBudget" ? ["budget", none ? null : is.budget] : op === "weGive" ? ["own", is.own] : (op === "gives" || op === "unhelp") && gives[who] ? [who, givesOf(b, B.get(who))] : null, left = set?.[0] === who && set[1] ? [...coming(B.get(who)).values()].map((g) => [g.id, g.amount, g.due ?? null]) : [];
     return { id: "budget", l: own || some || none || set || here || Object.keys(come).length ? [{ ...(one && { us: [one.id, one.name] }), ...(own && { own }), ...(some && { gives }), ...(Object.keys(before).length && { had: before }), ...(Object.keys(come).length && { come }), ...(Object.keys(names).length && { names }), ...(set && { set }), ...(left.length && { left }), ...(here && { here }), ...(none && { none }) }] : [] };
+  };
+  /* the same for what somebody else has done, as far as the money before it (a) and after it (b) says. typed: the sums that they typed for all of it, as the server hands them on (told.ts): "budget", "own", somebody's id, and "here " with an id for how much of it is
+     here. Those are the last word in every version that is kept for Undo as well, and they are as they stand now. The budget and their own money are two words for one thing, and the later one counts */
+  const budgetedBy = (a, b, typed = []) => {
+    const { id, l } = budgeted(a, b), A = byIds(a.people), B = byIds(b.people), is = sums(b), more = [], own = typed.findLast((x) => x === "budget" || x === "own");
+    for (const x of new Set(typed)) { const here = x.startsWith("here "), who = here ? x.slice(5) : x, p = B.get(who), q = p || A.get(who); if (!q || x === "budget" || x === "own" || here && !p) continue; more.push(here ? { here: [who, sum(p.gifts.filter((g) => g.on))], names: { [who]: q.name } } : { set: [who, givesOf(b, p)], names: { [who]: q.name } }); }
+    if (own) more.push(b.budget == null ? { set: ["budget", null], none: true } : { set: [own, is[own]] }); return { id, l: [...l, ...more] };
   };
   /* the presses one after the other. What was done and taken back again is as if it had never been: then a sum that was typed isn't the last word either. Can't it be read, it counts as nothing said */
   const pressed = (l) => {
@@ -2247,7 +2257,7 @@ const { onto, meeting, ready, listed, nothingLost, upon, knownIn, knownOf, budge
   const nothingLost = (old, is, steps, was = () => undefined, told = null, now = null) => { let N = is; if (is.people) N = moved(old, copies(old, everybody(old, N, steps, was)), steps, was, now); if (is.money) N = budget(old, payments(old, N, steps, was, told, now), was); return N; };
   /* now: it is a version that is kept for Undo, and what the other one did has been put together with the rest already */
   const upon = (W, steps, was = () => undefined, now, told) => { const R = ready(W, steps, was, now), V = now ? beside(R, steps, now) : R, l = listed(V, now ? steps : meeting(V, steps, was), was); return nothingLost(V, apply(V, onto(V, l, was, now), elsewhere), l, was, told, now); };
-  return { onto, meeting, ready, listed, nothingLost, upon, knownIn, knownOf, budgeted };
+  return { onto, meeting, ready, listed, nothingLost, upon, knownIn, knownOf, budgeted, budgetedBy };
 })();
 const take = (W, steps, was, told) => { const old = asTyped(W), is = upon(old, steps, was, undefined, told); try { const N = settle(is); if (!wrong(N).length) return N; } catch { /* then it needs mending as well */ } return settle(mend(is, old)); };
 

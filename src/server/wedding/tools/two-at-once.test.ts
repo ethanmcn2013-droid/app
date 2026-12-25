@@ -686,7 +686,28 @@ test("both type the same sum, or one of them says that somebody gives nothing af
   undoMoney(s.mara); await s.w.run(HEARD); budget(27_000)(s.finn); await s.w.run(HEARD); s.mara.M.Store.redo(); await s.w.run(HEARD);
   assert.deepEqual(budgetIn(await s.all("Redo")), { ...AS_IT_WAS, budget: 27_000, own: 19_000, "Aunt Rose": 1000 });
   undoMoney(s.mara); await s.w.run(HEARD);
-  assert.deepEqual(budgetIn(await s.all("Undo of what she did before")), { ...AS_IT_WAS, budget: 26_000, own: 19_000 });
+  assert.deepEqual(budgetIn(await s.all("Undo of what she did before")), { ...AS_IT_WAS, budget: 27_000, own: 20_000 });
+});
+
+test("one adds something or takes something out, and then the other one types what it is in all: that stays when the first one presses Undo", async () => {
+  const budget = money("setBudget", euro(26_000)), rose = from("Aunt Rose", 1000), out = money("moneyOut", { amount: euro(500) });
+  const cases: [string, Press, Press, Record<string, unknown>, Record<string, unknown>][] = [
+    ["something out, and the budget", out, budget, { budget: 26_000, own: 19_000 }, { budget: 26_000, own: 19_000 }],
+    ["Aunt Rose, and the budget", rose, budget, { budget: 26_000, own: 18_000, "Aunt Rose": 1000 }, { budget: 26_000, own: 19_000 }],
+    ["Aunt Rose, and their own money", rose, money("weGive", euro(19_000)), { budget: 27_000, own: 19_000, "Aunt Rose": 1000 }, { budget: 26_000, own: 19_000 }],
+    ["more from her mam, and what she gives", from(MAM, 500), giver(MAM, "gives", euro(6000)), { budget: 26_500, [MAM]: 6000 }, { budget: 26_500, [MAM]: 6000 }],
+    ["the budget, and how much of her mam's is here", budget, giver(MAM, "hereIs", euro(2800)), { budget: 26_000, own: 19_000, [`${MAM}, some day`]: 1200 }, { [`${MAM}, some day`]: 1200 }],
+  ];
+  for (const [i, [what, first, then, both, undone]] of cases.entries()) for (const way of ["heard", "at once", "an hour later"]) {
+    const s = await two(890 + i), at = `${what}, ${way}`;
+    first(s.mara);
+    if (way === "an hour later") { s.finn.nav.onLine = false; then(s.finn); await s.w.run(HOUR); s.finn.nav.onLine = true; s.finn.tell("online"); }
+    else { await s.w.run(way === "heard" ? HEARD : SAVED); then(s.finn); }
+    await s.w.run(HEARD);
+    assert.deepEqual(budgetIn(await s.all(at)), { ...AS_IT_WAS, ...both }, at);
+    undoMoney(s.mara); await s.w.run(HEARD);
+    assert.deepEqual(budgetIn(await s.all(`${at}, and she presses Undo`)), { ...AS_IT_WAS, ...undone }, `${at}, and she presses Undo`);
+  }
 });
 
 test("one gives a cost to somebody else and the first ones keep something, the other one corrects what was paid to them: it is said once, with the first ones", async () => {
@@ -729,6 +750,17 @@ test("both change what a cost is, in different ways: the last price counts, as a
     assert.deepEqual(is(costOf(await s.press(first, then, late, at, SAVED), name)), after, at);
     undoMoney(s.mara); await s.w.run(HEARD);
     assert.deepEqual(is(costOf(await s.all(`${at}, and she takes hers back`), name)), after, `${at}, and she takes hers back`);
+  }
+});
+
+test("one pays something for a cost that has no price yet, and the other one says what it costs: both are there, whoever is first", async () => {
+  const pays = on("Transport", "paidIn", { amount: euro(300) }), price = on("Transport", "price", euro(900)), is = (c: Cost) => [c.state, c.open ? null : c.amount, c.pays.filter((p) => p.paid).map((p) => p.amount)];
+  for (const [i, [what, first, then]] of ([["paid first", pays, price], ["the price first", price, pays]] as [string, Press, Press][]).entries()) for (const late of [false, true]) {
+    const s = await two(884 + i, on("Transport", "price", null)), at = `${what}${late ? ", an hour later" : ""}`;
+    assert.deepEqual(is(costOf(await s.press(first, then, late, at, SAVED), "Transport")), ["agreed", euro(900), [euro(300)]], at);
+    // Whoever has typed the price takes it back. What was paid stays paid.
+    undoMoney(first === price ? s.mara : s.finn); await s.w.run(HEARD);
+    assert.deepEqual(is(costOf(await s.all(`${at}, and Undo of the price`), "Transport")), ["agreed", null, [euro(300)]], `${at}, and Undo of the price`);
   }
 });
 
