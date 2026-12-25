@@ -142,6 +142,26 @@ test("a guest writes a note while they are moved to somebody else's invitation: 
   }
 });
 
+test("what one writes about somebody is still there when the other one takes the whole family off, or moves them, at the same moment", async () => {
+  const begin: Press = (p) => { invite("Iris", "Jonas")(p); invite("Otto")(p); invite("Petra")(p); };
+  const writes: Press = (p) => { const W = p.CORE.core.W; guests("editPerson", personOf(W, "Jonas").id, { allergy: "sesame" })(p); guests("editPerson", personOf(W, "Otto").id, { needs: "a ramp" })(p); };
+  const shuffles: Press = (p) => { const W = p.CORE.core.W; guests("moveTo", personOf(W, "Otto").id, houseOf(W, "Petra").id)(p); guests("removeHousehold", houseOf(W, "Iris").id)(p); };
+  const typed = (W: Wedding) => [W.people.off.flatMap((x) => x.h.people).find((p) => p.first === "Jonas")?.allergy, personOf(W, "Otto").needs];
+  for (const [first, second] of [[writes, shuffles], [shuffles, writes]] as const) for (const late of [false, true]) {
+    const s = await two(745, begin);
+    assert.deepEqual(typed(await s.press(first, second, late, "what was typed")), ["sesame", "a ramp"]);
+  }
+  // Both put the same one back, and one of them goes on: writes something down, and moves them.
+  const s = await two(746, (p) => { invite("Iris")(p); invite("Petra")(p); guests("removePerson", personOf(p.CORE.core.W, "Iris").id)(p); }), back: Press = (p) => guests("putBack", p.CORE.core.W.people.off.length - 1)(p);
+  back(s.mara);
+  guests("editPerson", personOf(s.mara.CORE.core.W, "Iris").id, { allergy: "sesame" })(s.mara);
+  guests("moveTo", personOf(s.mara.CORE.core.W, "Iris").id, houseOf(s.mara.CORE.core.W, "Petra").id)(s.mara);
+  await s.w.run(100);
+  back(s.finn);
+  await s.w.run(HEARD);
+  assert.equal(personOf(await s.all("back twice"), "Iris").allergy, "sesame");
+});
+
 /** Whatever comes to two people who shuffle a few small invitations at the same time, with Undo in between, and one of them offline now and then. */
 test("whatever two of them do to a few invitations at the same time, whoever was invited is on the list or off it", async () => {
   for (const seed of [751, 752, 753]) {

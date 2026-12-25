@@ -28,6 +28,12 @@ export function pageSays(steps: unknown, now: number): PageSays {
   const { nr: last, from, after, was, said, did, now: sent } = isMap(more) ? more : {};
   const nr = isCount(last) ? last : 1;
   const things = new Map((Array.isArray(was) ? was : []).filter(isMap).map((x) => [x.id, x]));
+  // Whoever is on one of these invitations was known with it.
+  const inside = (x: unknown): void => {
+    if (isMap(x) && !things.has(x.id)) things.set(x.id, x);
+    if (x !== null && typeof x === "object") Object.values(x).forEach(inside);
+  };
+  inside([...things.values()]);
   // Their clock can be wrong, but not in how long ago something was.
   const at = (when: unknown) => (typeof when === "number" && typeof sent === "number" ? now - Math.max(0, Math.round((sent - when) / 1000)) : null);
   const pressed = Object.entries(isMap(said) ? said : {}).filter((x): x is [string, unknown[]] => Array.isArray(x[1]))
