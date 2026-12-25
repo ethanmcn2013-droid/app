@@ -11,7 +11,7 @@ import { docOf, type Household, type Wedding } from "@/lib/wedding/tools/wedding
 import { faults, remembered, stepsOf, strangers, type Sent } from "./check";
 import { firstLinks, keptLinks, linksWanted, withLinks } from "./links";
 import { toRows, toWedding, type WeddingRows } from "./rows";
-import { alike, asTyped, digest, mended, nothingLost, onto, settle, stepped, wrong, type Told } from "./rules";
+import { alike, asTyped, digest, meeting, mended, nothingLost, onto, settle, stepped, wrong, type Told } from "./rules";
 import { lastSaves, newestAnswers, pageSays, type PageSays } from "./says";
 import { doneBy, placeOf, toldTo, type Did } from "./told";
 import { isAway, projectSum, readLatest, readStored, readStoredWith, sameRows, writeHouseholdsWith, writeStoredWith, type Stored, type ToolsDatabase } from "./stored";
@@ -72,11 +72,12 @@ function peopled(W: Wedding): Wedding {
  */
 export function changedWedding(W: Wedding, steps: Sent["steps"], merged: boolean, says: PageSays | null = null, newest: (is: Wedding) => Wedding = (is) => is, told: Did[] = []): Wedding {
   const was = asTyped(W);
-  const given = merged ? peopled(stepped(W, onto(W, steps, says?.known))) : stepped(W, steps);
+  const known = says?.known ?? (() => undefined), l = merged ? meeting(was, steps, known) : steps;
+  const given = merged ? peopled(stepped(W, onto(W, l, known))) : stepped(W, l);
   if (!merged && alike(given, was)) return W;
   refuse("shape", faults(given, true), () => faults(was, true));
   const both: Told[] = [];
-  const sent = merged ? nothingLost(was, given, steps, says?.known, both) : given;
+  const sent = merged ? nothingLost(was, given, l, known, both) : given;
   told.push(...both.map((x) => ({ ...x, both: true as const })));
   if (merged && alike(sent, was)) return W;
   const own = newest(sent);

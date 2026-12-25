@@ -2,10 +2,11 @@
    One wedding out of what two people did at the same moment, or out of rows that an older screen wrote.
      take(W, steps, was, told)   the steps on this wedding, whoever changed it in between: settled, and whole. settled and whole it is without mending when nobody did
      upon(W, steps, was)   the steps on a wedding that has moved on since they were made, as if they had been done on this one. Not settled, and any of its quarters is enough. A version that is kept for Undo needs a fourth: the wedding
-                       as it is now. It is these three, one after the other:
+                       as it is now. It is these four, one after the other:
+     meeting(W, steps, was)   the steps, where both have made the same thing: they are about the one that is here then. And a new table gets a name and a place that is still free
      onto(W, steps, was)   the steps as this wedding needs them. Whoever is moved, put back or taken off the list comes as a whole, and somebody else may have typed something about them in the meantime: so only what was changed
                        by whoever moved them goes into the one that is here now. And what is new, but here already, stays as it is
-                       was(part, id): what they knew of this one when they did it, or undefined. knownIn(W) says that for a whole wedding, and knownOf(steps, was) are the few of them these steps are about
+                       was(part, id): what they knew of this one when they did it, or undefined. knownIn(W) says that for a whole wedding, and knownOf(steps, was) are the few of them these steps are about. Under "budget" stands what they did to the budget (budgeted)
      apply(…, elsewhere)   the steps (steps.js)
      nothingLost(old, is, steps, was, told)   nobody got lost by it, and no payment. old: the wedding before the steps, is: with them. told: a list that is given gets what came of it that neither of them pressed, { part, at, text }.
                        That is said to both, in place of whatever they did to the same thing
@@ -21,7 +22,7 @@ const elsewhere = (W, [part, list, id, ...on]) => {
   const { households, off } = W.people, pid = on[0] === "people" && on.length > 2 ? on[1] : null, h = pid && households.find((h) => h.people.some((p) => p.id === pid)); if (h) return h.id === id ? null : ["people", "households", h.id, ...on];
   const i = last(off, ({ h }) => (pid ? h.people.some((p) => p.id === pid) : h.id === id)); return i < 0 || !pid && households.some((h) => h.id === id) ? null : ["people", "off", i, "h", ...on];
 };
-const { onto, nothingLost, upon, knownIn, knownOf } = (() => {
+const { onto, meeting, nothingLost, upon, knownIn, knownOf, budgeted } = (() => {
   const box = (x) => x !== null && typeof x === "object", named = (x) => box(x) && !Array.isArray(x) && typeof x.id === "string", kept = (o, n) => (Object.keys(o).every((k) => n[k] === o[k]) ? o : n);
   /* everything in a quarter that has an id. In the room that can be a table, or somebody whose chair came free: so only in the other two */
   /* whoever is on the list is meant, and not who was taken off it before under the same invitation. Of several times it is the last one, as in elsewhere() */
@@ -30,8 +31,56 @@ const { onto, nothingLost, upon, knownIn, knownOf } = (() => {
   /* whatever comes as a whole, and whoever has paid something in it. Each invitation that goes, or that somebody comes onto or leaves: whoever else is on it by then was not known. And each cost: neither was any other payment */
   const knownOf = (steps, was) => {
     const out = new Map(), add = (part, id) => { const x = was(part, id); if (x) out.set(id, x); return x; }, go = (part, v) => { if (!box(v)) return; if (typeof v.from === "string") add(part, v.from); if (!(named(v) && add(part, v.id))) for (const k in v) go(part, v[k]); };
-    for (const [path, v] of steps) { if (path[0] === "people" && path[1] === "households" && (path.length === 3 || path.length === 5 && path[3] === "people") || path[0] === "money" && path[1] === "costs") add(path[0], path[2]); go(path[0], v); } return [...out.values()];
+    for (const [path, v] of steps) { if (path[0] === "people" && path[1] === "households" && (path.length === 3 || path.length === 5 && path[3] === "people") || path[0] === "money" && ["costs", "people"].includes(path[1])) add(path[0], path[2]); go(path[0], v); } return [...out.values()];
   };
+  /* ---------- the same thing, made twice ----------
+     Both can make the same thing at the same moment: a usual cost of Money, their own money, or somebody who gives something and has the same name. It has the same id on both pages (bothId, in money/model.js), so it is one thing. A page from before
+     gave it one of its own, and so does this one when the id was used already: then it is put with the one that is here. A new table is another one, but not with the name of one that is here, and not in its place */
+  const low = (t) => (typeof t === "string" ? t.trim().toLowerCase() : ""), usual = (l) => new Map([...l].reverse().filter((c) => c.usual && c.state !== "cancelled").map((c) => [c.usual, c]));
+  /* whoever gives something, by their name. Their own money can be called this and that: as known() in money/plain.js */
+  const givers = (l, day) => { const by = new Map(); for (const p of l) if (low(p.name) && !by.has(low(p.name))) by.set(low(p.name), p); return { get: (name) => by.get(low(name)) || (/\b(savings|accounts?|money)$/i.test(low(name)) && M.ownName({ couple: day?.couple || [] }, name) ? l[0] : null) || null, add: (p) => by.set(low(p.name), p) }; };
+  /* what these steps make that is neither here nor was known, and doesn't go again */
+  const made = (W, steps, was) => {
+    const here = knownIn(W), tables = new Set(W.room?.tables.map((t) => t.id)), last = new Map(); for (const [p, v] of steps) if (p.length === 3) last.set(p.join(" "), v);
+    return steps.filter(([p, v]) => p.length === 3 && named(v) && v.id === p[2] && last.get(p.join(" ")) !== undefined && (p[0] === "money" ? !here(p[0], v.id) && !was(p[0], v.id) : p[0] === "room" && p[1] === "tables" && !tables.has(v.id)));
+  };
+  /* A new table as it can stand here. l: those it must not be like. Is its name or its place taken, it gets one that is free among all of them: the next name, as addTable gives them (seating/room.js), and the clear floor that is nearest. How big a table is, and the
+     room before anybody made it bigger, is from there as well */
+  const TREES = ["Willow", "Beech", "Cedar", "Holly", "Maple", "Aspen", "Linden", "Pine", "Larch", "Juniper", "Poplar", "Sycamore"], reach = (t) => { if (t.shape === "round") return [92, 92]; const l = (Math.max(2, t.sides === 2 ? Math.ceil(t.cap / 2) : t.cap) * (t.gap || (t.sides === 1 ? 66 : 48)) + 8) / 2 + 12, r = (t.rot || 0) % 180; return !r ? [l, 58] : r % 90 ? [l, l] : [58, l]; };
+  const places = (R, guests = []) => {
+    let left = 2e7; const w = R.w || 1580, h = R.h || 760, things = [...(R.dance?.on && R.dance.w ? [R.dance] : []), ...(R.house ? [...R.house.pillars, ...R.house.items] : [{ x: w / 2, y: h - 95, w: 140, h: 190 }])].map((q) => [q.x, q.y, q.w / 2, (q.h || q.w) / 2]); // where there is no house, the door is in the middle below
+    const over = (t, q) => { const x = Math.abs(t.x - q.x), y = Math.abs(t.y - q.y); if (t.shape === "round" && q.shape === "round") return Math.hypot(x, y) < 150; const [a, b] = reach(t), [c, d] = reach(q); return x < (a + c) * .8 && y < (b + d) * .8; };
+    return (t, l, all) => {
+      let { name, x, y } = t; if ((TREES.includes(name) || /^Table \d+$/.test(name)) && l.some((q) => low(q.name) === low(name))) { const used = new Set([...all.map((q) => low(q.name)), ...guests]); name = TREES.find((n) => !used.has(low(n))); if (!name) { let n = all.length + 1; while (used.has("table " + n)) n++; name = "Table " + n; } }
+      if (l.some((q) => over(t, q))) {
+        const [a, b] = reach(t), stand = [...all.map((q) => [q.x, q.y, ...reach(q)]), ...things], from = (v, r) => r + Math.max(0, Math.floor((v - r - 1500) / 20)) * 20; let near = Infinity;
+        for (const k of [1, .82]) if (near === Infinity) for (let i = from(t.x, a); i <= Math.min(w - a, t.x + 1500); i += 20) for (let j = from(t.y, b); j <= Math.min(h - b, t.y + 1500); j += 20) { const d = Math.hypot(i - t.x, j - t.y); if (d < near && (left -= stand.length) > 0 && stand.every(([X, Y, A, B]) => Math.abs(X - i) >= (A + a) * k || Math.abs(Y - j) >= (B + b) * k)) { near = d; [x, y] = [Math.round(i), Math.round(j)]; } }
+      }
+      return name === t.name && x === t.x && y === t.y ? t : { ...t, name, x, y };
+    };
+  };
+  const first1 = (W) => (W.people?.households || []).flatMap((h) => h.people.map((p) => low(p.first)));
+  /* the steps, about what is here */
+  const meeting = (W, steps, was) => {
+    const l = made(W, steps, was); if (!l.length) return steps; const to = new Map(), tables = new Map(), says = !!was("money", "budget"); let same, uses, put, there;
+    for (const [[part, list, id], v] of l) if (part === "money") {
+      const x = list === "people" ? (same ||= givers(W.money.people, W.day)).get(v.name) : list === "costs" ? (uses ||= usual(W.money.costs)).get(v.usual) : null; if (x && (list === "costs" || says || x === W.money.people[0])) to.set(id, x.id); // a page from before doesn't say how much of the budget is new
+    } else if (tables.size < 50) {
+      if (!put) { put = places(W.room, first1(W)); const new1 = new Set(l.map(([p]) => p[2])); there = apply({ room: W.room }, steps.filter(([p]) => p[0] === "room" && p[1] === "tables" && !new1.has(p[2]))).room.tables; } there = [...there, put(v, there, there)]; tables.set(id, there.at(-1));
+    }
+    const as = (id) => to.get(id) ?? id, turn = (v) => (!box(v) ? v : kept(v, Array.isArray(v) ? v.map(turn) : Object.fromEntries(Object.entries(v).map(([k, x]) => [k, k === "from" ? as(x) : turn(x)])))); return steps.flatMap(([path, ...v]) => {
+      const [part, list, id, ...more] = path; if (part === "room") return [[path, ...(tables.has(id) && !more.length && named(v[0]) ? [tables.get(id)] : v)]]; if (part !== "money" || !to.size) return [[path, ...v]];
+      if (id === ">" && Array.isArray(v[0])) return to.has(v[0][0]) ? [] : [[path, v[0].map(as)]]; if (!to.has(id)) return [[path, ...v.map(turn)]];
+      return more.length ? [[[part, list, as(id), ...more], ...v.map(turn)]] : list === "costs" ? [[[part, list, as(id)], ...v.map((x) => ({ ...turn(x), id: as(id) }))]] : []; // whoever gives something is there already, and how much stands with the budget
+    });
+  };
+  /* A version that is kept for Undo. A table that only stands in that one isn't like the one that has just come either */
+  const beside = (W, steps, now) => {
+    const l = W.room ? made(W, steps, () => undefined).map(([, v]) => v) : [], is = new Set(now.room.tables.map((t) => t.id)); if (!l.length || l.length > 50) return W; const put = places(W.room, first1(now)); let { tables } = W.room, n = 0;
+    for (const t of tables) if (!is.has(t.id) && n++ < 50) { const q = put(t, l, [...tables.filter((x) => x.id !== t.id), ...l]); if (q !== t) tables = tables.map((x) => (x.id === t.id ? q : x)); } return tables === W.room.tables ? W : { ...W, room: { ...W.room, tables } };
+  };
+  /* a usual cost that has only just got something: before that it was an empty line on both screens. What was filled in on the page goes onto the one that is here, and nothing goes over it that was left empty */
+  const blank = (v, day) => ({ id: v.id, name: v.usual, group: v.group, state: "guess", amount: null, guess: null, head: null, who: v.who && v.who === day?.place ? v.who : null, phone: null, email: null, note: null, pays: [], quotes: [], split: null, usual: v.usual, ...("typed" in v && { typed: v.typed }) });
   const onto = (W, steps, was = () => undefined, now = W) => {
     const here = knownIn(W), at = (path) => path.reduce((x, k) => (Array.isArray(x) ? x.find((y) => y?.id === k) : x?.[k]), W);
     const carry = (part, v) => {
@@ -43,7 +92,7 @@ const { onto, nothingLost, upon, knownIn, knownOf } = (() => {
       const l = invited(step); if (l) return l; const [path, v] = step; if (!box(v)) return [step];
       /* the first thing they took off the list of costs. The other one can have done the same */
       if (path.length === 2 && path[1] === "gone" && Array.isArray(v) && W.money.gone?.length) return v.map((g, i) => [["money", "gone", "+", W.money.gone.length + i, 1], carry("money", g)]);
-      if (named(v) && path.at(-1) === v.id && !was(path[0], v.id) && at(path)) return []; const n = carry(path[0], v); return [n === v ? step : [path, n]];
+      if (named(v) && path.at(-1) === v.id && !was(path[0], v.id) && at(path)) return path[1] === "costs" && v.usual ? diff({ costs: [blank(v, W.day)] }, { costs: [v] }).map(([p, ...x]) => [["money", ...p], ...x]) : []; const n = carry(path[0], v); return [n === v ? step : [path, n]];
     });
   };
 
@@ -196,9 +245,66 @@ const { onto, nothingLost, upon, knownIn, knownOf } = (() => {
     const give = byIds(is.money.people), had = byIds(old.money.people), some = new Map(costs.flatMap((c) => (about.has(c.id) ? c.pays.flatMap((p) => (p.paid ? from(p) : [])) : [])).filter((id) => !give.has(id)).map((id) => { const p = had.get(id), k = p || was("money", id); return [id, p || k && { ...k, promised: null, gifts: [] }]; }).filter(([, p]) => p)), people = weave(is.money.people, old.money.people, some), there = byIds(people);
     return { ...is, money: { ...is.money, costs, ...(is.money.gone && { gone }), people: [...people, ...[...some].filter(([id]) => !there.has(id)).map(([, p]) => p)] } };
   };
-  const nothingLost = (old, is, steps, was = () => undefined, told = null) => { let N = is; if (is.people) N = everybody(old, N, steps, was); if (is.money) N = payments(old, N, steps, was, told); return N; };
-  const upon = (W, steps, was, now, told) => nothingLost(W, apply(W, onto(W, steps, was, now), elsewhere), steps, was, told);
-  return { onto, nothingLost, upon, knownIn, knownOf };
+
+  /* ---------- the budget ----------
+     What one of them adds to it, or takes out, is added to what stands here now: so when both of them add something, both sums are in it. For that a page says beside its steps what each press made different ("budget", among what it knew of
+     things): own, their own money; gives, what one of the others gives in all; come, what of it is still to come; names, who they are, and us, the line of the two of them. Is it a sum that somebody typed for all of it (set), then that is the
+     last word: for the budget, for their own money, or for one of the others. And so is how much of it is here (here). Undo, and what the other one has done, is always only a difference. A page from before says nothing about it, and then the
+     last sum counts, as it did
+     budgeted(a, b, op, who)   that, for one press. a, b: the money before it and after it. op, who: which press it was, and about whom */
+  const paidBy = once((m) => { const out = new Map(), add = (l, k) => { for (const x of l || []) out.set(x.from, (out.get(x.from) || 0) + k * x.amount); }; for (const c of m.costs) { for (const p of paid(c.pays)) add(p.parts, 1); add(c.backTo, -1); } return (id) => out.get(id) || 0; }), givesOf = (m, p) => (p ? Math.max(p.promised || 0, paidBy(m)(p.id)) : 0); // the same as in money/plain.js
+  const coming = (p) => byIds((p?.gifts || []).filter((g) => !g.on)), both2 = (a, b) => new Set([...a.keys(), ...b.keys()]), sums = (m) => { const all = m.people.slice(1).reduce((n, p) => n + givesOf(m, p), 0), budget = m.budget == null ? all : Math.max(m.budget, all); return { budget, own: budget - all }; };
+  const budgeted = (a, b, op = "", who = null) => {
+    const A = byIds(a.people), B = byIds(b.people), us = [a, b].map((m) => m.people[0]?.id), was = sums(a), is = sums(b), gives = {}, come = {};
+    for (const id of both2(A, B)) {
+      const p = A.get(id), q = B.get(id), n = us.includes(id) || (p?.promised || 0) === (q?.promised || 0) ? 0 : givesOf(b, q) - givesOf(a, p), G = coming(p), H = coming(q); if (n) gives[id] = n;
+      /* each of them by its id: how much more, on what day, and whether that day is new. What two of them said is to come on one day is one amount (level, in money/plain.js), so it can have the other one's id by now: as */
+      const day = (g) => g.due ?? null, as = new Map([...H.values()].filter((y) => !G.has(y.id)).flatMap((y) => { const x = [...G.values()].find((x) => !H.has(x.id) && day(x) === day(y)); return x ? [[y.id, x], [x.id, null]] : []; }));
+      const l = [...both2(G, H)].filter((g) => as.get(g) !== null).map((g) => { const x = as.get(g) || G.get(g), y = H.get(g), moved = !!x && !!y && day(x) !== day(y); return [g, (y?.amount || 0) - (x?.amount || 0), day(y || x), ...(moved || as.has(g) ? [moved] : []), ...(as.has(g) ? [x.id] : [])]; }).filter(([, n, , ...more]) => n || more.length); if (l.length) come[id] = l;
+    }
+    const p = op === "hereIs" && (B.get(who) || b.people[0]), here = p && [p.id, sum(p.gifts.filter((g) => g.on))], names = Object.fromEntries([...new Set([...Object.keys(gives), ...Object.keys(come), ...(p ? [p.id] : [])])].map((id) => [id, (B.get(id) || A.get(id)).name]));
+    const one = b.people[0] || a.people[0], some = Object.keys(gives).length > 0, none = b.budget == null && a.budget != null, own = !some && (a.budget ?? null) === (b.budget ?? null) ? 0 : is.budget - was.budget - Object.values(gives).reduce((n, x) => n + x, 0);
+    const set = op === "setBudget" ? ["budget", none ? null : is.budget] : op === "weGive" ? ["own", is.own] : op === "gives" && gives[who] ? [who, givesOf(b, B.get(who))] : null;
+    return { id: "budget", l: own || some || none || set || here || Object.keys(come).length ? [{ ...(one && { us: [one.id, one.name] }), ...(own && { own }), ...(some && { gives }), ...(Object.keys(come).length && { come }), ...(Object.keys(names).length && { names }), ...(set && { set }), ...(here && { here }), ...(none && { none }) }] : [] };
+  };
+  /* the presses one after the other. What was done and taken back again is as if it had never been: then a sum that was typed isn't the last word either. Can't it be read, it counts as nothing said */
+  const pressed = (l) => {
+    const cents = (n) => Number.isInteger(n) && Math.abs(n) < 1e12, all = (x, f) => x === undefined || box(x) && !Array.isArray(x) && Object.values(x).every(f), each = (x, f) => Object.fromEntries(Object.entries(x || {}).map(([id, y]) => [id, f(y)]));
+    const times = (x, k) => ({ own: k * (x.own || 0), gives: each(x.gives, (n) => k * n), come: each(x.come, (l) => Object.fromEntries(l.map(([g, n]) => [g, k * n]))) });
+    const fine = (x) => box(x) && (x.own === undefined || cents(x.own)) && all(x.gives, cents) && all(x.come, (l) => Array.isArray(l) && l.every((g) => Array.isArray(g) && typeof g[0] === "string" && cents(g[1]))) && all(x.names, (t) => typeof t === "string") && (x.us === undefined || Array.isArray(x.us) && x.us.length === 2 && x.us.every((t) => typeof t === "string")) && [x.set, x.here].every((y) => y === undefined || Array.isArray(y) && typeof y[0] === "string" && (y[1] === null || cents(y[1])));
+    if (!Array.isArray(l) || !l.every(fine)) return null; const out = [], size = (x) => Object.values(x.come || {}).reduce((n, l) => n + l.length, Object.keys(x.gives || {}).length); for (const x of l) { const n = size(x), o = out.at(-1); if (o && o.n === n && !x.set && !x.here && alike(times(x, 1), times(o.x, -1))) out.pop(); else out.push({ x, n }); } return out.map((o) => o.x);
+  };
+  const budget = (old, is, was) => {
+    const l = pressed(was("money", "budget")?.l), had = byIds(old.money.people), now = byIds(is.money.people), known = (id) => { const k = was("money", id); return named(k) && !had.has(id) ? k : null; }, day = old.day || is.day;
+    /* whoever has paid something stays, or comes back, with what they have paid. Their own money stays as much as it was */
+    const left = new Map([...had].filter(([id]) => !now.has(id))), back = new Set([...now.keys()].filter((id) => known(id))); if (!l && !left.size && !back.size) return is;
+    const by = paidBy(is.money); if (!l && ![...left.keys(), ...back].some(by)) return is;
+    const S = { ...is.money, budget: l ? old.money.budget ?? null : is.money.budget ?? null }, fresh = (p) => ({ ...p, promised: null, gifts: [] }), at = (p) => { const o = had.get(p.id); return !l && now.has(p.id) ? { ...p, gifts: p.gifts.map((g) => ({ ...g })) } : l && o ? { ...p, promised: o.promised, gifts: o.gifts.map((g) => ({ ...g })) } : fresh(p); };
+    S.people = weave(is.money.people, old.money.people, left).map(at); if (S.budget != null) for (const id of [...back, ...(l ? [] : left.keys())]) S.budget += by(id);
+    /* the first line is always their own. In a wedding with nobody in it yet, or in a version of it from before, it can be missing */
+    const [first, called] = old.money.people[0] ? [old.money.people[0].id] : l?.find((x) => x.us)?.us || []; let new1 = null; if (first && S.people[0]?.id !== first) S.people = [S.people.find((p) => p.id === first) || (new1 = fresh({ id: first, name: called, for: null })), ...S.people.filter((p) => p.id !== first)];
+    const on = byIds(S.people), same = givers(S.people, day), us = S.people[0], gives = (p) => Math.max(p.promised || 0, by(p.id)); let all = 0, least = 0; for (const p of S.people.slice(1)) { all += gives(p); least += by(p.id); }
+    /* whoever isn't here under this id has another one by now, or none: then they are on the list again, when there is something from them */
+    const who = (id, name, n) => { if (!on.has(id) && typeof name === "string") { let p = same.get(name); if (!p) { if (!(n > 0 && G.clean(name, 60))) return; p = fresh({ id, name, for: null }); S.people.push(p); same.add(p); all += gives(p); least += by(id); } on.set(id, p); } return on.get(id); }, give = (p, n) => { if (!p || p === us) return; const was = gives(p); p.promised = n > 0 ? n : null; all += gives(p) - was; };
+    /* More is still to come when something of theirs is, and less comes off that first. When it is about what is here (near), it is the nearest of it, and otherwise the last: givesNow, moreCome and lessCome in money/plain.js */
+    let work = 0; const gifts = (p) => { if ((work += p.gifts.length) > 2e7) throw new RangeError("that is too much for one save"); return p.gifts; }, open = (p) => gifts(p).filter((g) => !g.on && g.amount > 0).sort((a, b) => ((a.due || "9") < (b.due || "9") ? -1 : (a.due || "9") > (b.due || "9") ? 1 : 0)), shift = (p, n, near, id) => { const l = open(p); if (!near) l.reverse(); if (n > 0 && l[0]) l[0].amount += n; else if (n > 0 && id) p.gifts.push({ id, amount: n, due: null, on: null }); else for (const g of l) { const k = Math.min(g.amount, Math.max(0, -n)); g.amount -= k; n += k; } };
+    for (const x of l || []) {
+      const [what, n] = x.set || [], [at, here] = x.here || [], typed = !x.set || n === null ? null : ["own", "budget"].includes(what) ? us : who(what, x.names?.[what], n), said = at && S.budget != null ? who(at, x.names?.[at], 0) : null; let own = S.budget == null ? 0 : Math.max(S.budget, all) - all; const was = typed && (typed === us ? own : gives(typed));
+      for (const [id, n] of Object.entries(x.gives || {})) if (id !== what && id !== at) { const p = who(id, x.names?.[id], n); if (p) give(p, gives(p) + n); } if (typed) give(typed, n);
+      own = Math.max(0, what === "own" ? n : what === "budget" ? (n ?? 0) - all : said === us ? own : own + (x.own || 0)); if (typed) shift(typed, (typed === us ? own : gives(typed)) - was);
+      if (said) { const all1 = said === us ? own : gives(said); if (here > all1) { for (const g of open(said)) g.amount = 0; if (said === us) own = here; else give(said, here); } else shift(said, all1 - sum(open(said)) - here, true, x.come?.[at]?.find(([, n]) => n > 0)?.[0]); }
+      for (const [id, l] of Object.entries(x.come || {})) { const p = who(id, x.names?.[id], 0); if (p && p !== typed && p !== said) for (const [g, n, due, moved, as] of l) { const o = gifts(p).find((y) => !y.on && y.id === g) || as && p.gifts.find((y) => !y.on && y.id === as); if (o) { o.amount += n; o.id = g; if (moved) o.due = due ?? null; } else if (n > 0) p.gifts.push({ id: g, amount: n, due: due ?? null, on: null }); } }
+      if (x.own || x.gives || x.set || x.none || said) S.budget = x.none && (what === "budget" || !own && all === least) ? null : own + all;
+    }
+    const stay = (p) => (p === new1 ? S.budget != null : !left.has(p.id) || gives(p) > 0), some = S.people.slice(1).filter(stay); S.people = [...(us && (stay(us) || some.length) ? [us] : []), ...some]; for (const p of S.people) p.gifts = p.gifts.filter((g) => g.on || g.amount > 0);
+    /* what is here of it follows, as after every press in Money. It keeps the day it had */
+    S.today = day.today; M.renew(S, true); for (const p of S.people) { const i = p.gifts.findIndex((g) => g.on), o = (had.get(p.id) || now.get(p.id))?.gifts.find((g) => g.on); if (i >= 0 && o && o.id === p.gifts[i].id && o.amount === p.gifts[i].amount) p.gifts[i] = o; }
+    return { ...is, money: { ...is.money, budget: S.budget, people: alike(S.people, is.money.people) ? is.money.people : S.people } };
+  };
+  const nothingLost = (old, is, steps, was = () => undefined, told = null) => { let N = is; if (is.people) N = everybody(old, N, steps, was); if (is.money) N = budget(old, payments(old, N, steps, was, told), was); return N; };
+  /* now: it is a version that is kept for Undo, and what the other one did has been put together with the rest already */
+  const upon = (W, steps, was = () => undefined, now, told) => { const V = now ? beside(W, steps, now) : W, l = now ? steps : meeting(W, steps, was); return nothingLost(V, apply(V, onto(V, l, was, now), elsewhere), l, was, told); };
+  return { onto, meeting, nothingLost, upon, knownIn, knownOf, budgeted };
 })();
 const take = (W, steps, was, told) => { const old = asTyped(W), is = upon(old, steps, was, undefined, told); try { const N = settle(is); if (!wrong(N).length) return N; } catch { /* then it needs mending as well */ } return settle(mend(is, old)); };
 

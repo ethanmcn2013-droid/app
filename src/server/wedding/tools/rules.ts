@@ -11,7 +11,7 @@ import type { Quarter } from "./engine";
  * year from now. Nobody ever sees it: what comes back has its own day again.
  */
 
-export const { alike, apply, asTyped, diff, digest, heads, nothingLost, onto, roomOf, G, M, PAIR, PARTS } = engine;
+export const { alike, apply, asTyped, diff, digest, heads, meeting, nothingLost, onto, roomOf, G, M, PAIR, PARTS } = engine;
 export type { Known, MoneyPlan, Quarter, Told } from "./engine";
 
 const YEAR = 366;

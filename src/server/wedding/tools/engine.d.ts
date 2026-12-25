@@ -40,6 +40,8 @@ export function elsewhere(W: Wedding, path: Step[0]): Step[0] | null;
 export type Known = (part: string, id: string) => object | undefined;
 /** The steps for a wedding that has moved on: what comes as a whole takes along what was typed in it since. */
 export function onto(W: Wedding, steps: readonly Step[], was?: Known): Step[];
+/** The same steps, when both have made the same thing at the same moment: then it is one, and the steps are about the one that is here. */
+export function meeting(W: Wedding, steps: readonly Step[], was: Known): Step[];
 /** What came of a merge that neither of the two pressed. Both are told, in place of whatever they did to the same thing. */
 export type Told = Readonly<{ part: "guests" | "money"; at: string; text: string }>;
 /** Nobody got lost by these steps, and no payment. `old`: the wedding before them, `is`: with them. `told` gets what both have to hear of. */
