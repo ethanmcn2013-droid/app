@@ -466,12 +466,16 @@ export { WEEKDAY_LONG, WEEKDAY_SHORT, weekdayOfOrdinal as weekdayIndexOf };
  * wedding, so the tile names the next other dated Project, or is hidden
  * when the wedding is the only one. `counts`: a chart leads with the wedding
  * itself, so the tile counts down to it and the card doesn't. Of Projects with
- * the same day the wedding goes first, or its days would stand there twice.
+ * the same day the wedding goes first, or its days would stand there twice. So
+ * they would with another Project of the wedding's name and day: what people
+ * read is the same, so that is taken for it.
  */
-export function bigDayBesideWedding(model: Pick<HomeBento, "launches" | "nextBigDay" | "bigDays">, weddingProjectId: string | null): Readonly<{ show: boolean; day: NextBigDay | null; counts: boolean; launches: HomeBento["launches"] }> {
-  if (!weddingProjectId) return { show: true, day: model.nextBigDay, counts: false, launches: model.launches };
-  const day = model.bigDays.find((d) => d.id !== weddingProjectId) ?? null;
-  const first = model.launches.find((l) => l.id === weddingProjectId && l.target === model.launches[0]!.target);
+export function bigDayBesideWedding(model: Pick<HomeBento, "launches" | "nextBigDay" | "bigDays">, wedding: Readonly<{ projectId: string; projectName: string; day: string | null }> | null): Readonly<{ show: boolean; day: NextBigDay | null; counts: boolean; launches: HomeBento["launches"] }> {
+  if (!wedding) return { show: true, day: model.nextBigDay, counts: false, launches: model.launches };
+  const reads = (name: string, date: string) => name === wedding.projectName && date === wedding.day;
+  const day = model.bigDays.find((d) => d.id !== wedding.projectId && !reads(d.name, d.date)) ?? null;
+  const next = model.launches.filter((l) => l.target === model.launches[0]!.target);
+  const first = next.find((l) => l.id === wedding.projectId) ?? next.find((l) => reads(l.name, l.target));
   const launches = first ? [first, ...model.launches.filter((l) => l !== first)] : model.launches;
   return { show: launches.length > 0 || day !== null || model.nextBigDay === null, day, counts: Boolean(first), launches };
 }
