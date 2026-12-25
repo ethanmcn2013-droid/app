@@ -378,7 +378,14 @@ const about1 = (words) => {
    ask: what only they can say. "names" who is meant, "first" what Mr or Mrs Murphy is called, "kids" how many children */
 const BETWEEN = /\s*(?:[,;&+|/]|\s(?:and|agus|with|plus)\s)\s*/i, INNER = /\s*(?:[,;&+/]|\sand\s)\s*/i, DASH = /\s+[-\u2013\u2014]+\s+/;
 const aboutAll = (words) => { const one = about1(words); if (one) return [one]; const all = words.split(INNER).filter((b) => b.trim()).map(about1); return all.length && all.every(Boolean) ? all : null; }; // "veg, nut allergy" says two things
-const areNames = (words) => hasWord(words) && !words.split(INNER).some((b) => about1(b) || KIDS.test(fold(b)));
+const namesOne = (b) => hasWord(b) && !about1(b) && !KIDS.test(fold(b)) && !GUESTS.test(fold(b)), areNames = (words) => hasWord(words) && !words.split(INNER).some((b) => about1(b) || KIDS.test(fold(b)));
+/* what a group is called, and what comes after it. After a dash there have to be two of them, because "The Rowing Club - Cork" names nobody */
+const AFTER = /^\s*(.*?\b(?:family|household|clan)|the\s+\S+)\s*(?::|\s[-\u2013\u2014]+\s)\s*(\S.*)$/i, AFTER_MORE = /^\s*(the\s[^,;:&+|/]+?)\s*(?::\s*(?=\S)|\s[-\u2013\u2014]+\s+(?=.*(?:[,;&+|/]|\sand\s)))(\S.*)$/i;
+/* "The Dalys", "The Lynches", "The Mac Mahons". The neighbours are nobody's surname */
+const SURNAME = new RegExp(`^the\\s+((?:(?:${LITTLE})\\s+)*\\S+?)(?:(?<=ch|sh|s|x|z)es|(?<!s)s)$`, "i"), PEOPLE = "friends|neighbou?rs|colleagues|workmates|relatives|relations|cousins|aunts|uncles|sisters|brothers|parents|grandparents|girls|boys|lads|lasses|ladies|bridesmaids|groomsmen|ushers|flatmates|housemates|classmates|teammates|musicians|others", NO_SURNAME = new RegExp(`^the (?:${PEOPLE})$`, "i");
+/* "Work: Tom Daly, Ann Byrne", "Evening: Ger Mackey + guest": before the colon stands where they belong, as it does on a line of its own. Any other word there could be somebody, and stays as they wrote it */
+const PLACE = new RegExp(`(?:^|\\s)(?:${PEOPLE}|side|work|office|club|team|gang|crew|band|choir|school|college|uni|university|party)$`, "i");
+const placeOf = (body) => { const m = /^([^,;:|&+@/()[\]{}]{2,60}):\s+(\S.*)$/.exec(body), q = m && fold(m[1]); return m && !/^the\s/i.test(m[1]) && (EVENING_IS.test(q) || DAY_IS.test(q) || isGroup(m[1]) || PLACE.test(m[1])) && m[2].split(INNER).some(namesOne) ? { of: m[1] + ":", body: m[2] } : null; };
 const readLine = (line) => {
   const inside = [], row = { people: [], title: "", ours: [], ask: null, invited: null, address: null }, P = row.people, hole = (x) => { inside.push(x); return ` \ue000${inside.length - 1}\ue001 `; }; let kids = false, size = 0;
   const s = (" " + String(line).replace(/[\ue000\ue001]/g, " ").replace(/\p{Extended_Pictographic}|\ufe0f/gu, " ").replace(/\bn\/a\b/gi, " ").replace(/\bplus[\s-]+(?:ones?|1)\b/gi, "+ guest") + " ").replace(/[([{]([^()[\]{}]*)[)\]}]?/g, (_, x) => hole(x))
@@ -388,15 +395,16 @@ const readLine = (line) => {
   const more = (n) => { if (n > 0) P.push(someone({ guest: true })); if (n > 1) row.ask = "names"; }, bring = (n, extra) => { const who = extra.filter(areNames); if (who.length) P.push(...who.flatMap((x) => x.split(INNER)).filter(hasWord).map((x) => someone(nameOf(x)))); else more(n); return extra.filter((x) => !who.includes(x)); }, children = (n) => { for (let i = 0; i < Math.min(n, 12); i++) P.push(someone({ child: true })); };
   /* what stands in brackets or after a dash is about the one before it. What says nothing we know goes to the couple's own note, so nothing they typed is lost */
   const tell = (words, x) => {
-    const all = aboutAll(words); if (!all) { if (hasWord(words)) row.ours.push(clean(words, 200)); return; }
+    const all = aboutAll(words); if (!all || !x && all.some((e) => e.diet || e.allergy || e.needs)) { if (hasWord(words)) row.ours.push(clean(words, 200)); return; }
     for (const e of all) { if (e.invited) row.invited = e.invited; if (e.guests && x) more(e.guests); if (!x) continue; if (e.diet) x.diet = e.diet; for (const k of ["allergy", "needs"]) if (e[k]) x[k] = [x[k], e[k]].filter(Boolean).join(", "); if (e.child) x.child = true; if (e.age) x.age = e.age; }
   };
-  /* "The Lynch family", "The Lynches", "The football club". They name nobody, unless the names come after it */
-  const whole = holes(s), after = /^(.*?\b(?:family|household|clan)|the\s+\S+)\s*(?::|\s[-\u2013\u2014]+\s)\s*(\S.*)$/i.exec(whole.t), title = clean((after ? after[1] : whole.t).replace(/[\s:,-]+$/, ""), 120);
-  if ((FAMILY.test(title) || /^the\s/i.test(title)) && !BETWEEN.test(title)) {
-    const last = FAMILY.exec(title)?.[1].replace(/^the\s+/i, "") || /^the\s+(\S+?)(?:(?<=ch|sh|s|x|z)es|(?<!s)s)$/i.exec(title)?.[1] || "", names = after ? after[2] : whole.in.filter(areNames).join(", ");
-    row.title = cap(title.replace(/\s+(?:of|x)?\s*\d+$/i, "")); for (const x of whole.in) if (after || !areNames(x)) tell(x, null);
-    if (names) { const r = readLine(names); P.push(...r.people.map((p) => p.first && !p.last ? { ...p, last: capitals(last) } : p)); row.ask = r.ask; row.ours.push(...r.ours); } if (!P.length) row.ask = "names"; return row;
+  /* "The Lynch family", "The Lynches", "The football club". They name nobody, unless the names come after it: "The Rowing Club: Ray Colgan, Tim Hale (coeliac)".
+     What comes after it and names nobody is about all of them: "The Dalys - evening only" */
+  const after = AFTER.exec(s) || AFTER_MORE.exec(s), whole = holes(after ? after[1] : s), title = clean(whole.t.replace(/[\s:,-]+$/, ""), 120), theirs = after ? after[2].replace(/\ue000(\d+)\ue001/g, (_, i) => `(${inside[+i]})`) : "", named = !!after && after[2].split(INNER).some((b) => namesOne(holes(b).t));
+  if ((FAMILY.test(title) || /^the\s/i.test(title)) && (!BETWEEN.test(title) || named && !FAMILY.test(title))) {
+    const last = isGroup(title) || NO_SURNAME.test(title) ? "" : FAMILY.exec(title)?.[1].replace(/^the\s+/i, "") || SURNAME.exec(title)?.[1] || "", names = named ? theirs : after ? "" : whole.in.filter(areNames).join(", ");
+    row.title = cap(title.replace(/\s+(?:of|x)?\s*\d+$/i, "")); for (const x of whole.in) if (after || !areNames(x)) tell(x, null); if (after && !named) tell(theirs, null);
+    if (names) { const r = readLine(names); P.push(...r.people.map((p) => p.first && !p.last ? { ...p, last: capitals(last) } : p)); row.ask = r.ask; row.ours.push(...r.ours); row.invited = r.invited || row.invited; row.address = r.address; } if (!P.length) row.ask = "names"; return row;
   }
   const parts = s.split(BETWEEN);
   for (let i = 0; i < parts.length; i++) {
@@ -493,14 +501,14 @@ const readList = (words, S = null) => {
   const lines = String(words ?? "").slice(0, 4e5).split(/\r\n|[\r\n\u2028\u2029]/).filter((l) => hasWord(l) || l.replace(/\D/g, "").length > 6), rows = [], seen = new Map(), know = (k, v) => { if (k && !seen.has(k)) seen.set(k, v); }; let mode = { group: null, invited: "day" }, heads = null, fresh = "";
   const top = lines[0] || "", by = lines.some((l) => l.split("\t").filter((c) => c.trim()).length > 1) ? "\t" : [",", ";"].find((c) => cellsOf(top, c).filter(headOf).length > 1) || null, tops = by && cellsOf(top, by), known = by ? tops.map(headOf) : [];
   if (known.filter(Boolean).length > 1 || known.some(Boolean) && tops.every((c, i) => !c || known[i])) heads = known; if (heads || headOf(top) === "name") lines.shift();
-  const add = (typed, r) => rows.push({ typed: clean(typed, 300), people: r.people, name: clean(r.title, 120) || (r.people.length ? householdName(r.people) : ""), group: r.group || mode.group, invited: r.invited || mode.invited, email: r.email || null, phone: r.phone || null, address: r.address || null, ours: clean((r.ours || []).join(". "), 300) || null, ask: r.people.length ? r.ask : "names", twice: false, same: [] });
+  const add = (typed, r, at = mode) => rows.push({ typed: clean(typed, 300), people: r.people, name: clean(r.title, 120) || (r.people.length ? householdName(r.people) : ""), group: r.group || at.group, invited: r.invited || at.invited, email: r.email || null, phone: r.phone || null, address: r.address || null, ours: clean((r.ours || []).join(". "), 300) || null, ask: r.people.length ? r.ask : "names", twice: false, same: [] });
   for (const line of lines) {
     const cells = by ? cellsOf(line, by) : [line], only = cells.filter(Boolean), next = only.length === 1 && heading(only[0], fresh); if (next) { mode = next; fresh = next.invited === "evening" && !next.group ? "evening" : ""; continue; } fresh = "";
     if (by && (only.length > 1 || heads)) { add(only.join(", "), readCells(cells, heads)); continue; }
     /* a line with nothing but a number or an address belongs to whoever stands above it */
-    const { t, email, phone } = reach(only[0] || line), body = t.replace(BULLET, ""), above = rows.at(-1); if (!hasWord(body) && above && (email || phone) && (!email || !above.email) && (!phone || !above.phone)) { above.email ||= email; above.phone ||= phone; continue; }
-    const two = !email && !phone && apart(body); if (two && (two.length > 2 || lines.length < 2)) { for (const bit of two) add(bit, readLine(bit)); continue; }
-    const r = readLine(body); if (r.people.length <= 8) { add(line, { ...r, email, phone }); continue; } for (const bit of body.split(/\s*[,;|]\s*/)) if (hasWord(bit)) add(bit, readLine(bit)); // nobody invites nine people on one card: this is a list on one line
+    const { t, email, phone } = reach(only[0] || line), whole = t.replace(BULLET, ""), place = placeOf(whole), body = place ? place.body : whole, on = place && heading(place.of, ""), at = on ? { group: on.group || mode.group, invited: on.group && on.invited === "day" ? mode.invited : on.invited } : mode, above = rows.at(-1); if (!hasWord(body) && above && (email || phone) && (!email || !above.email) && (!phone || !above.phone)) { above.email ||= email; above.phone ||= phone; continue; }
+    const two = !email && !phone && apart(body); if (two && (two.length > 2 || lines.length < 2)) { for (const bit of two) add(bit, readLine(bit), at); continue; }
+    const r = readLine(body); if (r.people.length <= 8) { add(line, { ...r, email, phone }, at); continue; } for (const bit of body.split(/\s*[,;|]\s*/)) if (hasWord(bit)) add(bit, readLine(bit), at); // nobody invites nine people on one card: this is a list on one line
   }
   if (S) for (const h of S.households) { know(fold(h.name), h.name); for (const p of h.people) if (p.first) know(fold(full(p)), full(p)); }
   for (const r of rows) { if (!r.name) r.name = r.typed; const who = r.people.filter((p) => p.first).map(full), keys = who.length ? who : [r.name]; r.same = [...new Set(keys.filter((n) => seen.has(fold(n))))]; r.twice = r.same.length > 0; for (const n of keys) know(fold(n), n); }
