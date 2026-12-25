@@ -173,15 +173,19 @@ test("Home keeps one countdown: Next big day steps aside for a wedding that is t
   const base = { timeZone: "UTC", firstName: null, hasProjects: true, launches: [], completions: [], dueThisWeek: 0, openTasks: 0, activeProjects: 1, finishedProjects: 0, filesThisMonth: 0, messages: null, now: Date.parse("2026-12-19T09:00:00Z") };
   const day = (id: string, date: string) => ({ id, name: id, date, href: weddingUrl({ id, name: id }, "/timeline") });
   const only = buildHomeBento({ ...base, bigDays: [day("p-wedding", "2027-06-12")] });
-  assert.deepEqual(bigDayBesideWedding(only, "p-wedding"), { show: false, day: null, counts: false }, "the wedding card already counts down");
+  assert.deepEqual(bigDayBesideWedding(only, "p-wedding"), { show: false, day: null, counts: false, launches: [] }, "the wedding card already counts down");
   assert.equal(bigDayBesideWedding(only, null).day?.id, "p-wedding", "no wedding card: the tile counts down");
   const two = buildHomeBento({ ...base, bigDays: [day("p-wedding", "2027-06-12"), day("p-launch", "2027-08-01")] });
-  assert.deepEqual(bigDayBesideWedding(two, "p-wedding"), { show: true, day: two.bigDays[1]!, counts: false }, "names the next other dated Project");
+  assert.deepEqual(bigDayBesideWedding(two, "p-wedding"), { show: true, day: two.bigDays[1]!, counts: false, launches: [] }, "names the next other dated Project");
   const none = buildHomeBento({ ...base, bigDays: [] });
-  assert.deepEqual(bigDayBesideWedding(none, "p-wedding"), { show: true, day: null, counts: false }, "nothing dated: the usual empty tile");
+  assert.deepEqual(bigDayBesideWedding(none, "p-wedding"), { show: true, day: null, counts: false, launches: [] }, "nothing dated: the usual empty tile");
   // With tasks there is a chart, and it counts down to whichever day is next.
-  const chart = (id: string) => ({ ...only, launches: [{ id }] as never });
+  const charts = (...l: [id: string, target: string][]) => ({ ...only, launches: l.map(([id, target]) => ({ id, target })) as never }), chart = (id: string) => charts([id, "2027-06-12"]);
   assert.equal(bigDayBesideWedding(chart("p-wedding"), "p-wedding").counts, true, "the tile has the wedding's days, so the card leaves them out");
   assert.equal(bigDayBesideWedding(chart("p-launch"), "p-wedding").counts, false, "another day comes first: the card keeps the wedding's");
   assert.equal(bigDayBesideWedding(chart("p-wedding"), null).counts, false);
+  const same = bigDayBesideWedding(charts(["p-launch", "2027-06-12"], ["p-wedding", "2027-06-12"], ["p-trip", "2027-07-01"]), "p-wedding");
+  assert.deepEqual([same.counts, same.launches.map((l) => l.id)], [true, ["p-wedding", "p-launch", "p-trip"]], "of two on the same day the wedding leads");
+  const later = bigDayBesideWedding(charts(["p-launch", "2027-05-01"], ["p-wedding", "2027-06-12"]), "p-wedding");
+  assert.deepEqual([later.counts, later.launches.map((l) => l.id)], [false, ["p-launch", "p-wedding"]], "a nearer day stays first");
 });

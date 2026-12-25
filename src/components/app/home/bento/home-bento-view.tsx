@@ -36,7 +36,7 @@ export function HomeBentoView({ model, targetHref = PROJECT_APP_PATH, wedding = 
         {wedding ? <WeddingCard wedding={wedding} counts={!beside.counts} /> : null}
         <div className={styles.bento}>
           {!beside.show ? null : (
-            <LaunchCard launches={model.launches} nextBigDay={beside.day} hasProjects={model.hasProjects} targetHref={targetHref} createProjectHref="/welcome" />
+            <LaunchCard launches={beside.launches} nextBigDay={beside.day} hasProjects={model.hasProjects} targetHref={targetHref} createProjectHref="/welcome" />
           )}
           <WeekCard week={model.week} historyKnown={model.historyKnown} hasProjects={model.hasProjects} dueThisWeek={model.dueThisWeekTotal} wide={!beside.show} />
           <section className={styles.cards} aria-label="Start something">
