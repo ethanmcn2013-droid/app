@@ -22,8 +22,9 @@ import { saysTheSame, turnsAt, windowWidth, withSide } from "./widths.mjs";
 
 /* first in order: the elements that stand in for html, body and head begin as a page of their own does, whatever the app has set around them. --fade and --solid are asked for by two tools that don't have them, so nobody else's may turn up there */
 const FIRST = "wt-head{display:none}wt-page{display:block;position:absolute;inset:calc(-1 * var(--wt-edge,0px))}wt-html{all:initial;display:block;--fade:initial;--solid:initial}wt-body{display:block}";
-/* last in order: the window they stand in is the app's, so theirs has no edge, no bars and no room around it. --menu is what lies beside the page: what is fixed to the window begins there */
-const LAST = "wt-body:focus-visible{outline:none}.app{display:block;padding:0}.panel{height:100%;border-radius:0;box-shadow:none}";
+/* last in order: the window they stand in is the app's, so theirs has no edge, no bars and no room around it. --menu is what lies beside the page: what is fixed to the window begins there.
+   The widths of the page end at Seating's room and at its papers. Nothing in them asks for them, and while the sidebar folds they change in every frame: hundreds of tables, chairs and names would take their style anew for nothing */
+const LAST = "wt-body:focus-visible{outline:none}.app{display:block;padding:0}.panel{height:100%;border-radius:0;box-shadow:none}#stage,.deckw{--wt-window:0px;--menu:0px;--side:0px;--g:0px}";
 
 export const openTools = ({ host, made, parts, fetch, address, store, door = null, sample = null, side, theme = "dark", changed, keys, ways = {}, venue = null, refused, failed }) => {
   const page = host.ownerDocument, real = page.defaultView, el = (name, more = {}) => Object.assign(page.createElement(name), more), sheet = (css) => el("style", { textContent: css });

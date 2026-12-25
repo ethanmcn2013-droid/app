@@ -658,7 +658,7 @@ const comeDown = (g, b, a, travel) => {
   if (g._down) { anim($(".rt-ring", g), far ? [{ scale: "1.05" }, { scale: "1.05", offset: .6 }, { scale: "1" }] : [{ scale: "1.05" }, { scale: "1" }], { duration: ms }); anim($(".rt-body", g), [{ fill: "var(--table-hand)" }, {}], { duration: MS.way }); }
 };
 /* draw the tables as the plan has them now. hold: chairs still waiting for somebody on the way over, only the dot is missing there. how: which movement this is */
-let lastMode = "none";
+let lastMode = "none", stillTo = 0;
 /* several tables can be waiting for people at once */
 const inSet = (h, id, i) => !!h && [].concat(h).some((q) => q.id === id && (i == null || q.seats.includes(i)));
 /* when every table changes place at once, two that end up one above the other would go through each other on the way. Straight
@@ -693,7 +693,7 @@ const underway = new Set(); // those in the air: whatever is drawn meanwhile, su
 const drawStage = ({ still = false, how = "", hold = null, pop = null } = {}) => {
   if (underway.size && how !== "back") hold = [...[].concat(hold || []), ...[...underway].filter((q) => !/finished|idle/.test(q.a.playState))];
   const svg = $("#stage"), root = $("#tables"), next = poseNow(); if (!svg) return; $("#who").classList.remove("on");
-  svg.setAttribute("class", [next ? "m-" + next.mode : "off", next?.V && !isPhone() ? "edge" : "", asked() || S.hi && S.view !== "seat" ? "finding" : "", S.carry ? "carrying" : "", S.going ? "clearing" : "", S.view === "room" && S.open ? "open" : "", S.arrange ? "arr" : "", S.queue.length ? "" : "lit", svg.classList.contains("named") ? "named" : ""].filter(Boolean).join(" "));
+  svg.setAttribute("class", [next ? "m-" + next.mode : "off", next?.V && !isPhone() ? "edge" : "", asked() || S.hi && S.view !== "seat" ? "finding" : "", S.carry ? "carrying" : "", S.going ? "clearing" : "", S.view === "room" && S.open ? "open" : "", S.arrange ? "arr" : "", S.queue.length ? "" : "lit", svg.classList.contains("named") ? "named" : "", svg.classList.contains("still") ? "still" : ""].filter(Boolean).join(" "));
   if (!next) {
     lastMode = "none"; drawTags(); return drawNames();
   }
@@ -778,7 +778,8 @@ const drawStage = ({ still = false, how = "", hold = null, pop = null } = {}) =>
   let prev = null; for (const t of S.tables) { const g = root.querySelector(`[data-id="${CSS.escape(t.id)}"]`); if (!dragging && !aloft) { const back = g.previousElementSibling !== prev; if (back) { const f = document.activeElement === g; root.insertBefore(g, prev ? prev.nextSibling : root.firstChild); if (f) g.focus({ preventScroll: true }); } if ((back || g._down) && !still && from.at.has(t.id)) comeDown(g, from.at.get(t.id), next.at.get(t.id), svg.dataset.how === "travel"); g._down = false; } prev = g; }
   for (const g of [...root.children]) if (g.dataset.id && !seen.has(g.dataset.id)) { delete g.dataset.id; g.removeAttribute("tabindex"); g.style.pointerEvents = "none"; const a = anim(g, [{ opacity: 1 }, { opacity: 0 }], { duration: MS.gone, fill: "forwards" }); a ? a.finished.then(() => g.remove(), () => g.remove()) : g.remove(); }
   lastMode = next.mode; drawTags(still ? null : from); drawNames(hold, still ? 0 : pace().duration, back);
-  if (still) { void svg.getBoundingClientRect(); requestAnimationFrame(() => svg.classList.remove("still")); }
+  // one after the other, as while the sidebar folds: it comes off once they are over. Off and on again in every frame, it would have the whole room take its style twice
+  if (still) { void svg.getBoundingClientRect(); clearTimeout(stillTo); stillTo = setTimeout(() => svg.classList.remove("still"), 50); }
 };
 let dragging = false, aloft = null;
 /* how long a table takes to be carried round to the next wall */
