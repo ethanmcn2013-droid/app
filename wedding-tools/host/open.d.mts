@@ -17,9 +17,10 @@ export type MakeCore = { readonly makes: "the wedding" };
  * Where things are in the app that the tools only speak of. The first three are
  * where the couple set the wedding's date, its name and its currency, and
  * `reopen` is where a completed one is opened again. `reply` stands in front of
- * the word in a family's own link, while the server gives none.
+ * the word in a family's own link, while the server gives none. `wedding` is no
+ * address: it is what this wedding and this person are kept under in the browser.
  */
-export type ToolWays = Readonly<{ date?: string; name?: string; money?: string; reopen?: string; reply?: string; menu?: () => void }>;
+export type ToolWays = Readonly<{ date?: string; name?: string; money?: string; reopen?: string; reply?: string; wedding?: string; menu?: () => void }>;
 
 /** What Seating shows of the couple's venue, and the three things they can tell it. */
 export type ToolsVenue = Readonly<{ venue: object; door: object }>;

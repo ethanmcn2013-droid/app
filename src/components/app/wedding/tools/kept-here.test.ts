@@ -196,3 +196,28 @@ test("all that the tools keep is apart for each wedding, goes with it, and only 
   fill(his, "p2");
   assert.deepEqual(kept(), []);
 });
+
+/** The photo's own store, as far as it is asked here. */
+const photosOf = (keys: string[]) => {
+  const has = new Set(keys);
+  (globalThis as { indexedDB?: unknown }).indexedDB = { open: () => {
+    const asked: Record<string, unknown> = {}, all: Record<string, () => void> = {};
+    asked.result = { createObjectStore() {}, close() {}, transaction: () => Object.assign(all, { objectStore: () => ({ getAllKeys: () => { const got: Record<string, unknown> = { result: [...has] }; queueMicrotask(() => { (got.onsuccess as () => void)(); all.oncomplete?.(); }); return got; }, delete: (key: string) => { has.delete(key); } }) }) };
+    queueMicrotask(() => (asked.onsuccess as () => void)());
+    return asked;
+  } };
+  return async () => { await new Promise((ok) => setTimeout(ok, 5)); return [...has].sort(); };
+};
+
+test("the photo for the save the date goes whenever the rest goes", async () => {
+  for (const key of Object.keys(real)) real.removeItem(key);
+  const left = photosOf(["mara00000001-w1", "mara00000001-w2", "finn00000002-w1"]);
+  cameIn("mara00000001");
+  assert.deepEqual(await left(), ["mara00000001-w1", "mara00000001-w2"]);
+  keptFor("mara00000001-w1").setItem("signal-wedding-1", waiting("p1", 0));
+  forgetWedding("p1");
+  assert.deepEqual(await left(), ["mara00000001-w2"]);
+  forgetKept();
+  assert.deepEqual(await left(), []);
+  delete (globalThis as { indexedDB?: unknown }).indexedDB;
+});

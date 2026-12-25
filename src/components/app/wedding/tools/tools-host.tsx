@@ -165,7 +165,7 @@ export function ToolsHost({ children }: { children: ReactNode }) {
         sample: first.sample,
         side: () => side,
         theme: readThemeChoice(),
-        ways: { ...waysFrom(first), menu: () => setMobileOpen(true) },
+        ways: { ...waysFrom(first), wedding: first.keep ?? undefined, menu: () => setMobileOpen(true) },
         venue: first.venue,
         leaves: LEAVES,
         // Before the browser draws: the shell is right in the same frame.
