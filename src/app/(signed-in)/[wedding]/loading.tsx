@@ -13,7 +13,8 @@
  * opacity settle.
  *
  * Guests, Money and Seating stand on a ground of their own, so the wait for
- * one of them is that ground (ToolsWait).
+ * one of them is that ground (ToolsWait). This is the only one they have:
+ * tools-ahead.ts says why.
  */
 import { ToolsWait } from "@/components/app/wedding/tools/tools-wait";
 import { ArrivalSettle } from "@/components/system/arrival-settle";
