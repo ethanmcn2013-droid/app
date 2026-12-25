@@ -68,6 +68,15 @@ export const M: {
   payAmount(S: MoneyPlan, c: Cost, p: Pay): number;
   /** What one of them gives: what they said, and never less than they have paid. */
   givesOf(S: MoneyPlan, p: Giver): number;
+  /** "79 days to go", "Tomorrow", "Married". Empty before there is a day. */
+  toGo(S: Pick<WeddingDayPart, "today" | "day">): string;
   /** "Joint account", "Ourselves": a name that can only be the couple's own money. Never "Our parents" or "Dad's savings". */
   ownName(S: Readonly<{ couple: readonly [string, string] }>, name: string): boolean;
+};
+/** How the tools speak of the day and the place (wedding-tools/core/couple.js). */
+export const Couple: {
+  /** Beside the name of each tool: "The Orchard, 79 days to go", "Married at The Orchard". `go` is what `M.toGo` says. */
+  head(D: Pick<WeddingDayPart, "place" | "day">, go: string): string;
+  /** A long name: it gets shorter where there is no room, and the days behind it stay. */
+  far(place: string): boolean;
 };

@@ -1658,7 +1658,7 @@ const renew = (S) => { if (S.m === 2) return S; S.people.forEach((p, i) => { p.p
     } finally { inside = false; }
   };
 }
-return { CHANGE, faults, facts, priceOf, costOf, paidOut, openPays, payAmount, keptOf, backOf, givesOf, ownName, fmt, duePays, rowOf, renew };
+return { CHANGE, faults, facts, priceOf, costOf, paidOut, openPays, payAmount, keptOf, backOf, givesOf, ownName, fmt, duePays, rowOf, renew, toGo };
 })();
 /* --- core/wedding.js --- */
 /* === wedding ===
@@ -1973,4 +1973,4 @@ const mend = (() => {
     one("people", people); one("room", room); let bad = true; try { bad = wrong(settle(N), ["money"]).length > 0; } catch { /* the sums can't even be done */ } if (bad) one("money", money); return N;
   };
 })();
-export { PARTS, DAY, PAIR, guestsOf, moneyOf, peopleIn, dayIn, moneyIn, heads, settle, wrong, roomOf, diff, apply, alike, digest, asTyped, elsewhere, onto, paidUp, take, mend, G, M };
+export { PARTS, DAY, PAIR, guestsOf, moneyOf, peopleIn, dayIn, moneyIn, heads, settle, wrong, roomOf, diff, apply, alike, digest, asTyped, elsewhere, onto, paidUp, take, mend, G, M, Couple };
