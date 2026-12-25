@@ -8,7 +8,7 @@ Guests, Money and Seating work on one wedding, `W = { rev, day, people, money, r
 - `more` is one text column with JSON in it. It has only what no column can say. The tables below name its keys.
 - When the two disagree, somebody wrote the column later, on a page that knows no `more`, and the column wins. Where that matters `more.at` is a short sum of the columns it was written beside.
 - A row that would read back as anything but what it was made of has the thing itself in `more.whole`. So nothing is ever almost kept.
-- No `more` at all: the tools have never written this row, and what they want to know is worked out from the columns.
+- No `more` at all: the tools have never written this row, and what they want to know is worked out from the columns. The same goes for a household with `more.old`: only its link was made anew.
 
 Money is whole cents. A date is `2027-06-12`.
 
@@ -39,7 +39,7 @@ A household:
 | `name`, `group`, `email`, `phone`, `address` | `name`, `group_label`, `email`, `phone`, `address` |
 | `note`, `ours` | `reply_note` (what they wrote), `notes` (what the couple wrote) |
 | `invited` | `invited_to` |
-| `sent`, `sentFor`, `undated` | `invitation` says whether, `more.sent`, `more.for` and `more.undated` say when and to what |
+| `sent`, `sentFor`, `undated` | `invitation` says whether, `more.sent`, `more.for` and `more.undated` say when and to what. On a row from before the tools the day is the one of its first link: `reply_link_at`, or `more.asked` once a link was made or turned off after that |
 | `again` | the last one in `last_reminder`, the ones before in `more.again` |
 | `care` | `looking_after` is the account. `more.care` when that one of the two has none |
 | `came`, `answers` | `more.came`, and how many there are. `reply_via` and `replied_at` have the newest |
@@ -60,7 +60,8 @@ A person:
 | Field | Kept in |
 | --- | --- |
 | `budget` | `wedding_settings.budget_cents`. Nobody typed one: the column is empty, and `more.money.shown` has what the tools show |
-| `guests.about`, `later`, `usual`, `aside`, `gone` | `wedding_settings.more.money` |
+| `guests.about`, `later`, `usual`, `gone` | `wedding_settings.more.money` |
+| `aside` | `wedding_costs`, as on the page from before: the rows with the state `set_aside`, no `more` and no payments. Another sum goes into the first of them, and with none left there is no such row |
 | `costs`, their `pays` and `quotes` | `wedding_costs`, `wedding_payments`, `wedding_quotes` |
 | `typed` | `wedding_costs.more.asTyped`: the bills as somebody typed them, before the count made something else of them |
 | `people` | `wedding_sources`, the couple's own first (`more.own`) |
@@ -91,10 +92,11 @@ Somebody who gives: `promised_cents` is everything they give, `arrived_cents` wh
 
 - `people.ids` is always 0.
 - What is here of somebody's money (the gift `<person>-here`) has the day it was read on.
-- An own promise from before the tools: `promised` of the couple's own money is always `null`, and the old number stays in `more.said`.
-- `covers`, `covers_cost_id` and a cost's `looking_after` have no place in the tools. The columns stay as they are.
+- `promised` of the couple's own money is always `null`. What they typed on a page from before stays in its columns until somebody changes the money, and after that in `more.said`.
+- `covers` and a cost's `looking_after` have no place in the tools. The columns stay as they are. While a cost is off, who looks after it waits in `wedding_settings.more.handled`.
+- `covers_cost_id` is emptied once that cost is gone. The page from before can't save a gift that points at nothing.
 - A cost's `hours` stands in front of its note, and goes into the note when somebody changes that.
-- `set_aside` from a page before the tools shows as a guess.
+- Several sums set aside on a page from before are one sum in the tools. One that has payments shows as a cost.
 
 ## When a field is added
 
