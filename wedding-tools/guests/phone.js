@@ -97,8 +97,10 @@ NARROW.home = (was) => {
 
 /* ---------- a line that has been answered ----------
    The press counts at once: the word is full, with its tick, and the ring is on its way. The line stays where it is while that is read, and nothing else moves. Then it is covered from below, exactly as fast as the next one comes up. At the end of the list the room it had stays until they scroll up again (lessRoom, in frame/phone.js), so the list never slides under the thumb.
-   Whoever is quicker than that answers for the family that comes up under the thumb: every press counts, and none that was meant as an answer opens a name. Two presses in less than a quarter of a second can be one (inRun, in tabs.js), and a third one says that they weren't.
+   Whoever is quicker than that answers for the family that comes up under the thumb: every press counts, and none that was meant as an answer opens a name. Two presses in less than a quarter of a second can be one (inRun), and a third one says that they weren't.
      covers(e)   what e looks like now. It gives what covers it from below, once the page has been drawn without it      SEEN   how long the tick is read      keptTop   where the list stood */
+/* how many presses count now.   run { n how many in a row, owed the second one is still waiting }      gap   ms since the last press there */
+const inRun = (run, gap) => { run.n = gap < 360 ? run.n + 1 : 1; const { owed } = run; run.owed = run.n === 2 && gap < 230; return run.owed ? 0 : owed && run.n === 3 ? 2 : 1; };
 const SEEN = 320, run3 = { n: 1, owed: false }; let seenT = 0, keptTop = null, downs = -1e4, quick2 = false;
 const covers = (e) => {
   if (!e || still()) return () => {}; const l = e.closest("[data-scroll]")?.getBoundingClientRect(), t = e.closest(".lst") && $("#root .ph-tabs")?.getBoundingClientRect(), top = Math.max(l?.top || 0, t?.bottom || 0), q = l && new DOMRect(l.x, top, l.width, l.bottom - top), r = e.getBoundingClientRect(), c = copyOf(e), look = lookOf(e), at = new DOMRect(r.x, r.y - offBy(e), r.width, r.height); c.toggleAttribute("data-seen", true);
