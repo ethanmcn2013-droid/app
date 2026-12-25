@@ -1,0 +1,59 @@
+/* ===== Home: what is next =====
+   At the top right, over the white beside the number: one step, or the week with nothing left. Under it the first evening, "When is the day?", which stands where the number will be */
+.next { position: absolute; left: var(--next-x); right: var(--x); top: var(--next-y); color: var(--ink); }
+.said { display: flex; gap: 12px; margin-bottom: 8px; color: var(--ink2); } .said .lnk { flex: none; align-self: flex-start; }
+.next .lb { position: relative; padding-left: 18px; color: var(--purple); font-weight: 500; }
+.next .lb::before { content: ""; position: absolute; left: 0; top: 7px; width: 8px; height: 8px; border-radius: 9px; background: var(--purple); }
+.next h2 { font-size: 28px; font-weight: 600; line-height: 36px; letter-spacing: -.025em; text-wrap: balance; overflow-wrap: anywhere; } .next .lb + h2 { margin-top: 4px; }
+.next .sub { margin-top: 2px; color: var(--ink2); text-wrap: pretty; overflow-wrap: anywhere; }
+
+/* short lines between hairlines: what the menu says, or what comes when */
+.menu { margin-top: 14px; } .menu li { border-top: 1px solid var(--line); line-height: 21px; } .menu li:last-child { border-bottom: 1px solid var(--line); }
+.menu p { padding: 6px 0; overflow-wrap: anywhere; }
+.menu :is(a, button) { display: grid; grid-template-columns: 128px minmax(0, 1fr); width: calc(100% + 16px); margin: 0 -8px; padding: 6px 8px; border-radius: 6px; } .menu :is(a, button) span { color: var(--ink2); } .menu :is(a, button) b { font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.menu :is(a, button):hover { background: var(--wash2); } .menu :is(a, button):hover b { color: var(--purple); }
+
+.acts { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; margin-top: 18px; }
+.btn { display: inline-flex; align-items: center; justify-content: center; height: 44px; padding: 0 24px; border-radius: 8px; background: var(--purple); color: var(--on-purple); font-size: 15px; font-weight: 600; white-space: nowrap; transition: transform .12s; }
+.btn:hover { background: var(--purple2); } .btn:active, .pick:active { transform: scale(.985); }
+.btn.soft { box-shadow: inset 0 0 0 1px var(--line2); background: var(--page); color: var(--ink); } .btn.soft:hover { box-shadow: inset 0 0 0 1px var(--purple); color: var(--purple); }
+
+/* the offers, side by side with what each leaves over */
+.picks { display: grid; gap: 8px; margin-top: 16px; }
+.pick { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 16px; width: 100%; padding: 10px 17px 11px; border-radius: 8px; background: var(--page); box-shadow: inset 0 0 0 1px var(--line2); text-align: left; transition: transform .12s; } .pick > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pick b { font-size: 16px; font-weight: 600; line-height: 22px; } .pick span { color: var(--ink2); font-size: 14px; line-height: 20px; } .pick > :nth-child(even) { text-align: right; font-feature-settings: "tnum"; }
+button.pick:hover { background: var(--wash); box-shadow: inset 0 0 0 1px var(--purple); }
+
+/* ---------- small windows: the same words, or fewer ---------- */
+.small .next, .small .said, .small .next .lb { font-size: 14px; line-height: 20px; } .small .said { margin-bottom: 4px; } .small .next .lb::before { top: 6px; }
+.small .next h2 { font-size: 23px; line-height: 29px; } .small .next .lb + h2 { margin-top: 1px; } .small .next .sub { margin-top: 0; }
+.small .menu { margin-top: 8px; } .small .menu li { line-height: 19px; } .small .menu p { padding: 4px 0; text-wrap: balance; } .small .menu :is(a, button) { grid-template-columns: 104px minmax(0, 1fr); padding: 4px 8px; }
+.small .acts { margin-top: 12px; } .small .btn { height: 38px; padding: 0 18px; font-size: 14px; }
+.small .picks { gap: 6px; margin-top: 9px; } .small .pick { padding: 7px 13px 8px; } .small .pick b { font-size: 15px; line-height: 20px; } .small .pick span { font-size: 13px; line-height: 18px; }
+/* more than there is room for over the picture: the offers without their second line, a list with less air */
+.tight .next h2 { font-size: 23px; line-height: 28px; } .tight .pick span { display: none; } .tight .picks { gap: 6px; margin-top: 10px; } .tight .acts { margin-top: 12px; } .tight .menu { margin-top: 8px; } .tight .menu :is(p, a, button) { padding-top: 3px; padding-bottom: 3px; }
+
+/* ---------- the first evening ---------- */
+.asks .head { max-width: none; } .ask { display: grid; justify-items: start; pointer-events: auto; white-space: normal; }
+.ask h1, .none h1 { margin: -4px 0 0 -3px; font-size: 72px; font-weight: 600; line-height: 80px; letter-spacing: -.045em; }
+.none { display: grid; justify-items: start; pointer-events: auto; } .none .lnk { margin-top: 14px; color: var(--ink2); font-size: 16px; line-height: 24px; }
+.years { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px 22px; margin-top: 16px; color: var(--ink2); font-size: 18px; line-height: 26px; } .years b { color: var(--ink); font-weight: 600; }
+.years [data-year] { font-weight: 500; } .years [data-year]:hover, .years [aria-pressed="true"] { color: var(--purple); } .years .lnk { font-size: 15px; } .years [data-unknown] { margin-left: 14px; }
+.wrong { margin-top: 12px; color: var(--ink); font-size: 15px; line-height: 22px; }
+/* the months, then the days, along the line itself. A small tick says where each one stands */
+.along { position: absolute; left: var(--x); right: var(--x); top: var(--ground); height: 0; } .along:empty { display: none; }
+.along button { position: absolute; top: 0; left: calc(var(--i) * 100% / var(--of)); width: calc(100% / var(--of)); height: 72px; padding: 14px 0 0; display: grid; align-content: start; justify-items: center; background: linear-gradient(var(--ink), var(--ink)) 50% 0 / 1.25px 8px no-repeat; color: var(--ink); font-size: 18px; font-weight: 500; line-height: 26px; text-align: center; }
+.along i { color: var(--ink3); font-size: 12.5px; font-weight: 400; line-height: 18px; } .along .d { color: var(--ink2); font-size: 17px; font-weight: 400; } .along .sat { color: var(--ink); font-weight: 600; } .along .sat i { color: var(--purple); font-weight: 500; }
+.along :is(button:hover, button:hover i, [aria-pressed="true"], [aria-pressed="true"] i) { color: var(--purple); } .along button:disabled { visibility: hidden; }
+.small .ask h1, .small .none h1 { font-size: 52px; line-height: 58px; } .small .years { margin-top: 8px; font-size: 16px; } .small .along button { font-size: 15px; line-height: 22px; } .small .along .d { font-size: 14px; } .small .none .lnk { margin-top: 8px; font-size: 15px; }
+
+/* ---------- a phone: what is next stands under the number, and an open thing's facts take its place ---------- */
+.phone .next { transition: opacity .18s; } .phone.open .next { opacity: 0; pointer-events: none; transition-duration: .08s; }
+.phone .next h2 { font-size: 25px; line-height: 31px; } .phone .btn { height: 44px; } .phone .menu :is(a, button) { min-height: 44px; align-items: center; } .phone .pick span { white-space: normal; }
+.phone .ask { width: calc(var(--w) - 40px); } .phone .ask h1 { font-size: 42px; line-height: 46px; } .phone .none h1 { font-size: 42px; line-height: 46px; } .phone .years { gap: 0 20px; margin-top: 4px; } .phone .years > * { min-height: 44px; line-height: 44px; } .phone .years .lnk { min-height: 0; line-height: 21px; } .phone .years [data-unknown] { margin-left: 0; }
+.months { display: flex; gap: 8px; width: var(--w); margin: 4px 0 0 -20px; padding: 0 20px; overflow-x: auto; scrollbar-width: none; } .months::-webkit-scrollbar { display: none; }
+.months button { flex: none; height: 44px; padding: 0 16px; border-radius: 8px; box-shadow: inset 0 0 0 1px var(--line2); background: var(--page); font-size: 15px; font-weight: 500; } .months [aria-pressed="true"] { background: var(--purple); box-shadow: none; color: var(--on-purple); }
+.days { display: grid; grid-template-columns: repeat(7, 1fr); width: 100%; margin-top: 8px; text-align: center; } .days i { color: var(--ink3); font-size: 13px; line-height: 24px; } .days button { height: 44px; border-radius: 8px; color: var(--ink2); font-size: 16px; text-align: center; } .days .sat { color: var(--ink); font-weight: 600; } .days button:disabled { color: var(--faint); cursor: default; } .days [aria-pressed="true"] { background: var(--purple); color: var(--on-purple); }
+@media (pointer: coarse) { .small .btn { height: 44px; } }
+/* a step that has just come up under a resting pointer: it isn't lit either, because a press does nothing yet */
+.asleep .next :is(.btn, .pick) { pointer-events: none; }

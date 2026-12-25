@@ -2,10 +2,10 @@
    One page, three tools, one of them up. Only the tool on the screen is in the page. The other two lie in a box outside it, with their style sheet, their listeners and their clock switched off.
    Each tool's script runs letter for letter as in its own page. It is handed its own addEventListener, setTimeout, document and so on, under the names it uses anyway (build.mjs writes the wrapper).
    HOW.md section 3 says what was decided and why. checks/whole.mjs asks for all of it.
-     only: for a test copy, the one tool it opens on.   doors: false shuts the way to the others, so a tool's own checks see what they see when it is alone
+     only: the one tool it opens on: Home, which stands alone, and a tool in a test copy.   doors: false shuts the way to the others, so a tool's own checks see what they see when it is alone
      fetch: (name) => a promise that add() has been called for it. Without it all three are there from the start.   failed: what happens when a tool can't come up. Without it the page loads itself again */
 const makeWhole = (W, D, L, { only = null, doors = true, fetch = null, failed = null } = {}) => {
-  const HTML = D.documentElement, tools = {}, now = () => W.performance.now(), WORD = { guests: "guests", money: "money", seat: "seating", room: "seating", print: "seating", seating: "seating" }, NAME = { Guests: "guests", Money: "money", Seating: "seating" }, LAST = "signal-wedding-part";
+  const HTML = D.documentElement, tools = {}, now = () => W.performance.now(), WORD = { guests: "guests", money: "money", seat: "seating", room: "seating", print: "seating", seating: "seating", home: "home" }, NAME = { Guests: "guests", Money: "money", Seating: "seating" }, LAST = "signal-wedding-part";
   const house = new Set(D.body.childNodes), its = () => [...D.body.childNodes].filter((n) => !house.has(n)); // house: what the page itself has in its body. It stays
   let up = null, last = 0, at = -1e4, dead = false, spot = null, again = "", struckKey = "", held = false, writing = false, wrote = "", struck = -1e4, down = false;
   const kept = { get: () => { try { return W.localStorage.getItem(LAST); } catch { return null; } }, set: (v) => { try { W.localStorage.setItem(LAST, v); } catch { /* nothing may be kept here: then it opens in Guests */ } } };

@@ -1,0 +1,62 @@
+/* ===== Home: the page =====
+   Colours, letters, and the two things that stand still: the large number at the top left and the four figures at the foot. What is next is in panel.css, the picture in stage.css.
+   start.js measures the page and writes what it found on #home:  --x the edge, --k the size of the drawing, --n the number, --head-y --next-x --next-y --foot-y --ground where things begin
+   Its classes: small (the picture is below .9 of its size), phone, open (a thing stepped forward), asks (the question for the day stands there), word ("Married"), clock ("2:00"), tab (they get about with the keyboard) */
+:root {
+  color-scheme: dark; --page: var(--v3-canvas, #1c1c1c);
+  --ink: rgba(255, 255, 255, .92); --ink2: rgba(255, 255, 255, .72); --ink3: rgba(255, 255, 255, .6); --faint: rgba(255, 255, 255, .3); --line: rgba(255, 255, 255, .1); --line2: rgba(255, 255, 255, .2);
+  --wash: rgba(139, 140, 248, .07); --wash2: rgba(139, 140, 248, .16); --purple: #8b8cf8; --purple2: #a3a4fb; --on-purple: #111; --open: #a9aaff; --soft: #55549a; --soft2: #35345c; --sel: rgba(139, 140, 248, .35);
+}
+/* No gray in the light look: what is quiet is a paler purple */
+:root[data-theme="light"] {
+  color-scheme: light; --page: #fff;
+  --ink: #1c1743; --ink2: #57518a; --ink3: #706aa3; --faint: #a8a3cf; --line: #e9e6fb; --line2: #d3cef5;
+  --wash: #f7f6ff; --wash2: #eceafe; --purple: #4f46e5; --purple2: #4338ca; --on-purple: #fff; --open: #6a5ff2; --soft: #a59de0; --soft2: #dcd8fb; --sel: rgba(79, 70, 229, .2);
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; background: var(--page); color: var(--ink); font: 400 15px/22px "Geist", system-ui, sans-serif; -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; overflow: hidden; -webkit-text-size-adjust: 100%; -webkit-tap-highlight-color: transparent; }
+#root { height: 100%; }
+button { font: inherit; color: inherit; letter-spacing: inherit; background: none; border: 0; cursor: pointer; text-align: inherit; touch-action: manipulation; }
+a { color: inherit; text-decoration: none; } ul { list-style: none; } i, em { font-style: normal; }
+::selection { background: var(--sel); }
+:focus { outline: none; }
+.tab :focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; border-radius: 6px; }
+/* read aloud, not shown */
+.vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+#home { position: relative; height: 100%; overflow: hidden; user-select: none; }
+#home.low, #home.phone { overflow: hidden auto; scrollbar-width: none; } #home::-webkit-scrollbar { display: none; }
+.place { position: absolute; inset: 0; z-index: 0; }
+.head, .next, .along, .foot { z-index: 1; }
+.lnk { background: linear-gradient(var(--line2), var(--line2)) 0 100% / 100% 1px no-repeat; font-weight: 500; line-height: 21px; }
+.lnk:hover { color: var(--purple); background-image: linear-gradient(currentColor, currentColor); }
+
+/* ---------- how long still ---------- */
+.head { position: absolute; left: var(--x); top: var(--head-y); max-width: calc(var(--next-x) - var(--x) - 24px); color: var(--ink); white-space: nowrap; pointer-events: none; }
+.head .big { display: flex; align-items: flex-end; }
+.head .n { flex: none; margin-left: -.034em; font-size: var(--n); font-weight: 600; line-height: .8; letter-spacing: -.026em; font-feature-settings: "tnum" 0; }
+.head .w { display: grid; min-width: 0; margin: 0 0 calc(var(--n) * .02) 26px; } .head .w > * { overflow: hidden; text-overflow: ellipsis; }
+.head .w b { font-size: 24px; font-weight: 400; line-height: 30px; letter-spacing: -.01em; }
+.head .w span { color: var(--ink2); font-size: 16px; line-height: 24px; }
+.word .head .n { font-size: calc(var(--n) * var(--word, .72)); letter-spacing: -.05em; } .clock .head .n { font-size: calc(var(--n) * .88); }
+.small .head .w { margin-left: 20px; } .small .head .w b { font-size: 20px; line-height: 26px; } .small .head .w span { font-size: 15px; line-height: 21px; }
+
+/* ---------- the foot: four figures, each a way into its tool ---------- */
+.foot { position: absolute; left: var(--x); right: var(--x); top: var(--foot-y); height: 0; color: var(--ink2); transition: opacity .22s; }
+.fig { position: absolute; top: 0; left: calc(var(--k) * var(--at) * 1px); max-width: calc(var(--k) * var(--wide) * 1px - 20px); white-space: nowrap; }
+.fig > * { overflow: hidden; text-overflow: ellipsis; } .fig p { display: flex; align-items: baseline; color: var(--ink); }
+.fig b { flex: none; margin-right: 8px; font-size: 30px; font-weight: 600; line-height: 34px; letter-spacing: -.03em; font-feature-settings: "tnum" 0; } .fig i { min-width: 0; font-size: 16px; line-height: 34px; }
+.fig span, .fig em { display: block; font-size: 14px; line-height: 20px; } .fig em { color: var(--purple); font-weight: 500; } .fig .few { display: none; }
+.fig:hover p { color: var(--purple); }
+.open .foot { opacity: 0; pointer-events: none; transition-duration: .08s; } .asks .foot, .asks .next { display: none; }
+.small .fig b { margin-right: 6px; font-size: 19px; line-height: 24px; } .small .fig i { font-size: 14px; line-height: 24px; } .small:not(.phone) .fig > :is(span, em) { display: none; } .small:not(.phone) .fig .few { display: block; flex: none; margin-left: 8px; font-size: 13px; line-height: 24px; }
+
+/* ---------- a phone ---------- */
+.phone .head { max-width: calc(100% - var(--x) * 2); } .phone .head .w { margin-left: 16px; }
+.phone.word .head .big { flex-direction: column; align-items: flex-start; } .phone.word .head .n { font-size: 66px; } .phone.word .head .w { margin: 17px 0 0; max-width: 100%; }
+.phone .foot { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 16px; height: auto; padding-bottom: calc(20px + env(safe-area-inset-bottom, 0px)); }
+.phone .fig { position: static; min-width: 0; min-height: 44px; max-width: none; white-space: normal; } .phone .fig span, .phone .fig em { font-size: 13px; line-height: 18px; }
+.phone .lnk { position: relative; } .phone .lnk::after { content: ""; position: absolute; inset: 50% -6px auto; height: 44px; margin-top: -22px; }
+
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; animation-delay: 0ms !important; transition-duration: .01ms !important; transition-delay: 0ms !important; } }
+@media (forced-colors: active) { .lnk { text-decoration: underline; } }

@@ -100,9 +100,9 @@ export function SettingsOverlay({ children }: { children: ReactNode }) {
       ? activeLink
       // Not the other weddings in the closed switcher: by now they lead to their own Settings.
       : [...document.querySelectorAll<HTMLAnchorElement>("a[href]")].find((link) => opensSettings(link) && link.getClientRects().length > 0) ?? null;
-    // The wedding tools have a page of their own inside, and know what in it had
-    // the keyboard.
-    const inTools = activeElement?.hasAttribute("data-wedding-tools");
+    // The wedding tools and a wedding's Home have a page of their own inside, and
+    // know what in it had the keyboard.
+    const inTools = activeElement?.matches("[data-wedding-tools], [data-home-picture]");
     previousFocusRef.current = inTools ? activeElement : settingsLink ?? activeElement;
 
     // Capture the rendered controls before a mouse or keyboard action can

@@ -195,6 +195,12 @@ const PROJECT_RECOVERY_IMPORT = "@/modules/timeline/server/project-recovery";
 const PROJECT_DATES_HOST = path.join(srcDir, "server", "projects", "project-dates.ts");
 const PROJECT_DATES_IMPORT = "@/modules/timeline/server/dates-port";
 
+// Exact host composition for the picture on Home. The port is read-only, asks
+// itself who owns the Timeline, and returns titles, days and each date's first
+// photo: no notes, places, publications or writer.
+const HOME_PICTURE_HOST = path.join(srcDir, "server", "home", "home-picture.ts");
+const HOME_PICTURE_IMPORT = "@/modules/timeline/server/home-port";
+
 // Exact host composition for deleting a Project, which takes its Timeline with
 // it. The port switches off links and erases; it returns no content and has no
 // other writer. The host runs it only as part of the primary owner's proven
@@ -277,6 +283,8 @@ for (const mod of MODULES) {
         file === PROJECT_RECOVERY_HOST && imp === PROJECT_RECOVERY_IMPORT;
       const isProjectDatesBridge = mod === "timeline" &&
         file === PROJECT_DATES_HOST && imp === PROJECT_DATES_IMPORT;
+      const isHomePictureBridge = mod === "timeline" &&
+        file === HOME_PICTURE_HOST && imp === HOME_PICTURE_IMPORT;
       const isProjectTimelineErasureBridge = mod === "timeline" &&
         file === PROJECT_TIMELINE_ERASURE_HOST && imp === PROJECT_TIMELINE_ERASURE_IMPORT;
       const isProjectTimelineDayBridge = mod === "timeline" &&
@@ -293,7 +301,7 @@ for (const mod of MODULES) {
       const isOldAddressHost = mod === "timeline" &&
         file === OLD_ADDRESS_HOST && imp === OLD_ADDRESS_IMPORT;
 
-      if (!inAllowedDir && !isGdprOrchestratorForThisModule && !isProjectRecoveryBridge && !isProjectDatesBridge && !isProjectTimelineErasureBridge && !isProjectTimelineDayBridge && !isTimelineGuestHost && !isTimelinePhotoHost && !isOldAddressHost) {
+      if (!inAllowedDir && !isGdprOrchestratorForThisModule && !isProjectRecoveryBridge && !isProjectDatesBridge && !isHomePictureBridge && !isProjectTimelineErasureBridge && !isProjectTimelineDayBridge && !isTimelineGuestHost && !isTimelinePhotoHost && !isOldAddressHost) {
         failures.push(
           `[rule-2] ${rel(file)}: imports from src/modules/${mod} but is not ` +
             `inside ${routeDir ? `${rel(routeDir)}/ or ` : ""}src/modules/${mod}/. ` +
@@ -322,7 +330,7 @@ for (const mod of MODULES) {
 // redundancy, it is a second, contradictory policy.
 const GATED_DIRS = [
   path.join(weddingDir, "timeline"),
-  path.join(weddingDir, "(home)", "(overview)"),
+  path.join(weddingDir, "(overview)"),
   path.join(srcDir, "app", "app"),
 ];
 

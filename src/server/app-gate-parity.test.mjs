@@ -144,7 +144,7 @@ test("the pages that carried the defect still gate, and gate widely", () => {
   // The Full Briefing and Notes are retired. Their addresses go through the
   // forwarder with every other old one, which still gates before it forwards.
   const mustGate = [
-    ["app", "(signed-in)", "[wedding]", "(home)", "(overview)", "page.tsx"],
+    ["app", "(signed-in)", "[wedding]", "(overview)", "page.tsx"],
     ["app", "(signed-in)", "[wedding]", "timeline", "page.tsx"],
     ["app", "app", "[[...path]]", "page.tsx"],
   ];

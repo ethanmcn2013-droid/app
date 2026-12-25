@@ -1,4 +1,4 @@
-// The wedding tools (Guests, Money, Seating), made ready for the app out of their parts.
+// The wedding tools (Guests, Money, Seating, and Home, which stands alone), made ready for the app out of their parts.
 //   node wedding-tools/build.mjs                  makes wedding-tools/made: a module for each tool, one for the wedding under them and one for the frame. `pnpm dev` and `pnpm build` call it first
 //   node wedding-tools/build.mjs --page <folder>  makes <folder>/index.html: the same in one page without the app, with a bar on the left as wide as the app's. For the checks
 // Nothing in made/ is in Git but its types, so typecheck, lint and the tests need no build. A part that isn't where it should be stops the build.
@@ -25,6 +25,8 @@ const once = (s, a, b) => { const n = s.split(a).length - 1; if (n !== 1) throw 
 /* ---------- their pictures ---------- */
 /* The demo is one file, so its pictures stand in its scripts as text. Here each is a file of its own that the browser fetches and keeps by itself, and in the script stands ART[n], its address */
 const pictures = (js, art) => js.replace(/"(UklGR[\w+/]{200,}={0,2})"/g, (_, text) => `ART[${art.push(Buffer.from(text, "base64")) - 1}]`);
+/* The drawings are lines, and each is a file of its own as well: the browser fetches the ones a wedding has, and only when one is shown. In the script stands DRAWN.<name>(), which brings it */
+const drawings = (dir) => Object.fromEntries(fs.readdirSync(at(dir)).filter((f) => f.endsWith(".json")).sort().map((f) => [f.slice(0, -5), read(`${dir}/${f}`)]));
 
 /* ---------- what is there once ---------- */
 /* Guests' and Money's rules stand in the wedding under all three, and that is always there first. In the demo each of the two tools brings them once more. Here it takes them from there, so there is less to fetch */
@@ -50,7 +52,7 @@ const tool = (name, { hooks }) => {
   if (hooks && t.after) js = once(js, t.after, `${t.after}\n${t.hook}`); if (t.begin) js += `\n/* --- it begins --- */\n${t.begin}`; if (hooks && !t.after) js += `\n${t.hook}`;
   js += `\n/* --- frame/joint-${name}.js --- */\n${read(`frame/joint-${name}.js`)}`; taken[name] = lent(name, js, hooks); if (taken[name].length) js = `const { ${taken[name].join(", ")} } = CORE.rules.${name};\n${js}`;
   const make = `(window, CORE, localStorage, getSelection) => function (addEventListener, removeEventListener, setTimeout, clearTimeout, requestAnimationFrame, cancelAnimationFrame, requestIdleCallback, cancelIdleCallback, document, location, WHOLE) {\n"use strict";\n${READ("")}\nconst matchMedia = (q) => window.matchMedia(q);\n${own(pictures(js, art))}\n}`;
-  sound(name, `(${make})`); return { name, title: t.title, css, make, art };
+  sound(name, `(${make})`); return { name, title: t.title, css, make, art, drawn: t.drawings ? drawings(`${name}/${t.drawings}`) : {} };
 };
 const rules = (dir, hooks) => `(() => {\n${join(dir, CORE[dir].js, rule(dir, hooks))}\nreturn { ${[...new Set([...CORE[dir].gives.split(/,\s*/), ...taken[dir]])].join(", ")} };\n})()`;
 /** The wedding under all three. DOOR: the way to the server (src/lib/wedding/tools/door.ts), or null when nothing is saved there. SAMPLE: the wedding that opens then. */
@@ -76,7 +78,8 @@ export const make = () => {
   const o = all(), head = "/* made by wedding-tools/build.mjs out of the parts beside it. Change those */\n", js = JSON.stringify;
   const art = o.tools.flatMap((t) => t.art.map((bytes, i) => ({ name: `${t.name}-${i}.webp`, bytes }))); for (const { name, bytes } of art) put(at("made/art", name), bytes);
   for (const f of fs.existsSync(at("made/art")) ? fs.readdirSync(at("made/art")) : []) if (!art.some((a) => a.name === f)) fs.rmSync(at("made/art", f)); // a picture that is no longer in the parts
-  for (const t of o.tools) put(at("made", `${t.name}.js`), `${head}${t.art.map((_, i) => `import art${i} from "./art/${t.name}-${i}.webp";\n`).join("")}const ART = [${t.art.map((_, i) => `art${i}.src`).join(", ")}];\nexport const tool = { name: ${js(t.name)}, title: ${js(t.title)}, pictures: ART, css: ${js(t.css)}, make: ${t.make} };\n`);
+  for (const t of o.tools) for (const [n, text] of Object.entries(t.drawn)) put(at("made/drawn", `${n}.js`), `${head}export default ${text};\n`);
+  for (const t of o.tools) put(at("made", `${t.name}.js`), `${head}${t.art.map((_, i) => `import art${i} from "./art/${t.name}-${i}.webp";\n`).join("")}const ART = [${t.art.map((_, i) => `art${i}.src`).join(", ")}];\nconst DRAWN = { ${Object.keys(t.drawn).map((n) => `${n}: () => import("./drawn/${n}.js")`).join(", ")} };\nexport const tool = { name: ${js(t.name)}, title: ${js(t.title)}, pictures: ART, css: ${js(t.css)}, make: ${t.make} };\n`);
   put(at("made/core.js"), `${head}export const makeCore = ${o.core};\n`); put(at("made/sample.js"), `${head}export const sample = ${js(o.sample)};\n`); put(at("made/frame.js"), `${head}export const frameCss = ${js(o.frameCss)};\nexport const makeWhole = ${o.frame};\n`);
   put(at("made/document.css"), head + o.document((f) => `../fonts/${f}`) + "\n"); return o;
 };
