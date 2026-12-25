@@ -1,5 +1,6 @@
 import type { ToolsDoor, WeddingDoc } from "@/lib/wedding/tools/door";
 import type { ToolsAddress } from "./address.mjs";
+import type { Leaves } from "./leaves.mjs";
 import type { ToolsStore } from "./store.mjs";
 
 export type ToolName = "guests" | "money" | "seating";
@@ -43,6 +44,7 @@ export type OpenTools = Readonly<{
   /** Whether the keys that lead to the tools stand beside their names. */
   keys?: (shown: boolean) => void;
   ways?: ToolWays;
+  leaves?: Leaves;
   venue?: ToolsVenue | null;
   /** Something was pressed that can't be done in this wedding. `words`: why, as the page says it all the time. */
   refused?: (words: string) => void;
