@@ -179,14 +179,9 @@ export function AppShell({
   const calm = useSyncExternalStore(CALM.subscribe, CALM.read, () => false);
   const frame = useRef<HTMLDivElement>(null);
   // It folds and opens in one movement (shell.module.css) when somebody presses
-  // for it, or when Guests, Money or Seating comes or goes in a small window.
-  // Not in the first picture, and not while the window itself changes.
+  // for it. Never by itself: where Guests, Money or Seating comes in a small
+  // window, the page and the sidebar beside it are one change, in one frame.
   const [moving, setMoving] = useState(false);
-  const [toolsBefore, setToolsBefore] = useState(tools);
-  if (toolsBefore !== tools) {
-    setToolsBefore(tools);
-    if (small && !savedCollapsed) setMoving(true);
-  }
   useEffect(() => {
     if (!moving) return;
     const bar = frame.current?.querySelector(":scope > aside"), there = () => setMoving(false);
