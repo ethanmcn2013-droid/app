@@ -756,7 +756,7 @@ const drawStage = ({ still = false, how = "", hold = null, pop = null } = {}) =>
   still ||= lastMode === "none" || plain || back; svg.classList.toggle("still", still); svg.dataset.how = back ? "" : how || (turn && !plain ? "travel" : "");
   // the ground is only there when the tables stand in the room
   let grew = false;
-  const ground = $("#ground"), vk = next.V ? Object.values(next.V).map((v) => f2(+v)).join() + (S.house ? `|${S.house.id}.${S.house.version}` : "") : "";
+  const ground = $("#ground"), vk = next.V ? Object.values(next.V).map((v) => (+v).toFixed(4)).join() /* a hundredth of its scale is 16 px of wall, so the room stopped short of where it belongs after the left bar had folded */ + (S.house ? `|${S.house.id}.${S.house.version}` : "") : "";
   if (next.V && ground.dataset.v !== vk) {
     ground.innerHTML = groundHTML(next.V, next.mode); ground.dataset.v = vk; if (back && !plain) isBack(ground);
     // when the room grows its walls start where they were, and move out in step with the tables, never behind them
@@ -1116,13 +1116,13 @@ const glowOn = (d) => {
   if (calm || !d) return; $(".wave", d)?.remove(); const w = el("image", "wave"), a = pose.at.get(d.closest(".rt")?.dataset.id), z = a ? a.s * dotScale(a.s) : hero ? hero.plan.s * (hero.plan.ds || dotScale(hero.plan.s)) : 1, r = U.dr + 10 / z;
   for (const [k, v] of Object.entries({ x: -r, y: -r, width: 2 * r, height: 2 * r })) w.setAttribute(k, f2(v)); w.setAttribute("href", LIGHT); d.prepend(w); const f = anim(w, [{ opacity: 1 }, { opacity: 1, offset: .4 }, { opacity: 0 }], { duration: MS.lit, easing: "linear" }); f?.finished.then(() => w.remove(), () => w.remove()); };
 const here = (l) => { for (const [t, i] of l) if (t) for (const d of [$$(`#tables [data-id="${CSS.escape(t.id)}"] .rt-dots > .dot`)[i], hero?.t === t && $(`#hero .tsvg .dot[data-i="${i}"]`)]) glowOn(d); };
-/* somebody crossing to a chair: from and to are points on the screen. A dot runs over the floor, under the tables with their words and under the card and the bar, so it comes out from under whatever it
-   sets off behind, and never lies on anything that is written. It goes the long way first, or up first, and down onto the chair. each: the chair every one of them is going to. over: a phone with the card
+/* somebody crossing to a chair: from and to are points on the screen. A dot runs over everything in the room, so it is in sight all the way, also where a table stands between. Only the card and the bar lie
+   over it: it comes out from under whatever it sets off behind. It goes the long way first, or up first, and down onto the chair. each: the chair every one of them is going to. over: a phone with the card
    on it has no floor in sight, and there they go over it */
 const fly = (pairs, ms0, done, each = [], over = false) => {
   if (calm || !pairs.length) { done?.(); return; }
   let n = pairs.length, home = over ? el("svg", "fly-over") : $("#fliers"); const v = over ? { left: 0, top: 0 } : $(".views").getBoundingClientRect(), on = ({ x, y, ...q }) => ({ ...q, x: x - v.left, y: y - v.top });
-  if (over) $("#fly").append(home); else if (!home) { home = el("g"); home.id = "fliers"; $("#tables").before(home); }
+  if (over) $("#fly").append(home); else if (!home) { home = el("g"); home.id = "fliers"; $("#tables").after(home); }
   /* who goes together goes one way: when one of them has to go round the table the others go straight, and not round a corner of their own */
   const ways = pairs.map(([a, b], i) => !over && each[i] ? roundTable(on(a), on(b), each[i][0]) : null); if (ways.some(Boolean)) pairs.forEach(([a0, b0], i) => { const a = on(a0), b = on(b0), g = Math.atan2(b.y - a.y, b.x - a.x) * 180 / Math.PI; ways[i] ||= { long: Math.hypot(b.x - a.x, b.y - a.y), at: (u) => [a.x + (b.x - a.x) * u, a.y + (b.y - a.y) * u, g] }; });
   pairs.forEach(([a0, b0], i) => {

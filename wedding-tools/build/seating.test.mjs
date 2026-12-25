@@ -107,3 +107,21 @@ test("what the rules refuse goes back, and Seating says so beside Undo", () => {
   w.X.remember("Oak with a chair more"); oak().seats.push(null); oak().cap++; S.note = { text: "Oak has a chair more." }; w.X.save();
   assert.deepEqual([S.note.text, w.X.history.length], ["Oak has a chair more.", n + 1], "and what they allow is said as ever");
 });
+
+test("Escape while another table is being tried brings the suggested one back, as if they had never gone on from it", () => {
+  const w = window1().start("mara", "seating"), { S } = w.X, h = S.queue[0], first = w.X.firstUp().id, is = () => [w.X.upTable().id, w.X.penText(), w.X.passedBy(), S.pick];
+  assert.equal(w.X.untry(), false, "the suggested one is on the card already: Escape is for something else then");
+  w.X.another(); assert.notEqual(w.X.upTable().id, first);
+  assert.equal(w.X.untry(), true); assert.deepEqual(is(), [first, "Suggested", null, null]);
+  w.X.tryAt("oak"); S.pick = { h, id: "oak", i: 1 }; w.X.untry(); assert.deepEqual(is(), [first, "Suggested", null, null], "a chair they chose goes too");
+  S.offer[h] = first; S.mine[h] = true; S.pick = { h, id: first, i: 5 }; assert.equal(w.X.untry(), true); assert.deepEqual(is(), [first, "Suggested", null, null], "also when it is at that table");
+  w.X.commitKeep(); w.X.save(); w.X.unseat(h); w.X.save(); const next = w.X.upTable().id; w.X.another(); w.X.untry(); w.X.save(); w.X.sit();
+  assert.deepEqual([S.queue[0], next === first, ...is()], [h, false, next, "Suggested", null, null], "after Change that is the one after the best, and it stays so when news comes in");
+});
+
+test("the keyboard goes back without a ring to what has it already, unless they get about with the keys", () => {
+  const did = [], e = { matches: () => false, blur: () => did.push("lets go"), focus: (o) => did.push(o.focusVisible ? "with a ring" : "without") }, src = part("seating/model-one.js").replaceAll("\r\n", "\n"), heard = {};
+  const focusOn = new Function("addEventListener", "document", `"use strict"; ${src.match(/^let keys = false;$/m)[0]}\n${src.match(/^let handed = true;$/m)[0]}\n${src.match(/^addEventListener\("keydown".*$/m)[0]}\n${src.match(/^const focusOn = .*$/m)[0]}\nreturn focusOn;`)((k, f) => { heard[k] = f; }, { activeElement: e });
+  heard.pointerdown(); heard.keydown({ key: "Escape" }); focusOn(e); assert.deepEqual(did.splice(0), ["lets go", "without"]);
+  heard.keydown({ key: "Tab" }); heard.keydown({ key: "Escape" }); focusOn(e); assert.deepEqual(did, ["with a ring"]);
+});

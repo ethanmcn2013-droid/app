@@ -101,6 +101,8 @@
 .edge:not(.open, .finding) .rt.sug .rt-body, .edge .rt:is(.takes, .aim:not(.cant)) .rt-body { stroke: var(--accent); stroke-width: 2; }
 .edge:not(.open, .finding) .rt.first .rt-body { stroke: var(--accent-half); }
 .edge:not(.arr) .rt:focus-visible .rt-body { stroke: var(--fg); stroke-width: 2.5; }
+/* that ring leaves the one table and stands round the other in the same frame, with everything else that a press changes */
+.edge:not(.arr, .carrying) .rt:is(.sug, .first, :not(:hover)) .rt-body { transition: fill 120ms var(--ease); }
 /* a table without room for them steps back, and its people don't. Its name stays lighter than the number under it */
 .m-grid:not(.finding, .carrying) .rt.cant:not(.looked) .rt-face { opacity: .6; }
 .m-grid:not(.finding, .carrying) .rt.cant:not(.looked) .rt-leaf.on { opacity: .5; }
@@ -116,6 +118,12 @@
 .m-floor.open .rt:not(.open, :focus-visible) .rt-ring { opacity: calc(var(--away) / var(--away-say)); }
 .m-floor.open .rt:not(.open, :focus-visible, .bare) .rt-leaf.on { opacity: calc(.82 * var(--away) / var(--away-say)); }
 .m-floor:is(.open, .finding) .rt.sug .rt-sug { opacity: 0; }
+/* the one the button names keeps its ring, and the rest of it steps back like the others */
+.edge.open:not(.finding) .rt.sug:not(.open, :focus-visible) .rt-body { stroke: var(--accent); stroke-width: 2; fill-opacity: var(--away); }
+.m-floor.open .rt.sug:not(.open, .gone, :focus-visible), .m-floor.open .rt.sug:not(.open, .gone, :focus-visible) .rt-ring { opacity: 1; }
+.m-floor.open .rt.sug:not(.open, .gone, :focus-visible) :is(.rt-name, .rt-cnt) { opacity: var(--away-say); }
+.m-floor.open .rt.sug:not(.open, .gone, :focus-visible) :is(.rt-dots, .rt-ties) { opacity: var(--away); }
+.m-floor.open .rt.sug:not(.open, .gone, .bare, :focus-visible) .rt-leaf.on { opacity: calc(.82 * var(--away)); }
 /* one that is behind the names of the open one is a shape on the floor and nothing else */
 .m-floor.open .rt.gone { opacity: 0; pointer-events: none; }
 .m-floor.open .rt:is(.far, .gone), .m-floor.open .rt:is(.far, .gone) :is(.rt-ring, .rt-leaf) { transition-duration: 240ms, 0s; } /* and it is that in the first frame: the names are over it in the second */

@@ -418,6 +418,11 @@ const another = (way = 1) => {
   S.note = { text: `${n.name}, ${m ? `with ${morePlus(m)}` : `${taken(n)} of ${n.cap}`}, ${penText().toLowerCase()}.${near ? ` ${near}.` : ""}`, hush: true }; drawAll();
 };
 const tryAt = (id) => { const h = S.queue[0]; if (S.pick?.id !== id || S.pick.h !== h) S.pick = null; S.look = S.hi = null; S.offer[h] = id; S.mine[h] = true; S.note = null; drawAll(); };
+/* Escape while another table is being tried: the one that is suggested is on the card again, as if they had never gone on from it, and a chair they chose goes too. False when that is so already */
+const untry = () => {
+  const h = S.queue[0], t = firstUp(); if (!t || penKind() === "first") return false;
+  S.pick = null; delete S.mine[h]; if (nextBest.get(h) === t.id) S.offer[h] = t.id; else delete S.offer[h]; S.note = { text: `${t.name}, ${taken(t)} of ${t.cap}, suggested.`, hush: true }; drawAll(); return true;
+};
 /* a household can be seated one at a time. first: the one whose name was pressed, who keeps the chair they were pressed at */
 const split = (first) => {
   if (!S.queue.length || settling()) return;
