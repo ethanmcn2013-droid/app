@@ -72,13 +72,12 @@
   .page.page[data-tool="seating"] .head { grid-template: "menu who side" 52px "tabs tabs tabs" 44px / 44px minmax(0, 1fr) auto; }
   .tabs { gap: 0; height: 44px; margin: 0 12px; padding: 2px; border-radius: 8px; background: var(--v3-fill); }
   .tab { flex: 1; justify-items: center; height: 40px; padding: 0; border-radius: 6px; } .tab[data-on] { background: var(--v3-surface); box-shadow: var(--v3-shadow-1), 0 0 0 1px var(--v3-border); } .tab[data-on]::after { display: none; }
-  .under { margin: 48px 16px 0; } .card { bottom: max(12px, env(safe-area-inset-bottom, 0px)); width: 100%; max-height: none; } .page[data-seats="line"] .card { display: none; }
+  .under { margin: 48px 16px 0; } .card { bottom: calc(68px + env(safe-area-inset-bottom, 0px)); width: 100%; max-height: none; } /* under it the line with Undo has its place in every wedding (wedding-tools/frame/bar.css) */ .page[data-seats="line"] .card { display: none; }
 }
-@media (max-width: 899px) and (min-height: 481px) { .page[data-shut] { bottom: calc(56px + env(safe-area-inset-bottom, 0px)); } }
 /* On its side a phone has one line less, and Seating leaves its name out. */
 @media (max-width: 899px) and (max-height: 480px) {
   .page.page .head { grid-template-rows: 48px; }
   .page.page[data-tool="seating"] .head { grid-template: "menu tabs . side" 48px / 44px 222px minmax(0, 1fr) auto; column-gap: 12px; } .page[data-tool="seating"] .who { display: none; }
-  .tabs { height: 40px; margin: 0 0 0 12px; } .tab { height: 36px; } .under { margin-top: 4px; }
+  .tabs { height: 40px; margin: 0 0 0 12px; } .tab { height: 36px; } .under { margin-top: 4px; } .card { bottom: calc(60px + env(safe-area-inset-bottom, 0px)); }
 }
 @media (forced-colors: active) { .find, .add, .card { border: 1px solid; } .tab[data-on]::after { forced-color-adjust: none; background: CanvasText; } }

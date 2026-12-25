@@ -884,7 +884,7 @@ const missHead = (d = S.doc) => withNames(d) ? `Not ${DOCS[d].on} yet` : "Not at
 
 /* ----- the card ----- */
 const seg = (act, label, l, cur) => `<div class="seg" role="group" aria-label="${label}">${l.map(([k, t]) => `<button data-act="${act}" data-k="${k}" aria-pressed="${k === cur}"><span>${k === cur ? ico("check") : ""}${t}</span></button>`).join("")}</div>`;
-const waysHTML = () => S.doc === "sign" ? seg("way", "How names are listed", [["table", "By table"], ["az", "A to Z"]], S.style) : S.doc === "cards" ? seg("per", "Paper", [["a6", isPhone() ? "One to a page" : "A6, one to a page"], ["a4", "Four to an A4"]], S.per) : "";
+const waysHTML = () => S.doc === "sign" ? seg("way", "How names are listed", [["table", "By table"], ["az", "A to Z"]], S.style) : S.doc === "cards" ? seg("per", "Paper", isPhone() ? [["a6", "1 to a page"], ["a4", "4 to an A4"]] : [["a6", "A6, one to a page"], ["a4", "Four to an A4"]], S.per) : "";
 const mm = (p) => `${p.w} × ${p.h} mm`, sheetsOf = (d) => { const p = pagesOf(d), n = p.length; return d === "cards" && S.per !== "a4" ? plural(p[0].bare ? 0 : n, "card") : plural(n, d === "sign" ? "sheet" : "page"); };
 const paperOf = (d) => `${d === "sign" ? "A1 poster" : d === "cards" && S.per !== "a4" ? "A6 postcard" : "A4"}, ${mm(pagesOf(d)[0])}`;
 const cardHTML = () => {
@@ -1008,7 +1008,7 @@ const missSub = () => { const { c, on, named } = state(); const { sure, open } =
 /* On a phone there is room for one of the two, and the way to a closer look stands behind it. What it says adds up: the names on it, and how many are still to come. Whoever hasn't replied is a line of their own in the sheet (missHTML), and never in that number */
 const notOn = (d = S.doc) => { const { c, named, miss, nr } = state(d), open = c.waiting - (named && !S.print.nr ? 0 : nr.length); return { sure: miss - open, open }; };
 const phoneLine = () => { const { c, named, on } = state(), { sure } = notOn(), w = DOCS[S.doc].on; return `<span class="gl-n num">${!named ? `<b>${c.coming} coming</b>: ${c.left ? `${c.left} to seat` : "all seated"}` : sure ? on ? `<b>${on} ${w}</b>, ${sure} not yet` : `<b>Nobody ${w}</b> yet` : `<b>All ${on}</b> ${w}`}</span>`; };
-const addWords = () => { const { miss, on } = state(), { sure, open } = notOn(); return !miss ? "" : !on ? `${sure || open} to add` : sure ? `${withNames(S.doc) ? "Add" : "Seat"} the other ${sure}` : `${open} with no reply`; };
+const addWords = () => { const { miss, on } = state(), { sure, open } = notOn(); return !miss ? "" : !on ? `${sure || open} to add` : sure ? `${withNames(S.doc) ? "Add" : "Seat"} these ${sure}` : `${open} no reply`; };
 /* the line of the other screens, and on the prints with names it says how many of those are on it */
 const printAside = () => { const { c, named } = state(), w = DOCS[S.doc].on, on = named ? placed().filter((o) => onSign(o.p) && !o.p.nr).length : 0, nrOn = named ? placed().filter((o) => onSign(o.p) && o.p.nr).length : 0; const short = !isPhone() || nobody() ? "" : phoneLine();
   return `${short || nobody() ? short || `<span class="gl-n num"><b>Only you two</b> so far</span>` : !named ? guestLine() : `<span class="gl-n num"><b>${c.coming} coming to dinner</b>: ${on < c.coming ? `${on} ${w}, ${c.coming - on} not yet` : `all ${w}`}${c.waiting ? `<wbr><span class="tail">. ${c.waiting} no reply yet${!S.print.nr || !nrOn ? "" : nrOn < c.waiting ? `, ${nrOn} of them ${w} too` : `, ${w} too`}</span>` : ""}</span>`}${isPhone() && !pagesOf(S.doc)[0]?.bare ? `<button class="link" data-act="closer">Look closer</button>` : ""}`; };
@@ -1159,7 +1159,7 @@ const endZoom = (now) => {
   const done = closing = () => { if (closing !== done) return; const a = document.activeElement, lost = had && !now && (el.contains(a) || a === document.body || !!a?.closest(".pz-b")); closing = null; el.remove(); d.style.visibility = ""; v.classList.remove("in", "out"); slack(); if (isPhone() && S.view === "print") rowGo(S.doc); if (lost && doc === S.doc) focusOn(d, hand); }; setHTML($("#pHead"), headHTML()); if (!isPhone() && !now && S.view === "print") $$(WORDS.left).forEach((e) => comeUp(e)); // the card comes back as it came, with its button in full
   d.tabIndex = doc === S.doc ? 0 : -1; if (now || calm) { done(); return marks(); }
   land(); const r0 = d.getBoundingClientRect(), r1 = el.getBoundingClientRect(); v.classList.add("out"); el.style.pointerEvents = "none";
-  if (isPhone()) anim(box, [{ opacity: 1 }, { opacity: 0 }], { duration: MS.new, delay: MS.far - MS.new, fill: "both", pseudoElement: "::before" });
+  if (isPhone()) anim(box, [{ opacity: 1 }, { opacity: 0 }], { duration: MS.new, fill: "both", pseudoElement: "::before" }); // the page is there again with the press, and the sheet goes back over it, as in Money
   el.animate([{ transform: "none" }, { transform: `translate(${r0.left - r1.left}px,${r0.top - r1.top}px) scale(${r0.width / r1.width})` }], { duration: isPhone() ? MS.far : MS.way, easing: TRAVEL, fill: "forwards" }).finished.then(done, done); marks();
 };
 /* a name that is out of sight is brought to the middle */

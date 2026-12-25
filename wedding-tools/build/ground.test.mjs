@@ -54,8 +54,8 @@ const LOOK = {
   "money/base.css": [[".btn"], "4f897184"],
   "money/kit.css": [LINE, "7fc0ffa5"],
   "money/view.css": [[...FIND, ".duo", ".col::before"], "7b404615"],
-  "seating/shell.css": [[...LINE, ...FIND, ".head", ".head > .who", ".head > .tr", ".head .meta", ".head:has(.far1)", ".menu", ".menu .ico", ".tools", ".btn.add1", ".add1 .ico", ".find-b", ".tabs", ".tab", ".tab::after", '.tab[aria-selected="true"]', ".tab span", ".tab span::after"], "ee0dabcf"],
-  "seating/seat.css": [[".seat.on, .seat.bye", ".seat:is(.on, .bye)", ".seat .foot", ".hh"], "899fd2e4"],
+  "seating/shell.css": [[...LINE, ...FIND, ".head", ".head > .who", ".head > .tr", ".head .meta", ".head:has(.far1)", ".menu", ".menu .ico", ".tools", ".btn.add1", ".add1 .ico", ".find-b", ".tabs", ".tab", ".tab::after", '.tab[aria-selected="true"]', ".tab span", ".tab span::after", ".panel"], "cd560e73"],
+  "seating/seat.css": [[".seat.on, .seat.bye", ".seat:is(.on, .bye)", ".seat .foot", ".hh"], "329104d9"],
   "frame/phone.css": [[...LINE, ".ph-menu", ".ph-menu .ico", ".add1 .ico", ":is(.find, .finder)", ":is(.find, .finder) > .ico", ":is(.who, .tl:has(.said) .who) .meta"], "722e70b0"],
 };
 
