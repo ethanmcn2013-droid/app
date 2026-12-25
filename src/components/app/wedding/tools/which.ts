@@ -10,7 +10,9 @@ import type { ThemeChoice } from "@/lib/theme-mode";
 /**
  * The way back. False, or NEXT_PUBLIC_WEDDING_TOOLS=off in what the app is
  * built with, gives everybody the old screens again, and nothing of the new
- * ones is opened or fetched.
+ * ones is opened or fetched. The pages behind a private link, `/reply` and
+ * `/day`, stay up all the same: on the day itself nobody's page may go because
+ * of a fault in another tool.
  */
 export const TOOLS_ON = process.env.NEXT_PUBLIC_WEDDING_TOOLS !== "off";
 

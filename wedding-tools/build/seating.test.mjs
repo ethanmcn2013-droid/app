@@ -26,18 +26,21 @@ test("Print draws its list when a family that was seated from it has gone since"
   assert.ok(!gone.includes("Byrne") && gone.includes("Tom Daly"), "without them the list is there all the same");
 });
 
+/** who was added, and at which tables: the words after "Add them" */
+const addedTo = new Function("inText", "andList", `"use strict"; return ${FILES.print.match(/^const addedTo = ([\s\S]*?);$/m)[1]};`)((t) => t.name, andList);
 /** What a press on "Add them" does. l: who has a chair. row: the line in the phone's sheet the button stands in */
 const addThem = (l, on = false, row = null) => {
   const S = { print: { nr: on } }, steps = [];
   const press = FILES.print.match(/^ {2}addnr: ([\s\S]*?),$/m)[1];
-  new Function("S", "placed", "plural", "remember", "land", "drawAll", "drawHead", "$", `"use strict"; return ${press};`)(S, () => l.map((p) => ({ p })), plural, (t) => steps.push(t), () => 0, () => 0, () => 0, (q, e) => e[q])({ closest: () => row });
+  new Function("S", "placed", "addedTo", "remember", "land", "drawAll", "drawHead", "$", `"use strict"; return ${press};`)(S, () => l.map((p) => ({ p, t: p.at })), addedTo, (t) => steps.push(t), () => 0, () => 0, () => 0, (q, e) => e[q])({ closest: () => row });
   return { said: S.note.text, on: S.print.nr, steps };
 };
 
-test("whoever adds those with no reply yet hears how many are printed: who has a chair and a name", () => {
-  const nr = { nr: true }, bare = { nr: true, guest: true };
-  assert.deepEqual(addThem([nr, nr, nr, bare, {}, { guest: true }]), { said: "3 guests with no reply yet are on the sign and the cards.", on: true, steps: ["Adding those with no reply yet"] });
-  assert.equal(addThem([nr, {}]).said, "1 guest with no reply yet is on the sign and the cards.");
+test("whoever adds those with no reply yet hears how many are printed, and at which tables: who has a chair and a name", () => {
+  const [birch, ash, elm, oak] = ["Birch", "Ash", "Elm", "Oak"].map((name) => ({ name })), nr = { nr: true, at: birch }, bare = { nr: true, guest: true, at: ash }, at = (t, n) => Array(n).fill({ nr: true, at: t });
+  assert.deepEqual(addThem([nr, nr, ...at(ash, 1), bare, {}, { guest: true }]), { said: "3 added: 2 at Birch and 1 at Ash.", on: true, steps: ["Adding those with no reply yet"] });
+  assert.equal(addThem([nr, {}]).said, "1 added, at Birch.");
+  assert.equal(addThem([...at(birch, 1), ...at(ash, 2), ...at(elm, 3), ...at(oak, 1)]).said, "7 added: 3 at Elm, 2 at Ash and 2 at 2 other tables.", "of many tables the two with the most are named");
   assert.deepEqual(addThem([bare, bare, {}]), { said: "They need a name first.", on: false, steps: [] }, "nobody is printed, so nothing has been done");
   const span = { textContent: "2 of them have a table" }; addThem([bare, bare], false, { firstChild: { span } });
   assert.equal(span.textContent, "They need a name first.", "on a phone the list lies over the head, so the line beside the button says it");

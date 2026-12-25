@@ -69,7 +69,7 @@ function leaves(W: Wedding): { fields: Leaf[]; things: Leaf[] } {
       if (Array.isArray(x)) { x.forEach((y, i) => go(y, [...path, y !== null && typeof y === "object" && typeof (y as { id?: unknown }).id === "string" && x.every((z) => typeof (z as { id?: unknown })?.id === "string") ? (y as { id: string }).id : i], `${shape}[]`)); return; }
       if (path.length > 1 && !seen.has(shape)) { seen.add(shape); things.push({ path, value: x }); }
       // The keys of these are ids. The first stands for all of them.
-      const named = !/(\.offer|\.mine|\.said|\.food)$/.test(shape) || shape.endsWith("[].food") || shape.endsWith("came[].said");
+      const named = !/(\.offer|\.mine|\.said|\.food|\.done)$/.test(shape) || shape.endsWith("[].food") || shape.endsWith("came[].said");
       for (const [k, y] of Object.entries(x)) go(y, [...path, k], `${shape}.${named ? k : "*"}`);
       return;
     }
@@ -108,7 +108,8 @@ test("every field once with a wrong kind of thing, too long, out of range, or wi
     if (typeof value === "string" && ["state", "reply", "how", "invited", "sentFor", "shape", "kind", "wall", "to"].includes(key)) put(path, "other", "a word nobody knows");
   }
   for (const { path, value } of things) {
-    put([...path, "zz"], 1, "a field nobody knows");
+    // What is ticked off stands there by the thing's name, and a newer page may know more things than this server does.
+    if (path.at(-1) !== "done") put([...path, "zz"], 1, "a field nobody knows");
     put([...path, "__proto__"], { id: "x" }, "what every object comes from");
     // A thing without one of its fields. Those that needn't be there are left out here: what stands in for them is the rules' own.
     for (const k of Object.keys(value as object)) if (["id", "people", "came", "seats", "pays", "parts", "amount", "first", "cap", "reply"].includes(k) && !path.includes("dance")) put([...path, k], undefined, "is gone");
@@ -190,6 +191,12 @@ test("only a list of steps is one, and nobody writes what the project says", () 
   assert.equal(taken(W, [[["day", "place"], "Ballyhale House"], [["day", "where"], "County Kilkenny"], [["day", "at"], "two o’clock"], [["day", "replyBy"], "2026-09-01"], [["day", "meals"], false], [["day", "seats"], 120]]), "taken");
   // A letter cut in half by a field that counts them.
   assert.deepEqual(check.stepsOf([[["day", "place"], "The Barn \ud83c"]])?.steps, [[["day", "place"], "The Barn \ufffd"]]);
+});
+
+test("letters are counted as where the tools cut them: a flower is one", () => {
+  const W = full(), h = W.people.households[0]!, tulips = (n: number) => "\u{1f337}".repeat(n);
+  const fields: [path: string[], most: number][] = [[["people", "households", h.id, "people", h.people[0]!.id, "first"], 60], [["people", "households", h.id, "ours"], 1000], [["money", "costs", W.money.costs[0]!.id, "who"], 1000], [["room", "tables", W.room.tables[0]!.id, "name"], 120]];
+  for (const [path, most] of fields) assert.deepEqual([taken(W, [[path, tulips(most)]]), taken(W, [[path, tulips(most + 1)]])], ["taken", "refused"], path.join(" "));
 });
 
 test("what was wrong already is not held against somebody who changes something else", () => {

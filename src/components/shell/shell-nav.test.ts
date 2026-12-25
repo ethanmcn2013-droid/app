@@ -18,12 +18,12 @@ const labels = (rows: ReturnType<typeof weddingHubRows>) => rows.map((row) => ro
 /** A page as the address bar has it. */
 const on = (page: string) => weddingUrl({ id: "ws-11111111-1111-4111-8111-1111113f2b8c", name: "Aoife & Conor" }, page);
 
-test("a wedding has all three tools from its first day, named the same way in demo and real", () => {
+test("a wedding has all four tools from its first day, named the same way in demo and real", () => {
   const demo = weddingHubRows({ demo: true, hasWedding: false });
   const real = weddingHubRows({ demo: false, hasWedding: true });
-  assert.deepEqual(labels(demo), ["Guests", "Money", "Seating"]);
+  assert.deepEqual(labels(demo), ["Guests", "Money", "Seating", "Run sheet"]);
   assert.deepEqual(labels(real), labels(demo));
-  assert.deepEqual(real.map((row) => row.page), ["/guests", "/money", "/seating"]);
+  assert.deepEqual(real.map((row) => row.page), ["/guests", "/money", "/seating", "/run-sheet"]);
 });
 
 test("with no wedding to open, the hub is one Guests row to the hub page", () => {
@@ -57,7 +57,7 @@ test("the breadcrumb follows the tab, and Overview is Home itself", () => {
 
 test("the Wedding hub has that one name, in the sidebar and above its pages", () => {
   assert.deepEqual(SIDEBAR_GROUPS.map((group) => group.label), ["Wedding hub"]);
-  for (const [page, label] of [["/guests", "Guests"], ["/money", "Money"], ["/seating", "Seating"]]) {
+  for (const [page, label] of [["/guests", "Guests"], ["/money", "Money"], ["/seating", "Seating"], ["/run-sheet", "Run sheet"]]) {
     assert.deepEqual(crumbsForPath(on(page!)).map((crumb) => crumb.label), ["Signal Studio", "Wedding hub", label]);
   }
 });

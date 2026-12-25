@@ -34,6 +34,7 @@ const PAGES: Readonly<Record<string, string>> = {
   guests: "/guests",
   money: "/money",
   seating: "/seating",
+  "run-sheet": "/run-sheet",
   settings: "/settings",
   tools: "/tools",
   "tools/wedding-planner": "/tools/wedding-planner",
@@ -136,7 +137,7 @@ export function readOldAddress(path: readonly string[], query: AddressQuery): Ol
  * person's own account settings.
  */
 export const BARE_PAGE_WORDS = [
-  "tasks", "timeline", "guests", "money", "seating", "projects", "files", "analytics", "overview",
+  "tasks", "timeline", "guests", "money", "seating", "run-sheet", "projects", "files", "analytics", "overview",
   "summary", "my-tasks", "archived", "import", "tools", "automations", "print",
 ] as const;
 

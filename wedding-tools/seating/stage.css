@@ -34,7 +34,6 @@
 .rt, .rt-ring, .rt-name, .rt-cnt, .rt-sub, .rt-leaf { transition: transform 240ms var(--travel), opacity 120ms var(--ease); }
 /* a leaf that is not made yet leaves its place empty */
 .leaf { display: block; flex: none; opacity: .82; pointer-events: none; }
-.leaf:not([src]) { visibility: hidden; }
 .dot { transition: transform 240ms var(--travel); }
 /* a table that turns takes its people round with it: one movement, one timing, and nobody walks across the table */
 .rt.spun .dot { transition: none !important; }

@@ -1,10 +1,12 @@
 /**
- * The letters of Seating's signs, name cards and menus. They come with Seating
- * and nowhere else, and each file only when something set in it is drawn.
+ * The letters of what is printed: Seating's signs, name cards, menus and
+ * sheets, and the sheet that looks out from behind the phone in Run sheet. They
+ * come with these two and nowhere else, and each file only when something set
+ * in it is drawn.
  *
- * Seating asks for them by their own names, "Cormorant Garamond" and "Pinyon
- * Script", which is what the font loader calls them in the page too. It draws
- * with these four cuts of the first and no other.
+ * Both ask for them by their own names, "Cormorant Garamond" and "Pinyon
+ * Script", which is what the font loader calls them in the page too. They draw
+ * with these four cuts of the first and no other (print-letters.test.ts).
  */
 
 import { Cormorant_Garamond, Pinyon_Script } from "next/font/google";

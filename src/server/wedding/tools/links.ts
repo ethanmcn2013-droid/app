@@ -11,6 +11,7 @@ import { raiseRevisionWith } from "@/server/wedding/revision";
 import { provenWrite } from "@/server/wedding/write-guard";
 import { APP_ORIGIN } from "@/lib/product-urls";
 import { isWeddingWorkspace } from "@/lib/wedding/is-wedding";
+import type { ToolsOpened } from "@/lib/wedding/tools/door";
 import type { HouseholdRow, LinkColumns } from "./rows";
 import type { Reader, ToolsDatabase } from "./stored";
 import { unsaved, type Unsaved } from "./unsaved";
@@ -38,7 +39,7 @@ const contextOf = ({ workspaceId, id }: Pick<LinkRow, "workspaceId" | "id">): st
 const reasonOf = (error: unknown): string => (error instanceof SecretBoxError ? error.reason : "unknown");
 
 /** The keys, or null when this server has none that can be used. */
-function keys(): KeyRing | null {
+export function keys(): KeyRing | null {
   try {
     return keyRingFromEnv();
   } catch (error) {
@@ -48,11 +49,13 @@ function keys(): KeyRing | null {
 }
 
 /** The secret of the link that works now, when a copy of it opens. A copy left behind by an older link is no copy of this one. */
-function secretOf(row: LinkRow, ring: KeyRing): string | null {
-  if (!row.replyTokenHash || !row.replyTokenSealed) return null;
+const secretOf = (row: LinkRow, ring: KeyRing): string | null => keptSecret(row.replyTokenHash, row.replyTokenSealed, contextOf(row), ring);
+/** The same for any kept link: the run sheet's are kept in the same way (`run-links.ts`). */
+export function keptSecret(hash: string | null, sealed: string | null, context: string, ring: KeyRing): string | null {
+  if (!hash || !sealed) return null;
   try {
-    const secret = open(row.replyTokenSealed, contextOf(row), ring);
-    return isShareSecretShape(secret) && shareHashesEqual(hashShareToken(secret), row.replyTokenHash) ? secret : null;
+    const secret = open(sealed, context, ring);
+    return isShareSecretShape(secret) && shareHashesEqual(hashShareToken(secret), hash) ? secret : null;
   } catch (error) {
     opLog("warn", "wedding-reply-link", "a kept link did not open", { reason: reasonOf(error) });
     return null;
@@ -61,7 +64,7 @@ function secretOf(row: LinkRow, ring: KeyRing): string | null {
 
 const addressOf = (secret: string): string => `${APP_ORIGIN}/reply/${secret}`;
 /** What a page is told of a link that was turned off. One that works and can't be shown is left out instead. */
-const OFF = "";
+export const OFF = "";
 const NOT_THERE = "That household isn’t on this list.";
 
 /**
@@ -178,7 +181,7 @@ export async function turnOffReplyLinkWith(tx: Pick<ToolsDatabase, "select" | "u
   await tx.update(weddingHouseholds).set({ ...turnedOff(row, nowSeconds()), updatedAt: nowSeconds() }).where(own(workspaceId, householdId));
 }
 
-export type LinkResult = Readonly<{ ok: true; rev: number; links: Readonly<Record<string, string>> }> | Unsaved;
+export type LinkResult = Readonly<{ ok: true; rev: number; links: Readonly<Record<string, string>>; opened?: ToolsOpened }> | Unsaved;
 
 /**
  * What the tools ask for: a household's link turned off, or a new one. Either
@@ -198,6 +201,22 @@ export async function linkWith(database: Pick<ToolsDatabase, "transaction">, act
   return done.ok ? { ok: true, ...done.value } : unsaved(done);
 }
 
+/** What has to be known of a wedding to say whether a link into it still opens. */
+export const LINKED = { archivedAt: workspaces.archivedAt, contextType: workspaces.contextType, activeDomain: workspaces.activeDomain, templateId: workspaces.templateId };
+
+/** Not one that is archived or being deleted, or that is no wedding any more. A completed one does: that is only about its tasks. */
+export async function opens(database: Reader, { workspaceId, ...project }: Readonly<{ workspaceId: string }> & Pick<typeof workspaces.$inferSelect, keyof typeof LINKED>): Promise<boolean> {
+  if (project.archivedAt || !isWeddingWorkspace(project)) return false;
+  try {
+    await assertProjectNotDeleting(database as never, workspaceId);
+    return true;
+  } catch (error) {
+    // Only the deletion itself is an answer. Anything else is a question that didn't get through, and whoever asks tries again: "gone" makes an open page throw away what somebody has written.
+    if (error instanceof ProjectDeletionInProgressError) return false;
+    throw error;
+  }
+}
+
 export type FoundLink = Readonly<{ householdId: string; workspaceId: string }>;
 
 /** Whose link this is, or null. A link that was turned off, a forged one, an archived wedding and one that is being deleted are all the same answer. */
@@ -206,8 +225,7 @@ export async function findLinkWith(database: Reader, secret: string): Promise<Fo
   const wanted = hashShareToken(secret);
   const [row] = await database
     .select({
-      householdId: weddingHouseholds.id, workspaceId: weddingHouseholds.workspaceId, hash: weddingHouseholds.replyTokenHash, before: weddingHouseholds.replyTokenHashBefore,
-      archivedAt: workspaces.archivedAt, contextType: workspaces.contextType, activeDomain: workspaces.activeDomain, templateId: workspaces.templateId,
+      householdId: weddingHouseholds.id, workspaceId: weddingHouseholds.workspaceId, hash: weddingHouseholds.replyTokenHash, before: weddingHouseholds.replyTokenHashBefore, ...LINKED,
     })
     .from(weddingHouseholds)
     .innerJoin(workspaces, eq(workspaces.id, weddingHouseholds.workspaceId))
@@ -217,13 +235,5 @@ export async function findLinkWith(database: Reader, secret: string): Promise<Fo
     ))
     .limit(1);
   if (!row || ![row.hash, row.before].some((hash) => hash !== null && shareHashesEqual(hash, wanted))) return null;
-  if (row.archivedAt || !isWeddingWorkspace(row)) return null;
-  try {
-    await assertProjectNotDeleting(database as never, row.workspaceId);
-  } catch (error) {
-    // Only the deletion itself is an answer. Anything else is a question that didn't get through, and whoever asks tries again: "gone" makes an open page throw away what somebody has written.
-    if (error instanceof ProjectDeletionInProgressError) return null;
-    throw error;
-  }
-  return { householdId: row.householdId, workspaceId: row.workspaceId };
+  return (await opens(database, row)) ? { householdId: row.householdId, workspaceId: row.workspaceId } : null;
 }

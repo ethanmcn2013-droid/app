@@ -16,7 +16,7 @@ const browser = (first) => {
     history: { get state() { return stack[i].state; }, get length() { return stack.length; }, pushState: (s, _, url) => { stack.splice(i += 1, stack.length, { state: put(s), url }); }, replaceState: (s, _, url) => { stack[i] = { state: put(s), url }; }, go: (n) => { i += n; }, back: () => { i -= 1; } },
   };
 };
-const PAGES = { guests: "/w/guests", money: "/w/money", seat: "/w/seating", room: "/w/seating?view=room" };
+const PAGES = { guests: "/w/guests", money: "/w/money", seat: "/w/seating", room: "/w/seating?view=room", run: "/w/run-sheet" };
 const open = (first) => { const real = browser(first), titles = []; return { real, titles, address: byPath({ read: () => Object.keys(PAGES).find((k) => PAGES[k] === real.location.href) || "", url: (word) => PAGES[word], titled: (t) => titles.push(t) }, real) }; };
 
 test("a tool's word is an address of the app, and one step in the history", () => {
@@ -58,6 +58,11 @@ const framed = (here) => {
   here.forEach(add); whole.start();
   return { whole, stack, press: (label) => { whole.open(label); return over(); }, back: () => { i -= 1; for (const f of hears.popstate) f({ type: "popstate", stopImmediatePropagation() {} }); return over(); }, comes: (name) => { add(name); asked[name](); return over(); } };
 };
+
+test("Run sheet is the fourth place, with a word of its own in the address", async () => {
+  const { whole, stack, press, back } = framed(["guests", "money", "seating", "run"]); await press("Run sheet"); assert.equal(whole.up, "run"); assert.deepEqual(stack, ["#guests", "#run"]); await press("Seating"); await back(); assert.equal(whole.up, "run"); await back(); assert.equal(whole.up, "guests");
+  const { real, address } = open(PAGES.guests); address.location.hash = "run"; assert.equal(real.location.href, "/w/run-sheet"); assert.equal(address.location.hash, "#run");
+});
 
 test("a tool that is still on its way comes when it is there", async () => {
   const { whole, stack, press, comes } = framed(["guests", "money"]);

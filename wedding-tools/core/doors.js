@@ -1,10 +1,10 @@
 /* === doors ===
    Each tool keeps its object called Store, with the names and the answers it always had. Under it is the one wedding: Store.S is the plan as that tool knows it, made from the quarters, and what it puts back is split up again.
    T is what the tool brings along: its own CHANGE and faults, so that what runs here is what its own checks look at, and its own document and way to listen. Asleep, its document says it is hidden: then the news waits until it wakes */
-const TITLE = { guests: "Guests", money: "Money", seating: "Seating" };
+const TITLE = { guests: "Guests", money: "Money", seating: "Seating", run: "Run sheet" };
 /* a sentence without the marks that only Guests can read */
 const bare = (t) => t.replace(/\u2066[^=\u2069]*=/g, "").replace(/[\u2066-\u2069]/g, "");
-/* A step as the other two say it. Money's sentences are full of amounts, and no amount is ever seen outside of Money. So there it is made from what Money calls it when it is taken back, and without the sum: "the €500 for Photography" is "You paid for Photography." */
+/* A step as the others say it. Money's sentences are full of amounts, and no amount is ever seen outside of Money. So there it is made from what Money calls it when it is taken back, and without the sum: "the €500 for Photography" is "You paid for Photography." */
 const SUM = "(?:[€£]|[A-Z]{1,2}\\$|(?:CHF|SEK)\u00a0)\\d(?:[\\d,.]*\\d)?", LESS = [[`^changing (?!the |how |what |when |your )(.+) to ${SUM}$`, "changing the price of $1"], [`^the ${SUM} for `, "paying for "], [` to ${SUM}$`, ""], [`the ${SUM}`, "the money"], [SUM, "money"]].map(([a, b]) => [new RegExp(a, "g"), b]), DID = { choosing: "chose", giving: "gave", keeping: "kept", making: "made", paying: "paid", putting: "put", saying: "said", taking: "took" };
 const abroad = (h) => (h.part === "money" && h.was ? LESS.reduce((t, [a, b]) => t.replace(a, b), h.was).replace(/^(\w+)ing\b/, (w, verb) => `You ${DID[w] || verb + "ed"}`) + "." : bare(h.far || h.said || h.text));
 /* Guests cuts what it says to its own line, because the card beside it shows who: "They are invited for the evening only now." In another part no card is open, so there it is said with the names for as long as they fit.
@@ -43,7 +43,7 @@ const turn = (W = Core.W) => {
 };
 Core.on((why) => { turn(why.before); if (!why.step?.quiet) for (const { missed: m } of Object.values(parts)) if (m) { m.n++; m.last = { ...why, after: Core.W }; m.l.push(m.last); m.load ||= why.load; } });
 /* the things that made something different here since the part was last on the screen, in their order. Whom they gave a chair is none for Money, and what was paid is none for Guests */
-const hits = (part) => (parts[part].was?.l || []).filter(({ before: a, after: b }) => (a.people !== b.people || a.day !== b.day || part === "money" && a.money !== b.money) && followed(a, b, part).touched.length);
+const hits = (part) => (parts[part].was?.l || []).filter(({ before: a, after: b }) => (a.people !== b.people || a.day !== b.day || part === "money" && a.money !== b.money || part === "run") && followed(a, b, part).touched.length);
 const since = (part) => {
   const p = parts[part], m = p && (part === up ? p.was : p.missed); if (!m?.n) return null; const { last: h, n, load } = m, t = said(h, part), all = load ? NONE : followed(m.from, m.to || Core.W, part, { many: n > 1 });
   return { n, text: t && (AGAIN[h.kind] || "") + t.replace(/[^.?!)]$/, "$&."), also: came(h, h.after, part).also, touched: all.touched, all: n > 1 ? all.also : null, load: !!load };
@@ -53,7 +53,7 @@ const came = (why, is, part) => { const other = why.kind === "other"; return why
 /* what was done, in words for one of the parts */
 const said = (why, part) => (!why.text ? null : why.part === part ? why.text : abroad(why.step || why));
 
-/* What all three have. make: the plan as this tool knows it. sees: what of the wedding is in it. For as long as that is the same, so is the plan: the same object, whatever they do in the other tools */
+/* What all of them have. make: the plan as this tool knows it. sees: what of the wedding is in it. For as long as that is the same, so is the plan: the same object, whatever they do in the other tools */
 const door = (part, T, make, sees) => {
   parts[part] = { hidden: () => T.document.hidden, missed: null, was: null }; setTimeout(() => wake()); // whether it is on the screen, or was only made ahead, is known when this moment is over
   const alike = (a, b) => !!b && a.every((x, i) => x === b[i]); let of = null, S = null, from = null; const view = () => { if (of !== Core.W) { of = Core.W; const is = sees(of); if (!alike(is, from)) { from = is; S = make(of); } } return S; };
@@ -213,8 +213,26 @@ const seating = (T) => {
   });
 };
 
+/* ---------- Run sheet ----------
+   Store.S is the day worked out (dayOf, in run/model.js), with the details of the day beside it: { ...dayOf(W), day }. Most of what is on it belongs to the other tools, and most of what is done there changes nothing here: for as long as all of it says the same, S is the same object.
+     change(op, ...a)    one of CHANGE (run/changes.js): move, long, add, out, back, say, place, note, who, give, take, done, late, usual, hour. Gives the sentence, or null when nothing changed
+     would(op, ...a)     the same change, only looked at: { S, said }, the day as it would be and the sentence for it. While somebody turns or types, nothing is kept and nobody hears of it. null: nothing would change. A new thing gets the id one gives it: would("add", line, "wr-new")
+     read(text)          what one typed line says, for change("add", line).      people(words)   whom these words could mean, the likeliest first.      sheet(id)   what the page without an account gets, for the one it was given to */
+const same1 = once((W) => JSON.stringify(Run.dayOf(W))), run = (T) => {
+  const D = door("run", T, (W) => ({ ...Run.dayOf(W), day: W.day }), (W) => [W.day, same1(W)]), V = D.view, own = { all: {}, part: "run" }, text = (h) => D.words(h, (h) => h.text);
+  const change = (op, ...a) => {
+    Core.fresh("run"); const S = { ...Core.W, run: copy(Core.W.run), day: { ...Core.W.day } }, said = T.CHANGE[op](S, ...a); if (!said) return null;
+    const bad = T.faults(S.run); if (bad.length) return Core.refused(false, "refused a change of the run sheet:", bad); return Core.put("run", S, { op, a, text: said }) ? said : null;
+  };
+  const would = (op, ...a) => { const W = Core.still, S = { ...W, run: copy(W.run), day: { ...W.day } }, said = T.CHANGE[op](S, ...a); return said && !T.faults(S.run).length ? { S: { ...Run.dayOf({ ...S }), day: S.day }, said } : null; };
+  return D.tools({
+    change, would, read: (text) => Run.readLine(Core.still, text), people: (words, most = 5) => Run.personOf(Core.still, words, most), sheet: (id) => Run.sheetOf(Core.still, id), undo: () => text(D.go(false)), redo: () => text(D.go(true)), load: (w) => open(w, "run", own), start: (w) => { Core.start(w, own); return V(); },
+    get canUndo() { return text(lastOf()); }, get canRedo() { return text(lastOf(true)); }, get given() { return Core.W.run.given; },
+  });
+};
+
 /* ---------- from one part to one thing in another ----------
-   CORE.elsewhere(part, words)   for Find: what of these words is in the other two. At most two, the best first: { part, id, text }, such as { part: "guests", id: "p54", text: "Kevin Nolan is in Guests" }. id: a person, a household, a table or a cost.
+   CORE.elsewhere(part, words)   for Find: what of these words is in the others. At most two, the best first: { part, id, text }, such as { part: "guests", id: "p54", text: "Kevin Nolan is in Guests" }. id: a person, a household, a table, a cost or a thing of the day.
                                  A name is read as Guests reads it: accents and apostrophes don't matter, and it is a word from its beginning. Only names are looked at: never a note, an amount, an address, what somebody eats or who is kept apart
    CORE.door(part, id)           what opens exactly that one there: { part, act, id }, the tool, what its own button for it is called in ACT, and for what. who: the one in that household who was meant. null when it isn't there, or not any more */
 const NAMES = ["first", "last", "both", "guest", "short", "name"], top1 = (name) => (name === "Top table" ? "The top table" : name);
@@ -233,11 +251,14 @@ const seek = (part, words) => {
   if (part !== "seating") for (const x of room.tables) put(rank(x.name), "seating", x.id, top1(x.name));
   /* a supplier with two costs is one answer, and it goes to the first */
   if (part !== "money") { const met = new Set(); for (const c of money.costs) { const at = rank(c.name), who = c.who || ""; if (at < 9) put(at, "money", c.id, c.name); else if (who && !met.has(who)) { met.add(who); put(rank(who), "money", c.id, who); } } }
+  /* a usual thing of the day only by its whole name, or every "photographer" and every "cake" would be there with one letter */
+  if (part !== "run") { const u = Run.usualBy(words); for (const x of Run.dayOf(Core.still).list) if (x.own) put(rank(x.what), "run", x.id, x.what, Run.isMany(x)); else if (x.id === u) put(0, "run", x.id, x.the[0].toUpperCase() + x.the.slice(1), Run.isMany(x)); }
   return out.sort((a, b) => a.at - b.at).slice(0, 2).map(({ at, ...x }) => x);
 };
 const way = (part, id) => {
   const { people, room, money } = Core.still, x = G.personBy(people, id), h = x ? x.h : people.households.find((h) => h.id === id), us = PAIR.includes(id);
   if (part === "money") return money.costs.some((c) => c.id === id) ? { part, act: "choose", id } : null;
+  if (part === "run") return Run.dayOf(Core.still).list.some((x) => x.id === id) ? { part, act: "show", id } : null;
   if (id === "+") return { part, act: "add", id: "" }; // Add guests, with whatever stands half typed in it
   if (part === "guests") return us || id === "us" ? { part, act: "open", id: "us" } : h ? { part, act: "open", id: h.id, ...(x && h.people.length > 1 && { who: id }) } : null;
   if (room.tables.some((t) => t.id === id)) return { part, act: "seetable", id };

@@ -22,6 +22,20 @@ export const replyLimiter: ReplyLimiter = async (bucket, key) => {
   return allow(`wedding-reply-${bucket}`, key, rule.limit, rule.window);
 };
 
+/**
+ * The same for the run sheet's page (`/day`). It asks again every 30 seconds
+ * while somebody looks at it, and at the venue all of them come from one
+ * address, so there is room for a good two dozen phones on one Wi-Fi. For the
+ * same reason an address may press ten times as often as one link: a single
+ * phone doesn't use up what the others have.
+ */
+const DAY_LIMITS = { view: { limit: 600, window: "10 m" }, send: { limit: 120, window: "10 m" }, sendFromAddress: { limit: 1200, window: "10 m" } } as const;
+
+export const dayLimiter: ReplyLimiter = async (bucket, key) => {
+  const rule = DAY_LIMITS[bucket === "send" && key.startsWith("ip:") ? "sendFromAddress" : bucket];
+  return allow(`wedding-day-${bucket}`, key, rule.limit, rule.window);
+};
+
 /** The page's own view limit, so the link can't be used to probe quickly. */
 export async function replyViewAllowed(limiter: ReplyLimiter, client: string): Promise<boolean> {
   return limiter("view", `ip:${client}`);

@@ -52,7 +52,8 @@ const placePop = (first) => {
   /* No room under it or over it: beside it, so that what they pressed is still to be seen. Under a button with an edge round it, it begins where that begins. Would it stick out of the column then, it ends where the button ends.
      Under words in a sentence it begins where the column begins, when they are still under it then: it hung on a word, and letters stuck out beside it */
   const beside = !under && !over, p = b.closest(".pane"), q = p?.getBoundingClientRect(), pad = p && getComputedStyle(p), edge = p && q.left + parseFloat(pad.paddingLeft), end = p ? q.right - parseFloat(pad.paddingRight) : window.realWidth - 12, boxed = b.matches(".tall");
-  const left = beside ? (r.left - 10 - w >= 12 ? r.left - 10 - w : r.right + 10) : boxed ? (r.left + w > end + 1 ? r.right - w : r.left) : p && edge < r.left && r.left + 24 < edge + w ? edge : r.left;
+  const line = b.closest(".list > .row, .opened")?.getBoundingClientRect(); /* out of a line of the list it stays over the list: it ends where the line ends, and never lies on the ring */
+  const left = !beside && line ? Math.min(r.left, line.right - 12 - w) : beside ? (r.left - 10 - w >= 12 ? r.left - 10 - w : r.right + 10) : boxed ? (r.left + w > end + 1 ? r.right - w : r.left) : p && edge < r.left && r.left + 24 < edge + w ? edge : r.left;
   e.style.left = `${Math.round(Math.max(12, Math.min(left, window.realWidth - 12 - w)))}px`; e.style.top = `${Math.round(under ? r.bottom + 6 : over ? r.top - 6 - h : Math.max(12, Math.min(r.top - 80, innerHeight - 12 - h)))}px`;
   if (popWas) popWas.r = e.getBoundingClientRect();
   if (first) { ($('#root .pop [tabindex="0"]') || $('#root .pop [aria-checked="true"]') || $("#root .pop button"))?.focus({ preventScroll: true }); for (const x of e.children) move(x, [{ opacity: SOFT }, { opacity: 1 }], NEW); }

@@ -11,7 +11,7 @@ Signal Studio is one app for planning a wedding.
 | Home | Overview, Projects, Files and Analytics, as four tabs |
 | Tasks | Board, list and calendar |
 | Timeline | The dates, and the page guests see |
-| Wedding hub | Guests, Money and Seating |
+| Wedding hub | Guests, Money, Seating and Run sheet |
 
 Tasks and Timeline are the two products named outside the app ("Signal Tasks", "Signal Timeline"). Inside it they are "Tasks" and "Timeline". Signal is the company. The `signal` product ID survives in code only. Notes, Inbox, Chat and the Full Briefing are retired and are never linked to.
 
@@ -53,6 +53,7 @@ Each old address goes to one new address, in one step. `{w}` is the wedding.
 | Guests | `/app/wedding`, `/app/wedding/guests` | `/{w}/guests` |
 | Money | `/app/wedding/money` | `/{w}/money` |
 | Seating | `/app/wedding/seating` | `/{w}/seating` |
+| Run sheet | None, it is new | `/{w}/run-sheet` |
 | The wedding's own page | `/app/project/overview` | `/{w}/overview` |
 | Finished-project summary | `/app/projects/<id>/summary` | `/{w}/summary` |
 | Settings for the wedding | `/app/settings` | `/{w}/settings` |
@@ -116,6 +117,7 @@ These are public contracts. Their paths and codes don't change, because sent ema
 | `/share/<code>` | A shared board |
 | `/invite/<code>` | An invitation to a wedding |
 | `/reply/<code>` | A household's reply |
+| `/day/<code>` | The run sheet, for somebody the couple gave it to |
 | `/redeem/<code>` | A venue's gift |
 | `/i/<code>` | An invoice |
 | `/p/<short name>` | A published project |

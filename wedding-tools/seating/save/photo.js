@@ -1,0 +1,24 @@
+/* the save the date with a photo of theirs: they stand in an arch, as in a garden gate, and the garland of the sign hangs over it */
+const SAVE_PHOTO = (() => {
+/* The garland is painted on white paper. Where it hangs into the photo this is the outline of its leaves, so that they lie on the photo with their paper under them. In half dots of the painting: where a leaf begins, then two letters for every step, across and down */
+const OVER = { a: "EP2QaYUYLTPVVTfV~Dt2WaabjXrRXXXPfIiJbFXDRJNHFTZRVNPFVBNVTxNddfZWIeM~BL3GaWTjSWPRMQ~9p3undceSYHTRZLTKYYYXTvVdXbbbXaaVZKWTTSYaYdVdZYa8WWcoWieNdjhUaMUhfVhRZRzSYQSVDRNVJSURZSSXFQaPTUMSWOQVNOWQSSITZNVSSQENfRVQOVROOQgQYNTOMXNSO~8d4SYWXbVnSWOQNPTP~814ocYTfZfTdRXVpOaQMPHQUSSVPPR~6b5sbXiigmgmVbZbRjOcNLSMKOTR9NEG~5_6QgehlfrVbZZZlWnWnLnXdPhRXSWSST3MDMDVNRRXTL7VLRJVP~5f6mSqNnJl4sPVPZWOfH~", b: "0V2GuWRhKkbTcOgEnWmVIi9fVXtTXXxXiKWKVvsEeObVIiqWVXNXFVTTFgFgFZNTLZHVDPDTJNRXRTTXGUWSfVeOXF~3F2YfVtbRbPPUaOYPLDVVT~4t2-dVtdndmcXfRjMiBh9XNPRVRLNZPVQQPJZBZN~7j4Gogogrlqmrl8eNTNdPZJTLRMMVRRRVJjFOYTTUcKaRVOORJNPVL~9Z5ccaVZQYOQVR~9d5qdVZbXRdZWaQYPTTPTZNXSS~Ah6imkSaPXSSVPZRJVVP~CJ8qYWjtPjQYOOXN~" }, ABC = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz-_", DOT = 3.552;
+const leaves = (k, x, s) => OVER[k].split("~").map((l) => { const n = [...l].map((c) => ABC.indexOf(c)); let d = ""; for (let i = 4; i < n.length; i += 2) d += `l${n[i] - 31} ${n[i + 1] - 31}`; return d && `M${n[0] * 64 + n[1]} ${n[2] * 64 + n[3]}${d}Z`; }).join("").replace(/^(.*)$/, `<path fill="#fff" transform="translate(${x} 0) scale(${s / DOT})" d="$1"/>`);
+return (kit, D, w, h) => {
+
+  const { paper, paint, cut, painted, wideOf, inRoom, overLines, tails, SPRAY, PT, SOFT } = kit, pg = paper(w, h), tall = h > w, s = 105 / 594;
+  // the arch, and the words under it or beside it: their middle, and how wide they may be
+  const [x, y, W] = tall ? [11.5, 9, 82] : [10, 11.5, 70], cx = tall ? w / 2 : (x + W + w) / 2, cw = tall ? 91 : 56;
+  // the words come first: on a card that stands the arch is as tall as they let it be
+  const most = (tall ? 37 : 34) * PT, one = Math.min(most, cw / wideOf(D.line, 1, "p")), two = D.names && [D.names[0], "& " + D.names[1]], name = one >= (tall ? 22 : 25) * PT ? { z: one, l: [D.line] } : two ? { z: Math.min(28 * PT, cw / Math.max(...two.map((t) => wideOf(t, 1, "p")))), l: two } : inRoom(D.line, "p", cw, tall ? 20 : 28, most), l = [], put = (words, f, z, gap, q) => l.push({ words, f, z: z * PT, gap, q });
+  const fit = (t, z) => { for (;; z *= .97) { const full = wideOf(t, z * PT); if (full <= cw) return { z, l: [t] }; const c = t.indexOf(", "), two = c > 0 && wideOf(t.slice(0, c), z * PT) <= cw ? [t.slice(0, c), t.slice(c + 2)] : overLines(t, 2, "r"); if (two && two.every((q) => wideOf(q, z * PT) <= cw)) return { z, l: two }; if (!two && z < 7) return { z, l: [t] }; } };
+  put("SAVE THE DATE", "s", 11.2, 0, { ls: .28, c: SOFT }); name.l.forEach((t, i) => l.push({ words: t, f: "p", z: name.z, gap: i ? name.z * (/[fgjpqy]/.test(name.l[i - 1]) ? 1.22 : 1.1) : (tall ? 4.6 : 6.4) + name.z * .7 }));
+  const day = D.day && Math.min(15, cw / wideOf(D.day.words, PT)), place = D.place && fit(D.place, 12.5);
+  if (day) put(D.day.words, "r", day, 9.4 + tails(name.l.at(-1), name.z, cx, wideOf(D.day.words, day * PT), day * PT, 7.4)); if (place) place.l.forEach((t, i) => put(t, "r", place.z, i ? 5 : day ? 6.2 : 9.4)); put("Invitation to follow", "i", 10.5, day || place ? 7.2 : 9.6, { c: SOFT });
+  const all = l.reduce((n, q) => n + q.gap, 0), H = tall ? h - y - all - 18 : 85.5; let at = tall ? h - 8.2 - all : 45 - all / 2;
+  const arch = (g) => `M${x - g} ${y + H + g}V${y + W / 2}a${W / 2 + g} ${W / 2 + g} 0 0 1 ${W + 2 * g} 0V${y + H + g}Z`, gate = `gate-${w}-${Math.round(H * 10)}${D.photo ? "" : "-0"}`;
+  if (D.photo) pg.art(cut(D.photo, W, H), x, y, W, H);
+  painted[gate] ||= "data:image/svg+xml," + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="${Math.round(w * 11.811)}" height="${Math.round((y + H + 3) * 11.811)}" viewBox="0 0 ${w} ${y + H + 3}"><path fill="#fff" fill-rule="evenodd" d="M0 0H${w}V${h}H0Z${arch(0)}"/>${D.photo ? "" : `<path fill="#f3f9f5" d="${arch(0)}"/>`}<path fill="none" stroke="${SOFT}" stroke-width=".2" d="${arch(1.5)}"/>${leaves("a", 0, s)}${tall ? leaves("b", w - SPRAY.b[0] * s, s) : ""}</svg>`);
+  pg.art(gate, 0, 0, w, y + H + 3); if (tall) paint(pg, s, 0, { over: true }); else for (const k of ["a", "d"]) pg.art(k, k === "a" ? 0 : w - SPRAY.d[0] * s, k === "a" ? 0 : h - SPRAY.d[1] * s, SPRAY[k][0] * s, SPRAY[k][1] * s, { over: true }); /* lying: over the arch, and a small one in the corner across from it. The words stand between them */ pg.arch = [x, y, W, H]; // where a photo is chosen, dropped and moved
+  for (const q of l) pg.text(q.words, cx, at += q.gap, q.z, q.f, { at: "m", ...q.q }); return pg;
+};
+})();

@@ -33,7 +33,7 @@ const run = <T>(names: string[], script: string) => new Function(...names, `"use
 /** What stands beside each tool's name: what its own lines write there. */
 const guests = run<string>(["innerWidth", "S"], `${["model", "names", "words"].map((f) => part(`guests/${f}.js`)).join("\n")}\n${line("guests/day.js", /^const whenEl = [\s\S]*?^};$/m)}\nreturn whenEl(S);`);
 const money = run<string>(["innerWidth", "S"], `const isPhone = () => false, saidEl = () => "", undoEl = () => "";\n${["model", "plain"].map((f) => part(`money/${f}.js`)).join("\n")}\n${line("money/kit.js", /^const titleRow = .*$/m)}\nreturn titleRow(S).match(/<span class="meta">(.*?)<\\/span><\\/div>/)[1];`);
-const seating = run<string>(["innerWidth", "DAY1"], `let made = ""; const D = { S: { day: DAY1 } }, PLACE = DAY1.place, isPhone = () => innerWidth <= 900, esc = String, $ = () => null, setHTML = (_, html) => { made = html; };\n${line("seating/main.js", /^const toGo = .*$/m)}\n${line("seating/main.js", /^const drawDay = .*$/m)}\ndrawDay();\nreturn made;`);
+const seating = run<string>(["innerWidth", "DAY1"], `let made = ""; const D = { S: { day: DAY1 } }, PRINT = {}, PLACE = DAY1.place, isPhone = () => innerWidth <= 900, esc = String, $ = () => null, setHTML = (_, html) => { made = html; };\n${line("seating/main.js", /^const toGo = .*$/m)}\n${line("seating/main.js", /^const drawDay = .*$/m)}\ndrawDay();\nreturn made;`);
 /** On a phone Seating's style sheet leaves the name of the venue out. */
 const onPhone = (html: string) => html.replace(/<span[^>]*>.*?<\/span>/g, "");
 

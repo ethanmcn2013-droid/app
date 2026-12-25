@@ -144,7 +144,9 @@ const hundredths = (l) => {
   const all = l.reduce((a, b) => a + b, 0), real = l.map((x) => (all ? x * 100 / all : 0)), out = real.map((x) => (x > 0 ? Math.max(1, Math.floor(x)) : 0)); if (!all) return out; let left = 100 - out.reduce((a, b) => a + b, 0);
   for (const i of l.map((x, i) => i).filter((i) => l[i]).sort((a, b) => real[b] - out[b] - (real[a] - out[a]))) if (left > 0) { out[i]++; left--; } while (left < 0) { out[out.indexOf(Math.max(...out))]--; left++; } return out;
 };
-const facts = (S) => {
+/* What was counted once for what the page shows is kept: one answer asks for it thirty times, and with 320 guests that alone stopped the page for a frame. A change counts in its own copy while it changes it, so that is always counted anew.  facts.shown   what the page shows (store.js) */
+const counted = new WeakMap(), facts = (S) => { if (S !== facts.shown?.()) return countAll(S); let f = counted.get(S); if (!f) counted.set(S, (f = countAll(S))); return f; };
+const countAll = (S) => {
   const f = { households: S.households.length, toReply: 0, askNext: 0, quiet: 0 }, EACH = ["guests", "yes", "no", "waiting", "notInvited", "adults", "children"];
   for (const k of EACH) f[k] = f["day" + cap(k)] = f["evening" + cap(k)] = 0;
   Object.assign(f, { unnamed: 0, dayUnnamed: 0, eveningUnnamed: 0, notes: 0, changed: 0, diets: 0, allergies: 0, needs: 0, foodOpen: 0, foodNew: 0, cardsOpen: 0 });

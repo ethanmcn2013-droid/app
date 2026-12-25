@@ -1,0 +1,11 @@
+/* ===== her page on its own =====
+   How it looks is hers.css, and the couple see the same in the tool. Here is only what a page of its own needs: its ground, and the letters she has set in her phone.
+   An iPhone says how large they are with its own body letters (17 when nobody has touched it), an Android phone with preferred-text-scale, and everywhere else it is the size set in the browser */
+html { font-size: 100%; } @supports (font: -apple-system-body) { html { font: -apple-system-body; } }
+html, body { height: 100%; margin: 0; background: #fff; overflow: hidden; overscroll-behavior: none; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; } @media (prefers-color-scheme: dark) { html, body { background: #110f1e; } }
+#root { height: 100%; height: 100dvh; } .wait #root { visibility: hidden; }
+.hers { --u: min(1.7px, calc(1rem / 16 * env(preferred-text-scale, 1))); --top: env(safe-area-inset-top, 0px); --foot: env(safe-area-inset-bottom, 0px); padding-left: env(safe-area-inset-left, 0px); padding-right: env(safe-area-inset-right, 0px); } @supports (font: -apple-system-body) { .hers { --u: min(1.7px, calc(1rem / 17)); } }
+.by-hand :focus-visible { outline: none; } /* the ring is for a keyboard. After a thumb it would only be in the way */
+/* when there is no page to show */
+.h-gone { display: flex; flex-direction: column; justify-content: center; height: 100%; padding: 0 32px 12vh; text-align: center; } .h-gone svg { width: 72px; height: 44px; margin: 0 auto 22px; fill: none; stroke: var(--mine); stroke-width: 2.4; } .h-gone h1 { font-size: calc(24 * var(--u)); line-height: 1.25; font-weight: 600; letter-spacing: -.022em; text-wrap: balance; } .h-gone p { margin-top: 8px; color: var(--fg2); text-wrap: balance; }
+@media print { html, body, #root, .hers, .h-in, .h-page { height: auto; overflow: visible; } .h-foot { display: none; } }

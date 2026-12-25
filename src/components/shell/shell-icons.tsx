@@ -70,6 +70,9 @@ export const ShellIcon = {
   seating: (p: IconProps) => (
     <Svg {...p}><circle fill="currentColor" fillOpacity={0.14} data-fill="" cx="8" cy="8" r="3" /><circle cx="8" cy="8" r="3" /><path d="M8 2.25v.5M13.75 8h-.5M8 13.75v-.5M2.25 8h.5" /></Svg>
   ),
+  run: (p: IconProps) => (
+    <Svg {...p}><circle fill="currentColor" fillOpacity={0.14} data-fill="" cx="8" cy="8" r="5.25" /><circle cx="8" cy="8" r="5.25" /><path d="M8 5v3.25l2 1.25" /></Svg>
+  ),
   budget: (p: IconProps) => (
     <Svg {...p}><rect fill="currentColor" fillOpacity={0.14} data-fill="" x="2.75" y="4.5" width="10.5" height="8.25" rx="1.5" /><rect x="2.75" y="4.5" width="10.5" height="8.25" rx="1.5" /><path d="M10 7.75h3.25v2.75H10a1.375 1.375 0 0 1 0-2.75Z" /><path d="M4.75 4.5 10.5 2.75l.6 1.75" /></Svg>
   ),

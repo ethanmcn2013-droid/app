@@ -63,6 +63,14 @@ export function replyCard(couple: Couple | null): Metadata {
   return linkCard(title, "Let them know if you can make it. It takes a minute.");
 }
 
+/** `/day`. Whose wedding it is, and never who the link was made for, or when it is. */
+export function dayCard(couple: Couple | null): Metadata {
+  const title = couple?.called ? `${couple.called}: the day, hour by hour`
+    : couple?.names || couple?.host ? `${possessive(coupleTitle(couple))} wedding day`
+    : "The wedding day, hour by hour";
+  return linkCard(title, "What happens when, and who to call. No account needed.");
+}
+
 /** `/i`. The number, never who it is for or what it comes to. */
 export function invoiceCard(invoice: { kind: string; number: string } | null): Metadata {
   if (!invoice) return linkCard("An invoice from Signal Studio", "Open it to see the details.");

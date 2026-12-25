@@ -31,9 +31,13 @@ const SAID: Readonly<Record<string, Readonly<{ promise: string; searchTerms: str
     promise: "Who sits where, and the plan to print.",
     searchTerms: "wedding tables chairs seats seating plan room print sign table cards",
   },
+  "wedding-run": {
+    promise: "The day hour by hour, to hand to somebody.",
+    searchTerms: "wedding day order timings schedule hours times running order maid of honour best man coordinator",
+  },
   [WEDDING_HUB_DESTINATION.id]: {
-    promise: "Guests, Money and Seating for a wedding.",
-    searchTerms: "guest list rsvp replies invitations budget costs payments tables chairs seating plan",
+    promise: "Guests, Money, Seating and Run sheet for a wedding.",
+    searchTerms: "guest list rsvp replies invitations budget costs payments tables chairs seating plan day order timings",
   },
 };
 

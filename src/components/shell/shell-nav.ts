@@ -4,6 +4,7 @@
  */
 import type { ShellIconName } from "./shell-icons";
 import { toolBySlug } from "./launcher/launcher-catalog";
+import { TOOLS_ON } from "@/components/app/wedding/tools/which";
 import {
   ANALYTICS_APP_PATH,
   ARCHIVED_APP_PATH,
@@ -20,6 +21,7 @@ import {
   WEDDING_GUESTS_APP_PATH,
   WEDDING_HUB_APP_PATH,
   WEDDING_MONEY_APP_PATH,
+  WEDDING_RUN_APP_PATH,
   WEDDING_SEATING_APP_PATH,
 } from "@/lib/product-urls";
 import { splitWeddingPath } from "@/lib/projects/wedding-address";
@@ -123,14 +125,17 @@ export const UTILITY_DESTINATIONS: readonly ShellDestination[] = [
 ];
 
 /**
- * Guests, Money and Seating, all live (19 Dec 2026). They are listed once, in
- * the Wedding hub group (no longer nested under the Project row, which showed
- * them twice), and in the search as that group lists them (hub-pages.ts).
+ * Guests, Money and Seating, all live (19 Dec 2026), and Run sheet, which
+ * only the new tools have: with those off (which.ts) there is no such page.
+ * They are listed once, in the Wedding hub group (no longer nested under the
+ * Project row, which showed them twice), and in the search as that group lists
+ * them (hub-pages.ts).
  */
 export const WEDDING_DESTINATIONS: readonly ShellDestination[] = [
   { id: "wedding-guests", label: "Guests", page: WEDDING_GUESTS_APP_PATH, icon: "guests", owns: [WEDDING_GUESTS_APP_PATH] },
   { id: "wedding-money", label: "Money", page: WEDDING_MONEY_APP_PATH, icon: "budget", owns: [WEDDING_MONEY_APP_PATH] },
   { id: "wedding-seating", label: "Seating", page: WEDDING_SEATING_APP_PATH, icon: "seating", owns: [WEDDING_SEATING_APP_PATH] },
+  ...(TOOLS_ON ? [{ id: "wedding-run", label: "Run sheet", page: WEDDING_RUN_APP_PATH, icon: "run", owns: [WEDDING_RUN_APP_PATH] } as const] : []),
 ];
 
 export const FOOTER_DESTINATIONS: readonly ShellDestination[] = [

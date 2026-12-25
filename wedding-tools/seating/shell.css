@@ -103,11 +103,10 @@ html:not(.anim) *, html:not(.anim) *::before, html:not(.anim) *::after { transit
 .menu { display: none; }
 .head > .who { grid-area: who; } .head > .tr { grid-area: tr; padding-left: var(--g); }
 .tools { grid-area: tools; display: flex; align-items: center; justify-content: flex-end; gap: 12px; min-width: 0; padding-left: 12px; }
-.said:empty, .undo1[hidden] { display: none; } @media (min-width: 901px) { #undoB[hidden] { display: flex; visibility: hidden; } } /* its place stays empty: Redo never moves into it, so a second press can't bring back what was just undone */
+.said:empty, .undo1[hidden] { display: none; } @media (min-width: 901px) { #redoB:not([hidden]) + #undoB[hidden] { display: flex; visibility: hidden; } } /* beside Redo its place stays empty: Redo never moves into it, so a second press can't bring back what was just undone */
 .said > span { max-width: 640px; } @media (min-width: 1600px) { .said > span { max-width: none; } } /* a sentence stays on one line where there is room for it, in all three tools */ .said .bit { display: inline-block; max-width: 100%; text-decoration: inherit; } .said .lnk { position: relative; text-align: inherit; text-decoration: underline; text-decoration-color: var(--rule-2); text-underline-offset: 3px; } .said .lnk:hover { text-decoration-color: currentColor; } .said .lnk::after { content: ""; position: absolute; inset: -6px -2px; } .said .old { opacity: .72; } .anim .said > span { transition: opacity 120ms var(--ease); }
 /* what would take three lines takes smaller letters */
 .said.small { font-size: 13px; line-height: 16px; padding-top: 2px; }
-@media (min-width: 901px) and (max-width: 1599px) { .head:has(.said.long) .meta { display: none; } }
 .tabs { grid-area: tabs; display: flex; gap: 24px; }
 .tab { position: relative; height: 52px; color: var(--fg-3); }
 .tab::before { content: ""; position: absolute; inset: 0 -12px; }
@@ -230,7 +229,7 @@ html:not(.anim) *, html:not(.anim) *::before, html:not(.anim) *::after { transit
 .bs-foot { flex: none; display: flex; gap: 8px; padding: 12px 16px 16px; }
 .bs-foot .btn { flex: 1; min-width: 0; height: 44px; padding: 0 8px; } @media (min-width: 901px) { .bs-foot { padding: 12px 24px 24px; } }
 .bs-foot .btn.pri { flex: 1.8; }
-.bs-row.wrap b { white-space: normal; text-wrap: pretty; }
+.bs-row.wrap b { white-space: normal; text-wrap: pretty; } .bs-row.wrap .tx > span { flex-basis: 100%; }
 .bs-none { padding: 6px 12px; font-size: 15px; color: var(--fg-2); }
 /* its lines are those of Guests: the name large and not bold, what is to be said about it beside it, or under it where there is no room, the table at the right, and a line between two of them */
 .bs-row { --row: 48px; position: relative; width: 100%; min-height: var(--row); padding: 6px 12px; border-radius: 8px; display: flex; flex-wrap: wrap; align-content: center; align-items: baseline; gap: 0 16px; text-align: left; font-size: 15px; line-height: 20px; } .bs-row > :is(.pic, svg) { align-self: center; } /* what stands at the right stands on the line of the name, also when more is said under it */
@@ -242,8 +241,8 @@ html:not(.anim) *, html:not(.anim) *::before, html:not(.anim) *::after { transit
 .bs-row b { min-width: 0; font-size: 17px; line-height: 24px; font-weight: 400; letter-spacing: -.006em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .bs-row .tx span { color: var(--fg-2); }
 .rt-tx { flex: none; color: var(--fg-2); }
-@media (max-width: 1400px) { .bs-row { --row: 44px; } } @media (min-width: 901px) and (max-width: 1400px) { .bs-row b { font-size: 16px; line-height: 22px; } }
-@media (min-width: 1772px) and (min-height: 760px) { .bs-row { --row: 52px; } .bs-row b { font-size: 20px; line-height: 28px; letter-spacing: -.01em; } .bs-h h4 { font-size: 28px; line-height: 36px; letter-spacing: -.02em; } .bs-h .x { margin-top: 2px; } .bs-list h5 { font-size: 20px; line-height: 28px; letter-spacing: -.015em; } } /* a heading is never smaller than what it heads */
+@media (max-width: 900px) { .bs-row { --row: 44px; } } @media (min-width: 901px) { .bs-row { --row: 44px; font-size: 14px; } .bs-row b { font-size: 16px; } .bs-list h5 { font-size: 16px; } .bs-list h5 span { font-size: 14px; } } @media (min-width: 901px) and (max-width: 1400px) { .bs-row { --row: 40px; } .bs-row b { font-size: 15px; line-height: 22px; } .bs-list h5 { font-size: 15px; } }
+@media (min-width: 1772px) and (min-height: 760px) { .bs-h h4 { font-size: 22px; line-height: 28px; } .bs-h .x { margin-top: -2px; } }
 .rt-tx.go { color: var(--fg); text-decoration: underline; text-decoration-color: var(--rule-2); text-underline-offset: 3px; }
 .now .rt-tx { color: var(--accent-text); }
 .menu-nav { padding: 0 4px; }
@@ -259,22 +258,28 @@ html:not(.anim) *, html:not(.anim) *::before, html:not(.anim) *::after { transit
 /* how they stand is always said, and always in the same place. How the room works stands in front of it the first time, and goes where there is no room for both */
 @media (min-width: 901px) { .aside:has(> .hint.first) { height: 52px; flex-flow: row-reverse wrap; justify-content: flex-start; overflow: hidden; line-height: 52px; } .aside > .hint.first { order: 1; } }
 
-/* ---------- windows that are not very tall: the title and the tabs share one row ---------- */
-@media (min-width: 901px) and (max-height: 780px) {
-  .head { grid-template-columns: auto auto minmax(0, 1fr) calc(var(--g) + var(--side)); grid-template-areas: "who tabs tools tr"; grid-template-rows: 44px; box-shadow: none; }
-  .head .meta { display: none; }
-  /* without a day the way to it stands here as well, by itself */ @media (min-width: 1151px) { :root:not([data-arr]) .head .meta:has(> .way) { display: block; font-size: 0; line-height: 0; } .head .meta > .way { font-size: 15px; line-height: 20px; } .head .meta:has(> .way) > span { display: none; } }
-  .tabs { margin-left: 24px; gap: 20px; } .tab { height: 44px; padding-top: 4px; } .tab::before { inset: 0 -10px; } .tab::after { bottom: 4px; }
-  /* how many there are, or how it works, stands behind the tabs until there is something to say there. Somebody who types a need sees the answer first */
-  .aside { grid-area: tools; justify-content: flex-start; margin-right: calc(24px - var(--g)); padding: 4px 0 0 20px; } .aside .prog { display: none; } .aside:has(> .hint.first) { height: 44px; flex-direction: row; line-height: 40px; }
-  /* what there is no room for before Find is left out whole, from the end, and isn't cut through a word. <wbr>: only here may it run over */
-  .aside > .gl-n { height: 1lh; overflow: hidden; white-space: normal; } .aside > .gl-n > wbr { display: inline; } :where(.aside > .gl-n) > .tail { white-space: nowrap; }
-  .head:has(#note:not(:empty)) .aside:not(:has(.need)) { display: none; } .head:has(.aside .need) .tools > * { visibility: hidden; }
-  /* a low window has one place for words, and what Undo would take back stays in it. Only while they arrange the room, and when it is wide enough, both stand there: the tip is short then */
-  @media (min-width: 1340px) { [data-arr] .head:has(#note:not(:empty)) .aside { display: flex; pointer-events: none; } [data-arr] .head:has(#note:not(:empty)) .aside .tail { display: none; } [data-arr] .head .said { padding-left: 238px; } [data-arr] .head:has(.aside .tail) .said { padding-left: 126px; } }
+/* ---------- the row of tabs is the same row in all three tools: the tabs on the left, what finds and what adds at its right end ---------- */
+@media (min-width: 901px) {
+  .tab { font-weight: 500; letter-spacing: -.015em; color: var(--fg-2); } .tab::after { height: 2.5px; border-radius: 2px 2px 0 0; background: var(--accent); }
+  .find, .fg { flex: none; width: 190px; height: 36px; padding-left: 10px; gap: 10px; font-size: 14px; } .find:not(.near) .x { width: 32px; height: 32px; } .find:focus-within { box-shadow: inset 0 0 0 2px var(--accent); }
+  .found { top: calc(100% + 8px); left: auto; right: 0; width: 360px; } .find.near .found { left: 0; right: auto; }
+  .btn.add1 { width: auto; height: 36px; min-height: 36px; padding: 0 14px 0 12px; font-size: 14px; }
 }
-@media (min-width: 901px) and (max-width: 1060px) and (max-height: 780px) { .aside { font-size: 13px; } }
-@media (min-width: 901px) and (max-width: 1000px) and (max-height: 780px) { .aside .tail { display: none; } .aside .gl-n { font-size: 0; } .aside .gl-n > b { font-size: 13px; } } /* there is no room for the whole sentence, so it says how many are coming, and no half of the rest */
+/* Two rows at every size, as in Guests, Money and Run sheet: the title, how they stand, and what has just happened with Undo at the end of it; under that the tabs. Undo is the last thing in its row and never moves, so the same spot can be pressed again and again. Until there is something to take back the numbers end there */
+@media (min-width: 901px) {
+  .head { grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: "who aside tools" ". . ."; row-gap: var(--under); } .head > .tabs { grid-area: 2 / 1 / 3 / 3; } .head > .tr { grid-area: 2 / 2 / 3 / 4; justify-self: end; padding-left: 24px; } /* each over the column that gives way, so how wide they are says nothing about the row above */
+  .head:has(.far1), .head:has(.far1):has(.said.long) { grid-template-columns: fit-content(38%) minmax(0, 1fr) auto; }
+  .tools { padding-left: 0; } .tools:has(> .said > span:not(.vh), > .undo1:not([hidden])) { padding-left: 24px; } .said { text-align: right; } .said:not(:has(> span:not(.vh))) { padding: 0; }
+  .tabs { gap: 30px; } .tab { font-size: 18px; line-height: 26px; } .tab::before { inset: 7px -12px 8px; border-radius: 8px; } .tab:focus-visible { outline: none; } .tab:focus-visible::before { outline: 2px solid var(--fg); }
+  .aside { padding: 4px 0 0 24px; } .aside:has(> .hint.first) { height: 44px; line-height: 40px; }
+  /* What has just happened is said whole. For that how it works goes first, then the place and the days (.no-day), then what else there is to say behind the count, each part whole, and last the count itself (.no-count: titleRoom in main.js) */
+  .aside > .gl-n { height: 1lh; overflow: hidden; white-space: normal; text-align: right; } .aside > .gl-n > wbr { display: inline; } .aside > .gl-n > :is(.mn, .tail) { white-space: nowrap; }
+  .head:has(#note:not(:empty)) .aside > .hint:not(.need), .head.no-day .meta, .head.no-count .aside { display: none; }
+}
+@media (min-width: 901px) and (max-width: 1771px), (min-width: 901px) and (max-height: 759px) { .head { grid-template-rows: 44px 48px; } .tabs { gap: 24px; } .tab { height: 48px; font-size: 17px; line-height: 24px; } }
+@media (min-width: 901px) and (max-width: 1400px) { .head { grid-template-rows: 44px 44px; } .tabs { gap: 20px; } .tab { height: 44px; font-size: 16px; } }
+/* somebody who types a need sees the answer first */
+@media (min-width: 901px) and (max-width: 1399px) { .head:has(.aside .need) .said { display: none; } }
 
 /* ---------- a phone, or a tablet held upright ---------- */
 @media (max-width: 900px) {
@@ -286,7 +291,7 @@ html:not(.anim) *, html:not(.anim) *::before, html:not(.anim) *::after { transit
   .head { margin: 0; padding: 0 var(--m); grid-template-columns: 44px minmax(0, 1fr) auto; grid-template-areas: "menu who tools" "tabs tabs tabs" "aside aside aside"; grid-template-rows: 52px 44px 44px; align-items: stretch; box-shadow: none; }
   .menu { grid-area: menu; display: grid; place-items: center; width: 44px; height: 44px; margin: 4px 0 0 -12px; color: var(--fg-2); }
   .menu .ico { width: 20px; height: 20px; }
-  .head > .who { align-self: center; min-width: 0; overflow: hidden; } .who h1 { font-size: 17px; }
+  .head > .who { align-self: center; align-items: center; min-width: 0; overflow: hidden; } .who h1 { font-size: 17px; }
   .who .meta { display: block; min-width: 0; font-size: 13px; color: var(--fg-3); overflow: hidden; text-overflow: ellipsis; } .meta > span { display: none; }
   .tools { gap: 0; margin-right: -12px; padding: 0; }
   .find-b { width: 44px; height: 44px; margin: 0; padding: 0; display: flex; align-items: center; justify-content: center; border-radius: 8px; color: var(--fg-2); }
@@ -300,11 +305,11 @@ html:not(.anim) *, html:not(.anim) *::before, html:not(.anim) *::after { transit
   .finding .find .x { visibility: visible; width: 44px; height: 44px; margin-right: -4px; }
   .find input { font-size: 16px; }
   .found { left: 0; right: 0; width: auto; top: 50px; }
-  .tabs { gap: 0; padding: 2px; border-radius: 8px; background: var(--track); }
-  .tab { flex: 1; height: 40px; border-radius: 6px; }
-  .tab::before { inset: -2px 0; }
-  .tab::after { display: none; }
-  .tab[aria-selected="true"] { background: var(--picked); box-shadow: var(--picked-edge); }
+  /* the three parts are tabs like those of Guests and Money (frame/phone.css): words on one line, a purple line under the one that is open, and the fine line under all of them from edge to edge */
+  .tabs { gap: 20px; margin: 0 calc(-1 * var(--m)); padding: 0 var(--m); box-shadow: inset 0 -1px 0 var(--rule-soft); }
+  .tab { height: 44px; padding: 0; font-size: 16px; line-height: 24px; font-weight: 500; letter-spacing: -.008em; color: var(--fg2); }
+  .tab::before { inset: 0 -10px; } .tab:first-child::before { left: -16px; }
+  .tab::after { bottom: 0; height: 2.5px; border-radius: 2px; background: var(--accent); } .anim .tab::after { transition: transform 200ms var(--ease); }
   .aside { justify-content: space-between; padding: 0; }
  @media (max-width: 345px) { .aside .tail { display: none; } }
   /* arranging takes the place of the three screens until it is done */
@@ -337,9 +342,8 @@ html:not(.anim) *, html:not(.anim) *::before, html:not(.anim) *::after { transit
   .head { grid-template-columns: 44px 210px minmax(0, 1fr) auto; grid-template-areas: "menu tabs aside tools"; grid-template-rows: 48px; column-gap: 12px; align-items: center; }
   .head > .who { display: none; }
   .menu { margin-top: 0; } .add1 { top: 2px; }
-  .tabs { height: 40px; }
-  .tab { height: 36px; }
-  .tab::before { inset: -4px 0; }
+  .tabs { height: 48px; margin: 0; padding: 0; box-shadow: none; }
+  .tab { height: 48px; }
   .panel { padding-bottom: calc(48px + var(--foot)); }
   [data-arr] .aside { grid-area: 1 / 2 / 2 / 4; grid-template: 48px / auto minmax(0, 1fr) auto; } [data-arr] .aside .hint { grid-area: 1 / 2; font-size: 13px; }
 }
@@ -349,10 +353,6 @@ html:not(.anim) *, html:not(.anim) *::before, html:not(.anim) *::after { transit
   .paper, .hero-box, #lens, .lob svg, .legend svg, .segs i { forced-color-adjust: none; } .hero-box, .lob svg, .legend svg { background: var(--card); border-radius: 8px; color: var(--fg); } #stage #ground.on { opacity: 1; } .segs i { background: GrayText; } .segs .sd { background: CanvasText; } .segs .sp { background: Highlight; } }
 /* without a day the way to it stands beside the title in a narrow window as well, by itself. Where the tabs are in the same row it makes room for what has just happened */
 @media (min-width: 901px) and (max-width: 1150px) { :root:not([data-arr]) .head:not(:has(.said.long)) .meta:has(> .way) { display: block; font-size: 0; line-height: 0; } .head .meta > .way { font-size: 15px; line-height: 20px; } }
-@media (min-width: 901px) and (max-width: 1150px) and (max-height: 780px) { :root:not([data-arr]) .head.head:has(.said:not(:empty)) .meta:has(> .way) { display: none; } }
 /* what lies dark beside a sheet: without the hand Safari on a phone or a tablet makes no click of a press there, and the sheet stays */
 @media (max-width: 900px), (any-pointer: coarse) { .scrim { cursor: pointer; } }
-@media (min-width: 901px) and (max-width: 960px) and (max-height: 780px) { :root:not([data-arr]) .head:has(.meta > .way) .aside:has(.gl-n):not(:has(.need)) { display: none; } }
-@media (min-width: 961px) and (max-width: 1365px) and (max-height: 780px) { :root:not([data-arr]) .head:has(.meta > .way) .aside .gl-n { font-size: 0; } :root:not([data-arr]) .head:has(.meta > .way) .aside .gl-n > b { font-size: 15px; } }
-@media (min-width: 961px) and (max-width: 1060px) and (max-height: 780px) { :root:not([data-arr]) .head:has(.meta > .way) .aside .gl-n > b { font-size: 13px; } }
 /* a large window: what lies on the card has its edges, and in the key the sign of the two of them has the room of its ring */ @media (min-width: 1772px) and (min-height: 760px) { .bs-h { padding-left: 28px; padding-right: 18px; } .bs-list { padding: 0 8px 16px 16px; } .bs-foot { padding: 12px 28px 28px; } .legend > span:not([class]) > .lg { margin: 0 4px; } }

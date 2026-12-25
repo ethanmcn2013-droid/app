@@ -38,6 +38,8 @@ import {
   weddingTables,
   weddingSeats,
   weddingSeatRules,
+  weddingRun,
+  weddingRunLinks,
   organisationMembers,
   organisationPlanLinks,
   organisationPlans,
@@ -280,14 +282,15 @@ export async function exportAccountData(database: ExportDb, clerkId: string) {
         sql`EXISTS (SELECT 1 FROM workspace_members dm WHERE dm.workspace_id=${workLinks.destinationProjectId} AND dm.user_id=${userId})`)),
   ]);
 
-  // The Wedding hub of the Projects this person owns: guests, settings, money
-  // and seating. `exportedRow` leaves out what no file may carry: a reply link
-  // answers for a household, so neither its code nor its sealed copy goes along.
+  // The Wedding hub of the Projects this person owns: guests, settings, money,
+  // seating and the run sheet. `exportedRow` leaves out what no file may carry:
+  // a link opens a page for whoever has it, so neither its code nor its sealed
+  // copy goes along.
   const ownedWeddings: Record<string, Record<string, unknown>[]> = slugs.length
     ? Object.fromEntries(await Promise.all(([
         ["weddingHouseholds", weddingHouseholds], ["weddingGuests", weddingGuests], ["weddingSettings", weddingSettings], ["weddingCosts", weddingCosts], ["weddingPayments", weddingPayments],
         ["weddingQuotes", weddingQuotes], ["weddingSources", weddingSources], ["weddingTables", weddingTables],
-        ["weddingSeats", weddingSeats], ["weddingSeatRules", weddingSeatRules],
+        ["weddingSeats", weddingSeats], ["weddingSeatRules", weddingSeatRules], ["weddingRun", weddingRun], ["weddingRunLinks", weddingRunLinks],
       ] as const).map(async ([key, table]) => [key, (await database.select().from(table).where(inArray(table.workspaceId, slugs))).map(exportedRow)] as const)))
     : {};
 

@@ -1,8 +1,8 @@
 /**
- * What the wedding tools keep in this browser: what can be undone, and what
- * the server hasn't got yet. Guests' names and allergies are in it, so it goes
- * when somebody signs out, whichever way they do it, and when somebody else
- * comes in after them.
+ * What the wedding tools keep in this browser: what can be undone, what the
+ * server hasn't got yet, and the photo for their save the date. Guests' names
+ * and allergies are in it, so it goes when somebody signs out, whichever way
+ * they do it, and when somebody else comes in after them.
  *
  * Only what the server hasn't got yet stays, for the one it belongs to: it is
  * the only copy. Nobody else is ever shown it, and nobody else sends it.
@@ -16,7 +16,7 @@ const BEGINS = "signal-wedding-tools:";
 const SIGNED_OUT = `${BEGINS}out`;
 /** Who is in now: the mark their names begin with (`kept-mark.ts`). */
 const WHO = `${BEGINS}who`;
-/** Which weddings were deleted here, and when. A tab that still has one open keeps nothing more of it. */
+/** Which weddings were deleted here, by their id and by what they were kept under, and when. A tab that still has one open keeps nothing more of it. */
 const GONE = `${BEGINS}gone`;
 const A_DAY = 86_400_000;
 
@@ -33,6 +33,28 @@ function clear(which: (key: string) => boolean): void {
   }
 }
 
+/**
+ * Their photo for the save the date is too large for the store above, so it has
+ * one of its own, a line for each wedding and person under the same names
+ * (`wedding-tools/seating/savedate.js`). It never leaves this computer, and it
+ * goes whenever the rest goes.
+ */
+const PHOTOS = "signal-wedding-photos";
+function clearPhotos(which: (keep: string) => boolean): void {
+  if (typeof indexedDB === "undefined") return;
+  try {
+    const asked = indexedDB.open(PHOTOS, 1);
+    asked.onupgradeneeded = () => { asked.result.createObjectStore("photos"); };
+    asked.onsuccess = () => {
+      const db = asked.result, all = db.transaction("photos", "readwrite"), photos = all.objectStore("photos"), keys = photos.getAllKeys();
+      keys.onsuccess = () => { for (const key of keys.result) if (which(String(key))) photos.delete(key); };
+      all.oncomplete = all.onabort = () => db.close();
+    };
+  } catch {
+    // As above.
+  }
+}
+
 const gone = (): Record<string, number> => { try { return (JSON.parse(window.localStorage.getItem(GONE) ?? "{}") ?? {}) as Record<string, number>; } catch { return {}; } };
 const setGone = (to: Record<string, number>) => { try { if (Object.keys(to).length) window.localStorage.setItem(GONE, JSON.stringify(to)); else window.localStorage.removeItem(GONE); } catch { /* Nothing is kept here at all. */ } };
 /** The copy of a wedding says which one it is (`wedding-tools/core/net.js`). */
@@ -40,13 +62,16 @@ const isOf = (text: string | null, project: string): boolean => Boolean(text?.in
 
 /** A wedding was deleted, so its guests go from this browser too. The tools may still be open on it, here or in another tab. */
 export function forgetWedding(project: string): void {
-  setGone({ ...gone(), [project]: Date.now() });
+  let places: string[] = [];
   try {
-    const store = window.localStorage, places = new Set(Object.keys(store).filter((key) => placeOf(key) && isOf(store.getItem(key), project)).map(placeOf));
-    clear((key) => places.has(placeOf(key)));
+    const store = window.localStorage;
+    places = Object.keys(store).filter((key) => placeOf(key) && isOf(store.getItem(key), project)).map((key) => placeOf(key)!);
   } catch {
     // As above.
   }
+  setGone({ ...gone(), ...Object.fromEntries([project, ...places].map((of) => [of, Date.now()])) });
+  clear((key) => places.includes(placeOf(key)!));
+  clearPhotos((keep) => places.includes(`${BEGINS}${keep}:`));
 }
 const theirs = (person: string) => (key: string): boolean => key.startsWith(`${BEGINS}${person}-`);
 const unsent = (key: string): boolean => hasUnsent(window.localStorage, key);
@@ -57,6 +82,7 @@ export function cameIn(person: string): void {
   const old = Date.now() - A_DAY;
   if (Object.values(gone()).some((at) => at < old)) setGone(Object.fromEntries(Object.entries(gone()).filter(([, at]) => at >= old)));
   clear((key) => !theirs(person)(key) && !unsent(key));
+  clearPhotos((keep) => !keep.startsWith(`${person}-`));
 }
 
 /** `keep`: another word for each wedding and each person. It begins with the person's mark. */
@@ -66,7 +92,8 @@ export function keptFor(keep: string): ToolsStore {
   const since = Date.now();
   let over = false;
   const deleted = (text: string): boolean => {
-    if (over || !Object.entries(gone()).some(([project, at]) => at >= since && isOf(text, project))) return over;
+    // Most of what they keep doesn't say which wedding it is about: how a paper lies, or a name that was typed and not added yet.
+    if (over || !Object.entries(gone()).some(([of, at]) => at >= since && (of === place || isOf(text, of)))) return over;
     clear((key) => placeOf(key) === place);
     return (over = true);
   };
@@ -122,6 +149,7 @@ const out = () => { try { window.localStorage.setItem(SIGNED_OUT, String(Date.no
 export function forgetKept(): () => void {
   const person = now();
   clear((key) => (person !== null && theirs(person)(key)) || !unsent(key));
+  clearPhotos(() => true);
   setGone({});
   out();
   return () => { try { window.localStorage.removeItem(SIGNED_OUT); } catch { /* As above. */ } };
@@ -139,6 +167,6 @@ export function goesWithClerk(clerk: { user?: unknown; addListener: (heard: (to:
   let was = Boolean(clerk.user);
   clerk.addListener(({ user }) => {
     if (user) was = true;
-    else if (user === null && was) { was = false; clear((key) => !unsent(key)); out(); }
+    else if (user === null && was) { was = false; clear((key) => !unsent(key)); clearPhotos(() => true); out(); }
   });
 }

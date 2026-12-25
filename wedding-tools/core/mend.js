@@ -30,11 +30,13 @@ const { onto, meeting, ready, listed, nothingLost, upon, knownIn, knownOf, budge
   /* everything in a quarter that has an id. In the room that can be a table, or somebody whose chair came free: so only in the other two */
   /* whoever is on the list is meant, and not who was taken off it before under the same invitation. Of several times it is the last one, as in elsewhere() */
   const things = once((q) => { const out = new Map(), go = (x) => { if (named(x) && !out.has(x.id)) out.set(x.id, x); if (box(x)) for (const k in x) go(x[k]); }; if (q.households) { go(q.households); go([...(q.off || [])].reverse()); } go(q); return out; }), plain = once((money) => asTyped({ money }).money);
-  const knownIn = (W) => (part, id) => { const q = part === "people" ? W.people : part === "money" && W.money && plain(W.money); return q ? things(q).get(id) : undefined; };
+  /* the things of the run sheet are asked for as "run:drinks". In what a page says it knew they stand beside the costs, and some of those have the same names */
+  const dayThings = once((run) => new Map(run.list.map((x) => [`run:${x.id}`, { ...x, id: `run:${x.id}` }])));
+  const knownIn = (W) => (part, id) => { if (part === "run") return W.run ? dayThings(W.run).get(id) : undefined; const q = part === "people" ? W.people : part === "money" && W.money && plain(W.money); return q ? things(q).get(id) : undefined; };
   /* whatever comes as a whole, and whoever has paid something in it. Each invitation that goes, or that somebody comes onto or leaves: whoever else is on it by then was not known. And each cost: neither was any other payment */
   const knownOf = (steps, was) => {
     const out = new Map(), add = (part, id) => { const x = was(part, id); if (x) out.set(id, x); return x; }, go = (part, v) => { if (!box(v)) return; if (typeof v.from === "string") add(part, v.from); if (!(named(v) && add(part, v.id))) for (const k in v) go(part, v[k]); };
-    for (const [path, v] of steps) { if (path[0] === "people" && path[1] === "households" && (path.length === 3 || path.length === 5 && path[3] === "people" || path[3] === "newIn" || path[3] === "invited") || path[0] === "money" && ["costs", "people"].includes(path[1])) add(path[0], path[2]); go(path[0], v); } return [...out.values()];
+    for (const [path, v] of steps) { if (path[0] === "people" && path[1] === "households" && (path.length === 3 || path.length === 5 && path[3] === "people" || path[3] === "newIn" || path[3] === "invited") || path[0] === "money" && ["costs", "people"].includes(path[1])) add(path[0], path[2]); if (path[0] === "run") { if (path[1] === "list" && typeof path[2] === "string") add("run", `run:${path[2]}`); } else go(path[0], v); } return [...out.values()];
   };
   /* ---------- the same thing, made twice ----------
      Both can make the same thing at the same moment: a usual cost of Money, their own money, or somebody who gives something and has the same name. It has the same id on both pages (bothId, in money/model.js), so it is one thing. A page from before
@@ -87,7 +89,7 @@ const { onto, meeting, ready, listed, nothingLost, upon, knownIn, knownOf, budge
      other one has left it, can be without it when something comes that belongs in there. And whoever had none before takes the whole of it away with Undo
        ready    makes the place for it: a list is empty to begin with, and what only means something as a whole is as it is now, or as they knew it
        listed   a list that goes as a whole: only those costs that the same steps put back on the list leave it, and only whom that page knew is no longer new. What the other one has put in there stays */
-  const PLACES = new Set(["gone", "newIn", "backTo", "told", "house", "head", "each", "headWas", "before"]);
+  const PLACES = new Set(["gone", "newIn", "backTo", "told", "house", "head", "each", "headWas", "before", "without"]);
   const ready = (W, steps, was, now) => {
     const place = (x, y, path, i) => {
       if (!box(x) || i > path.length - 2) return x; const k = path[i];
@@ -106,7 +108,20 @@ const { onto, meeting, ready, listed, nothingLost, upon, knownIn, knownOf, budge
   };
   /* a usual cost that has only just got something: before that it was an empty line on both screens. What was filled in on the page goes onto the one that is here, and nothing goes over it that was left empty */
   const blank = (v, day) => ({ id: v.id, name: v.usual, group: v.group, state: "guess", amount: null, guess: null, head: null, who: v.who && v.who === day?.place ? v.who : null, phone: null, email: null, note: null, pays: [], quotes: [], split: null, usual: v.usual, ...("typed" in v && { typed: v.typed }) });
-  const onto = (W, steps, was = () => undefined, now = W) => {
+  /* A thing of the day stands in its list only for as long as something about it isn't usual, so it comes and goes with one press, while the other one may have typed something else about the same thing. So it goes by its fields: what was typed goes into the
+     one that is here, only what was known of it leaves with it, and when it isn't here at all the first field brings it back. One of their own that is gone was taken back by whoever made it: then there is nothing to write into. And whoever takes it back takes all of it, whatever the other one knows of it by now: half a thing says nothing */
+  const theDay = (W, steps, was) => {
+    if (!W.run || !steps.some(([p]) => p[0] === "run" && p[1] === "list")) return steps; const { list } = W.run, about = new Map(), said = new Set(), usual = new Set(Run.USUAL.map((u) => u.id));
+    const mine = ([p]) => p[0] === "run" && p[1] === "list" && typeof p[2] === "string" && !/^[>+#=-]$/.test(p[2]); for (const x of steps) if (mine(x)) about.set(x[0][2], [...(about.get(x[0][2]) || []), x]);
+    const one = (step) => {
+      if (!mine(step)) return [step]; const [[, , id, f, ...deep], v] = step, is = list.find((x) => x.id === id), k = { ...was("run", `run:${id}`), id }; counts(list.length / 2);
+      if (f === undefined) return !is || v === undefined && !usual.has(id) ? [step] : diff({ list: [k] }, { list: [v || { id }] }).flatMap(([p, ...x]) => one([["run", ...p], ...x])); if (is && (!deep.length || Object.hasOwn(is, f)) || !is && !usual.has(id)) return [step];
+      if (said.has(`${id} ${f}`)) return []; said.add(`${id} ${f}`); const x = apply({ run: { list: [k] } }, about.get(id)).run.list[0]?.[f]; if (x === undefined) return []; if (is || said.has(id)) return [[["run", "list", id, f], x]]; said.add(id); return [[["run", "list", id], { id, [f]: x }]];
+    };
+    return steps.flatMap(one);
+  };
+  const onto = (W, l, was = () => undefined, now = W) => {
+    const steps = theDay(W, l, was);
     const here = knownIn(W), at = (path) => path.reduce((x, k) => (Array.isArray(x) ? x.find((y) => y?.id === k) : x?.[k]), W);
     const carry = (part, v) => {
       if (!box(v)) return v; if (Array.isArray(v)) return kept(v, v.map((x) => carry(part, x))); const old = named(v) && was(part, v.id), is = old && here(part, v.id);
@@ -117,7 +132,7 @@ const { onto, meeting, ready, listed, nothingLost, upon, knownIn, knownOf, budge
       const l = invited(step); if (l) return l; const [path, v] = step; if (!box(v)) return [step];
       /* the first thing they took off the list of costs. The other one can have done the same */
       if (path.length === 2 && path[1] === "gone" && Array.isArray(v) && W.money.gone?.length) return v.map((g, i) => [["money", "gone", "+", W.money.gone.length + i, 1], carry("money", g)]);
-      if (named(v) && path.at(-1) === v.id && !was(path[0], v.id) && at(path)) return path[1] === "costs" && v.usual ? diff({ costs: [blank(v, W.day)] }, { costs: [v] }).map(([p, ...x]) => [["money", ...p], ...x]) : []; const n = carry(path[0], v); return [n === v ? step : [path, n]];
+      if (path[0] === "run") return named(v) && path[1] === "given" && at(path) ? [] : [step]; if (named(v) && path.at(-1) === v.id && !was(path[0], v.id) && at(path)) return path[1] === "costs" && v.usual ? diff({ costs: [blank(v, W.day)] }, { costs: [v] }).map(([p, ...x]) => [["money", ...p], ...x]) : []; const n = carry(path[0], v); return [n === v ? step : [path, n]];
     });
   };
 
@@ -455,6 +470,6 @@ const mend = (() => {
   };
   return Object.assign((W, was = null) => {
     let N = W; const one = (k, f) => { const q = f(N, was); if (q !== N[k]) N = { ...N, [k]: q }; };
-    one("people", people); one("room", room); let bad = true; try { bad = wrong(settle(N), ["money"]).length > 0; } catch { /* the sums can't even be done */ } if (bad) one("money", money); return N;
+    one("people", people); one("room", room); if (N.run) one("run", (W) => (Run.faults(W.run).length ? Run.mended(W.run) : W.run)); let bad = true; try { bad = wrong(settle(N), ["money"]).length > 0; } catch { /* the sums can't even be done */ } if (bad) one("money", money); return N;
   }, { answers });
 })();

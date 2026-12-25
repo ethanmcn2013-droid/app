@@ -1,5 +1,5 @@
 /* === store ===
-   One wedding, one key and one list of steps for all three tools. The wedding changes the moment something is pressed, and whatever moves on the screen comes after.
+   One wedding, one key and one list of steps for all of the tools. The wedding changes the moment something is pressed, and whatever moves on the screen comes after.
      Core.put(part, next, how)   a step. next: the wedding with other quarters in it. how: { text, far, was, again, op, a, at, join, quiet }. Gives the step, or null when nothing changed
      Core.note(next)             something to remember that is no step, such as the table Seating suggests next
      Core.undo(), redo()         the last step of whichever tool, back or again. Gives the step: its part says where it was done
@@ -9,7 +9,7 @@
      Core.on(f)                  f(why) after all of these, and after a change made in another window. why.before: the wedding as it was, for followed()
      Core.met(is, D, tells, known, unsaved, typed)    what somebody else has changed, out of the server's (net.js). No step either, and in every older and newer version too. unsaved: the presses that weren't on the server before it, and whether they are now. typed: the sums they typed for all of it (budgetedBy, in mend.js)
      Core.say(text, refused)     a few words beside Undo, for a while, in whichever tool is up. why.kind is "say" then, and nothing has changed. refused, without words: what they pressed can't be done, and why stands there for good (shut, in line.js)
-   A step: { part, at, text, said, far, was, again, op, a, keep }. part: guests, money or seating. at: the screen it was done on. said: the whole sentence, when text is only what the step is called ("Orla and Tom at
+   A step: { part, at, text, said, far, was, again, op, a, keep }. part: guests, money, seating or run. at: the screen it was done on. said: the whole sentence, when text is only what the step is called ("Orla and Tom at
    Rowan"). far: the sentence with the names in it, for the other parts, when text has none. keep: the old quarters, and only those that changed. when: when it was done. quiet: Money only looks at it, see look(). load, name, top: the wedding that was open before */
 const KEEP = "signal-wedding-1", ASIDE = "signal-wedding-unread", SHAPE = 1, MOST = 200, KEPT = 40, ROOM = 1.6e6; // KEPT, ROOM: this many steps are saved, in this many letters. A browser has room for five million
 /* A wedding that an older version saved, brought up to date. When W gets another shape: SHAPE goes up by one, and a line comes here from the old number that turns the old W into the new one. It runs on the steps too, so
@@ -32,17 +32,19 @@ const Core = (() => {
   const write = () => {
     if (wire?.over && get() !== mine) return; let left = ROOM; const l = (from) => { const o = []; for (const h of from.slice(-KEPT).reverse()) { const t = step(h); if ((left -= t.length) < 0) break; o.unshift(t); } return o; }, b = l(back), f = l(fwd), q = JSON.stringify;
     /* a browser with little room left keeps at least the wedding */
-    for (const [x, y] of [[b, f], [b.slice(-8), []], [[], []]]) try { const t = `{"v":${SHAPE},"name":${q(name)},"S":{"rev":${W.rev},${PARTS.map((k) => `"${k}":${text(W[k])}`).join()}},"top":${q(top)},"fwd":[${y}],"back":[${x}],"by":${q(me)}${wire ? `,"net":${wire.text(W)}` : ""}}`; localStorage.setItem(KEEP, t); mine = t; saved = true; return; } catch { saved = false; }
+    for (const [x, y] of [[b, f], [b.slice(-8), []], [[], []]]) try { const t = `{"v":${SHAPE},"name":${q(name)},"S":{"rev":${W.rev},${FOUR.map((k) => `"${k}":${text(W[k])}`).join()}},"run":${text(W.run)},"top":${q(top)},"fwd":[${y}],"back":[${x}],"by":${q(me)}${wire ? `,"net":${wire.text(W)}` : ""}}`; localStorage.setItem(KEEP, t); mine = t; saved = true; return; } catch { saved = false; }
   };
+  /* The run sheet is written beside the other four and not among them: a page from before it refuses a wedding with something in it that it doesn't know. When such a page has written since, nothing is said about the run sheet: then it is as it was here, or as the server has it */
+  const FOUR = PARTS.filter((k) => k !== "run"), sheet = (r) => (r === undefined ? W?.run || wire && DOOR.first.W.run || Run.NONE : Run.faults(r).length ? Run.mended(r) : r);
   const save = (small = false, h = null, kind = "do") => { wire?.changed(small, h, kind); write(); }; // small: it was no step, so it can wait for the next one. h: the step, and kind: it was done, undone, or done again
-  const obj = (o) => !!o && typeof o === "object" && !Array.isArray(o), SIGN = { day: (q) => Array.isArray(q.couple), people: (q) => Array.isArray(q.households) && obj(q.ids), money: (q) => Array.isArray(q.costs), room: (q) => Array.isArray(q.tables) && Array.isArray(q.freed) }, sound = (o) => obj(o) && Object.keys(o).every((k) => SIGN[k]) && Object.entries(o).every(([k, q]) => obj(q) && SIGN[k](q));
+  const obj = (o) => !!o && typeof o === "object" && !Array.isArray(o), SIGN = { day: (q) => Array.isArray(q.couple), people: (q) => Array.isArray(q.households) && obj(q.ids), money: (q) => Array.isArray(q.costs), room: (q) => Array.isArray(q.tables) && Array.isArray(q.freed), run: (q) => !Run.faults(q).length }, sound = (o) => obj(o) && Object.keys(o).every((k) => SIGN[k]) && Object.entries(o).every(([k, q]) => obj(q) && SIGN[k](q));
   /* a step that makes no sense, and all that are older: they stand on it */
-  const steps = (l, up) => { const o = []; for (const h of (Array.isArray(l) ? l : []).reverse()) { if (!obj(h) || typeof h.text !== "string" || !["guests", "money", "seating"].includes(h.part) || !obj(h.keep) || !Object.keys(h.keep).length || !up(h.keep)) break; o.unshift(h); } return o; };
+  const steps = (l, up) => { const o = []; for (const h of (Array.isArray(l) ? l : []).reverse()) { if (!obj(h) || typeof h.text !== "string" || !Object.hasOwn(TITLE, h.part) || !obj(h.keep) || !Object.keys(h.keep).length || !up(h.keep)) break; o.unshift(h); } return o; };
   const read = (t = get()) => {
     try {
       const o = JSON.parse(t); if (!obj(o) || !(o.v <= SHAPE)) return null;
       const up = (w) => { for (let v = o.v; v < SHAPE; v++) UP[v](w); if (w.money && w.money.m !== 2) w.money = moneyIn(M.renew({ ...moneyOf({ ...o.S, ...w }) }), w.money.typed); return sound(omit(w, ["rev"])); };
-      if (!obj(o.S) || !up(o.S) || !PARTS.every((k) => o.S[k]) || !Number.isInteger(o.S.rev)) return null; const { h, p } = o.S.people.ids, S = settle(o.S); if (!wire && wrong(S).length) return null;
+      if (!obj(o.S)) return null; o.S.run = sheet(o.run); if (!up(o.S) || !PARTS.every((k) => o.S[k]) || !Number.isInteger(o.S.rev)) return null; const { h, p } = o.S.people.ids, S = settle(o.S); if (!wire && wrong(S).length) return null;
       return { S, name: typeof o.name === "string" ? o.name : "mara", back: steps(o.back, up), fwd: steps(o.fwd, up), top: { h: Math.max(h, +o.top?.h || 0), p: Math.max(p, +o.top?.p || 0) }, by: o.by, net: o.net };
     } catch { return null; }
   };
@@ -80,7 +82,7 @@ const Core = (() => {
     try { is = settle(is); let bad = wrong(is); if (bad.length && wire) { is = settle(mend(is, was)); const had = wrong(was); bad = wrong(is).filter((x) => !had.includes(x)); } if (bad.length) throw new Error(bad[0]); } catch (e) { from().length = 0; save(); return refused(false, "a step that can not be taken:", e.message); }
     const s = { ...h, ...(kind === "redo" && { when: Date.now() }), keep: h.load ? pick(W, PARTS) : kept(was, is), ...(h.load && { name, top }) }; to().push(s); if (h.load) ({ name, top } = h); now(is); save(false, h, kind); tell({ kind, part: h.part, op: h.op, text: h.text, step: s, load: !!h.load, before: was }); return h;
   };
-  const load = (made, how) => { if (wire) return; /* in the app there is one wedding, and it is theirs: no sample ever takes its place */ fresh(null); back.push({ ...how, at: how.part, when: Date.now(), load: true, name, top, keep: pick(W, PARTS) }); if (back.length > MOST) back.shift(); name = made.name; top = { h: 0, p: 0 }; fwd = []; const was = W; now(made.W); save(); tell({ kind: "load", part: how.part, text: how.text, load: true, before: was }); };
+  const load = (made, how) => { if (wire) return; /* in the app there is one wedding, and it is theirs: no sample ever takes its place */ fresh(null); back.push({ ...how, at: how.part, when: Date.now(), load: true, name, top, keep: pick(W, PARTS) }); if (back.length > MOST) back.shift(); name = made.name; top = { h: 0, p: 0 }; fwd = []; const was = W; now(Run.of(made.W)); save(); tell({ kind: "load", part: how.part, text: how.text, load: true, before: was }); };
 
   /* ---------- what somebody else did ----------
      is: the wedding with it. D: the same as steps (steps.js), for the versions that are kept: it goes into every one of them, the older and the newer, so Undo only ever takes back what was done here. known: what they knew when they
@@ -139,7 +141,7 @@ const Core = (() => {
        A wedding from the address goes on counting from the saved one, or that older one would look like the newer and take its place. It is only saved once something in it has changed */
     start: (w, own) => {
       if (W) return; const t = get(), o = read(); mine = t; if (!o && t) try { localStorage.setItem(ASIDE, t); } catch {}
-      if (wire) { name = "yours"; W = { ...DOOR.first.W, rev: typedAt(DOOR.first.W) }; if (o?.net) adopt({ ...o, name }); return wire.start(!!o?.net); }
+      if (wire) { name = "yours"; W = Run.of({ ...DOOR.first.W, rev: typedAt(DOOR.first.W) }); if (o?.net) adopt({ ...o, name }); return wire.start(!!o?.net); }
       if (o && !w) { adopt(o); saved = true; return; }
       const m = made(w || "mara", own); name = m.name; W = { ...m.W, rev: o ? o.S.rev : 0 }; const { h, p } = W.people.ids; top = { h, p }; if (!w) save();
     },

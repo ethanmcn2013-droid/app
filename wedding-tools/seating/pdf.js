@@ -13,25 +13,26 @@ const paintRows = async (cv, pg, k, top, pics) => {
   const c = cv.getContext("2d", { willReadFrequently: true }), y0 = top / k, y1 = (top + cv.height) / k; let t = performance.now(), n = 0;
   const rest = async (heavy) => { if (!heavy && ++n % 12) return; c.getImageData(0, 0, 1, 1); if (performance.now() - t > 14) { await breathe(); t = performance.now(); } };
   c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 1; c.fillStyle = "#fff"; c.fillRect(0, 0, cv.width, cv.height); c.setTransform(k, 0, 0, k, 0, -top); c.imageSmoothingEnabled = true; c.imageSmoothingQuality = "high";
+  const line = (q) => { const p = new Path2D(q.d); if (q.fill && q.fill !== "none") { c.fillStyle = q.fill; c.fill(p); }
+      if (q.stroke) { c.strokeStyle = q.stroke; c.lineWidth = q.sw; c.lineJoin = "miter"; c.miterLimit = 4; c.lineCap = q.cap || "butt"; c.setLineDash(q.dash ? q.dash.split(" ").map(Number) : []); c.stroke(p); } };
+  for (const q of pg.it) if (q.low) line(q); // the ground under the painting
   for (const q of pg.it) if (q.art) {
     const a = Math.max(0, Math.floor(q.y * k - top)), z = Math.min(cv.height, Math.ceil((q.y + q.h) * k - top)), n = Math.max(1, Math.round((z - a) * q.w * k / 1.2e6));
-    for (let i = 0; i < n; i++) { const u = Math.round(a + (z - a) * i / n), v = Math.round(a + (z - a) * (i + 1) / n); if (v <= u) continue; c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.beginPath(); c.rect(0, u, cv.width, v - u); c.clip(); c.setTransform(k, 0, 0, k, 0, -top); c.drawImage(pics[q.art], q.x, q.y, q.w, q.h); c.restore(); await rest(true); }
+    for (let i = 0; i < n; i++) { const u = Math.round(a + (z - a) * i / n), v = Math.round(a + (z - a) * (i + 1) / n); if (v <= u) continue; c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.beginPath(); c.rect(0, u, cv.width, v - u); c.clip(); c.setTransform(k, 0, 0, k, 0, -top); if (q.over) c.globalCompositeOperation = "multiply"; c.drawImage(pics[q.art], q.x, q.y, q.w, q.h); c.restore(); await rest(true); }
   }
   for (const q of pg.it) {
+    if (q.screen) continue; // the crease is only on the screen
     if (q.leaf) {
-      if (q.y > y1 || q.y + q.h < y0) continue; c.save(); c.translate(q.x, q.y); c.scale(q.s, q.s); paintLeaf(c, leafArt(q.leaf, q.mini)); c.restore(); await rest(!q.mini);
-    } else if (q.d) {
-      const p = new Path2D(q.d); if (q.fill && q.fill !== "none") { c.fillStyle = q.fill; c.fill(p); }
-      if (q.stroke) { c.strokeStyle = q.stroke; c.lineWidth = q.sw; c.lineJoin = "miter"; c.miterLimit = 4; c.lineCap = q.cap || "butt"; c.setLineDash(q.dash ? q.dash.split(" ").map(Number) : []); c.stroke(p); }
-    }
+      if (q.y > y1 || q.y + q.h < y0) continue; c.save(); if (q.r) { c.translate(q.x + q.w / 2, q.y + q.h / 2); c.rotate(q.r * Math.PI / 180); c.translate(-q.w / 2, -q.h / 2); } else c.translate(q.x, q.y); c.scale(q.s, q.s); paintLeaf(c, leafArt(q.leaf, q.mini)); c.restore(); await rest(!q.mini);
+    } else if (q.d && !q.low) line(q);
   }
   // words are set at their true number of dots, so every letter is as sharp as the paper allows
   c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 1; c.textBaseline = "alphabetic"; c.textAlign = "left"; if ("textRendering" in c) c.textRendering = "geometricPrecision";
   for (const q of pg.it) if (q.t != null && !q.say && q.y - 1.4 * q.z < y1 && q.y + .6 * q.z > y0) {
-    c.font = fontAt(q.f, q.z * k); c.fillStyle = q.c; const x = q.x * k, y = q.y * k - top;
+    c.font = fontAt(q.f, q.z * k); c.fillStyle = q.c; const x = q.x * k, y = q.y * k - top; if (q.r) { c.save(); c.translate(q.rx * k, q.ry * k - top); c.rotate(q.r * Math.PI / 180); c.translate(-q.rx * k, top - q.ry * k); }
     // a letter on its own is given a space after it: one browser engine draws a single letter without looking at the kind of figures asked for
     if (!q.ls) c.fillText(q.t.length > 1 ? q.t : q.t + " ", x, y); else { let s = "", n = 0; for (const ch of q.t) { c.fillText(ch, x + c.measureText(s).width + n++ * q.ls * q.z * k, y); s += ch; } }
-    await rest();
+    if (q.r) c.restore(); await rest();
   }
 };
 const jpeg = (cv, q) => new Promise((ok, no) => cv.toBlob((b) => b ? b.arrayBuffer().then((a) => ok(new Uint8Array(a)), no) : no(new Error("no picture")), "image/jpeg", q));
@@ -48,6 +49,10 @@ const joinAt = (pg, y, far) => {
 const picture = async (hold, pg, pics) => {
   const big = pg.w > 400, k = (big ? 200 : 300) / INCH, W = Math.round(pg.w * k), H = Math.round(pg.h * k), cv = hold.children[pg.upright ? 1 : 0], cut = W * H > MOST ? joinAt(pg, pg.h / 2, (MOST / W - H / 2) / k - 4) : null, v = cut?.map((c) => c[2]), out = [];
   for (const [a, b] of cut ? [[Math.floor((Math.min(...v) - 2) * k), H], [0, Math.ceil((Math.max(...v) + 2) * k)]] : [[0, H]]) { cv.width = W; cv.height = b - a; await paintRows(cv, pg, k, a, pics); out.push({ w: W, h: b - a, y: (H - b) / H, part: (b - a) / H, cut: a ? null : cut, data: await jpeg(cv, big ? .92 : .94) }); await breathe(); }
+  if (pg.bleed) { // past the edge of the card it goes on as in a mirror, so a leaf that is cut there is still a leaf when the knife is a hair off
+    const b = Math.round(pg.bleed * k), o = document.createElement("canvas"), c = o.getContext("2d"), X = W + 2 * b, Y = H + 2 * b; o.width = X; o.height = Y; const at = (...m) => c.setTransform(...m);
+    c.drawImage(cv, b, b); at(-1, 0, 0, 1, b, 0); c.drawImage(cv, 0, 0, b, H, 0, b, b, H); at(-1, 0, 0, 1, W + 2 * b, 0); c.drawImage(cv, W - b, 0, b, H, 0, b, b, H); at(1, 0, 0, -1, 0, b); c.drawImage(o, 0, b, X, b, 0, 0, X, b); at(1, 0, 0, -1, 0, H + 2 * b); c.drawImage(o, 0, H, X, b, 0, 0, X, b);
+    out[0] = { ...out[0], w: X, h: Y, data: await jpeg(o, .94) }; o.width = o.height = 0; }
   cv.width = cv.height = 0; return out;
 };
 
@@ -61,14 +66,15 @@ const write = (pages, shots, title) => {
   // every different letter gets a number of its own; the widths are the real ones, so marking a name marks where it stands
   const ids = new Map(), wide = [], idOf = (ch) => { let i = ids.get(ch); if (!i) { ids.set(ch, i = ids.size + 1); wide.push(Math.round(wideOf(ch, 1000, "r"))); } return i; };
   let next = 10; const kids = pages.map((pg, i) => {
-    const w = pg.w * UNIT, h = pg.h * UNIT, me = next++, text = next++, ims = shots[i].map((s) => { const n = next++; obj(n, `/Type /XObject /Subtype /Image /Width ${s.w} /Height ${s.h} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode`, s.data); return n; });
+    const w = pg.w * UNIT, h = pg.h * UNIT, b = (pg.bleed || 0) * UNIT, me = next++, text = next++, ims = shots[i].map((s) => { const n = next++; obj(n, `/Type /XObject /Subtype /Image /Width ${s.w} /Height ${s.h} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode`, s.data); return n; });
     const edge = (l) => `0 ${n2(h)} m ${l.map(([x0, x1, y]) => `${n2(x0 * UNIT)} ${n2(h - y * UNIT)} l ${n2(x1 * UNIT)} ${n2(h - y * UNIT)} l`).join(" ")} ${n2(w)} ${n2(h)} l h W n `;
-    let c = shots[i].map((s, j) => `q ${s.cut ? edge(s.cut) : ""}${n2(w)} 0 0 ${n2(h * s.part)} 0 ${n2(h * s.y)} cm /I${j} Do Q`).join("\n") + "\nBT 3 Tr\n";
+    let c = (b ? `1 0 0 1 ${n2(b)} ${n2(b)} cm\n` : "") + shots[i].map((s, j) => `q ${s.cut ? edge(s.cut) : ""}${n2(w + 2 * b)} 0 0 ${n2(h * s.part + 2 * b)} ${n2(-b)} ${n2(h * s.y - b)} cm /I${j} Do Q`).join("\n") + "\nBT 3 Tr\n";
     for (const q of pg.it) if (q.t != null && !q.say && q.t.trim()) {
       let l = [...q.t]; if (RIGHT.test(q.t)) l = l.reverse(); const l2 = l.map(idOf), own = l2.reduce((n, id) => n + wide[id - 1], 0) / 1000 * q.z; if (!own) continue;
-      c += `/F ${n2(q.z * UNIT)} Tf ${n2(100 * q.w / own)} Tz 1 0 0 1 ${n2(q.x * UNIT)} ${n2(h - q.y * UNIT)} Tm <${l2.map(hex4).join("")}> Tj\n`;
+      const a = (q.r || 0) * Math.PI / 180, cs = Math.cos(a), sn = Math.sin(a), dx = q.x - (q.rx || 0), dy = q.y - (q.ry || 0), [X, Y] = q.r ? [q.rx + dx * cs - dy * sn, q.ry + dx * sn + dy * cs] : [q.x, q.y]; // words that lean with their table
+      c += `/F ${n2(q.z * UNIT)} Tf ${n2(100 * q.w / own)} Tz ${q.r ? [cs, -sn, sn, cs].map(n2).join(" ") : "1 0 0 1"} ${n2(X * UNIT)} ${n2(h - Y * UNIT)} Tm <${l2.map(hex4).join("")}> Tj\n`;
     }
-    obj(text, "", c + "ET"); obj(me, `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${n2(w)} ${n2(h)}] /TrimBox [0 0 ${n2(w)} ${n2(h)}] /Resources << /XObject << ${ims.map((n, j) => `/I${j} ${n} 0 R`).join(" ")} >> /Font << /F 4 0 R >> >> /Contents ${text} 0 R >>`); return me;
+    obj(text, "", c + "ET"); obj(me, `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${n2(w + 2 * b)} ${n2(h + 2 * b)}]${b ? ` /BleedBox [0 0 ${n2(w + 2 * b)} ${n2(h + 2 * b)}]` : ""} /TrimBox [${n2(b)} ${n2(b)} ${n2(w + b)} ${n2(h + b)}] /Resources << /XObject << ${ims.map((n, j) => `/I${j} ${n} 0 R`).join(" ")} >> /Font << /F 4 0 R >> >> /Contents ${text} 0 R >>`); return me;
   });
   const letters = [...ids.keys()], sets = []; for (let i = 0; i < letters.length; i += 100) sets.push(letters.slice(i, i + 100).map((ch, j) => `<${hex4(i + j + 1)}> <${utf16(ch)}>`)); const blank = bytesOf(BLANK), d = new Date().toISOString().replace(/[-:T]/g, "").slice(0, 14), id = Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, "0")).join("");
   obj(1, "<< /Type /Catalog /Pages 2 0 R /Lang (en-IE) /ViewerPreferences << /DisplayDocTitle true /PrintScaling /None >> >>");
@@ -100,7 +106,19 @@ let known = !window.claude?.use, hands = null; const asked = known ? Promise.res
 let last = null; const begin = ({ key, pages, title }) => { if (last?.key === key) return last; const me = last = { key, step: null }; me.made = make(pages(), title, (i) => me.step?.(i)); me.made.catch(() => { if (last === me) last = null; }); return me; };
 const save = async ({ key, pages, name, about, title, step }) => {
   if (known && !hands && framed) return { text: NO_WAY };
-  const done = { ok: true, text: `Look in your downloads for ${name.replace(/-/g, "\u2060-\u2060")}. ${about}.` }; const job = begin({ key, pages, title }); job.step = step; const blob = await job.made;
+  const job = begin({ key, pages, title }); job.step = step; return hand(await job.made, name, about);
+};
+/* one page as a JPEG, as sharp as it is in the PDF: an A6 card is 1240 by 1748. On a phone it goes to the list of those it can be sent to, and everywhere else where a PDF goes. send: they are on a phone */
+save.picture = async ({ page, name, title, send }) => {
+  if (known && !hands && framed) return { text: NO_WAY.replace("the PDF", "the picture") };
+  const hold = document.createElement("div"), pics = {}; hold.setAttribute("aria-hidden", "true"); hold.style.cssText = "position:absolute;width:0;height:0;overflow:hidden"; hold.innerHTML = `<canvas></canvas><canvas style="font-variant-numeric:lining-nums"></canvas>`; /* the figures stand on their line here too: see make() */ document.body.append(hold); let one;
+  try { for (const k of new Set(page.it.map((q) => q.art).filter(Boolean))) pics[k] = await painting(k); [one] = await picture(hold, { ...page, bleed: 0 }, pics); } finally { hold.remove(); for (const k in pics) pics[k].close?.(); }
+  const blob = new Blob([one.data], { type: "image/jpeg" });
+  if (send && !hands && window.File) { const files = [new File([blob], name, { type: "image/jpeg" })]; if (navigator.canShare?.({ files })) try { await navigator.share({ files, title }); return { ok: true, text: "" }; } catch (e) { if (e?.name === "AbortError") return { text: "" }; } }
+  return hand(blob, name, `${one.w} by ${one.h} pixels, ready to send`);
+};
+const hand = async (blob, name, about) => {
+  const done = { ok: true, text: `Look in your downloads for ${name.replace(/-/g, "\u2060-\u2060")}. ${about}.` };
   const d = known ? hands : await Promise.race([asked, wait(8000).then(() => null)]);
   if (d) try { const r = await d.save({ filename: name, data: blob }); if (r?.status && r.status !== "saved") return { text: `${name} was not saved.` }; return done; } catch (e) {
     const c = e?.code; if (c === "declined") return { text: `${name} was not saved.` }; if (c === "rate_limited") return { text: "That was a lot of files at once. Wait a minute, then try again." }; if (c === "too_large") return { text: "This PDF is too large to save here. Open the page in your browser to save it." }; if (framed) return { text: NO_WAY };

@@ -4,9 +4,9 @@ import type { Besides } from "./besides.mjs";
 import type { Leaves } from "./leaves.mjs";
 import type { ToolsStore } from "./store.mjs";
 
-export type ToolName = "guests" | "money" | "seating";
+export type ToolName = "guests" | "money" | "seating" | "run";
 /** The word on a tool's row. */
-export type ToolLabel = "Guests" | "Money" | "Seating";
+export type ToolLabel = "Guests" | "Money" | "Seating" | "Run sheet";
 export type ToolsTheme = "light" | "dark";
 
 /** One tool as the build makes it. Nobody but openTools() looks inside. */
@@ -18,14 +18,15 @@ export type MakeCore = { readonly makes: "the wedding" };
  * Where things are in the app that the tools only speak of. The first three are
  * where the couple set the wedding's date, its name and its currency, and
  * `reopen` is where a completed one is opened again. `reply` stands in front of
- * the word in a family's own link, while the server gives none.
+ * the word in a family's own link, while the server gives none. `wedding` is no
+ * address: it is what this wedding and this person are kept under in the browser.
  */
-export type ToolWays = Readonly<{ date?: string; name?: string; money?: string; reopen?: string; reply?: string; menu?: () => void; /** Home has links to every page of the wedding: the address of one, such as "/guests", and the way there without a link. */ to?: (page: string) => string; go?: (href: string) => void }>;
+export type ToolWays = Readonly<{ date?: string; name?: string; money?: string; reopen?: string; reply?: string; wedding?: string; menu?: () => void; /** Home has links to every page of the wedding: the address of one, such as "/guests", and the way there without a link. */ to?: (page: string) => string; go?: (href: string) => void }>;
 
 /** What Seating shows of the couple's venue, and the three things they can tell it. */
 export type ToolsVenue = Readonly<{ venue: object; door: object }>;
 
-/** One thing in a tool: a family, a cost or a table. */
+/** One thing in a tool: a family, a cost, a table or a thing of the day. */
 export type ToolThing = Readonly<{ part: ToolName; id: string }>;
 
 export type OpenTools = Readonly<{
@@ -47,7 +48,7 @@ export type OpenTools = Readonly<{
   ways?: ToolWays;
   leaves?: Leaves;
   venue?: ToolsVenue | null;
-  /** Home stands alone: the other three aren't made with it. */
+  /** Home stands alone: the other tools aren't made with it. */
   only?: "home";
   /** With it: what Home knows besides the wedding. */
   home?: Besides;

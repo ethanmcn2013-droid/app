@@ -2,7 +2,7 @@
  * The door between the wedding tools on the screen (`wedding-tools/`) and the
  * server. Both halves are built against this file.
  *
- * The tools keep one wedding in memory, with four parts. Its fields are listed
+ * The tools keep one wedding in memory, with five parts. Its fields are listed
  * in `src/lib/wedding/tools/README.md`. The server keeps the same wedding as
  * rows, and makes one out of the other.
  */
@@ -13,6 +13,8 @@ export type WeddingDoc = Readonly<{
   people: Readonly<Record<string, unknown>>;
   money: Readonly<Record<string, unknown>>;
   room: Readonly<Record<string, unknown>>;
+  /** Not there: from before 25 December 2026, and nothing has been done on Run sheet yet. */
+  run?: Readonly<Record<string, unknown>>;
 }>;
 
 /**
@@ -36,7 +38,7 @@ export type ToolsCan =
   | Readonly<{ edit: false; why: "completed"; on: string; reopen: boolean }>
   | Readonly<{ edit: false; why: "archived" | "deleting" | "look" }>;
 
-/** What a page opens with. `links` has the reply link of each household by its id. "" is one that the couple turned off. */
+/** What a page opens with. `links` has the reply link of each household by its id, and under "run:" and the id of a person the link to the run sheet they were given. "" is one that the couple turned off. */
 export type ToolsFirst = Readonly<{
   W: WeddingDoc;
   rev: number;
@@ -48,8 +50,17 @@ export type ToolsFirst = Readonly<{
   /** Which of `W.day.couple` is looking, by the first name of their account. Null when nobody can say for sure. */
   me: 0 | 1 | null;
   links: Readonly<Record<string, string>>;
+  opened?: ToolsOpened;
   can: ToolsCan;
 }>;
+
+/**
+ * When the run sheet was last opened with each link to it, by the same name as
+ * in `links`: whole seconds since 1970, right to the hour, or null for not yet.
+ * Nothing else is known about a visit, not even whose it was: the couple can
+ * have tried the link themselves.
+ */
+export type ToolsOpened = Readonly<Record<string, number | null>>;
 
 /**
  * The last press of each open page that is in a wedding (`SaveMark`), by the
@@ -65,7 +76,7 @@ export type ToolsHas = Readonly<Record<string, number>>;
  * Photography." It is text and nothing else. `at` is what it was about, and
  * `n` how many it stands for, when there were more than are kept. `typed`: the sums that were typed for all of it (`Did` in `told.ts`). They are the last word, also when something else is taken back.
  */
-export type ToolsDid = Readonly<{ rev: number; name: string | null; part: "guests" | "money" | "seating"; text: string; at: string | null; n?: number; typed?: readonly string[] }>;
+export type ToolsDid = Readonly<{ rev: number; name: string | null; part: "guests" | "money" | "seating" | "run"; text: string; at: string | null; n?: number; typed?: readonly string[] }>;
 
 /** Where a page sends what was changed there, and asks for what is new: JSON, by POST. */
 export const TOOLS_ADDRESS = "/api/wedding-tools";
@@ -76,8 +87,8 @@ export const TOOLS_ADDRESS = "/api/wedding-tools";
  * `day`? A `PullResult` comes back.
  */
 export type ToolsAsk = Readonly<{ project: string; rev: number; day: string; steps?: readonly [SaveMark, ...Step[]] }>;
-/** Turns a family's reply link off, or makes a new one. A `SaveResult` comes back with it in `links`: "" when it is off. */
-export type ToolsLinkAsk = Readonly<{ project: string; link: readonly [household: string, to: "off" | "new"] }>;
+/** Turns a link off, or makes a new one: a family's by the household's id, somebody's link to the run sheet by "run:" and theirs. A `SaveResult` comes back with it in `links`: "" when it is off. */
+export type ToolsLinkAsk = Readonly<{ project: string; link: readonly [whose: string, to: "off" | "new"] }>;
 
 /**
  * The first step of a save says which presses it is. `page` is one open window,
@@ -85,7 +96,8 @@ export type ToolsLinkAsk = Readonly<{ project: string; link: readonly [household
  * So a press counts once, however often it comes and in however many saves.
  * `after`: only when this press of that window is here already, it is still on
  * its way. `sum` is what the page has now, in short, to see that both sides have
- * the same.
+ * the same. It is about the first four parts, as it always was, and `run` says
+ * the same about the run sheet. A page from before it says nothing there.
  *
  * The rest only matters when somebody else has changed the wedding since:
  * `was` is how the page knew what it sends as a whole, somebody who was moved
@@ -106,6 +118,7 @@ export type SaveMark = readonly [path: readonly ["mark"], value: readonly [page:
   was: readonly object[];
   said: Readonly<Record<string, readonly [when: number, reply: string | null, how: string | null, on: string | null]>>;
   did?: readonly Readonly<{ part: string; text: string; at: string | null; n?: number; both?: true }>[];
+  run?: string;
   now: number;
 }>]];
 
@@ -117,12 +130,12 @@ export type SaveMark = readonly [path: readonly ["mark"], value: readonly [page:
  * which the page didn't know yet, and why.
  */
 export type SaveResult =
-  | Readonly<{ ok: true; rev: number; W?: WeddingDoc; has?: ToolsHas; did?: readonly ToolsDid[]; day?: string; links?: Readonly<Record<string, string>> }>
+  | Readonly<{ ok: true; rev: number; W?: WeddingDoc; has?: ToolsHas; did?: readonly ToolsDid[]; day?: string; links?: Readonly<Record<string, string>>; opened?: ToolsOpened }>
   | Readonly<{ ok: false; why: "away" | "denied" | "refused"; message: string; can?: ToolsCan }>
   | Readonly<{ ok: false; why: "part"; nr: number }>;
 
 /** Null when nothing is newer. */
-export type PullResult = Readonly<{ W: WeddingDoc; rev: number; has: ToolsHas; did?: readonly ToolsDid[]; day: string; links?: Readonly<Record<string, string>> }> | null;
+export type PullResult = Readonly<{ W: WeddingDoc; rev: number; has: ToolsHas; did?: readonly ToolsDid[]; day: string; links?: Readonly<Record<string, string>>; opened?: ToolsOpened }> | null;
 
 /** What the tools are given to begin with. `core/net.js` does the rest. */
 export type ToolsDoor = Readonly<{ first: ToolsFirst; at: string; project: string }>;

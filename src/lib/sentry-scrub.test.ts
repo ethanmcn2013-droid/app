@@ -55,7 +55,7 @@ function runClientEntry({ dsn, address = "/settings/plan", referrer = "", failIm
 
 test("client reporting stays disabled with no DSN or on any protected public surface", () => {
   const disabled = runClientEntry({});
-  const excluded = ["/p", "/p/example", "/s/token", "/share/token", "/embed/example", "/reply/token", "/invite/token", "/redeem/CODE"]
+  const excluded = ["/p", "/p/example", "/s/token", "/share/token", "/embed/example", "/reply/token", "/day/token", "/invite/token", "/redeem/CODE"]
     .map((address) => runClientEntry({ dsn: "synthetic", address }));
   for (const result of [disabled, ...excluded]) {
     assert.deepEqual(result.loaded, []);

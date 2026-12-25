@@ -8,7 +8,7 @@
                                 paths: [{ d, width, tone, fill }], M L C Z only, in a measure of their own: at = { x, y, k } says where they start and how large one of theirs is
    No page is needed for either of them, so a check can make one. */
 const { inkBits, makePdf } = (() => {
-const INK = { black: [20, 20, 22], grey: [95, 95, 102], hair: [212, 212, 216] };
+const INK = { black: [28, 23, 67], grey: [87, 81, 138], hair: [211, 206, 245] }; // the ink of the sheet on the screen (INKS in print.js)
 const inkBits = (d, w, h) => { const row = (w + 7) >> 3, out = new Uint8Array(row * h); for (let y = 0, i = 3; y < h; y++) for (let x = 0; x < w; x++, i += 4) if (d[i] > 127) out[y * row + (x >> 3)] |= 128 >> (x & 7); return out; };
 const deflate = async (bytes) => new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(new CompressionStream("deflate"))).arrayBuffer());
 /* a drawing is a million letters long, so this is the plain way and not the short one */

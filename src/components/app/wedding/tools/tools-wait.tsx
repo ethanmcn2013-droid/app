@@ -1,9 +1,9 @@
 "use client";
 
 /**
- * What stands there before Guests, Money and Seating do. It is apart from what
- * holds them (tools-host.tsx): every page of a wedding can be the way to one of
- * the three, and their own code is only for the three.
+ * What stands there before Guests, Money, Seating and Run sheet do. It is apart
+ * from what holds them (tools-host.tsx): every page of a wedding can be the way
+ * to one of the four, and their own code is only for the four.
  */
 
 import { use, useLayoutEffect, useSyncExternalStore, type ReactNode } from "react";
@@ -87,9 +87,9 @@ export function useStays(when = true) {
 }
 
 /**
- * A page of a wedding is on its way. The way into one of the three, and out of
+ * A page of a wedding is on its way. The way into one of the four, and out of
  * them again, leaves the page before in sight (useStays). Opened by its address
- * one of the three waits on their ground, and every other page as its children
+ * one of the four waits on their ground, and every other page as its children
  * say.
  */
 export function ToolsWait({ children }: { children: ReactNode }) {

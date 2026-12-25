@@ -7,6 +7,6 @@
      Store.load(wedding)       another wedding, in all three
      Store.on(f)               f(S, why) after every change, also one made in another window, in another tool or on another device (why.kind is "other") */
 const { Couple } = CORE; // how the two of them, the wedding and the day are called, whatever is known of them
-const Store = CORE.guests({ CHANGE, faults, houseBy, cameIn, WEDDINGS, document, listen: addEventListener });
+const Store = CORE.guests({ CHANGE, faults, houseBy, cameIn, WEDDINGS, document, listen: addEventListener }); facts.shown = () => Store.S;
 /* an answer from another device waits while a guest's own page is open here, and what one of the couple sends from there when they only have a look at it goes nowhere */
 CORE.live.page(() => ({ open: !document.hidden && !!UI.reply, peek: !document.hidden && UI.peek }));

@@ -3,7 +3,7 @@ import { WeddingLink } from "@/components/app/wedding-link";
 import { PROJECT_APP_PATH, SETTINGS_APP_PATH } from "@/lib/product-urls";
 import styles from "./wedding.module.css";
 
-type Tool = "Guests" | "Money" | "Seating";
+type Tool = "Guests" | "Money" | "Seating" | "Run sheet";
 
 /** The page frame these states share, so nothing jumps on arrival. */
 function Frame({ tool, summary, children }: { tool: Tool; summary: string; children: React.ReactNode }) {
@@ -32,7 +32,7 @@ export function WeddingUnavailable({ tool, projectName }: { tool: Tool; projectN
   return (
     <Frame tool={tool} summary={`${projectName} isn’t set up as a wedding.`}>
       <section className={styles.empty}>
-        <h2 className={styles.emptyTitle}>Guests, Money and Seating are for weddings</h2>
+        <h2 className={styles.emptyTitle}>Guests, Money, Seating and Run sheet are for weddings</h2>
         <p className={styles.emptyBody}>
           Open a wedding from the sidebar, or start one from Projects. If this is one, say so in Settings, under What you’re coordinating. Whatever was in here before comes back with it.
         </p>

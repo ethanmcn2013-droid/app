@@ -1,27 +1,57 @@
-/* ===== the light look =====
-   data-theme="light" on the page. Nearly all of it is values: every name in here has its dark one in shell.css, and no place, size or time is different. They are the app's (src/ds/v3.css): white, and every grey is a tint of the ink, never a warm one.
-   The room by day: a grey floor with white tables on it, and people in ink, and round each table a pool of light, white on grey. A table that steps back loses its pool: many faint ones are fog. So while one is open the floor is a step darker, and there is light on that one alone */
+/* ===== the light look: white =====
+   data-theme="light" on the page. "It should just be white. And then very slight accents of subtle green, like what's on the printing cards" (Ethan). So the floor is white, a table is a white plate on it, and what is drawn is drawn with a fine line, as on the plan they print.
+   Colour is an accent and nothing else: the soft green of the printed cards for leaves, people and walls, purple for who is being seated and for what is pressed. No tinted grounds, no emerald, and no grey: the ink is the violet one of Guests and Money, and what is quieter is a lighter tone of it.
+   Nearly all of it is values: every name in here has its dark one in shell.css, and no place or size is different */
 :root[data-theme="light"] {
   color-scheme: light;
-  --canvas: #f5f5f5; --panel: #fff; --card: #fff; --raise: #fff; --ink: #fff;
-  --fg: #141414; --fg-2: rgba(20, 20, 20, .72); --fg-3: rgba(20, 20, 20, .62);
-  --rule: rgba(20, 20, 20, .2); --rule-soft: rgba(20, 20, 20, .12); --rule-2: rgba(20, 20, 20, .5); --rule-no: rgba(20, 20, 20, .3); --wash: rgba(20, 20, 20, .04); --fill: rgba(20, 20, 20, .07); --chosen: rgba(20, 20, 20, .1); --point: rgba(20, 20, 20, .05); --tile: rgba(20, 20, 20, .08);
-  --accent: #4f46e5; --accent-hi: #4338ca; --accent-text: #4f46e5; --accent-soft: rgba(79, 70, 229, .12); --accent-half: rgba(79, 70, 229, .5);
-  --done: #2f9e6a; --wait: #b87d14; --need: #cd2b31;
-  --key: rgba(255, 255, 255, .16); --sel: rgba(79, 70, 229, .2); --on-sel: #141414; --edge: rgba(20, 20, 20, .3); --rim: #ccc; --drop: 0 10px 32px rgba(20, 20, 20, .16); --drop-far: 0 24px 60px rgba(20, 20, 20, .2); --scrim: rgba(20, 20, 20, .14);
-  --track: #f0f0f0; --picked: #fff; --picked-edge: 0 1px 2px rgba(20, 20, 20, .07), 0 1px 1px rgba(20, 20, 20, .04), 0 0 0 1px #e3e3e3;
-  --card-edge: #e3e3e3; --floor: #f0f0f0; --floor-low: #ebebeb; --table: #fff; --table-card: #f7f7f7; --table-card-point: #f0f0f0; --table-point: #f7f7f7; --table-hand: #fff; --table-aim: #eae9fc; --table-edge: rgba(20, 20, 20, .2); --table-loose: rgba(20, 20, 20, .3); --seat: #141414; --seat-none: rgba(20, 20, 20, .72); --two: rgba(20, 20, 20, .66); --tie: rgba(20, 20, 20, .5);
-  --window: rgba(20, 20, 20, .78); --board: rgba(20, 20, 20, .03); --board-line: rgba(20, 20, 20, .08); --grid: rgba(20, 20, 20, .2); --drop-in: rgba(20, 20, 20, .05); --said: rgba(20, 20, 20, .66); --tip: #141414; --on-tip: #fff; --btn: #fff; --away: .42; --away-say: .7; --up: .48; --sheet: .6; --hand: 0 6px 16px rgba(20, 20, 20, .24); --hand-table: drop-shadow(0 6px 10px rgba(20, 20, 20, .22));
-  --well: #fff; --pencil: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23141414' stroke-opacity='.62' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m3.2 12.8.6-2.6 6.9-6.9a1.1 1.1 0 0 1 1.6 0l.4.4a1.1 1.1 0 0 1 0 1.6l-6.9 6.9z'/%3E%3C/svg%3E");
-  --written: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23141414' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m3.5 8.3 2.8 2.7 6.2-6.3'/%3E%3C/svg%3E");
+  --canvas: #f6f5ff; --panel: #fff; --card: #fff; --raise: #fff; --ink: #fff;
+  --fg: #1c1743; --fg-2: #57518a; --fg-3: #706aa3;
+  --rule: #d3cef5; --rule-soft: #e9e6fb; --rule-2: #a59de0; --rule-no: #c9c4ec; --wash: #f7f6ff; --fill: #f0eeff; --chosen: #e5e1fe; --point: #f4f2ff; --tile: #ece9ff;
+  --accent: #4f46e5; --accent-hi: #4338ca; --accent-text: #4f46e5; --accent-soft: #eceafe; --accent-half: #a7a2f2;
+  --done: #2f9e6a; --wait: #b87d14; --need: #d6404a;
+  --key: rgba(255, 255, 255, .16); --sel: rgba(79, 70, 229, .2); --on-sel: #1c1743; --edge: #c4bef0; --rim: #d3cef5; --drop: 0 14px 38px rgba(49, 40, 130, .13), 0 2px 8px rgba(49, 40, 130, .06); --drop-far: 0 22px 54px rgba(49, 40, 130, .14), 0 3px 12px rgba(49, 40, 130, .06); --scrim: rgba(255, 255, 255, .84);
+  --track: #f0eeff; --picked: #fff; --picked-edge: 0 1px 2px rgba(49, 40, 130, .1), 0 0 0 1px #dcd8f8;
+  --card-edge: #e9e6fb; --floor: #fff; --floor-low: #fff; --table: #fff; --table-card: #fff; --table-card-point: #fff; --table-point: #fff; --table-hand: #fff; --table-aim: #f5f4ff; --table-edge: #d3e2d8; --table-loose: #b2cdb8; --seat: #96c4a6; --seat-in: #d1e7d8; --seat-none: #88ba99; --two: #96c4a6; --tie: #cae2d2;
+  --window: #99bea3; --board: #fff; --board-line: #dfeae2; --grid: #c4d9ca; --drop-in: #eceafe; --said: #57518a; --tip: #1c1743; --btn: #fff; --away: .42; --away-say: .74; --up: .48; --sheet: .6; --hand: 0 8px 20px rgba(49, 40, 130, .2); --hand-table: drop-shadow(0 14px 18px rgba(72, 116, 90, .2)); --on-tip: #fff;
+  --key-seat: 1; --well: #fff; --faint: #a8a3cf; /* Undo when there is nothing to take back */
+  --pencil: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23706aa3' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m3.2 12.8.6-2.6 6.9-6.9a1.1 1.1 0 0 1 1.6 0l.4.4a1.1 1.1 0 0 1 0 1.6l-6.9 6.9z'/%3E%3C/svg%3E");
+  --written: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%231c1743' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m3.5 8.3 2.8 2.7 6.2-6.3'/%3E%3C/svg%3E");
 }
-/* somebody with an allergy: red on ink can't be told, so there is a line of white between the two */
-[data-theme="light"] .dot .al { stroke: var(--panel); stroke-width: 1.4; }
-[data-theme="light"] .fl-in { transition: fill 240ms var(--ease); } .m-floor.open .fl-in { fill: var(--floor-low); }
-/* whatever makes a table step back (stage.css) takes its light too: another one that is open, somebody they look for, a guest in the hand without a chair here, a table being emptied. It goes out and comes back with the table: .rt-glow has those 240 ms already. !important, because how strong it is stands on it */
+/* the field that finds has the rim it has in Guests and in Money */ @media (min-width: 901px) { [data-theme="light"] :is(.find, .fg):not(:focus-within, .near) { box-shadow: inset 0 0 0 1px var(--rule); } [data-theme="light"] .find:hover:not(:focus-within, .near) { box-shadow: inset 0 0 0 1px var(--rule-2); } }
+/* people: a soft green, a free chair is only its line, and nothing of the floor or of a leaf shows through them */
+[data-theme="light"] .dot.k .o { opacity: 1; } [data-theme="light"] .dot.k:not(.me, .hit, .s, .peek) .o { fill: var(--seat-in); stroke: var(--seat); stroke-width: 1.2; } [data-theme="light"] .lg2 circle { fill: var(--seat-in); stroke: var(--seat); stroke-width: 1.2; }
+[data-theme="light"] :is(.dot.f, .dot.n):not(.peek, .s, .hit, .me) .o { fill: #fff; } [data-theme="light"] .dot.f:not(.peek, .s, .hit, .me) .o { stroke: #93c3a3; }
+[data-theme="light"] .leaf { opacity: 1; } [data-theme="light"] .rt-leaf.on { opacity: 1; }
+/* somebody with an allergy: red on green can't be told, so there is a line of white between the two */
+[data-theme="light"] .dot .al { stroke: var(--panel); stroke-width: 1.3; transform-box: fill-box; transform-origin: center; transform: scale(1.3); }
+/* a table lies on its shadow whoever sits at it, and in Seat too: by night its light says how full it is, by day only its chairs do (--day, stage.js) */
+[data-theme="light"] .rt-glow { opacity: var(--day, 1) !important; }
+/* under a round plate it is a little wider, so the plate stands off the white all the way round. A long one would have a band at either end */
+[data-theme="light"] .rt-ring:has(.rt-body[rx="52"]) > .rt-glow { transform-box: fill-box; transform-origin: center; transform: translateY(2px) scale(1.085); }
 [data-theme="light"] :is(.m-floor.open .rt:not(.open), .finding .rt:not(.found), .carrying .rt:not(.can, .from, .looked, .aim, .open, .found), .clearing .rt:not(.takes, .leaving)) .rt-glow { opacity: 0 !important; }
-/* the grey of Undo when there is nothing to take back, as in Guests and Money */ :root[data-theme="light"] { --faint: rgba(20, 20, 20, .46); }
-/* what lies over all of the window, a list on a phone, has the app's own veil */
-@media (max-width: 900px) { :root[data-theme="light"] { --scrim: rgba(10, 10, 12, .36); } }
-/* the ground is at .6 beside the card (stage.css), so the words on it are black here to come out as #676767, as they are in Room */
-[data-theme="light"] .m-grid :is(.fl-cap, .df-lab) { fill: #020202; }
+/* A list lies over the room: what is under it goes back into the white. On a phone it lies over all of the window, and has the app's own veil */
+@media (max-width: 900px) { :root[data-theme="light"] { --scrim: rgba(28, 23, 67, .4); } }
+
+/* ----- the room: fine lines on white. A window is two of them with the day between ----- */
+:root:not([data-theme="light"]) .dd { display: none; } [data-theme="light"] .dance :is(.df, .df-b, .df-ln, .df-pl) { display: none; } /* a room that is only looked at (venue.js) has the plain one, small */
+.dd-ln { fill: none; stroke: #e2ece5; } .dd-edge { fill: none; stroke: #d3e2d8; transition: stroke 120ms var(--ease); } .dd-say { fill: #fff; }
+.arr .dance.sel .dd-edge { stroke: var(--fg); stroke-width: 2.5; } .arr .dance:not(.sel):hover .dd-edge { stroke: #8bb498; } .arr .dance.bad .dd-edge { stroke: var(--wait); }
+[data-theme="light"] .finding:not(.open) .dance { opacity: .3; }
+[data-theme="light"] :is(.df-lab, .fl-cap) { fill: var(--fg-3); } [data-theme="light"] .m-grid #ground.on { opacity: 1; } [data-theme="light"] .m-grid :is(.fl-cap, .df-lab) { fill: var(--fg-3); }
+.fl-win.in { display: none; } [data-theme="light"] :is(.fl-wall, .fl-door) { stroke: #c4d9ca; stroke-width: 1.25; } [data-theme="light"] .fl-door.arc { stroke-width: 1; } [data-theme="light"] .fl-win { stroke: #99bea3; stroke-width: 6.5; stroke-linecap: butt; } [data-theme="light"] .fl-win.in { display: inline; stroke: #fff; stroke-width: 4; } [data-theme="light"] #stage:is(.m-floor.open, .finding) .fl-win { opacity: 1; } [data-theme="light"] #stage:is(.m-floor.open, .finding) .fl-win:not(.in) { stroke: #c4d9ca; }
+/* the others step back into the white, and keep their colour on the way */
+[data-theme="light"] :is(.m-floor.open .rt:not(.open), .finding .rt:not(.found), .carrying .rt:not(.can, .from, .looked, .aim, .open, .found), .clearing .rt:not(.takes)) { --seat: #6fae86; --seat-none: #6fae86; --tie: #9fcbb0; } [data-theme="light"] .dot .o { transition: transform 120ms var(--ease), opacity 120ms var(--ease), fill 240ms var(--ease); }
+[data-theme="light"] .edge.open .rt.sug:not(.open) .rt-body { fill-opacity: 1; } /* white on white: seen through, its shadow would show on its way out */
+[data-theme="light"] :is(.m-floor, .m-grid) .rt-sub { stroke: #fff; stroke-width: 3px; }
+/* a table under the pointer comes up a little: its edge is greener and its shadow longer */
+[data-theme="light"] .rt-body { transition: stroke 160ms var(--ease), filter 240ms var(--ease); } @media (hover: hover) { [data-theme="light"] .edge:not(.arr, .carrying) .rt:not(.open):hover .rt-body { filter: drop-shadow(0 8px 12px rgba(88, 138, 108, .18)); } [data-theme="light"] .edge:not(.arr, .carrying) .rt:not(.open, .sug, .first, .takes, .aim, .looked, :focus-visible):hover .rt-body { stroke: #99bea3; } [data-theme="light"] .edge:not(.arr) .rt.open:hover .rt-body { stroke: var(--table-edge); } }
+/* the table on the card is the same white plate, larger, and nearer */
+[data-theme="light"] .hero .rt-body { filter: drop-shadow(0 8px 12px rgba(88, 138, 108, .16)) drop-shadow(0 1px 2px rgba(88, 138, 108, .16)); }
+/* a table without a place for them lies flat on the floor, white as the others, and its leaf is paler */
+[data-theme="light"] .m-grid:not(.finding, .carrying) .rt.cant:not(.looked) .rt-face { opacity: 1; } [data-theme="light"] .m-grid:not(.finding, .carrying) .rt.cant:not(.looked) .rt-glow { opacity: .3 !important; }
+/* a table that is lit up on the sign for a moment: the green of a leaf that has just opened */
+[data-theme="light"] .inked { background: rgba(120, 182, 138, .5); }
+/* and so is the shadow of a sheet (lift, print.js) */
+[data-theme="light"] .paper::before { border-image-source: var(--lift-day); }
+/* somebody in the hand throws a shadow in their own purple */
+[data-theme="light"] .hd-sh::before { background: radial-gradient(closest-side, rgba(79, 70, 229, .3), rgba(79, 70, 229, .12) 55%, transparent); } [data-theme="light"] .hd-nm::before { box-shadow: inset 0 0 0 1px var(--rule), 0 10px 22px -8px rgba(49, 40, 130, .2); }

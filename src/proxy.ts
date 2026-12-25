@@ -198,6 +198,8 @@ const isPublicRoute = createRouteMatcher([
   "/share/(.*)",
   // A wedding guest's reply link proves itself: only the hash of its secret is stored.
   "/reply/(.*)",
+  // The same for the run sheet, which opens for whoever holds it on the day.
+  "/day/(.*)",
   "/s/(.*)",
   "/the-wedding",
   "/redeem/(.*)",
@@ -337,7 +339,7 @@ export const config = {
     "/:wedding((?!(?:share-target|review-states)(?:/|$))[^/]+-[A-Za-z0-9]{6})/:path*",
     "/:wedding(ws-[A-Za-z0-9_-]+|demo-ws)/:path*",
     // The same pages with no wedding in front (`BARE_PAGE_WORDS`), and the old ones.
-    "/:page(tasks|timeline|guests|money|seating|projects|files|analytics|overview|summary|my-tasks|archived|import|tools|automations|print)/:path*",
+    "/:page(tasks|timeline|guests|money|seating|run-sheet|projects|files|analytics|overview|summary|my-tasks|archived|import|tools|automations|print)/:path*",
     "/app/:path*",
     "/s/:path*",
     "/share/:token",

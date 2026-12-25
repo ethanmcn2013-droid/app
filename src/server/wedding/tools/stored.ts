@@ -4,7 +4,7 @@ import { and, asc, eq, getTableColumns, inArray, sql, type SQL } from "drizzle-o
 import type { LibSQLDatabase } from "drizzle-orm/libsql";
 import * as schema from "@/server/db/schema";
 import {
-  meta, userPreferences, users, weddingCosts, weddingGuests, weddingHouseholds, weddingPayments, weddingQuotes, weddingSeatRules, weddingSeats, weddingSettings, weddingSources, weddingTables, workspaceMembers, workspaces,
+  meta, userPreferences, users, weddingCosts, weddingGuests, weddingHouseholds, weddingPayments, weddingQuotes, weddingRun, weddingRunLinks, weddingSeatRules, weddingSeats, weddingSettings, weddingSources, weddingTables, workspaceMembers, workspaces,
 } from "@/server/db/schema";
 import { PROJECT_DATE_COLUMNS, PROJECT_TARGET_ROW } from "@/server/db/wedding-day";
 import { isUnnamedWedding, NAMING_COLUMNS } from "@/server/projects/wedding-name";
@@ -87,6 +87,8 @@ const everything = (ex: Reader, ws: string) => [
   ex.select().from(weddingTables).where(eq(weddingTables.workspaceId, ws)),
   ex.select().from(weddingSeats).where(eq(weddingSeats.workspaceId, ws)),
   ex.select().from(weddingSeatRules).where(eq(weddingSeatRules.workspaceId, ws)),
+  ex.select().from(weddingRun).where(eq(weddingRun.workspaceId, ws)),
+  ex.select().from(weddingRunLinks).where(eq(weddingRunLinks.workspaceId, ws)),
 ] as const;
 
 type Facts = Awaited<ReturnType<typeof facts>>[number];
@@ -110,8 +112,8 @@ const storedOf = (ws: string, reader: string | null, now: number, project: Facts
 });
 
 type All = Readonly<{ [K in keyof ReturnType<typeof everything>]: Awaited<ReturnType<typeof everything>[K]> }>;
-const whole = (ws: string, reader: string | null, now: number, [[project], people, households, guests, costs, payments, quotes, sources, tables, seats, rules]: All): Stored | null =>
-  project ? storedOf(ws, reader, now, project, people, { households, guests, costs, payments, quotes, sources, tables, seats, rules }) : null;
+const whole = (ws: string, reader: string | null, now: number, [[project], people, households, guests, costs, payments, quotes, sources, tables, seats, rules, [run], runLinks]: All): Stored | null =>
+  project ? storedOf(ws, reader, now, project, people, { households, guests, costs, payments, quotes, sources, tables, seats, rules, run: run ?? null, runLinks }) : null;
 
 const seconds = (): number => Math.floor(Date.now() / 1000);
 
@@ -143,7 +145,7 @@ export async function readHouseholdWith(ex: Reader, ws: string, householdId: str
     ex.select().from(weddingHouseholds).where(and(eq(weddingHouseholds.workspaceId, ws), eq(weddingHouseholds.id, householdId))),
     ex.select().from(weddingGuests).where(and(eq(weddingGuests.workspaceId, ws), eq(weddingGuests.householdId, householdId))),
   ]);
-  return project ? storedOf(ws, null, now, project, people, { households, guests, costs: [], payments: [], quotes: [], sources: [], tables: [], seats: [], rules: [] }) : null;
+  return project ? storedOf(ws, null, now, project, people, { households, guests, costs: [], payments: [], quotes: [], sources: [], tables: [], seats: [], rules: [], run: null, runLinks: [] }) : null;
 }
 
 /* ---------- writing ---------- */
@@ -157,7 +159,7 @@ const inLots = <T>(rows: readonly T[]): T[][] => Array.from({ length: Math.ceil(
 
 const news = new Map<object, Record<string, SQL>>();
 /** Every column but the key gets what the new row says. */
-function asNew(table: OwnTable | typeof weddingSeats | typeof weddingSettings, key: readonly string[]): Record<string, SQL> {
+function asNew(table: OwnTable | typeof weddingSeats | typeof weddingSettings | typeof weddingRun | typeof weddingRunLinks, key: readonly string[]): Record<string, SQL> {
   let set = news.get(table);
   if (!set) {
     set = Object.fromEntries(Object.entries(getTableColumns(table)).filter(([field]) => !key.includes(field)).map(([field, column]) => [field, sql`excluded.${sql.identifier(column.name)}`]));
@@ -193,6 +195,15 @@ function putSeats(tx: Writer, ws: string, was: WeddingRows["seats"], is: Wedding
   ];
 }
 
+/** The run sheet is one row, and a link in it is only ever made or changed: with Undo the same one works again. */
+function putRun(tx: Writer, was: WeddingRows, is: WeddingRows): Promise<unknown>[] {
+  const had = new Set(was.runLinks), links = is.runLinks.filter((row) => !had.has(row));
+  return [
+    ...(is.run && is.run !== was.run ? [is.run] : []).map(async (row) => tx.insert(weddingRun).values(row).onConflictDoUpdate({ target: weddingRun.workspaceId, set: asNew(weddingRun, ["workspaceId"]) })),
+    ...inLots(links).map(async (rows) => tx.insert(weddingRunLinks).values(rows).onConflictDoUpdate({ target: [weddingRunLinks.workspaceId, weddingRunLinks.personId], set: asNew(weddingRunLinks, ["workspaceId", "personId"]) })),
+  ];
+}
+
 /** The database is busy, or it can't be reached: the same again in a while can go well. Anything else would go wrong in the same way. */
 export function isAway(error: unknown): boolean {
   const { code, cause } = (error ?? {}) as { code?: unknown; cause?: unknown };
@@ -206,7 +217,7 @@ const sameList = (was: readonly object[], is: readonly object[]): boolean => {
 
 /** Whether two sets of rows say the same: `toRows` gives back the very same object for a row that does. */
 export const sameRows = (was: WeddingRows, is: WeddingRows): boolean =>
-  was.settings === is.settings && (Object.keys(was) as (keyof WeddingRows)[]).every((k) => k === "settings" || sameList(was[k], is[k]));
+  was.settings === is.settings && was.run === is.run && (Object.keys(was) as (keyof WeddingRows)[]).every((k) => k === "settings" || k === "run" || sameList(was[k], is[k]));
 
 /** Households whose reply links are new, and nothing else about them. Nobody has to hear of it. */
 export async function writeHouseholdsWith(tx: Writer, was: readonly HouseholdRow[], is: readonly HouseholdRow[]): Promise<void> {
@@ -234,7 +245,7 @@ export async function writeStoredWith(tx: Writer, stored: Stored, is: WeddingRow
     ...put(tx, weddingTables, was.tables, is.tables), ...putSeats(tx, ws, was.seats, is.seats), ...put(tx, weddingSeatRules, was.rules, is.rules),
     ...drop(tx, weddingSeatRules, ws, was.rules, is.rules), ...drop(tx, weddingTables, ws, was.tables, is.tables),
     ...drop(tx, weddingSources, ws, was.sources, is.sources), ...drop(tx, weddingQuotes, ws, was.quotes, is.quotes), ...drop(tx, weddingPayments, ws, was.payments, is.payments), ...drop(tx, weddingCosts, ws, was.costs, is.costs),
-    ...drop(tx, weddingGuests, ws, was.guests, is.guests), ...drop(tx, weddingHouseholds, ws, was.households, is.households),
+    ...drop(tx, weddingGuests, ws, was.guests, is.guests), ...drop(tx, weddingHouseholds, ws, was.households, is.households), ...putRun(tx, was, is),
     tx.insert(weddingSettings).values(settings).onConflictDoUpdate({ target: weddingSettings.workspaceId, set: asNew(weddingSettings, ["workspaceId"]) }),
   ]);
   if (written.includes(false)) throw new GuestListError("invalid", "That didn’t save. Nothing was changed. Try again.");

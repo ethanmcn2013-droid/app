@@ -1,5 +1,5 @@
 /* ===== what has just happened, and Undo, on a phone =====
-   One sheet for all three tools, so the line stands on the same pixels in each of them: at the foot, where the thumb is, over a list, over a page and under the room alike. The words left, Undo right. Undo stays where it is, and Redo stands left of it.
+   One sheet for all of the tools, so the line stands on the same pixels in each of them: at the foot, where the thumb is, over a list, over a page and under the room alike. The words left, Undo right. Undo stays where it is, and Redo stands left of it.
      --foot   what the phone's own bar at the foot needs   --keys   how high the keyboard on the screen is   --undo   how wide Undo is   --steps   how wide it is with Redo, when that stands beside it (phone.js, and drawNote in Seating) */
 @media (max-width: 900px) {
   :root { --foot: env(safe-area-inset-bottom, 0px); } :root[data-my-kb] { --foot: 0px; }

@@ -1,0 +1,23 @@
+/* ===== the ring of marks =====  (marks.js draws it)
+   --ring1 how wide it is, as in Money: 480 in his window (1920 by 953), 500 in 2133 by 1014, 364 in 1536 by 730, 320 in 1366 by 650, and in between it grows with the window, by its width or its height, whichever leaves less
+   --mk-yes who is coming, and --mk-first where the ring begins (it deepens on its way round), --mk-waiting no reply yet, --mk-new no invitation yet, --mk-no can't come, --mk-lit the moment one lands, --mk-up who is pointed at. The tabs have the same four, so they are its legend */
+:root {
+  --ring1: 272px;
+  --mk-thin: #35355f; --mk-yes: #9697ff; --mk-first: #7879e6; --mk-waiting: #45457c; --mk-new: #5a5a94; --mk-no: #6c6b93; --mk-free: #45457c; --mk-lit: #c6c6ff; --mk-up: #d9d9ff; --mk-out: #b3b1e2;
+}
+/* the same sums as Money's (coin.css). From 1400 down the menu of the app is 40 narrower, and the window of the tool with it */
+@media (min-width: 901px) { :root { --rw: min(calc(364px + (100vw - 1536px) * .3021), calc(480px + (100vw - 1920px) * .0939)); --rh: min(calc(320px + (100vh - 650px) * .55), calc(364px + (100vh - 730px) * .5202), calc(480px + (100vh - 953px) * .3279)); --ring1: max(236px, min(var(--rw), var(--rh))); } }
+@media (min-width: 901px) and (max-width: 1535px) { :root { --rw: calc(320px + (100vw - 1366px) * .2588); } }
+@media (min-width: 901px) and (max-width: 1400px) { :root { --rw: calc(320px + (100vw - 1326px) * .2588); } }
+@media (min-width: 901px) and (max-width: 1279px) { :root { --rw: calc(236px + (100vw - 901px) * .16); } }
+.mring { position: relative; width: var(--ring1); height: var(--ring1); border-radius: 50%; flex: none; }
+.mcv { position: absolute; inset: -24px; } .mcv canvas { display: block; width: 100%; height: 100%; }
+.mmid { position: absolute; inset: 20%; pointer-events: none; } .mone, .mwho { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; } .anim :is(.mone, .mwho) { transition: opacity calc(130ms * var(--slow)) var(--ease); } .mwho, .mring[data-my-who] .mone { opacity: 0; } .mring[data-my-who] .mwho { opacity: 1; }
+/* the number. Its figures are the ones the letters are written with, a plain 1 and a wide 0, and each place is as wide as what stands in it (marks.js) */
+.mnum { display: flex; height: 1em; font: 600 calc(var(--ring1) * .29)/1 "Geist"; letter-spacing: 0; color: var(--fg); margin-top: -.06em; }
+.dg { position: relative; display: block; height: var(--dh, 1em); overflow: hidden; } .dg > * { display: block; height: var(--dh, 1em); font-style: normal; text-align: center; white-space: nowrap; } .dg > i { position: absolute; inset: 0; } .mnum .dg { -webkit-mask: linear-gradient(transparent, #000 13%, #000 88%, transparent); mask: linear-gradient(transparent, #000 13%, #000 88%, transparent); } .mnum .dg { margin-inline: -.1em; }
+.msay, .mmore { width: max-content; max-width: 126%; } .msay { margin-top: 8px; font-size: 19px; line-height: 26px; letter-spacing: -.012em; color: var(--fg); } .mmore { min-height: 22px; margin-top: 2px; font-size: 15px; line-height: 22px; color: var(--fg2); } .mmore[data-my-eve] { position: relative; pointer-events: auto; cursor: default; } .mmore[data-my-eve]::after { content: ""; position: absolute; inset: -6px -14px -10px; } .anim .mmore { transition: color calc(140ms * var(--slow)) var(--ease); } .mmore[data-my-eve]:hover, .mmore[data-my-no] { color: var(--fg); } .mmore { --dh: 22px; } .mn { display: inline-flex; height: var(--dh); vertical-align: top; font-weight: 400; font-variant-numeric: tabular-nums; }
+.mwho b { max-width: 100%; font: 600 22px/28px "Geist"; letter-spacing: -.02em; text-wrap: balance; } .mwho span { margin-top: 4px; font-size: 15px; line-height: 22px; color: var(--fg2); }
+.msky { position: fixed; inset: 0; width: 100%; height: 100%; overflow: visible; } .msky path { fill: var(--mk-yes); } .msky .no { fill: var(--mk-out); }
+@media (max-width: 1771px), (max-height: 759px) { .msay { margin-top: 5px; font-size: 16px; line-height: 22px; } .mmore { --dh: 20px; min-height: 20px; font-size: 14px; line-height: 20px; } .mwho b { font-size: 18px; line-height: 24px; } .mwho span { font-size: 14px; line-height: 20px; } }
+@media (max-width: 1400px) { .msay { margin-top: 4px; font-size: 15px; line-height: 20px; } .mmore { --dh: 18px; margin-top: 1px; min-height: 18px; font-size: 13px; line-height: 18px; } .mwho b { font-size: 17px; line-height: 22px; } .mwho span { font-size: 13px; line-height: 18px; } }

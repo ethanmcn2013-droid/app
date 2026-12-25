@@ -901,6 +901,30 @@ test("both write down the same person's money, or their own for the first time: 
   }
 });
 
+/** Something on Run sheet. */
+const onTheDay = (op: string, ...a: unknown[]): Press => (p) => { p.wake("run"); assert.ok(p.Y.Store.change(op, ...a), `${op}: nothing has changed`); };
+/** The run sheet, the same in the rows and on both pages. */
+const runIn = async ({ is, mara, finn }: Both) => { const { run } = await is(); for (const p of [mara, finn]) assert.deepEqual(p.CORE.core.still.run, run, p.who); return run; };
+
+test("each keeps something else off the page that goes with a link, one of them offline: both of it stays off", async () => {
+  const s = await two(850);
+  await s.press(onTheDay("along", "tables", false), onTheDay("along", "food", false), true, "an hour later");
+  assert.deepEqual([...(await runIn(s)).without].sort(), ["food", "tables"]);
+});
+
+test("one takes back a thing of their own, and their page hasn't heard yet that the other one has saved something since: it is gone, and nothing is refused", async () => {
+  const s = await two(851), family = s.families[0]!, own = ({ list }: Wedding["run"]) => list.filter((x) => x.id.startsWith("wr-")).map((x) => x.what);
+  onTheDay("add", { what: "Granny's lift", at: 780 })(s.mara);
+  await s.w.run(SAVED);
+  net.write(s.finn, family, "They bring the cake");
+  await s.w.run(SAVED);
+  assert.deepEqual([own((await s.is()).run).length, net.noteOf(await s.is(), family), net.noteOf(s.mara.CORE.core.W, family) === "They bring the cake"], [1, "They bring the cake", false]);
+  s.mara.wake("run"); s.mara.Y.Store.undo();
+  await s.w.run(HEARD);
+  const W = await s.all("she took hers back");
+  assert.deepEqual([own(await runIn(s)), net.noteOf(W, family)], [[], "They bring the cake"]);
+});
+
 test("both add a table: each has a name and a place of its own, and whoever was seated at it still is", async () => {
   const table = (kind: string): Press => (p) => { p.wake("seating"); p.X.add(kind); }, back: Press = (p) => { p.wake("seating"); p.X.undo(); };
   for (const name of ["empty", "mara"] as const) for (const late of [false, true]) {

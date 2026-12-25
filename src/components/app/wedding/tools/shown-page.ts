@@ -150,7 +150,7 @@ export function useGroundMenu(open: () => void) {
 }
 
 /**
- * Alt and 1, 2 or 3 lead to Guests, Money and Seating while the tools are up.
+ * Alt and 1, 2, 3 or 4 lead to Guests, Money, Seating and Run sheet while the tools are up.
  * "shown": somebody gets about with the keyboard, so the rows say so too.
  */
 export type ToolKeys = "off" | "there" | "shown";

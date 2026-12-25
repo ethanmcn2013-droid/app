@@ -9,7 +9,7 @@ import { Couple, M } from "./engine";
 type Theirs = Readonly<{ chosen: unknown; changed: unknown; choices: readonly unknown[] }>;
 
 /**
- * What the first line of Guests, Money and Seating is going to say. The page
+ * What the first line of Guests, Money, Seating and Run sheet is going to say. The page
  * has it in its first picture, before a tool can be drawn (ground.tsx).
  *
  * The words come out of the tools' own rules. Whether Find and Add stand there
@@ -23,8 +23,8 @@ export function headOf(W: WeddingDoc, { venue = null }: { venue?: Theirs | null 
   const choose = venue && !venue.chosen && !room.house && !room.passed && (venue.choices.length > 0 || venue.changed);
   return {
     when: whenOf(day),
-    find: { guests: asked || people.households.length > 6, money: costs, seating: true },
-    add: { guests: asked, money: costs, seating: true },
+    find: { guests: asked || people.households.length > 6, money: costs, seating: true, run: false },
+    add: { guests: asked, money: costs, seating: true, run: false },
     seats: choose ? "rooms" : venue ? "line" : "card",
   };
 }

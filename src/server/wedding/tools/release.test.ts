@@ -136,7 +136,7 @@ test("after the way back the new tools still open somewhere save everything, and
 });
 
 test("nothing between the address and the rows asks whether the new tools are switched on", () => {
-  for (const f of ["../../../app/api/wedding-tools/route.ts", "http.ts", "save.ts", "stored.ts", "says.ts", "check.ts", "rules.ts", "rows.ts", "links.ts", "told.ts"]) {
+  for (const f of ["../../../app/api/wedding-tools/route.ts", "../../../app/day/[token]/route.ts", "../../../app/reply/[token]/route.ts", "run-sheet.ts", "run-links.ts", "http.ts", "save.ts", "stored.ts", "says.ts", "check.ts", "rules.ts", "rows.ts", "links.ts", "told.ts"]) {
     assert.doesNotMatch(readFileSync(new URL(f, `file:///${__dirname.replaceAll("\\", "/")}/`), "utf8"), /WEDDING_TOOLS\b|tools\/which/, f);
   }
 });

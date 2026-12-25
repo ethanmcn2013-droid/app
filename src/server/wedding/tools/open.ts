@@ -14,7 +14,7 @@ import { headOf } from "./head";
 import { openWith } from "./save";
 
 /**
- * What a page of Guests, Money or Seating gives the tools: the wedding, and
+ * What a page of Guests, Money, Seating or Run sheet gives the tools: the wedding, and
  * the way to save it. Null when this person may not see it, or it is no
  * wedding. The page has proved the project already, and here it is proved again.
  *

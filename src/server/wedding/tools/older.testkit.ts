@@ -98,5 +98,5 @@ export function olderRows(seed: number, workspaceId: string, now: number): Weddi
     workspaceId, currency: "EUR", mealsOn: yes(), dinnerPlaces: yes(0.3) ? 80 : null, replyBy: yes() ? day(10, 100) : null, venue: yes() ? "The Orchard" : null, place: yes() ? "Kilkenny" : null, ceremonyTime: yes() ? "2pm" : null, eveningTime: yes(0.3) ? "7.30pm" : null,
     budgetCents: yes(0.6) ? int(5, 40) * 100_000 : null, updatedAt: now, seatingRevision: 3, seatingBy: "mara", more: null, revision: 5, recentSaves: null,
   };
-  return { settings, households, guests, costs, payments, quotes, sources, tables, seats, rules };
+  return { settings, households, guests, costs, payments, quotes, sources, tables, seats, rules, run: null, runLinks: [] };
 }

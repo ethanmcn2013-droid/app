@@ -58,7 +58,7 @@ const heroPlan = (t, off, who, W, H) => {
 };
 const midHTML = (t, plan, add) => {
   const cnt = `${taken(t)} of ${t.cap}`, after = "";
-  if (t.shape === "round") { const w = 2 * U.R * plan.s - 14, fs = [20, 17, 15].find((f) => textW(t.name, f, 600) <= w - (f > 15 ? 8 : 0)); return `<div class="mid" style="width:${f2(w)}px">${w > 96 && fs ? leafHTML(t, w * .46) : ""}<b style="font-size:${fs || (w > 110 ? 15 : 13)}px">${fs ? esc(t.name) : twoLines(t.name, w > 110 ? 15 : 13, w - 8)}</b><span class="num">${cnt}</span>${after}</div>`; }
+  if (t.shape === "round") { const w = 2 * U.R * plan.s - 14, fs = [20, 17, 15].find((f) => textW(t.name, f, 600) <= w - (f > 15 ? 8 : 0)); const wee = w <= 96 && fs, f1 = wee ? Math.min(fs, 15) : fs; return `<div class="mid${wee ? " wee" : ""}" style="width:${f2(w)}px">${fs ? leafHTML(t, wee ? clamp(w * .5, 30, 42) : w * .46) : ""}<b style="font-size:${f1 || (w > 110 ? 15 : 13)}px">${fs ? esc(t.name) : twoLines(t.name, w > 110 ? 15 : 13, w - 8)}</b><span class="num">${cnt}</span>${after}</div>`; }
   if (plan.deep * plan.s > 70) return `<div class="mid" style="top:${f2(plan.deep * plan.s / 2)}px">${leafHTML(t, Math.round(clamp(plan.deep * plan.s * .42, 84, 124)))}<b style="font-size:20px">${esc(cut(t.name, 20, 600, longLen(t) * plan.s - 32))}</b><span class="num">${cnt}</span>${after}</div>`;
   const l = labelOf(t, plan.s, plan.turns, 200), at = (q) => `transform:translate(${f2(q.x)}px,${f2(q.y - (q.r ? 0 : 5))}px) translate(-50%,-50%) rotate(${q.r || 0}deg)`;
   if (!plan.turns && l.low) return `<div class="mid" style="top:${f2(U.D * plan.s / 2 + 18)}px"><b style="font-size:15px">${esc(l.name.txt)}</b><span class="num">${cnt}</span></div>`;
@@ -79,7 +79,7 @@ const heroHTML = (W, H) => {
 };
 const drawHero = () => {
   const h = $("#hero"); if (!h) { hero = null; return; }
-  h.innerHTML = heroHTML(h.clientWidth, h.clientHeight) || noTableDrawn(); const disc = !isPhone() && hero && $(".tsvg .rt-body", h); if (disc) Object.assign(disc.dataset, { act: "disc", id: hero.t.id });
+  h.innerHTML = heroHTML(h.clientWidth, h.clientHeight) || noTableDrawn(); const disc = !isPhone() && hero && $(".tsvg .rt-body", h); if (disc) Object.assign(disc.dataset, { act: "disc", id: hero.t.id }); BLOOM.card(); GARLAND.card();
 };
 
 /* a phone has no tables beside the card, so the table on the card is the one that travels. It goes to its own place in the
@@ -126,20 +126,21 @@ const inkOn = (e, N) => {
 const drawSign = (back = false) => {
   const e = $("#tsign"), hh = $("#hh"), ph = isPhone(), up = signUp(), big = up && !ph; if (!e) return; hh.classList.toggle("fin", up);
   if (e.hidden = ph ? !up : !S.tables.length) { signAt = null; return; }
-  const N = ph ? 220 : Math.round(clamp(innerHeight * .5, 240, 560)), keyNow = () => JSON.stringify([N, PRINT.faces, S.names, S.print, S.style, COUPLE, S.tables.map((t) => [t.name, t.seats])]), key = keyNow();
+  const flat = PRINT.isWide("sign"), over = flat ? 841 / 594 : 594 / 841; hh.classList.toggle("flat", flat); // it lies here the way it hangs in Print
+  const N = ph ? 220 : Math.round(clamp(innerHeight * .5, 240, 560)), keyNow = () => JSON.stringify([N, flat, PRINT.faces, S.names, S.print, S.style, COUPLE, S.tables.map((t) => [t.name, t.seats])]), key = keyNow();
   if (e._k !== key) {
     const first = !$("svg", e); e._k = key;
     // never blank: the new one is there before the old one goes
-    const put = () => { const old = [...e.children]; e.insertAdjacentHTML("afterbegin", sheetPicture("sign", N)); if (first) return old.forEach((q) => q.remove()); if (!up) inkOn(e, N); requestAnimationFrame(() => requestAnimationFrame(() => old.forEach((q) => q.remove()))); };
-    // the first one is there with the card. While its typeface or a painting of it is still on its way that is its paper, and what is printed comes onto it
+    const put = () => { const old = [...e.children]; e.classList.remove("soon"); e.insertAdjacentHTML("afterbegin", sheetPicture("sign", N)); if (first) return old.forEach((q) => q.remove()); if (!up) inkOn(e, N); requestAnimationFrame(() => requestAnimationFrame(() => old.forEach((q) => q.remove()))); };
+    // the first one is there with the card. While its typeface or a painting of it is still on its way the corner is left free (.soon), because an empty paper looks like a picture that is missing, and then the whole of it comes
     if (first && PRINT.stands("sign")) put(); else {
-      if (first && !ph) e.innerHTML = `<div class="paper pic up" style="width:${Math.round(N * 594 / 841)}px;height:${N}px"></div>`;
+      if (first && !ph) { e.classList.add("soon"); e.innerHTML = `<div class="paper pic up" style="width:${Math.round(N * over)}px;height:${N}px"></div>`; }
       // the others are drawn after the press has been answered. When it opens, or in another wedding, the old one is not to be seen on its way
-      setTimeout(() => PRINT.ready("sign").then(() => { if (e._k !== key || $("#tsign") !== e) return; put(); e._k = keyNow(); /* its typeface may have come since */ if (first && !ph) $$("svg", e).forEach((q) => comeUp(q)); }), first || lastMode === "none" || signAt && signAt.big !== big ? 0 : 90);
+      setTimeout(() => PRINT.ready("sign").then(() => { if (e._k !== key || $("#tsign") !== e) return; put(); e._k = keyNow(); /* its typeface may have come since */ if (first && !ph) for (const q of [e.firstElementChild, $(".sign-cap")]) if (q) comeUp(q); }), first || lastMode === "none" || signAt && signAt.big !== big ? 0 : 90);
     }
   }
   const o = hh.getBoundingClientRect(), c = $("#signSpot").getBoundingClientRect(), b = big && $("#hero").getBoundingClientRect(), dy = big ? new DOMMatrix(getComputedStyle($("#page")).transform).m42 : 0;
-  const z = big ? (b.height - 10) / N : c.height / N, wide = N * c.width / c.height * z, x = big ? b.x - o.x + (b.width - wide) / 2 : c.x - o.x, y = big ? b.y - o.y - dy + 5 : c.y - o.y;
+  const z = big ? Math.min((b.height - 10) / N, b.width / (N * over)) : (flat ? c.height * .92 / over : c.height) / N, wide = N * over * z, x = big ? b.x - o.x + (b.width - wide) / 2 : c.right - o.x - wide, y = big ? b.y - o.y - dy + (b.height - N * z) / 2 : c.bottom - o.y - N * z;
   const at = { transform: `translate(${f2(x)}px,${f2(y)}px) scale(${z.toFixed(4)})` }, was = signAt; signAt = { big, at }; e.style.transform = at.transform; e.style.setProperty("--z", z.toFixed(4)); e.setAttribute("aria-label", up ? "The seating sign. Open it in Print" : "Your sign so far. Open it in Print");
   if (was && was.big !== big) { if (back) { for (const a of e.getAnimations()) a.cancel(); isBack(e); } else anim(e, [was.at, at], { duration: MS.far, easing: TRAVEL }); } // after Undo and Redo it is where it belongs at once
   if (!was && ph) comeUp(e, 0);
@@ -173,6 +174,7 @@ const whyText = () => {
   const hh = nowHH(), t = cardTable(), n = hh?.people.length;
   const far = (id) => !isPhone() && P[id] && farOff(P[id]) && doorTable(id), door1 = far(S.carry || S.look && S.hi && tableOf(S.hi) === t && S.hi);
   if (S.carry && door1) return `${esc(doorText(door1))} ${press1()} it, or somebody to swap with.`;
+  if (byHand()) return `${hold0?.on ? "Let go on" : press1()} ${free(t) ? "a free chair, or " : ""}${hold0?.on ? "a name to swap." : "somebody to swap with."} ${bothBtn(S.carry)}`;
   if (S.carry) return `${press1()} ${isPhone() ? free(t) ? "a free chair, or " : "" : "a table, a free chair, or "}somebody to swap with.${isPhone() ? "" : ` ${bothBtn(S.carry)}`}`;
   if (S.look && t && S.hi && tableOf(S.hi) === t && lookedAt().length > 1) return `${press1()} ${lookedAt().length === 2 ? esc(names(lookedAt()).join(" or ")) : "a name"} to move only one.`;
   if (S.look && t && door1) return esc(doorText(door1));
@@ -214,7 +216,7 @@ const pageHTML = () => {
   if (!hh && !c && !l) return finHTML();
   const by = c || p ? besideNow((c || p).id) : "", room = besideSign(), one = (...l) => esc(l.find((s) => ph || textW(s, 15) <= room) || l[l.length - 1]), join = (...a) => { const l = a.filter(Boolean); if (!ph || innerHeight <= 700) while (l.length > 1 && textW(l.join(" "), 15) > room) l.pop(); return esc(l.join(" ")); }; // one line in every state, or the table under it would move
   const at = c && lookTable(), full = at && !free(at) && at !== tableOf(c.id), own = !ph && !full && (c || p), wide = own && room - tellW(own);
-  const says = !p || COUPLE.includes(p.id) ? "" : p.nr ? "No reply yet." : "Coming."; // first of all, or "Can't come" behind it reads like what they have said
+  const says = !p || COUPLE.includes(p.id) ? "" : p.nr ? `${unanswered(p)}.` : "Coming."; // first of all, or "Can't come" behind it reads like what they have said
   /* a line about one guest, and what can be said about them right behind it. That is one line too, so what the drawing under it shows as well goes first */
   const link = c || p || l ? "" : splitBtn();
   const about = (...l) => { const s = l.map((a) => a.filter(Boolean).join(" ")); return `<span>${esc(s.find((x) => textW(x, 15) <= wide) ?? s[s.length - 1])}</span>${tellBtns(own, all ? two : undefined)}`; }; // who is beside them stands round the table
@@ -253,8 +255,8 @@ const finHTML = () => {
     <h2 class="hh-name">Nobody to seat yet</h2>
     <p class="hh-sub">The people you add in Guests come here for a chair.</p>
     ${ph ? `<div class="fin-room" id="finRoom"></div>` : `<div class="hero-box"><div class="hero" id="hero"></div></div><p class="why"><span class="calm">Their names go on this sign as you seat them.</span></p>`}`;
-  return `<div class="hh-top"><span class="eyebrow done">${ico("check")}All done</span></div>
-    <h2 class="hh-name">Everybody has a seat</h2>
+  return `<div class="hh-top"><span class="eyebrow done">${ico("check")}${c.past ? "Married" : "All done"}</span></div>
+    <h2 class="hh-name">${c.past ? "Everybody had a seat" : "Everybody has a seat"}</h2>
     <p class="hh-sub">${c.seated} people at ${plural(S.tables.filter(taken).length, "table")}.${c.waiting ? ` ${c.waiting} more ${c.waiting > 1 ? "have a table and haven't" : "has a table and hasn't"} replied.` : ""}</p>
     ${ph ? `<div class="fin-room" id="finRoom"></div>` : `<div class="hero-box"><div class="hero" id="hero"></div></div><p class="why"><span class="calm">${press1()} a table to see who is there, or a name to move one guest.</span></p>`}`;
 };
@@ -266,20 +268,22 @@ const phoneKey = (c) => `<span class="gl-n gl-k num"><span class="vh">${plural(c
 /* how they stand, once on every screen, in the words and with the number Guests has: who is coming, which of them have a chair, and behind it who hasn't said */
 /* whoever has no invitation yet isn't keeping anybody waiting */
 const sayWait = (n) => { const un = Object.values(P).filter((p) => p.un).length, on = n - un; return [on && `${on} no reply yet`, un && `${un} not invited yet`].filter(Boolean).join(", "); };
-const guestLine = () => { const c = counts(), loose = c.open - c.left; /* no reply and no chair: then it is said how many of them have one */ if (S.view === "room" && isPhone()) return phoneKey(c); if (!c.everyone) return `<span class="gl-n num"><b>Only you two</b> so far</span>`; return `<span class="gl-n num"><b>${c.coming} coming to dinner</b>${!c.coming ? "" : c.left ? `: ${c.seated} seated, ${c.left} to seat` : c.coming === 2 ? ": both seated" : ": all seated"}${c.waiting ? tails([...sayWait(c.waiting).split(", "), loose ? `${c.waiting - loose || "none"} ${c.waiting - loose === 1 ? "has" : "have"} a table` : ""].filter(Boolean)) : ""}</span>`; };
-/* what else there is to say behind the count. In a low window it stands before Find, and each part of it can be left out by itself (shell.css) */ const tails = (l) => (innerHeight <= 780 && !isPhone() ? l : [l.join(", ")]).map((t, i) => `<wbr><span class="tail">${i ? "," : "."} ${t}</span>`).join("");
+const guestLine = () => { const c = counts(), loose = c.open - c.left; /* no reply and no chair: then it is said how many of them have one */ if (S.view === "room" && isPhone()) return phoneKey(c); if (!c.everyone) return `<span class="gl-n num"><b>Only you two</b> so far</span>`; if (c.past) return `<span class="gl-n num"><span class="mn"><b>${c.seated} at dinner</b></span></span>`; return `<span class="gl-n num"><span class="mn"><b>${c.coming} coming to dinner</b>${!c.coming ? "" : c.left ? `: ${c.seated} seated, ${c.left} to seat` : c.coming === 2 ? ": both seated" : ": all seated"}</span>${c.waiting ? tails([...sayWait(c.waiting).split(", "), loose ? c.waiting - loose ? `${c.waiting - loose} of them already ${c.waiting - loose === 1 ? "has" : "have"} a table` : "none of them has a table yet" : ""].filter(Boolean)) : ""}</span>`; };
+/* what else there is to say behind the count. At a computer each part of it can be left out by itself, when what has just happened needs the room (shell.css) */ const tails = (l) => (!isPhone() ? l : [l.join(", ")]).map((t, i) => `<wbr><span class="tail">${i ? "," : "."} ${t}</span>`).join("");
 const lg = (st, p) => `<svg class="lg" width="18" height="18" viewBox="-8 -8 16 16" aria-hidden="true"><g class="dot ${st}">${dotHTML(st, p)}</g></svg>`;
-const tieKey = `<svg class="lg lg2" width="38" height="18" viewBox="-17 -8 34 16" aria-hidden="true"><path class="tie" d="M-3 0H3"/><circle r="7" cx="-10" fill="var(--seat)" opacity=".72"/><circle r="7" cx="10" fill="var(--seat)" opacity=".72"/></svg>`;
+const tieKey = `<svg class="lg lg2" width="38" height="18" viewBox="-17 -8 34 16" aria-hidden="true"><path class="tie" d="M-3 0H3"/><circle r="7" cx="-10" fill="var(--seat)" opacity="var(--key-seat, .72)"/><circle r="7" cx="10" fill="var(--seat)" opacity="var(--key-seat, .72)"/></svg>`;
 const keyBtn = (q, st, p, label) => `<button data-act="show" data-q="${q}" aria-pressed="${S.show === q}" title="Show them">${lg(st, p)}<u>${label}</u></button>`;
 /* names stay out of the way until a table is pointed at or opened. This brings everybody's out, for whoever wants to read the whole room */
 const everyBtn = () => `<button class="btn every" data-act="every" aria-pressed="${S.every}" title="${S.every ? "Put the names away" : "Show everybody's name"}">${S.every ? ico("check") : ""}All names</button>`;
-const legendHTML = () => `<div class="legend">${findGuests("allergy").length ? keyBtn("allergy", "k", { al: "Nuts" }, "Allergy") : ""}${counts().waiting ? keyBtn("no reply", "n", null, "No reply yet") : ""}<span class="lg-f">${lg("f")}Free chair</span>${GROUP.size ? `<span class="lg-t">${tieKey}Invited together</span>` : ""}${COUPLE.length === 2 ? `<span>${lg("k", P[COUPLE[0]])}${esc(Couple.you(DAY1))}</span>` : ""}</div>${S.view === "room" && !isPhone() ? everyBtn() : ""}`;
+/* whether Room has a place for the names at this size (drawNames). It is asked in Seat, where Room is not laid out: it has the same floor, less the bar under it */
+const namesFit = () => { const e = $(".views"); return floorView({ x: 0, y: 0, w: e.clientWidth, h: e.clientHeight - (innerHeight <= 780 ? 64 : 80) }).kx * U.R >= 30; };
+const legendHTML = () => `<div class="legend">${findGuests("allergy").length ? keyBtn("allergy", "k", { al: "Nuts" }, "Allergy") : ""}${counts().waiting ? keyBtn("no reply", "n", null, "No reply yet") : ""}<span class="lg-f">${lg("f")}Free chair</span>${GROUP.size ? `<span class="lg-t">${tieKey}Invited together</span>` : ""}${COUPLE.length === 2 ? `<span>${lg("k", P[COUPLE[0]])}${esc(Couple.you(DAY1))}</span>` : ""}</div>${isPhone() ? "" : S.view === "room" ? everyBtn() : namesFit() ? `<button class="btn every" data-act="every" title="Show the room with everybody's name">All names</button>` : ""}`;
 const rHeadHTML = () => {
   const hh = nowHH(), c = counts();
   if (!S.tables.length) return "";
   // what a press on a table does stands behind it as long as it finds room there, in fewer words where the room is small
-  const say = S.carry ? [`${press1()} a table to move ${P[S.carry].m} there`, `${press1()} a table`] : hh && S.look ? [""] : hh ? [`${press1()} a table to try it, and again to seat ${hh.people.length > 1 ? "them" : P[hh.people[0]].n}`, `${press1()} a table to try it`] : [`${plural(S.tables.reduce((n, t) => n + free(t), 0), "chair")} still free`];
-  const line = hh || S.carry ? low() ? guestLine() : "" /* with room for two rows it stands at the end of the tabs, as in Room and in Print */ : `<span class="fin-cap"><b>Your room</b>${WEDDAY && ` on ${WEDDAY}`}</span>`, room = ($("#rHead")?.clientWidth || 640) - 21 - plainW(line);
+  const say = byHand() ? [""] : S.carry ? [`${press1()} a table to move ${P[S.carry].m} there`, `${press1()} a table`] : hh && S.look ? [""] : hh ? [`${press1()} a table to try it, and again to seat ${hh.people.length > 1 ? "them" : P[hh.people[0]].n}`, `${press1()} a table to try it`] : c.past ? [""] : [`${plural(S.tables.reduce((n, t) => n + free(t), 0), "chair")} still free`];
+  const line = hh || S.carry ? "" /* how they stand is in the title row, as in Room and in Print */ : `<span class="fin-cap"><b>Your room</b>${WEDDAY && ` on ${WEDDAY}`}</span>`, room = ($("#rHead")?.clientWidth || 640) - 21 - plainW(line);
   if (S.need) return needLine();
   if (S.show) return `<span class="fin-cap"><b>${needText(S.show)}</b></span><span class="lk2"><button class="link" data-act="endshow">Show everybody</button><button class="link" data-act="copynames">Copy the names</button></span>`;
   return `${line}<span class="hint">${esc(say.find((s) => textW(s, 15) <= room) || "")}</span>`;
@@ -294,8 +298,8 @@ const footHTML = () => {
 const segsHTML = () => { const c = counts(), n = S.queue.length ? nowHH().people.length : 0; return `<div class="segs one" aria-hidden="true"><i class="sd" style="flex-grow:${c.placed}"></i>${n ? `<i class="sp"></i><i style="flex-grow:${c.open - n}"></i>` : ""}</div>`; };
 /* who has no chair yet: up to three by name, and more than that as a number */
 const leftText = () => { const l = S.queue.flatMap((h) => HH[h].people), n = l.length; return n ? `<span><b class="num">${n} left to seat</b>${n < 4 ? `: ${esc(andList(names(l)))}` : ""}</span>` : `<b>${nobody() ? "Nobody to seat yet" : counts().waiting ? "Everybody who said yes has a chair" : "Everybody has a chair"}</b>`; };
-/* on a phone, which has no room beside the card. On a computer that is the line at the end of the tabs, and in a low window the one over the tables */
-const seatAside = () => isPhone() ? `<div class="prog"><p>${leftText()}</p>${nobody() ? "" : segsHTML()}</div>` : low() || !S.tables.length ? "" : guestLine();
+/* on a phone, which has no room beside the card. On a computer that is the line in the title row */
+const seatAside = () => isPhone() ? `<div class="prog"><p>${leftText()}</p>${nobody() ? "" : segsHTML()}</div>` : !S.tables.length ? "" : guestLine();
 
 /* a short window has all the buttons on one line. The key is said on the first of them: at its end, with the words in the middle, or, where there is no room for that, right behind the words */
 /* where the three buttons share one row the key goes first, and then the words get shorter: the card says above who it is about */
@@ -388,8 +392,8 @@ const dotsNow = () => {
 const putBack = (was, places, dir, lit) => {
   const now = new Map(); for (const t of S.tables) t.seats.forEach((p, i) => { if (p) now.set(p, [t, i]); });
   const went = [...was].filter(([p, a]) => { const z = now.get(p); return z ? a.t !== z[0].id || a.i !== z[1] : a.t; }), [p0] = went.find(([p]) => p === lit) || went[0] || [], z0 = p0 && now.get(p0);
-  // somebody who was moved is shown where they are now, the same as when they moved
-  if (went.length && went.length < 3 && went.every(([p, a]) => a.t && now.has(p)) && (S.view === "room" ? S.open : S.look)) { S.hi = p0; if (S.view === "room") S.open = z0[0].id; else S.look = z0[0].id; }
+  // somebody who was moved is shown where they are now, the same as when they moved. In the room no other table opens for it: the light round their chair says where that is
+  if (went.length && went.length < 3 && went.every(([p, a]) => a.t && now.has(p)) && (S.view === "room" ? S.open : S.look)) { if (S.view !== "room") { S.hi = p0; S.look = z0[0].id; } else S.hi = S.open === z0[0].id ? p0 : null; }
   drawAll({ how: "back" }); if (went.length <= 14) here(went.map(([p, a]) => now.get(p) || [T(a.t), a.i]));
 };
 /* the last one: they cross to their chair while the tables go to where they will stand. The lights go down, and come up again from that

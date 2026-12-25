@@ -10,8 +10,8 @@ $("#root").innerHTML = `<div class="app">
 <div class="panel"><div class="head"><button class="menu" data-act="menu" aria-label="Menu">${ico("menu")}</button>
 <div class="who"><h1>Seating</h1><span class="meta" id="meta"></span></div>
 <div class="tools"><p class="said" id="note" role="status"></p>${stepBtn("redo", "Redo")}${stepBtn("undo", "Undo")}<button class="find-b" data-act="find" aria-label="Find a guest">${ico("search")}</button></div>
-<div class="tr"><div class="find">${ico("search")}<input id="find" type="text" placeholder="Find a guest" aria-label="Find a guest, or a need such as allergy" role="combobox" aria-expanded="false" aria-controls="found" aria-autocomplete="list" autocomplete="off" spellcheck="false" maxlength="60"><button class="x" data-act="endfind" aria-label="Clear">${ico("close")}</button><div class="found" id="found" role="listbox" aria-label="Guests" hidden></div><span class="vh" id="findSay" role="status"></span></div><div class="fg" id="findGhost" aria-hidden="true">${ico("search")}Find a guest</div><button class="btn add1" data-act="addtable">${ico("plus")}<span>Add a table</span></button></div>
 <div class="tabs" role="tablist" aria-label="Seating">${TABS.map(([k, l]) => `<button class="tab" role="tab" data-act="tab" data-k="${k}" id="t-${k}" aria-controls="v-${k}"><span data-l="${l}">${l}</span></button>`).join("")}</div>
+<div class="tr"><div class="find">${ico("search")}<input id="find" type="text" placeholder="Find a guest" aria-label="Find a guest, or a need such as allergy" role="combobox" aria-expanded="false" aria-controls="found" aria-autocomplete="list" autocomplete="off" spellcheck="false" maxlength="60"><button class="x" data-act="endfind" aria-label="Clear">${ico("close")}</button><div class="found" id="found" role="listbox" aria-label="Guests" hidden></div><span class="vh" id="findSay" role="status"></span></div><div class="fg" id="findGhost" aria-hidden="true">${ico("search")}Find a guest</div><button class="btn add1" data-act="addtable">${ico("plus")}<span>Add a table</span></button></div>
 <div class="aside" id="aside"></div></div>
 <div class="views" id="views"><section class="view seat" id="v-seat" role="tabpanel" aria-labelledby="t-seat"></section>
 <svg id="stage" role="group" aria-label="Every table"><g id="ground"></g><g id="ghost"><rect/></g><g id="tables"></g></svg><div id="names" aria-hidden="true"></div><div id="tags"></div><div id="who" aria-hidden="true"></div><div id="lens"></div>
@@ -36,17 +36,24 @@ const drawNote = () => {
   // old: what was done last stands there quietly. Not after an Undo, when Redo is still possible: the words of something older looked like something that had just happened
   const on = !!txt && !same, over = !on && !!nx, old = over || !on && !!last && !nx, shut = on || old ? [] : CORE.shut(), rest = (w, e) => esc(txt.slice(`${w} ${e.label}.`.length));
   const bits = (l) => l.map((x) => (x.way ? `<a class="lnk way" href="${esc(x.way)}">${esc(x.text)}</a>${esc(x.then || "")}` : x.gone ? `Undone. <s>${esc(x.gone)}</s>` : x.act ? `<button class="lnk" data-act="${x.act}" data-pid="${x.id}">${esc(x.text)}</button>` : x.to ? `<button class="lnk" data-act="to" data-part="${x.to.part}" data-id="${esc(x.to.id)}">${esc(x.text)}</button>` : esc(x.text))).map((s) => (l.length > 1 ? `<span class="bit">${s}</span>` : s)).join(" "), [did, ...rest1] = old && !over ? NEXT.line() : [];
-  const html = !on ? over ? bits([{ gone: wordsOf(nx) }]) : old ? bits([{ text: wordsOf(last), to: did?.to }, ...rest1]) : bits(shut) : gone ? `Undone. <s>${esc(wordsOf(nx))}</s>${rest("Undone:", nx)}` : again ? esc(wordsOf(last)) + rest("Done again:", last) : note.l ? bits(note.l) : esc(txt), aloud = tip ? note.text : same ? txt : note?.more || "", key = html + "|" + aloud;
+  const html = !on ? over ? bits([{ gone: wordsOf(nx) }]) : old ? bits([{ text: wordsOf(last), to: did?.to }, ...rest1]) : bits(shut) : gone ? `Undone. <s>${esc(wordsOf(nx))}</s>${rest("Undone:", nx)}` : again ? esc(wordsOf(last)) + rest("Done again:", last) : note.l ? bits(note.l) : esc(txt) + (note.low ? `<span class="low"> ${esc(note.low)}</span>` : ""), aloud = tip ? note.text : same ? txt : note?.more || "", key = html + "|" + aloud;
   if (n._k !== key) { n._k = key; n.innerHTML = (html ? `<span>${html}</span>` : "") + (aloud ? `<span class="vh"> ${esc(aloud)}</span>` : ""); }
   const more = old && !over ? NEXT.newFor() : 0; clearTimeout(newT); if (more) newT = setTimeout(() => drawNote(), more + 20); if (html) n.firstElementChild.classList.toggle("old", old && !more);
-  const says = html ? n.firstElementChild.textContent : ""; n.classList.toggle("long", says.length > 62);
+  const low = $(".low", n), says = html ? n.firstElementChild.textContent.slice(0, low ? -low.textContent.length : undefined) : ""; n.classList.toggle("long", says.length > 62);
   if (note !== noted0) {
     noted0 = note; clearTimeout(noteT); if (on) comeUp(n.firstElementChild);
     const off = () => { if (document.activeElement === r) return void (noteT = setTimeout(off, 2000)); S.note = null; drawHead(); if (tip) comeUp($("#aside").firstElementChild); }; if (txt || tip) noteT = setTimeout(off, tip ? 6000 : 8000); // not while the keyboard stands on Redo
   }
   u.disabled = !last; r.disabled = !nx; r.hidden = !nx || !gone && !over; u.hidden = last ? on && !gone && !again && note.step !== last : !ph || r.hidden;
   u.lastElementChild.textContent = undoIn() ? `Undo in ${undoIn()}` : "Undo"; r.lastElementChild.textContent = D.redoIn ? `Redo in ${D.redoIn}` : "Redo"; for (const [b, e] of [[u, last], [r, nx]]) { const l = `${b.lastElementChild.textContent}${e ? `: ${wordsOf(e)}` : ""}`; b.title = l; b.setAttribute("aria-label", l); }
-  const at = [key, innerWidth, u.hidden, r.hidden, gone, S.arrange, !!S.sel].join("|"); if (n._at !== at) { n._at = at; n.classList.remove("small"); if (ph) { const w = (b) => (b.hidden ? 0 : b.offsetWidth), v = document.documentElement.style; v.setProperty("--undo", `${w(u)}px`); v.setProperty("--steps", `${w(u) + w(r)}px`); } if (html && n.firstElementChild.offsetHeight > 44) n.classList.add("small"); }
+  const at = [key, innerWidth, u.hidden, r.hidden, gone, S.arrange, !!S.sel].join("|"); if (n._at !== at) { n._at = at; n.classList.remove("small"); if (ph) { const w = (b) => (b.hidden ? 0 : b.offsetWidth), v = document.documentElement.style; v.setProperty("--undo", `${w(u)}px`); v.setProperty("--steps", `${w(u) + w(r)}px`); } if (low) { low.classList.remove("vh"); low.classList.toggle("vh", n.firstElementChild.offsetHeight > 24); } if (html && n.firstElementChild.offsetHeight > 44) n.classList.add("small"); }
+  titleRoom();
+};
+/* The title row is one line. What has just happened stands there whole, with how they stand beside it: for that the place and the days step aside first, and the count last of all */
+const titleRoom = () => {
+  const h = $(".head"), a = $("#aside"), g = $(".gl-n", a), m = g && $(".mn", g); h.classList.remove("no-day", "no-count"); if (isPhone() || !m || !$("#note > span:not(.vh)")?.offsetWidth) return;
+  const wide = () => a.clientWidth - 24, all = m.offsetWidth + $$(".tail", g).reduce((n, e) => n + e.offsetWidth, 0);
+  if (all > wide()) h.classList.add("no-day"); if (m.offsetWidth > wide()) h.classList.add("no-count");
 };
 /* where, how long it still is, and who they are: the wedding's, and not this tool's */
 const toGo = () => { const { today, day } = D.S.day; if (!day) return ""; const n = Math.round((Date.parse(day) - Date.parse(today)) / 864e5); return n < 0 ? "Married" : !n ? "Today" : n === 1 ? "Tomorrow" : `${n} days to go`; };
@@ -55,9 +62,9 @@ const drawHead = () => {
   drawDay();
   document.documentElement.toggleAttribute("data-arr", S.arrange && S.view === "room");
   // the line under them is one line: it goes from the tab they leave to the one they come to, also when it was still on its way
-  const tab0 = $('.tab[aria-selected="true"]'), r0 = tab0?.getBoundingClientRect(), m0 = r0 && new DOMMatrix(getComputedStyle(tab0, "::after").transform);
+  const tab0 = $('.tab[aria-selected="true"]'), r0 = tab0?.dataset.k !== S.view && tab0?.getBoundingClientRect() /* measuring has the whole page worked out: only when it goes somewhere */, m0 = r0 && new DOMMatrix(getComputedStyle(tab0, "::after").transform);
   $$(".tab").forEach((b) => { const on = b.dataset.k === S.view; b.setAttribute("aria-selected", on); b.tabIndex = on ? 0 : -1; });
-  const tab1 = $('.tab[aria-selected="true"]'), r1 = tab1.getBoundingClientRect(); if (r0?.width && tab1 !== tab0) anim(tab1, [{ transform: `translateX(${f2(r0.x + m0.e - r1.x)}px) scaleX(${(r0.width * m0.a / r1.width).toFixed(4)})` }, { transform: "none" }], { duration: 160, easing: TRAVEL, pseudoElement: "::after" });
+  const tab1 = $('.tab[aria-selected="true"]'), r1 = r0 && tab1.getBoundingClientRect(); if (r0?.width && tab1 !== tab0) anim(tab1, [{ transform: `translateX(${f2(r0.x + m0.e - r1.x)}px) scaleX(${(r0.width * m0.a / r1.width).toFixed(4)})` }, { transform: "none" }], { duration: 160, easing: TRAVEL, pseudoElement: "::after" });
   if (S.note?.once && (opened || S.open || S.view !== "room" || S.arrange || S.carry || S.need || S.show)) S.note = null;
   syncFind();
   setHTML($("#aside"), S.view === "seat" ? seatAside() : S.view === "room" ? roomAside() : printAside()); drawLine();
@@ -72,7 +79,7 @@ const sayMoved = () => {
   const h = S.queue[0], id = h && upTable()?.id, was = offered; offered = { h, id, o: S.offer[h] };
   if (id && was.id && was.h === h && was.id !== id && was.o === S.offer[h] && S.view !== "print" && S.note?.text && !S.note.once) S.note = { ...S.note, first: S.note.first || S.note.text, text: `${S.note.text} ${cap1(HH[h].short)} ${are()} suggested at ${inText(T(id))} now.` };
 };
-const drawView = (o = {}) => { stillHeld(); if (!S.hi && !S.carry) S.two = null; sayMoved(); drawHead(); if (S.view === "seat") drawSeat(o); else if (S.view === "room") drawRoom(o); else { drawStage(); drawPrint(o); } if (S.view !== "room") drawLens(); drawVenue(o); };
+const drawView = (o = {}) => { stillHeld(); if (!S.hi && !S.carry) S.two = null; sayMoved(); drawHead(); if (S.view === "seat") drawSeat(o); else if (S.view === "room") drawRoom(o); else { drawStage(); drawPrint(o); } if (S.view !== "room") drawLens(); drawVenue(o); airAgain(); };
 const drawAll = drawView;
 /* on a phone, Back closes what is open before it leaves the screen: a list, a table, the arranging, a sheet looked at closely. One step
    of history stands for all of them. When what it stood for was closed some other way, Back goes on through it */
@@ -101,16 +108,18 @@ const signTo = (r, v) => {
 /* what is new when a page comes on which the sheets of paper lie, or which comes after them: its words, and what is printed. The card, the white of the paper and a filled button are there in full from the first frame, or what was there before shines through them */
 const WORDS = { left: "#pPage, #pFoot, #pHead, #pActs .btn-keep > *, #pActs .acts-2, #pTabs", seat: "#page, #seatFoot, #seatLegend, #acts .btn-keep > *, #acts .acts-2", room: "#roomFoot > :not(.btn.pri), #roomFoot > .btn.pri > *" };
 WORDS.print = `${WORDS.left}, #pDeck .spot > span, #pDeck .doc.cur > .paper > :is(.bg, .un, .ov)`;
+/* months before the wedding, when nobody has a chair yet, the first thing to print is the save the date. That is so until they choose another print themselves, or something else has led them to one */
+const decided = () => chosen || S.doc !== "sign" && S.doc !== "save";
 /* the only way from one screen to another */
 const go = (v, o = {}) => {
-  const was = S.view, first = document.documentElement.dataset.view == null; closeSheet(false); const sign = first ? null : signFrom(was, v), words = !first && was !== v && WORDS[v] + (v === "seat" && (was === "print" || !low()) ? ", #rHead" : ""); /* the line that says how they stand is there already: at the end of the tabs, and in a low window between Seat and Room */ if (was !== v) $$(".view.sent").forEach((e) => e.classList.remove("sent"));
-  if (was === "room" && v !== "room") { S.arrange = false; S.sel = S.open = S.going = null; S.renaming = false; }
+  if (v === "print" && S.view !== "print" && !decided()) S.doc = PRINT.opens(); const was = S.view, first = document.documentElement.dataset.view == null; closeSheet(false); const sign = first ? null : signFrom(was, v), words = !first && was !== v && WORDS[v] + (v === "seat" ? ", #rHead" : ""); /* the line that says how they stand is there already: it is in the title row in all three */ if (was !== v) $$(".view.sent").forEach((e) => e.classList.remove("sent"));
+  if (was === "room" && v !== "room") { keepName(); S.arrange = false; S.sel = S.open = S.going = null; S.renaming = false; }
   if (was !== v && !first) { S.carry = null; if (v === "print") S.show = ""; chip().classList.remove("on"); if (was === "seat") S.look = null; if (v !== "print" && !S.open) S.hi = null; if (!o.keep) S.note = null; }
   S.view = v; document.documentElement.dataset.view = v; if (S.find) endFind();
   if (v === "room" && isPhone() && !opened && !S.open && !S.arrange && !S.note && !CORE.shut().length) S.note = { text: restHint(), once: true };
   $$(".view").forEach((e) => { const on = e.id === "v-" + v, came = on && !first && !e.classList.contains("on"); e.classList.toggle("gave", !!sign && e.id === "v-" + was); e.classList.toggle("on", on); if (came && !words) comeUp(e); }); // the next page is there in the first frame, like the next tool
   const ph = isPhone() && !first && !calm && was !== v, c0 = ph && was === "seat" && v === "room" ? cardXY() : null, r0 = ph && was === "room" && v === "seat" && pose.mode === "floor" ? new Map(pose.at) : null;
-  drawView({ ...o, come: was !== v }); if (sign) signTo(sign, v); if (words) $$(words).forEach((e) => comeUp(e));
+  const wall = v === "print" && was !== v && !first && !isPhone(); drawView({ ...o, come: was !== v }); if (sign && !wall) signTo(sign, v); if (words) $$(words).forEach((e) => comeUp(e)); if (wall) PRINT.hang(sign);
   if (c0) fromCard(c0); if (r0 && hero) toCard(r0.get(hero.t.id));
   if (location.hash.slice(1) !== v && !first) { if (extra) { extra = false; window.history.replaceState(null, "", "#" + v); } else window.location.hash = v; }
 };
@@ -121,8 +130,9 @@ const inEdit = (b, k) => { const st = b.closest("#sheet .stepper"), t = T(b.data
 /* the box, over the button that asked for it. In one row it stands above the buttons, so the way out stays in sight */
 const byBtn = (b) => { const r = b.getBoundingClientRect(), a = (b.closest(".acts") || b).getBoundingClientRect(), up = r.width < a.width - 40 ? r.height + 8 : 0; openFind({ top: r.top - up, bottom: r.bottom - up, height: r.height, left: a.left, right: a.right, width: a.width }, true); };
 let wrote = false; // something was typed in Find since it got the cursor. Until then Ctrl+Z there is the plan's, as in Guests and Money
+const addedFrom = new Map(); // a table that was added from Seat or from Print: Undo goes back to there
 const ACT = {
-  tab: (b) => go(b.dataset.k), undo: () => { cancelDrag(); endRun(); const on = keys && document.activeElement?.id === "undoB"; undo(); if (on && $("#undoB").hidden) $("#redoB").focus(); }, along: (b) => { S.carry = S.hi; moveTo(b.dataset.id, +b.dataset.seat); }, pick: (b) => pickSeat(b.dataset.id, +b.dataset.seat), ask: (b) => askSeat(b.dataset.id, +b.dataset.seat), bring: bringThem,
+  tab: (b) => go(b.dataset.k), undo: () => { cancelDrag(); endRun(); const on = keys && document.activeElement?.id === "undoB"; const was = S.tables.map((t) => t.id); undo(); const id = was.find((q) => !T(q)), back = S.view === "room" && addedFrom.get(id); if (back) { addedFrom.delete(id); setArrange(false); go(back); } if (on && $("#undoB").hidden) $("#redoB").focus(); }, along: (b) => { S.carry = S.hi; moveTo(b.dataset.id, +b.dataset.seat); }, pick: (b) => pickSeat(b.dataset.id, +b.dataset.seat), ask: (b) => askSeat(b.dataset.id, +b.dataset.seat), bring: bringThem,
   notby: (b) => { byBtn(b); S.not = true; drawFound(); }, theirs: (b) => { const { pid } = b.dataset; go("seat"); ACT.found({ dataset: { pid } }); },
   byname: (b) => { byBtn(b); S.by = true; drawFound(); },
   heard: (b) => { if (b.closest("#sheet")) closeSheet(false); heard(b.dataset.pid, b.dataset.k); }, onday: (b) => daySheet(b.dataset.pid), daydone: () => closeSheet(),
@@ -137,16 +147,16 @@ const ACT = {
   see: (b) => { closeSheet(); const l = b.dataset.pid.split(","); S.two = l; S.hi = l[0]; if (!S.queue.length) { S.open = b.dataset.id; return go("room"); } S.look = b.dataset.id; S.note = { text: `${andList(names(l))} ${l.length > 1 ? "have" : "has"} a chair at ${inText(T(S.look))}.`, same: true }; drawAll({ swap: true }); }, // the row is the family, and so is what it opens
   sheetpick: (b) => { closeSheet(); tryAt(b.dataset.id); }, sheetlook: (b) => { closeSheet(); S.look = b.dataset.id; S.hi = null; drawAll({ swap: true }); }, sheetsplit: () => { closeSheet(); split(); },
   sendto: (b) => { S.carry = $("#sheet")?.dataset.pid || S.carry; closeSheet(); moveTo(b.dataset.id); }, swapat: (b) => swapSheet(b.dataset.id), swapwith: (b) => { const pid = b.dataset.pid, t = tableOf(pid); S.carry = $("#sheet").dataset.pid; closeSheet(); moveTo(t?.id, t?.seats.indexOf(pid)); },
-  every: () => { S.every = !S.every; save(); drawNames.bloom = S.every; drawAll({ swap: false }); },
+  every: () => { if (S.view === "seat") { const on = keys; S.every = true; save(); go("room"); if (on) focusOn($('#roomFoot [data-act="every"]')); return; } S.every = !S.every; save(); drawNames.bloom = S.every; drawAll({ swap: false }); },
   show: (b) => { if (!isPhone() || S.view === "print") return showNeed(b.dataset.q); endFind(); needSheet(b.dataset.q); },
   person: (b) => pickUp(b.dataset.pid), take: (b) => moveTo(b.dataset.id, +b.dataset.seat),
   shell: (b) => { closeSheet(); S.note = { text: `${b.dataset.l || b.getAttribute("aria-label")} is not part of this demo.` }; drawHead(); },
-  addtable: () => { if (S.view !== "room") go("room"); if (!S.arrange) setArrange(true); add("round"); },
-  toprint: () => { if (S.view === "seat" && settling()) return; S.doc = "sign"; go("print"); }, toroom: () => go("room"), toseat: () => go("seat"),
+  addtable: () => { const from = S.view, n = S.tables.length; if (from !== "room") go("room"); if (!S.arrange) setArrange(true); add("round"); if (from !== "room" && S.tables.length > n) addedFrom.set(S.tables.at(-1).id, from); },
+  toprint: () => { if (S.view === "seat" && settling()) return; const on = keys; S.doc = "sign"; go("print"); if (on) focusOn($('[data-act="tab"][data-k="print"]')); }, toroom: () => go("room"), toseat: () => go("seat"),
   own: (b) => { const m = moreTable(), t = m?.id === b.dataset.id ? m : T(b.dataset.id), hh = nowHH(), p = t && hh?.people[offerSeats(t).indexOf(+b.dataset.seat)]; if (p) seatOne(p); }, disc: () => onDisc(),
   roomkeep: roomKeep, seathere: seatHere, close: closeTable, rename: () => { nameKeys = keys; S.renaming = true; drawLens(); },
   less: (b) => { setCap(b.dataset.id, -1); inEdit(b, "less"); }, more: (b) => { setCap(b.dataset.id, 1); inEdit(b, "more"); },
-  arrange: () => setArrange(true), arrdone: () => { endRun(); const i = $("#roomFoot [data-rename]"); if (i && document.activeElement === i) endRename(true); setArrange(false); }, desel: () => { const id = S.sel; select(null); if (keys) focusOn(id === "dance" ? $("#dance") : $(`#tables [data-id="${CSS.escape(id || "-")}"]`)); },
+  arrange: () => { const on = keys; setArrange(true); if (on) setTimeout(() => focusOn($('#roomFoot [data-act="arrdone"]'))); /* not in the same press, or that press would be the one that ends it */ }, arrdone: () => { endRun(); const i = $("#roomFoot [data-rename]"); if (i && document.activeElement === i) endRename(true); const on = keys; setArrange(false); if (on) setTimeout(() => focusOn($('#roomFoot [data-act="arrange"]'))); }, desel: () => { const id = S.sel; select(null); if (keys) focusOn(id === "dance" ? $("#dance") : $(`#tables [data-id="${CSS.escape(id || "-")}"]`)); },
   edittable: (b) => tableEdit(b.dataset.id), add: (b) => add(b.dataset.k), dance: toggleDance, layouts: layoutSheet, layout: (b) => { closeSheet(); setLayout(b.dataset.k); }, shape: (b) => setShape(b.dataset.k), turn: turnTable, remove: () => removeTable(), staygo: () => { const g = S.going; if (!g) return; S.going = null; if (g.back && !S.arrange && T(g.id)) S.open = g.id; drawAll(); }, moveout: () => { sheetEnd = null; closeSheet(false); moveOut(); },
   ...PRINT_ACT, ...VENUE_ACT,
 };
@@ -155,7 +165,7 @@ const ACT = {
    With a finger it is 300 ms and no more, and the menu always answers, as in Guests and Money */
 let struck = null, finger = false; addEventListener("pointerdown", (e) => { finger = e.pointerType === "touch"; }, true);
 addEventListener("click", (e) => {
-  if (!e.detail) return; const b = e.target.closest?.("[data-act], .rt[data-id]"), k = b ? JSON.stringify({ ...b.dataset, or: "", act: KIND[b.dataset.act] || b.dataset.act }) : "", was = struck; /* its shorter words are no other button, and one family after the other is the same press, as with Enter */
+  if (!e.detail) return; const b = e.target.closest?.("[data-act], .rt[data-id]"), k = b ? JSON.stringify({ ...b.dataset, or: "", ...(b.dataset.act === "seatat" && { h: "" }), act: KIND[b.dataset.act] || b.dataset.act }) : "", was = struck; /* its shorter words are no other button, and one family after the other is the same press, as with Enter */
   const again = was && b?.dataset.act !== "menu" && (was.k !== k || b?.matches('.rt, [data-act="disc"]')) && Math.hypot(e.clientX - was.x, e.clientY - was.y) < 12 && (!finger && e.detail > 1 || e.timeStamp - was.t < (was.k === k || finger ? 300 : /^(layout|dance|arrange|takeroom|usenew)$/.test(b?.dataset.act) ? 1500 : 500));
   struck = { k: again ? was.k : k, x: e.clientX, y: e.clientY, t: again ? was.t : e.timeStamp }; if (again) { e.stopImmediatePropagation(); e.preventDefault(); }
 }, true);
@@ -167,6 +177,8 @@ const signOwn = () => { const a = document.activeElement, own = !handed && !!a?.
 for (const n of ["focusin", "focusout", "keyup", "click"]) document.addEventListener(n, () => setTimeout(signOwn));
 /* the button that says Enter: the big one in Seat, and the indigo one in the bar under the room */
 const enterBtn = () => $$(".btn-keep, #roomFoot .btn.pri").find((q) => q.offsetParent && getComputedStyle(q).visibility === "visible" && [...q.children].some((c) => c.matches("kbd") && c.textContent === "Enter"));
+/* a name that takes no more letters says so, instead of only standing still */
+document.addEventListener("input", (e) => { const i = e.target; if (!i.matches?.(".pf, .rd-i, [data-rename]") || !(i.maxLength > 0) || i.value.length < i.maxLength) return; const text = "That is as long as a name can be."; if (S.note?.text !== text) { S.note = { text }; drawHead(); } });
 $("#found").addEventListener("mousedown", (e) => e.preventDefault()); // the box keeps the keyboard while a row is pressed
 $("#found").addEventListener("pointermove", (e) => { const k = e.movementX || e.movementY ? rowsNow().indexOf(e.target.closest?.(".fd-row")) : -1; if (k >= 0 && k !== lit) light(k); });
 /* while the box stands beside a chair, what stands in its place at the top is still what it was: the way to look for anybody */
@@ -186,12 +198,19 @@ document.addEventListener("click", (e) => {
 document.addEventListener("input", (e) => { justIn = null; if (e.target.id === "find") { wrote = true; setFind(e.target.value); } if (e.target.matches?.("[data-rename]")) { growName(e.target); const t = T(S.arrange ? S.sel : S.open), bad = t && tableNameProblem(t, e.target.value); e.target.classList.toggle("bad", !!bad); if (bad !== (S.note?.text || "") && (bad || S.note?.bad)) { S.note = bad ? { text: bad, bad: true } : null; drawHead(); } const say = $("#sheet .ed-say"); if (say) { say.textContent = bad || ""; if (!bad) $("#sheet h4").textContent = "Change " + e.target.value.trim(); } } });
 /* pressing a name to change it picks out all of it, so typing replaces it. A second press puts the caret where it lands */
 let justIn = null;
-document.addEventListener("focusin", (e) => { const g = keys && e.target.closest?.("#tables .rt[data-id]"); nameOver(g ? g.dataset.id : null); justIn = e.target.matches?.("[data-rename]") ? e.target : null; });
+document.addEventListener("focusin", (e) => { const id = e.target.closest?.("#tables .rt[data-id]")?.dataset.id; nameOver(id && (keys || id === nameTo) ? id : null); /* pressed with the mouse, it keeps the names it has */ justIn = e.target.matches?.("[data-rename]") ? e.target : null; });
 document.addEventListener("click", (e) => { if (justIn && e.target === justIn) justIn.select(); justIn = null; }, true);
-document.addEventListener("focusout", (e) => { if (e.target.matches?.("[data-rename]") && e.target.isConnected) setTimeout(() => { if (e.target.isConnected && document.activeElement !== e.target && (S.renaming || S.arrange)) endRename(true) || endRename(false); }); });
+/* The field for a table's name is left. (It is kept in i: by the time this runs the event is over, and its target is gone.)
+   Left by a press, what was pressed is still under the hand: drawn again now, it would be another button by the time it is let go, and the press would count for nothing. So the name is put down first, then comes what was pressed, and only then is anything drawn again */
+let down = false, left = null; addEventListener("pointerdown", () => { down = true; left = null; }, true); for (const n of ["pointerup", "pointercancel"]) addEventListener(n, () => { down = false; }, true);
+addEventListener("click", () => { if (left?.isConnected && keepName()) setTimeout(drawHead); left = null; }, true); // that it has a new name is said whatever was pressed
+document.addEventListener("focusout", (e) => {
+  const i = e.target; if (!i.matches?.("[data-rename]") || !i.isConnected) return; const end = () => { if (i.isConnected && document.activeElement !== i && (S.renaming || S.arrange)) endRename(true) || endRename(false); };
+  if (!down) return void setTimeout(end); left = i; const up = () => { for (const n of ["pointerup", "pointercancel"]) removeEventListener(n, up, true); setTimeout(end); }; for (const n of ["pointerup", "pointercancel"]) addEventListener(n, up, true);
+});
 document.addEventListener("keydown", (e) => {
   justIn = null; const a = document.activeElement, typing = a?.matches?.("input, textarea"), k = e.key, low = k.length === 1 ? k.toLowerCase() : k;
-  if ((e.ctrlKey || e.metaKey) && (!typing || a.id === "find" && !wrote) && (low === "z" || low === "y")) { e.preventDefault(); land(); if (dr) return void cancelDrag(); low === "y" || e.shiftKey ? ACT.redo() : ACT.undo(); return; }
+  if ((e.ctrlKey || e.metaKey) && (!typing || a.id === "find" && !wrote || a.matches("[data-rename]") && a.value === T(S.arrange ? S.sel : S.open)?.name /* nothing written yet: it is the table that goes */) && (low === "z" || low === "y")) { e.preventDefault(); land(); if (dr) return void cancelDrag(); low === "y" || e.shiftKey ? ACT.redo() : ACT.undo(); return; }
   if (e.ctrlKey || e.metaKey || e.altKey) return;
   if (run && !k.startsWith("Arrow") && k !== "Shift") endRun();
   if (k === "Enter" && e.repeat && !typing) return e.preventDefault(); // held down, it still only counts once
@@ -210,7 +229,7 @@ document.addEventListener("keydown", (e) => {
       if (k === "Escape") { e.preventDefault(); escFind(); } else if (k === "Enter") { e.preventDefault(); if (S.need) { const q = S.need; endFind(); needSheet(q); } else if (!e.repeat) rowsNow()[lit]?.click(); }
       else if (k === "ArrowDown" || k === "ArrowUp") { e.preventDefault(); if (shut) { shut = false; drawFound(); } light(lit + (k === "ArrowDown" ? 1 : lit > 0 ? -1 : 0), true); }
     }
-    else if (a.matches("[data-rename]")) { if (k === "Enter") { e.preventDefault(); endRename(true); } if (k === "Escape") { e.preventDefault(); endRename(false); } }
+    else if (a.matches("[data-rename]")) { if (k === "Enter") { e.preventDefault(); endRename(true); } if (k === "Escape") { e.preventDefault(); endRename(false); if (S.arrange && S.sel) select(null); } }
     else printKey(e);
     return;
   }
@@ -224,7 +243,7 @@ document.addEventListener("keydown", (e) => {
     return printKey(e);
   }
   const ar = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[k], onT = a?.matches?.(".rt[data-id]");
-  if (ar && a?.getAttribute("role") === "tab") { const l = $$(".tab"), n = l[(l.indexOf(a) + ar[0] + ar[1] + l.length) % l.length]; e.preventDefault(); go(n.dataset.k); n.focus(); return; }
+  const end = { Home: 0, End: -1 }[e.key]; if ((ar || end != null) && a?.getAttribute("role") === "tab") { const l = $$(".tab"), n = ar ? l[(l.indexOf(a) + ar[0] + ar[1] + l.length) % l.length] : l.at(end); e.preventDefault(); go(n.dataset.k); n.focus(); return; }
   // a letter, a digit or / goes into Find, whatever has the keyboard
   if (k.length === 1 && /[\p{L}\p{N}/]/u.test(k) && !dr && !hold0?.on && !(S.view === "print" && $("#v-print.in"))) { if (k === "/") e.preventDefault(); if (run) endRun(); return openFind(); }
   if ((k === "Enter" || k === " ") && (onT || a?.id === "dance")) { e.preventDefault(); if (!e.repeat) onT ? tapTable(a.dataset.id) : select("dance"); return; }
@@ -256,7 +275,7 @@ addEventListener("resize", () => { cancelAnimationFrame(rz); rz = requestAnimati
 const Q = new URLSearchParams(location.search), VIEWS = TABS.map((t) => t[0]), fromHash = () => VIEWS.find((v) => "#" + v === location.hash);
 D.start(Q.get("w")); sit();
 if (Q.get("done")) { for (let r = 1; S.queue.length && r;) r = moreTable() ? withMore(kinTable()) : offerTable() && commitKeep(); history.splice(known + 1); } // one step
-if (Q.get("doc") in DOCS) S.doc = Q.get("doc");
+let chosen = false; if (Q.get("doc") in DOCS) { S.doc = Q.get("doc"); chosen = true; } /* which print they want was said: by the address, or by a press on one */ for (const k of ["doc", "toprint"]) { const act = ACT[k]; ACT[k] = (...a) => { chosen = true; return act(...a); }; }
 if (Q.get("style") === "az") S.style = "az";
 if (Q.get("names")) S.every = true;
 if (Q.get("layout") in LAYOUTS) applyLayout(Q.get("layout"));
@@ -264,6 +283,7 @@ save();
 addEventListener("hashchange", () => { const v = fromHash() || "seat"; if (v !== S.view) go(v); });
 const v0 = fromHash() || (VIEWS.includes(Q.get("view")) ? Q.get("view") : Q.get("open") || Q.get("arrange") ? "room" : Q.get("doc") ? "print" : "seat");
 if (v0 === "room") { if (Q.get("arrange")) { S.arrange = true; if (T(Q.get("sel"))) S.sel = Q.get("sel"); } else if (T(Q.get("open"))) S.open = Q.get("open"); }
+if (v0 === "print" && !decided()) S.doc = PRINT.opens();
 S.view = v0; go(v0);
 document.fonts?.ready.then(() => drawView());
-setTimeout(warmUp, 600);
+setTimeout(warmUp, 600); setTimeout(greenAhead, 1100);

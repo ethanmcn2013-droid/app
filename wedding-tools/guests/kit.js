@@ -48,13 +48,13 @@ const noteEl = () => { const n = UI.note || UI.done, l = byUndo(), t = l.map((x)
 /* What this tool knows of the other two, once all three are in one page (frame/joint-guests.js). Alone it knows nothing of them
      line()       what stands beside Undo, in pieces (core/line.js): what was done, and what followed from it.   heard(why)   what to say when something came from elsewhere.   to(part, id)   goes to that one thing in another tool */
 let NEXT = { line: () => [], heard: () => null, to: () => {}, find: () => [], sits: () => null };
-const byUndo = () => { if (UI.note) return UI.note.l || [{ text: UI.note.text }]; const [did, ...rest] = NEXT.line(), t = UI.done?.text || !Store.canRedo && Store.canUndo; return t ? [{ text: t, to: did?.to }, ...rest] : CORE.shut(); };
+let ONE = (l) => l; /* how many of the things that followed from it stand there: at a computer only the first (tabs.js) */ const byUndo = () => { if (UI.note) return UI.note.l || [{ text: UI.note.text }]; const [did, ...rest] = ONE.none?.() ? [] /* there is something else to say, so what followed in the other two tools isn't worked out */ : NEXT.line(), t = UI.done?.text || !Store.canRedo && Store.canUndo; return t ? [{ text: t, to: did?.to }, ...ONE(rest)] : CORE.shut(); };
 const stepBtn = (k, what) => { const at = k === "undo" ? Store.undoIn : Store.redoIn, l = `${k === "undo" ? "Undo" : "Redo"}${at ? ` in ${at}` : ""}`, t = esc(`${l}: ${plain(what)}`); return `<button type="button" class="undo1" data-k="${k}" data-do="${k}" data-again aria-label="${t}" title="${t}">${ico(k)}<b>${l}</b></button>`; };
-const undoEl = () => { const n = UI.note, redo = n?.gone && Store.canRedo, can = (!n || n.gone) && Store.canUndo; return `${redo ? stepBtn("redo", redo) : ""}${can ? stepBtn("undo", can) : redo ? `<span class="undo1 none1" data-k="undo0" aria-hidden="true">${ico("undo")}<b>Undo</b></span>` : ""}`; }; // Undo keeps its place, also empty: a second press on it to be sure brought back what they wanted gone
+const undoEl = () => { const n = UI.note, redo = n?.gone && Store.canRedo, can = (!n || n.gone) && Store.canUndo; /* the same order everywhere: Redo on the left, and Undo at the edge of the page, where it never moves. A second press there goes one further back, and never does again what was just undone */ return `${redo ? stepBtn("redo", redo) : ""}${can ? stepBtn("undo", can) : redo ? `<span class="undo1 pale1" data-k="undo0" aria-hidden="true">${ico("undo")}<b>Undo</b></span>` : ""}`; }; // Undo keeps its place, also empty: a second press on it to be sure brought back what they wanted gone
 /* the first sentence of what was said, for Undo to cross out. A full stop inside a name is not the end of one */
 const first1 = (t) => { let d = 0; for (let i = 0; i < t.length; i++) { const c = t[i]; if (c === "\u2066" || c === "\u2068") d++; else if (c === "\u2069") d--; else if (c === "." && !d && (i + 1 === t.length || t[i + 1] === " ")) return t.slice(0, i + 1); } return t; };
 /* A phone, or a tablet held upright: as wide as Seating says. How the page is laid out there stands in phone.js and phone.css.  page(paint): a page comes in over the list, or goes back. True when that has drawn it */
-const isPhone = () => innerWidth <= 900, inPages = () => isPhone() && !(innerWidth > 700 && innerHeight > 600), /* a phone: what is opened is a page over the list. On a tablet held upright it stands beside the list, as at a computer, and everything else is as on a phone */ NARROW = { menu: "", unfind: "", cover: "", down: [], far: false, top: () => "", page: () => false, hidden: () => false };
+const isPhone = () => innerWidth <= 900, inPages = () => isPhone(), /* a phone, and a tablet held upright: what is opened is a page over the list */ NARROW = { menu: "", unfind: "", cover: "", down: [], far: false, top: () => "", page: () => false, hidden: () => false };
 const windowEl = (S) => {
   return `<div class="app" data-k="app"><div class="panel" data-k="panel"><div class="content" id="body" data-k="content">${VIEW(S)}</div></div></div>`;
 };
@@ -74,7 +74,7 @@ let noteT = 0, noteN = 0; const LIT = 8000, doneAt = () => CORE.core?.back.findL
 const say = (text, undo = true, gone = false, l = null, at = 0) => { // l: the same in pieces, when a piece of it is a link.  at: when it was done, if that wasn't just now
   clearTimeout(noteT); const left = at ? at + LIT - Date.now() : LIT, n = text ? { text, n: ++noteN, gone, l, old: left <= 0 } : null; if (UI.done) UI.done.old = true;
   if (undo) { UI.done = n; UI.note = null; if (left > 0 && n) noteT = setTimeout(() => { n.old = true; draw({ plain: true }); }, left); return; }
-  UI.note = n; const off = () => { if (document.activeElement?.dataset.k === "redo") noteT = setTimeout(off, 2000); else { UI.note = null; draw(); } }; if (n) noteT = setTimeout(off, 8000); }; // not while the keyboard stands on it
+  UI.note = n; const off = () => { if (document.activeElement?.dataset.k === "redo") noteT = setTimeout(off, 2000); else { UI.note = null; draw(); } }; if (n) noteT = setTimeout(off, gone ? 5000 : 8000); }; // not while the keyboard stands on it
 /* two moments that only come once: the first yes of all, and the last reply */
 const moment = (P, S) => { const a = facts(P), b = facts(S), open = (f) => f.waiting + f.notInvited; return !a.yes && b.yes ? " Your first yes." : open(a) && !open(b) && b.guests >= a.guests ? " That's everybody." : ""; };
 const do0 = (op, ...a) => { const P = Store.S, t = Store.change(op, ...a); if (t) say(t + (/^(reply|replyAll)$/.test(op) ? moment(P, Store.S) : "")); return t; }, do1 = (op, ...a) => { const t = do0(op, ...a); draw(); return t; }; // do0: without drawing, for whoever has more to change first
@@ -102,7 +102,7 @@ addEventListener("pointermove", (e) => { spot = [e.clientX, e.clientY]; if (hush
    and then the same button is for somebody else: an allergy typed for Eoghan, then Vegetarian, and Ailbhe was the vegetarian. In a list that moves something else can be there by then. Or the button has gone, and then the browser says that nothing was pressed */
 let held = null; const far = (e, o, by = 14) => Math.hypot(e.clientX - o.x, e.clientY - o.y) >= by;
 addEventListener("pointerdown", (e) => { spot = [e.clientX, e.clientY]; finger = e.pointerType === "touch"; const at = (q) => e.target.closest?.(q) || null, b = at("[data-do]"); held = { b, does: b?.dataset.do, field: at("input, textarea, select, label"), x: e.clientX, y: e.clientY }; hush(); }, true); addEventListener("keydown", hush, true);
-addEventListener("pointerup", (e) => { const h = held; if (h?.b && e.pointerType === "mouse" && !e.button && !far(e, h)) setTimeout(() => { if (!h.done && h === held) pressed({ timeStamp: e.timeStamp, detail: 1, clientX: h.x, clientY: h.y, target: h.b, preventDefault() {} }, h.b, h.does); }); }, true); // with a finger the browser says it later, and always
+addEventListener("pointerup", (e) => { const h = held; if (!h?.b || e.pointerType !== "mouse" || e.button || far(e, h)) return; const now = () => pressed({ timeStamp: e.timeStamp, detail: 1, clientX: h.x, clientY: h.y, target: h.b, preventDefault() {} }, h.b, h.does); if (h.run) { h.done = h.sent = true; now(); return; } /* one of several quick answers: the next one can be there before the browser has said anything */ setTimeout(() => { if (!h.done && h === held) now(); }); }, true); // with a finger the browser says it later, and always
 addEventListener("click", () => { if (held) held.done = true; }, true);
 /* the last press that counted: when, where, and what for. any: the last one at all. walked: since then they have gone on to something else themselves, with Tab or with a letter */
 let last = { at: -1e4, any: -1e4, does: "", next: false, x: -99, y: -99 }, walked = true; addEventListener("keydown", (e) => { if (!/^(Enter| |Shift|Control|Alt|Meta)$/.test(e.key)) walked = true; }, true); addEventListener("input", () => { walked = true; }, true);
@@ -111,10 +111,11 @@ let last = { at: -1e4, any: -1e4, does: "", next: false, x: -99, y: -99 }, walke
    A finger never comes down twice in quite the same place, so for a finger the place is larger. And it doesn't rest on the glass: what it comes down on after 300 ms they have looked for. The menu always answers: it stands where the way back was, and who went back and wanted the menu got nothing.
    With the keyboard the place is wherever the page has put it: Enter twice on "I've sent it" was two families, and twice on Add guests added what still stood in the field.
      data-again   each press counts, however quick, as long as it is the same thing: the arrows of the calendar
-     data-next    the same question about the next of them comes up in the same place, and is answered as quickly. Only a double-click is one press. It has to be the same question: the first time it comes up nobody has read it yet */
+     data-next    the same question about the next of them comes up in the same place, and is answered as quickly. Only a double-click is one press. It has to be the same question: the first time it comes up nobody has read it yet
+                  a number in it: how many ms a double-click takes there. Nobody double-clicks with Enter, so with the keyboard it is less */
 const box = (x) => (x.closest?.("label")?.control || x).type === "checkbox", slip = (e, b, does = b?.dataset.do) => {
-  const t = e.timeStamp; if (e.detail ? far(e, last, finger ? 44 : 14) : !b || walked) return false; if (b && "again" in b.dataset && does === last.does) return false; if (e.detail && does === "phMenu") return false; if (finger && e.detail) return t - last.at < 300;
-  return last.next && b && "next" in b.dataset ? t - last.at < 350 : t - last.any < 350 || t - last.at < 700 && (b ? does !== last.does : box(e.target));
+  const t = e.timeStamp; if (e.detail && held?.run !== undefined) return !held.run; /* one of several answers in the same place, and tabs.js has counted them */ if (e.detail ? far(e, last, finger ? 44 : 14) : !b || walked) return false; if (b && "again" in b.dataset && does === last.does) return false; if (e.detail && does === "phMenu") return false; if (finger && e.detail) return t - last.at < 300;
+  return last.next && b && "next" in b.dataset ? t - last.at < (+b.dataset.next ? (e.detail ? +b.dataset.next : 120) : 350) : t - last.any < 350 || t - last.at < 700 && (b ? does !== last.does : box(e.target));
 };
 addEventListener("mousedown", (e) => { if (slip(e, e.target.closest?.("[data-do]"))) e.preventDefault(); }, true);
 const counts = (e, does, b) => { last = { at: e.timeStamp, any: e.timeStamp, does, next: !!b && "next" in b.dataset, x: e.detail ? e.clientX : -99, y: e.detail ? e.clientY : -99 }; walked = false; };
@@ -123,7 +124,7 @@ const pressed = (e, b, does) => {
   if (UI.menu && !e.target.closest(".menu, [data-do=menu]") || UI.date && !e.target.closest(".cal, .dw, .ph-cover")) { UI.menu = false; UI.date = null; draw({ plain: true }); }
   if (b && !b.disabled) try { press(does, b); } catch (x) { if (b.isConnected) throw x; } // whoever it was about has just been taken off the list somewhere else
 };
-addEventListener("click", (e) => { const h = held, mine = h?.b && e.detail && !far(e, h), b = mine ? h.b : e.target.closest("[data-do]"); pressed(e, b, mine ? h.does : b?.dataset.do); });
+addEventListener("click", (e) => { const h = held; if (h?.sent && e.detail) return; const mine = h?.b && e.detail && !far(e, h), b = mine ? h.b : e.target.closest("[data-do]"); pressed(e, b, mine ? h.does : b?.dataset.do); });
 /* Going to another window is not leaving the field, and coming back is not going into it: it keeps the keyboard all that time. The browser says the same words for it, so those stop here. Otherwise half a phone number is saved when somebody goes to look the other half up.
    Closing the page is leaving it */
 let away = null; addEventListener("focusout", (e) => { if (document.activeElement !== e.target) return; away = e.target; e.stopImmediatePropagation(); }, true);
@@ -155,7 +156,7 @@ const uncover = (e) => {
   const r = e.getBoundingClientRect(), y = offIn(e, l), q = l.getBoundingClientRect(), s = getComputedStyle(e), down = r.bottom - y + parseFloat(s.scrollMarginBottom) - q.bottom, up = r.top - y - parseFloat(s.scrollMarginTop) - q.top; // y: where it is at home, also while it is on its way there
   if (down > 1) l.scrollTop += down; else if (up < -1) l.scrollTop += up;
 };
-addEventListener("focusin", (e) => { if (tabs && !painting) requestAnimationFrame(() => { if (e.target === document.activeElement) uncover(e.target); }); });
+addEventListener("focusin", (e) => { if (tabs && !painting) { const i = e.target; requestAnimationFrame(() => { if (i === document.activeElement) uncover(i); }); }; });
 addEventListener("keydown", (e) => {
   const t = e.target, key = e.key.toLowerCase(), field = !!t.matches?.("input:not([type=checkbox]), textarea, select");
   /* On a guest's page there is no plan to go back in: nobody could see what it undoes, what was sent is sent, and there is a Change beside it */

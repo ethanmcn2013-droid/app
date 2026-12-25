@@ -135,7 +135,8 @@ const audienceArtifactHeaders = [
  * D-033 ratified R-032 option A: `/p`, `/s`, `/share` and `/embed` are excluded
  * from GA4 entirely and unconditionally. `/s` already receives
  * `audienceArtifactHeaders`, whose enforced CSP names no third-party host at
- * all. These headers cover the other three, and a guest's `/reply` page.
+ * all. These headers cover the other three, a guest's `/reply` page, and `/day`,
+ * the run sheet of whoever holds it.
  *
  * `/invite` and `/redeem` are on the shared list but not here. Accepting either
  * opens the app without a page load, so this policy would follow it in and
@@ -419,6 +420,10 @@ const nextConfig: NextConfig = {
       },
       {
         source: "/reply/:path*",
+        headers: publicSurfaceAnalyticsHeaders,
+      },
+      {
+        source: "/day/:path*",
         headers: publicSurfaceAnalyticsHeaders,
       },
     ];

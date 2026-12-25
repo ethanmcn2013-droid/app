@@ -1,5 +1,9 @@
-/* The guest list's error boundary, on its own small stylesheet so the
-   client bundle does not carry the whole guest list's class map twice. */
+/* What stands in the place of a wedding tool that couldn't be read, or that
+   stopped (tools/tools-broken.tsx), on its own small stylesheet. Its inks are
+   the tools' own under the app's names (wedding-tools/guests/base.css and
+   light.css): the app's light look has gray in it, and theirs has none. */
+.page { --v3-text: #fff; --v3-text-2: rgba(255, 255, 255, .72); --v3-text-3: rgba(255, 255, 255, .6); --v3-accent: #8b8cf8; }
+:global(html[data-theme="light"]) .page { --v3-text: #1c1743; --v3-text-2: #57518a; --v3-text-3: #706aa3; --v3-border: #e9e6fb; --v3-border-strong: #d3cef5; --v3-accent: #4f46e5; }
 .page { flex: 1; min-height: 0; overflow: auto; background: var(--v3-canvas); color: var(--v3-text); }
 .inner { max-width: var(--v3-page-w); margin: 0 auto; padding: 28px 32px 64px; }
 @media (max-width: 640px) { .inner { padding: 20px 16px 48px; } }

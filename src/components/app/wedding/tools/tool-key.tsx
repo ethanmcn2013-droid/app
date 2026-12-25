@@ -3,7 +3,7 @@
 import { useToolKeys } from "./shown-page";
 import styles from "./tools.module.css";
 
-const DIGITS: Readonly<Record<string, 1 | 2 | 3>> = { "wedding-guests": 1, "wedding-money": 2, "wedding-seating": 3 };
+const DIGITS: Readonly<Record<string, 1 | 2 | 3 | 4>> = { "wedding-guests": 1, "wedding-money": 2, "wedding-seating": 3, "wedding-run": 4 };
 
 /**
  * What a row of the sidebar has to know about the key that leads to its tool,

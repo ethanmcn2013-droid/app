@@ -149,7 +149,10 @@ const newIn = (e, had, flown) => { if (flown(e)) return []; if (isBit(e)) return
    shell: the classes of what it stood in, and of what stood before it. What folds away keeps its size and its light, and half of those rules begin further out: a heading in the copy was smaller, and the line above a row was gone */
 const LOOK = ["fontFamily", "fontSize", "fontWeight", "fontStyle", "lineHeight", "textWrap", "textDecoration", "textUnderlineOffset", "color", "justifyContent", "letterSpacing", "textAlign", "fontVariantNumeric", "whiteSpace", "padding", "borderRadius", "backgroundColor", "boxShadow"];
 const lookOf = (e) => { const c = getComputedStyle(e); return Object.fromEntries(LOOK.map((k) => [k, c[k]])); };
-const copyOf = (e) => { const c = e.cloneNode(true), from = $$("canvas", e); $$("canvas", c).forEach((x, i) => { if (from[i].width) x.getContext("2d").drawImage(from[i], 0, 0); }); return c; }; // the copy of a drawing is empty until it is drawn again
+/* the movements of the styles would all begin again in a copy: the colour of an answer that was given long ago came back for a moment. So a copy is as far as what it is a copy of */
+const timesOf = (e) => (e.matches?.(".r.done, .lst") && e.getAnimations ? e.getAnimations({ subtree: true }).filter((a) => a.animationName).map((a) => [a.animationName, a.currentTime]) : null);
+const asFar = (c, times = c.times) => { if (times?.length) c.getAnimations({ subtree: true }).filter((a) => a.animationName).forEach((a, i) => { if (times[i]?.[0] === a.animationName) a.currentTime = times[i][1]; else a.finish(); }); };
+const copyOf = (e) => { const c = e.cloneNode(true), from = $$("canvas", e); $$("canvas", c).forEach((x, i) => { if (from[i].width) x.getContext("2d").drawImage(from[i], 0, 0); }); c.times = timesOf(e); return c; }; // the copy of a drawing is empty until it is drawn again
 const shellOf = (e) => { const l = [e.previousElementSibling?.className || ""]; for (let p = e.parentElement; p && p.id !== "root"; p = p.parentElement) l.push(p.className); return l; };
 const ghosts = () => $("#ghosts") || document.body.appendChild(Object.assign(document.createElement("div"), { id: "ghosts", ariaHidden: "true" }));
 const clip = (top, bottom) => `inset(${top}px -16px ${bottom}px -16px)`, beyond = (r, q) => (q ? [Math.max(0, q.top - r.top), Math.max(0, r.bottom - q.bottom)] : [0, 0]);
@@ -157,7 +160,7 @@ const ghost = (g, r, look, frames, ms, delay = 0, q, { lives = false, ease, shel
   for (const x of [g, ...g.querySelectorAll("[id], [data-fly]")]) { x.removeAttribute("id"); x.removeAttribute("data-fly"); }
   const o = beyond(r, q); Object.assign(g.style, look, { position: "fixed", left: r.left + "px", top: r.top + "px", width: r.width + "px", height: r.height + "px", margin: 0, boxSizing: "border-box", listStyle: "none", animation: "none" }, o[0] || o[1] ? { clipPath: clip(...o) } : {});
   let all = g; if (shell) for (const c of shell.slice(1)) { const w = document.createElement("div"); w.className = c; w.dataset.shell = ""; w.append(all); if (all === g && shell[0]) w.prepend(Object.assign(document.createElement("div"), { className: shell[0], hidden: true })); all = w; }
-  ghosts().append(all); move(g, frames, ms, { fill: "both", delay, lives, ease, done: () => all.remove() });
+  ghosts().append(all); asFar(g); move(g, frames, ms, { fill: "both", delay, lives, ease, done: () => all.remove() });
 };
 const OUT = [{ opacity: 1 }, { opacity: 0 }];
 

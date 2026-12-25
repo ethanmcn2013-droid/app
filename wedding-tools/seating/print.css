@@ -1,20 +1,70 @@
-/* ===== Print: the card stands where it stands in Seat, the paper lies beside it ===== */
-.print:is(.on, .bye) { display: grid; grid-template-columns: clamp(400px, 31vw, 500px) minmax(0, 1fr); gap: 48px; padding: var(--under) 0 20px; }
-@media (min-width: 1700px) and (min-height: 980px) { .print:is(.on, .bye) { grid-template-columns: 560px minmax(0, 1fr); } }
+/* ===== Print: a wall with the sheet on it =====
+   The wall goes from edge to edge. By day it is white, like everything else in Seating, and a sheet is told from it by its edge and its shadow. Down the left the four pieces, in the middle the one that hangs, at the right its label */
+.print { --wall: transparent; --pane: rgba(255, 255, 255, .028); }
+[data-theme="light"] .print { --wall: #fff; --pane: transparent; }
+/* by day a sheet has a hair of an edge and a long, soft shadow, in the green of the leaves on it */
+[data-theme="light"] .print .paper::before, [data-theme="light"] #fly .paper::before { border: 0; border-image: none; opacity: 1; box-shadow: 0 0 0 1px rgba(120, 165, 138, .28), 0 2px 5px rgba(72, 116, 90, .07), 0 12px 24px -10px rgba(72, 116, 90, .18), 0 26px 44px -24px rgba(72, 116, 90, .28); } [data-theme="light"] .print .deck > .doc.cur > .paper:only-child::before { box-shadow: 0 0 0 1px rgba(120, 165, 138, .3), 0 2px 5px rgba(72, 116, 90, .08), 0 0 40px rgba(120, 178, 145, .11), 0 14px 26px -10px rgba(72, 116, 90, .2), 0 30px 50px -24px rgba(72, 116, 90, .3); }
+@media (max-width: 900px) { .print .wall { bottom: -50vh; } [data-theme="light"] .print .paper::before { box-shadow: 0 0 0 1px rgba(120, 165, 138, .22), 0 5px 12px -4px rgba(72, 116, 90, .24); } }
+@media (min-width: 901px) {
+  .print:is(.on, .bye) { display: grid; grid-template-columns: minmax(0, 1fr) clamp(264px, calc(160px + 9.4vw), 360px); gap: clamp(18px, 2vw, 44px); padding: clamp(10px, 1.7vh, 18px) 0 clamp(12px, 1.9vh, 20px); }
+  .print .right { position: relative; } .print .right > .deckw { margin: 0; }
+}
+.wall { position: absolute; z-index: -1; inset: 0 -50vw; overflow: hidden; background: var(--wall); }
+/* the light of a window, falling over it */
+.wall i { position: absolute; inset: 0; -webkit-mask: radial-gradient(46vw 78vh at 46% 40%, #000 30%, transparent); mask: radial-gradient(46vw 78vh at 46% 40%, #000 30%, transparent); }
+.wall i::before { content: ""; position: absolute; left: 50%; top: -40%; width: 860px; height: 190%; margin-left: -560px; transform: rotate(21deg) skewX(-10deg); background: linear-gradient(90deg, var(--pane) 0 47%, transparent 47% 53%, var(--pane) 53%); -webkit-mask: repeating-linear-gradient(#000 0 286px, transparent 286px 318px); mask: repeating-linear-gradient(#000 0 286px, transparent 286px 318px); filter: blur(20px); }
 .print .left { min-height: 0; display: flex; flex-direction: column; }
 .print .right { min-width: 0; min-height: 0; display: flex; flex-direction: column; }
-.print .ways { flex: none; margin-top: 16px; }
-.print .ways .seg { display: grid; }
+
+/* the label: what hangs there, which way round and how it is sorted, and the button. One group, from the top down */
 #pCard:focus-visible { outline: none; }
-/* Seat's card keeps a corner free for the small sign; this one has the whole width for its words */
-#pCard :is(.hh-top, .hh-name, .hh-sub) { padding-right: 0; }
+@media (min-width: 901px) {
+  .print .left { position: relative; }
+  #pCard { flex: none; max-height: none; padding: 0; border-radius: 0; background: none; box-shadow: none; overflow: visible; }
+  #pPage { display: block; position: relative; } .print .look { position: absolute; right: 0; top: clamp(0px, .22vw, 4px); height: 32px; min-height: 0; padding: 0 12px 0 9px; gap: 6px; border-radius: 8px; font-size: 14px; line-height: 20px; font-weight: 500; } .look .ico { width: 16px; height: 16px; }
+  #pCard .hh-name { margin: -3px 0 0; padding: 0; font-size: clamp(24px, 1.72vw, 35px); line-height: 1.24; letter-spacing: -.026em; font-weight: 600; }
+  #pCard .hh-sub { margin-top: 5px; padding: 0; font-size: 15px; line-height: 22px; color: var(--fg-2); white-space: nowrap; }
+  .fact { margin-top: 2px; font-size: 14px; line-height: 20px; color: var(--fg-3); white-space: nowrap; }
+  .print .ways { display: flex; justify-content: space-between; gap: 18px; margin-top: 26px; padding-right: 6px; }
+}
+/* small sheets to choose from, all in one row: two for which way round, two for how it is sorted. They stand on one line, each over its name. The one that is chosen is printed and has the line round it */
+.pr2 { flex: none; display: flex; gap: 18px; }
+.pr2 button { position: relative; display: flex; flex-direction: column; align-items: center; gap: 10px; min-width: 0; padding: 4px 0; border-radius: 6px; font-size: 14px; line-height: 20px; font-weight: 500; text-align: center; white-space: nowrap; color: var(--fg-2); }
+.pr2 button::before { content: ""; position: absolute; inset: -4px -6px -2px; } .pr2 button:hover { color: var(--fg); }
+.pr2 button[aria-pressed="true"] { color: var(--fg); font-weight: 600; cursor: default; }
+.pr2 { --one: clamp(36px, 2.55vw, 52px); } .tsb { display: flex; align-items: flex-end; justify-content: center; height: calc(var(--one) * 1.414); transition: translate 220ms var(--ease), rotate 220ms var(--ease); } .pr2 button[aria-pressed="false"]:hover .tsb { translate: 0 -5px; rotate: -1.6deg; }
+.print .paper.ts > svg { overflow: hidden; }
+/* the sheet itself, small */
+.paper.pic.ts { flex: none; display: block; width: calc(var(--w) * var(--one)); height: calc(var(--h) * var(--one)); } .print .paper.ts::before, [data-theme="light"] .print .paper.ts::before { border: 0; border-image: none; opacity: 1; box-shadow: 0 0 0 1px rgba(120, 165, 138, .34), 0 1px 2px rgba(72, 116, 90, .12), 0 5px 9px -3px rgba(72, 116, 90, .24); } .pr2 button[aria-pressed="false"]:hover .ts::before { box-shadow: 0 0 0 1px rgba(120, 165, 138, .34), 0 2px 4px rgba(72, 116, 90, .12), 0 12px 16px -5px rgba(72, 116, 90, .34); }
+/* the line round what is chosen, the same for the pieces at the left and for the choices, and the same line again while it goes from the one to the other */
+.pr2 [aria-pressed="true"] .ts, .spot[aria-pressed="true"] .gap, .ring { outline: 2px solid var(--accent); outline-offset: 4px; border-radius: 1px; } .pr2:first-child button:first-child { margin-left: 6px; } .ring { position: absolute; z-index: 2; pointer-events: none; } .pr2 .ts.bare, .spot .gap.bare { outline-color: transparent; }
+
+/* one line says why it is not right yet, and opens. It is the last thing at the side, so there is room under it */
+.miss { display: none; }
+@media (min-width: 901px) { .miss { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; margin-top: 16px; } .miss:not(:empty) { box-shadow: inset 0 1px var(--rule-soft); } }
+.rd-o, .rd-d { position: relative; flex: none; display: flex; align-items: center; gap: 12px; width: 100%; min-height: 56px; font-size: 15px; line-height: 20px; text-align: left; color: var(--fg); }
+.rd-o b, .rd-d.soft b { flex: none; display: grid; place-items: center; min-width: 28px; height: 28px; padding: 0 8px; border-radius: 14px; background: var(--accent-soft); color: var(--accent-text); font-size: 14px; font-weight: 600; }
+.rd-o > span { font-weight: 500; } .soft > b { background: none; box-shadow: inset 0 0 0 1.5px var(--accent-half); }
+.rd-o .ico { margin-left: auto; color: var(--fg-2); transition: rotate 260ms var(--ease); } .rd-o[aria-expanded="true"] .ico { rotate: 180deg; } .rd-o:hover .ico { color: var(--fg); } .rd-o:focus-visible { outline-offset: -2px; border-radius: 8px; }
+.rd-d { color: var(--fg-2); } .rd-d .ico { width: 18px; height: 18px; color: var(--done); }
+
+
 .btn-keep.busy, .btn-keep.busy:hover { background: var(--accent); cursor: default; }
 .btn-keep.busy:active { transform: none; }
 /* as long as somebody types a name, Enter keeps the name */
-.print:has(.rd-i:focus) .btn-keep kbd { opacity: .35; }
+.print:has(.rd-i:focus, .deck .doc:focus-visible) .btn-keep kbd, .print.picking .btn-keep kbd { opacity: .35; }
+@media (min-width: 901px) {
+  .print .acts { margin-top: 24px; } .print .btn-keep .bico { width: 17px; height: 17px; }
+  .print .foot { flex: none; display: block; height: auto; min-height: 0; padding-top: 12px; font-size: 14px; line-height: 20px; color: var(--fg-2); } .print .foot .sv { min-height: 40px; }
+}
 
 /* who is missing */
-.rd { flex: 1; min-height: 0; display: flex; flex-direction: column; margin-top: 18px; }
+.rd { position: relative; flex: 0 1 auto; min-height: 0; display: flex; flex-direction: column; }
+/* how many are further down */
+.rd-m { position: absolute; left: 50%; bottom: 3px; z-index: 1; translate: -50% 6px; display: flex; align-items: center; gap: 4px; height: 28px; padding: 0 8px 0 13px; border-radius: 14px; background: var(--canvas); box-shadow: inset 0 0 0 1px var(--accent-half), 0 6px 14px -6px rgba(49, 40, 130, .3); font-size: 13px; line-height: 18px; font-weight: 500; white-space: nowrap; color: var(--accent-text); opacity: 0; visibility: hidden; transition: opacity 140ms var(--ease), translate 180ms var(--ease), visibility 0s 140ms; } .rd-m.on { opacity: 1; visibility: visible; translate: -50% 0; transition-delay: 0s; } .rd-m .ico { width: 16px; height: 16px; } .rd:has(.rd-m.on) .rd-l { margin-bottom: 34px; }
+/* seated here with one press, or somewhere else */
+.rd-b { flex: 0 0 auto; display: flex; gap: 4px; max-width: 62%; } .rd-r .rd-b .btn { max-width: none; } .rd-r p > .ot { display: block; width: fit-content; font-size: 13px; line-height: 18px; color: var(--fg-2); } .rd-r p > .ot:hover { color: var(--fg); }
+
 .rd-h { flex: none; display: flex; justify-content: space-between; align-items: baseline; padding-bottom: 8px; font-size: var(--read); line-height: 20px; color: var(--fg-2); box-shadow: inset 0 -1px var(--rule); }
 .rd-h h3 { font-size: inherit; font-weight: 400; }
 .rd-l { flex: 0 1 auto; min-height: 0; overflow: hidden scroll; overscroll-behavior: contain; list-style: none; margin: 0 -8px; padding: 0 0 0 8px; } /* the bar always has its 8 px, at the right of the line */
@@ -47,36 +97,49 @@
 .rd-q { flex: none; padding-top: 12px; font-size: var(--read); color: var(--fg-2); }
 .rd-d { flex: none; display: flex; align-items: center; gap: 10px; font-size: 15px; }
 .rd-d i, .pk-d i { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--done); }
-/* a few words to send with it */
-.nt { flex: none; margin-top: 14px; } .nt[hidden] { display: none; } .nt .rd-h { align-items: center; padding-bottom: 6px; } .nt .btn { margin-top: -4px; }
-/* the names are as large as in the whole list */
-@media (min-width: 901px) { .rd-r b, .rd-g b { font-size: 17px; line-height: 24px; font-weight: 400; letter-spacing: -.006em; } } @media (min-width: 901px) and (max-width: 1400px) { .rd-r b, .rd-g b { font-size: 16px; line-height: 22px; } } @media (min-width: 1772px) and (min-height: 760px) { .rd-r b, .rd-g b { font-size: 20px; line-height: 28px; letter-spacing: -.01em; } }
 /* Enter keeps the name that is being typed, and says so in its field */
 @supports (anchor-name: --a) { .rd-f { position: relative; } .rd-i:focus:not(:placeholder-shown) { anchor-name: --typed; padding-right: 70px; } .rd-f:has(.rd-i:focus:not(:placeholder-shown))::after { position: absolute; position-anchor: --typed; top: calc(anchor(top) + 7px); right: calc(anchor(right) + 8px); content: "Enter"; content: "Enter" / ""; padding: 0 8px; border-radius: 4px; font: 400 12px/22px "Geist Mono", monospace; color: var(--fg-2); background: var(--fill); pointer-events: none; } }
-.nt p { padding-top: 8px; font-size: var(--read); line-height: 1.4; color: var(--fg-2); text-wrap: pretty; user-select: text; -webkit-user-select: text; }
-/* a window with room for it: the rows have air, taken a little at a time from the space between the parts of the card */
-@media (min-width: 901px) and (min-height: 781px) {
-  .rd:not(.snug) .rd-r { min-height: 57px; padding: 10px 0 11px; }
-  #pCard { padding-bottom: 24px; } #pCard .acts { margin-top: 14px; } @media (max-height: 940px) { #pCard { padding-bottom: 20px; } }
-  .print .ways { margin-top: 12px; } .print .rd { margin-top: 10px; } .print .ways + .rd { margin-top: 16px; } .print .rd-g:last-child { padding-bottom: 2px; } .print .nt { margin-top: 12px; } .print .nt .rd-h { padding-bottom: 11px; } .print .nt p { padding-top: 6px; }
-}
-/* what it says about those who have not replied is not said twice */
-.rd:has(.nt:not([hidden])) .rd-w { display: none; }
-.rd-s { padding: 0 12px; } .rd-s .nt { display: none; }
+.rd-s { padding: 0 12px; }
 .rd-s .rd-l { overflow: visible; padding-right: 8px; }
+
+/* whose the run sheet is stands beside the way round, or under it where the names are long */
+.print .ways:has(.whose) { flex-wrap: wrap; row-gap: 18px; } .whose { flex: 1 0 100%; font-size: 14px; line-height: 20px; color: var(--fg-2); } .whose > p { margin: 0 0 8px; } .whose.none { margin: 0; text-wrap: pretty; } .whose.none .link { font-size: inherit; white-space: normal; }
+.whose > div { display: flex; flex-wrap: wrap; gap: 8px; } .whose button:not(.link) { position: relative; display: flex; align-items: center; gap: 7px; height: 40px; padding: 0 13px 0 9px; border-radius: 8px; box-shadow: inset 0 0 0 1px var(--rule); font-size: 14px; line-height: 20px; font-weight: 500; white-space: nowrap; color: var(--fg-2); transition: color 120ms var(--ease), box-shadow 120ms var(--ease); }
+.whose button:not(:has(.twg)):not(.link) { padding: 0 13px; } .whose button:not(.link):hover { color: var(--fg); box-shadow: inset 0 0 0 1px var(--accent-half); } .whose button[aria-pressed="true"]:not(.link) { color: var(--fg); font-weight: 600; box-shadow: none; outline: 2px solid var(--accent); outline-offset: -2px; cursor: default; } .whose button.bare { outline-color: transparent !important; } .whose button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.whose button span::after { content: attr(data-t); content: attr(data-t) / ""; display: block; height: 0; overflow: hidden; visibility: hidden; font-weight: 600; } .ring[data-r="whose"] { outline-offset: -2px; border-radius: 8px; }
+.twg { flex: none; position: relative; width: 30px; height: 21px; } .twg svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; transition: rotate 260ms var(--ease); transform-origin: 10% 90%; } .whose button:hover .twg svg { rotate: -9deg; }
+/* on dark ground the ink of the stems would be gone, and the leaves would hang in the air: the whole twig is lighter there */
+[data-theme="dark"] .twg svg, :root:not([data-theme="light"]) .twg svg { filter: contrast(.55) brightness(1.38) saturate(1.35); }
+@media (min-width: 901px) and (max-height: 780px) { .print .ways:has(.whose) { row-gap: 10px; } .whose { font-size: 13px; line-height: 18px; } .whose > p { margin-bottom: 5px; } .whose > div { gap: 6px; } .whose button:not(.link) { height: 32px; padding: 0 9px 0 6px; gap: 4px; font-size: 13px; } .whose button:not(:has(.twg)):not(.link) { padding: 0 9px; } .twg { width: 25px; height: 17.5px; } }
+/* what is still open on the run sheet: one line each, and all of it leads there */
+.ops li { box-shadow: inset 0 -1px var(--rule-soft); } .ops li button { display: flex; align-items: center; gap: 10px; width: 100%; height: 36px; font-size: 15px; line-height: 20px; text-align: left; color: var(--fg); } .ops b { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 400; } .ops span { flex: none; margin-left: auto; font-size: 14px; color: var(--fg-2); } .ops .ico { flex: none; width: 16px; height: 16px; rotate: -90deg; color: var(--fg-3); transition: translate 160ms var(--ease); } .ops button:hover .ico { translate: 3px 0; color: var(--fg); } .ops button:hover b { text-decoration: underline; text-decoration-color: var(--rule-2); text-underline-offset: 3px; } .ops button:focus-visible { outline-offset: -2px; border-radius: 6px; }
+.rd-b0 { margin: 0; font-size: 14px; line-height: 20px; color: var(--fg-2); text-wrap: pretty; }
+@media (min-width: 901px) and (max-height: 780px) { .ops li button { height: 32px; font-size: 14px; } .ops span, .rd-b0 { font-size: 13px; line-height: 18px; } }
+/* what grows on the sheet, and the line under the hand */
+.gl.grows { z-index: 2; pointer-events: none; } .doc.onit { cursor: pointer !important; } .print .foot .sv p.old { color: var(--fg); white-space: normal; } .rd > .rd-q .link { font-size: inherit; }
 
 /* the four sheets: one large, and a place at the side for each, with its name. The place of the one that is out shows it dimmed */
 .pr-n b { color: var(--fg); }
-.deckw { position: relative; flex: 1; min-height: 0; margin-top: 12px; }
-.deck { position: absolute; inset: 0; clip-path: inset(-10px -24px -18px -24px); }
+.deckw { position: relative; flex: 1; min-height: 0; }
+.deck { position: absolute; inset: 0; }
 .doc { position: absolute; left: 0; top: 0; transform-origin: 0 0; z-index: 1; pointer-events: none; }
 .doc.cur { pointer-events: auto; cursor: zoom-in; }
 .doc:focus-visible { outline-offset: 4px; }
-.paper { position: absolute; background: #fff; }
-.paper::before { content: ""; position: absolute; inset: 0; z-index: -1; border: 1px solid transparent; border-image: var(--lift) 76 / 76px / 44px stretch; opacity: var(--sheet); pointer-events: none; }
-/* on its own, or on its way: the white goes over its own shadow */
-.paper.pic, .paper.midair { z-index: 0; background: none; } .paper.pic { position: relative; } :is(.paper.pic, .paper.midair)::after { content: ""; position: absolute; inset: 0; z-index: -1; background: #fff; }
-.paper svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+/* the white of a sheet is a layer of its own, over its shadow and under what is printed on it. So a sheet that turns, grows or fades by itself takes its shadow along under it, and where many lie side by side all the shadows are under all the sheets */
+.paper { position: absolute; }
+.paper::after { content: ""; position: absolute; inset: 0; z-index: -1; background: #fff; pointer-events: none; }
+.paper::before { content: ""; position: absolute; inset: 0; z-index: -2; border: 1px solid transparent; border-image: var(--lift) 76 / 76px / 44px stretch; opacity: var(--sheet); pointer-events: none; }
+/* on its own, or on its way, it is a thing by itself */
+.paper.pic, .paper.midair { z-index: 0; } .paper.pic { position: relative; }
+/* the line that runs round a sheet while it is saved, and a name on its way to the sheet */
+.lr { position: absolute; overflow: visible; } .lr rect { fill: none; stroke: var(--accent); stroke-width: 2.5; stroke-dasharray: 1; }
+.fly-n { position: absolute; left: 0; top: 0; line-height: 1.2; white-space: pre; color: #0f3b2a; text-rendering: geometricPrecision; } [data-theme="dark"] .fly-n, :root:not([data-theme="light"]) .fly-n { text-shadow: 0 0 6px rgba(255, 255, 255, .9), 0 0 2px #fff; }
+/* a sheet leans the way it would turn, as long as the pointer is on the other way round */
+@media (min-width: 901px) and (hover: hover) { .deck .doc.cur > .paper:only-child { transition: rotate 420ms var(--ease); } .print:has([data-act="wide"][data-k="wide"][aria-pressed="false"]:hover) .doc.cur > .paper:only-child { rotate: 1.8deg; } .print:has([data-act="wide"][data-k="tall"][aria-pressed="false"]:hover) .doc.cur > .paper:only-child { rotate: -1.8deg; } .deck .doc.cur > .paper.midair { rotate: none; transition: none; } }
+/* A sheet that is being turned. What is on it is in pieces, each a picture of its own that is only moved. .was: what is only on the sheet as it lay before. Nothing hangs over the edge of the paper */
+.midturn { position: absolute; inset: 0; overflow: hidden; pointer-events: none; } .paper.turns > :is(.bg, .un, .wk, .ov, .gl) { visibility: hidden; } .midturn > div { position: absolute; } .midturn > .piece { overflow: hidden; } .midturn > .hull { box-sizing: border-box; background: #fff; transform: translate(-50%, -50%); transform-origin: 0 0; } .hull > i { position: absolute; inset: 0 0 auto; } .midturn svg { fill: #0f3b2a; } .midturn > .spray { inset: auto; mix-blend-mode: multiply; }
+.turning { position: absolute; inset: 0; z-index: 4; pointer-events: none; }
+.paper svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; } .paper .bg { overflow: hidden; } .paper.midair > .bg { mix-blend-mode: multiply; } :is(.paper.midair, .turning .paper) svg { overflow: hidden; }
 .paper .un, .paper .bg, .paper .wk { pointer-events: none; }
 /* a hair less than solid: the words are then drawn in greys, not with coloured edges that show at small sizes */
 .paper .ov { fill: #0f3b2a; opacity: .999; }
@@ -87,35 +150,34 @@
 .paper.up { font-variant-numeric: lining-nums; }
 .paper [data-pid] { cursor: text; }
 .paper .ed { visibility: hidden; }
-.print:not(.still) .doc.cur [data-pid]:hover { fill: #1f8a5f; }
+.paper .hv { opacity: 0; }
 .paper.dim .ov text:not(.hit), .paper.dim .un { opacity: .36; }
 .paper.ink .ov text, .paper.ink .un { transition: opacity 240ms var(--ease); }
+.paper.dim .low { opacity: .36; } .paper.dim .wk { mix-blend-mode: multiply; } .paper.ink .low { transition: opacity 240ms var(--ease); }
 .gl { position: absolute; inset: 0; pointer-events: none; }
-.pf { position: absolute; z-index: 2; border: 0; background: #e6f5ec; color: #0f3b2a; box-shadow: 0 0 0 1.5px #1f7a55; line-height: 1.2; text-rendering: geometricPrecision; }
+.pf { position: absolute; z-index: 3; border: 0; background: #fff; color: #0f3b2a; box-shadow: 0 0 0 2px var(--accent), 0 10px 26px -6px rgba(49, 40, 130, .36); line-height: 1.2; text-rendering: geometricPrecision; white-space: pre; overflow: hidden; } span.pf { pointer-events: none; }
 .pf:focus, .pf:focus-visible { outline: none; }
-.pf::selection { background: #a9dcc0; }
-.spot { position: absolute; border-radius: 8px; font-size: var(--read); color: var(--fg-2); }
-.spot > span { position: absolute; left: 50%; bottom: 0; transform: translateX(-50%); height: 18px; line-height: 18px; white-space: nowrap; }
-/* what the sheet that is out leaves behind: its picture, dimmed, and a ring. Both are there from the moment it is chosen */
-.dimp { position: absolute; left: 50%; bottom: 24px; width: var(--w); height: var(--h); margin-left: calc(var(--w) / -2); opacity: 0; pointer-events: none; }
-.spot[aria-pressed="true"] .dimp { opacity: 1; }
-.dimp > i { position: absolute; inset: 0; }
-.dimp::after { content: ""; position: absolute; inset: -4px; border-radius: 4px; box-shadow: 0 0 0 1.5px var(--fg); }
-.dimp .paper.pic { position: absolute; } .dimp .paper.pic::before { display: none; }
-.spot[aria-pressed="true"] { color: var(--fg); cursor: default; }
+.pf::selection { background: #d9d6fb; }
+.spot { position: absolute; border-radius: 4px; font-size: 14px; font-weight: 500; color: var(--fg-2); }
+.spot > span { position: absolute; left: 50%; bottom: 0; transform: translateX(-50%); height: 18px; line-height: 18px; white-space: nowrap; } .spot:focus-visible { outline-offset: 8px; }
+/* the small print of the one that hangs there stays in its place, with the line round it */
+.gap { position: absolute; isolation: isolate; left: 50%; top: 0; width: var(--w); height: var(--h); margin-left: calc(var(--w) / -2); opacity: 0; pointer-events: none; } .spot[aria-pressed="true"] .gap { opacity: 1; } .gap0 { position: absolute; left: 50%; top: 50%; } .print .gap .paper::before { border: 0; border-image: none; box-shadow: 0 0 0 1px rgba(120, 165, 138, .22); }
+
+.spot[aria-pressed="true"] { color: var(--fg); font-weight: 600; cursor: default; }
 .spot:hover { color: var(--fg); }
-/* the name under the pointer, at a size to read */
-.ptip { position: absolute; z-index: 6; height: 26px; padding: 0 9px; border-radius: 6px; background: var(--tip); color: var(--on-tip); font-size: 13px; line-height: 26px; white-space: nowrap; transform: translate(-50%, -100%); pointer-events: none; opacity: 0; transition: opacity 120ms var(--ease); }
-.ptip.on { opacity: 1; }
+/* the name under the pointer, grown where it stands */
+.ptip { position: absolute; z-index: 6; padding: .1em .7em; color: #0f3b2a; line-height: 1.2; white-space: nowrap; transform: translate(-50%, -50%); text-shadow: 0 0 2px #fff, 0 0 2px #fff, 0 0 3px #fff, 0 0 4px #fff, 0 1px 3px #fff, 0 -1px 3px #fff; pointer-events: none; visibility: hidden; text-rendering: geometricPrecision; }
+.ptip.on { visibility: visible; } .ptip .ico { position: absolute; left: calc(100% - .55em); top: 50%; width: 15px; height: 15px; margin-top: -8px; color: var(--accent); }
 .fico { flex: none; width: 15px; height: 21px; border-radius: 1px; background: linear-gradient(#2f6f4d, #2f6f4d) 50% 28% / 7px 1px no-repeat, linear-gradient(#99bea3, #99bea3) 50% 52% / 9px 1px no-repeat, linear-gradient(#99bea3, #99bea3) 50% 72% / 9px 1px no-repeat, #fff; }
 .fico.wide { width: 21px; height: 15px; } .fico.wait { visibility: hidden; }
-.doc { transition: translate 120ms var(--ease), opacity 120ms var(--ease); }
-@media (min-width: 901px) { .deck .doc:not(.cur) { opacity: .72; } .deck:has(.spot[data-k="sign"]:hover) .doc[data-k="sign"], .deck:has(.spot[data-k="cards"]:hover) .doc[data-k="cards"], .deck:has(.spot[data-k="venue"]:hover) .doc[data-k="venue"], .deck:has(.spot[data-k="kitchen"]:hover) .doc[data-k="kitchen"] { opacity: 1; } }
-.deck:has(.spot[data-k="sign"]:hover) .doc[data-k="sign"]:not(.cur), .deck:has(.spot[data-k="cards"]:hover) .doc[data-k="cards"]:not(.cur), .deck:has(.spot[data-k="venue"]:hover) .doc[data-k="venue"]:not(.cur), .deck:has(.spot[data-k="kitchen"]:hover) .doc[data-k="kitchen"]:not(.cur) { translate: 0 -3px; }
+.deck:has(.spot[data-k="sign"]:hover) .doc[data-k="sign"]:not(.cur), .deck:has(.spot[data-k="cards"]:hover) .doc[data-k="cards"]:not(.cur), .deck:has(.spot[data-k="venue"]:hover) .doc[data-k="venue"]:not(.cur), .deck:has(.spot[data-k="kitchen"]:hover) .doc[data-k="kitchen"]:not(.cur), .deck:has(.spot[data-k="save"]:hover) .doc[data-k="save"]:not(.cur) , .deck:has(.spot[data-k="run"]:hover) .doc[data-k="run"]:not(.cur) { translate: 0 -10px; } .deck:has(.spot[data-k="sign"]:hover) .doc[data-k="sign"]:not(.cur) > .paper, .deck:has(.spot[data-k="cards"]:hover) .doc[data-k="cards"]:not(.cur) > .paper, .deck:has(.spot[data-k="venue"]:hover) .doc[data-k="venue"]:not(.cur) > .paper, .deck:has(.spot[data-k="kitchen"]:hover) .doc[data-k="kitchen"]:not(.cur) > .paper, .deck:has(.spot[data-k="save"]:hover) .doc[data-k="save"]:not(.cur) > .paper { rotate: -1.6deg; } .deck .doc > .paper { transition: rotate 220ms var(--ease); } .spot[data-k="sign"]:hover ~ .doc[data-k="sign"]:not(.cur) > .paper::before, .spot[data-k="cards"]:hover ~ .doc[data-k="cards"]:not(.cur) > .paper::before, .spot[data-k="venue"]:hover ~ .doc[data-k="venue"]:not(.cur) > .paper::before, .spot[data-k="kitchen"]:hover ~ .doc[data-k="kitchen"]:not(.cur) > .paper::before, .spot[data-k="save"]:hover ~ .doc[data-k="save"]:not(.cur) > .paper::before { border: 0; border-image: none; opacity: 1; box-shadow: 0 0 0 4px rgba(120, 165, 138, .3), 0 50px 70px -20px rgba(28, 70, 48, .5) !important; }
 .pn { display: none; }
 
 /* a closer look */
-.pz { position: absolute; inset: 0; display: none; overflow: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--rule-2) transparent; z-index: 4; }
+.pz { position: absolute; inset: 0; display: none; overflow: auto; overscroll-behavior: contain; z-index: 4; }
+/* a thin line that says where they are, and nothing round it */
+@supports selector(::-webkit-scrollbar) { .pz { scrollbar-width: auto; scrollbar-color: auto; } .pz::-webkit-scrollbar { width: 10px; height: 10px; background: transparent; } .pz::-webkit-scrollbar-thumb { border: 3px solid transparent; border-radius: 5px; background: var(--rule-2) content-box; } .pz::-webkit-scrollbar-corner { background: transparent; } .pz.going::-webkit-scrollbar-thumb { background: none; } }
+@supports not selector(::-webkit-scrollbar) { .pz { scrollbar-width: thin; scrollbar-color: var(--rule-2) transparent; } }
 .print.in .pz { display: block; }
 .print.out .pz { overflow: hidden; }
 .pz-in { display: grid; place-items: center; width: max-content; min-width: 100%; min-height: 100%; padding: 24px; }
@@ -126,46 +188,43 @@
 .pz-b { display: none; }
 @media (min-width: 901px) {
   .print.in .pz-b { position: absolute; z-index: 5; display: flex; align-items: baseline; gap: 12px; } .print.out .pz-b { opacity: 0; }
-  .pz-b > div { display: contents; } .pz-b h2 { font-size: 15px; line-height: 1.3; font-weight: 600; } #pzHint { order: 1; margin-left: auto; font-size: 13px; color: var(--fg-3); } #pzSum { font-size: 13px; color: var(--fg-2); } #pzSum b { font-weight: 400; color: inherit; } .pz-b .link { order: 2; font-size: 13px; } .pz-b .x { display: none; }
-  .print.in:not(.out) .left { opacity: 0; visibility: hidden; transition: opacity 70ms linear, visibility 0s 70ms; }
-  .print.in:not(.out) .r-head { visibility: hidden; } .print.in:not(.out) .left :is(.hh-top, .hh-name) { opacity: 0; } /* the name of the sheet comes in their place */
+  .print.in .pz-b { align-items: center; height: 52px; padding-right: 20px; } .pz-b > div { display: contents; } .pz-b h2 { font-size: 16px; line-height: 24px; font-weight: 600; } #pzHint { order: 1; margin-left: auto; font-size: 14px; color: var(--fg-3); } #pzSum { font-size: 14px; color: var(--fg-2); } #pzSum b { font-weight: 400; color: inherit; } .pz-b .x { display: none; }
+  .print.in .pz-b { align-items: flex-start; gap: 8px; height: 40px; padding: 0 var(--at-r, 0px) 0 0; pointer-events: none; } .pz-b > *, .pz-b > div > * { line-height: var(--at-h, 32px) !important; } .pz-b #pzSum { margin-left: 4px; } .pz-b #pzHint { margin-right: 8px; } .pz-b :is(.pz-s, .back) { order: 2; pointer-events: auto; }
+  .pz-b .btn { justify-content: center; height: var(--at-h, 32px); min-height: 0; padding: 0 12px 0 9px; gap: 6px; border-radius: 8px; font-size: 14px; line-height: 20px; font-weight: 500; white-space: nowrap; } .pz-b .back { width: var(--at-w, auto); padding-inline: 0; } .pz-b .ico { width: 16px; height: 16px; }
+  .pz-b .go { min-width: 122px; background: var(--accent); color: var(--ink); box-shadow: none; }
+  /* the paper goes out under the line over it */
+  .print .pz { -webkit-mask: linear-gradient(transparent 50px, #000 58px); mask: linear-gradient(transparent 50px, #000 58px); } .print .pz.going, .print.out .pz { -webkit-mask: none; mask: none; } .print .pz-in { padding-top: 62px; }
+  .print.in:not(.out) .left { opacity: 0; visibility: hidden; transition: opacity 220ms var(--ease) 60ms, visibility 0s 280ms; }
+ 
 }
 .pz.going { scrollbar-color: transparent transparent; }
-.deck .doc, .spot { transition: translate 120ms var(--ease), opacity 120ms var(--ease), visibility 0s; } .deck .doc.cur { transition-duration: 120ms, 0s, 0s; } /* the one that comes out is white from the first frame */
-.print.in:not(.out) .spot, .print.in:not(.out) .deck .doc:not(.cur) { opacity: 0; visibility: hidden; transition: opacity 70ms linear, visibility 0s 70ms; }
+.deck .doc, .spot { transition: translate 220ms var(--ease), rotate 220ms var(--ease), opacity 220ms var(--ease), visibility 0s; } .deck .doc.cur { transition-duration: 220ms, 220ms, 0s, 0s; } /* the one that comes out is white from the first frame */
+.print.in:not(.out) .spot, .print.in:not(.out) .deck .doc:not(.cur) { opacity: 0; visibility: hidden; transition: opacity 220ms var(--ease) 60ms, visibility 0s 280ms; }
 
-.print .r-head .hint { margin-left: auto; }
-.print .foot p { height: auto; max-height: 40px; white-space: normal; line-height: 20px; text-wrap: pretty; } /* two lines, where one is too short: the second was cut off */
-.print .foot .sv { display: flex; gap: 10px; color: var(--fg-2); } .sv i { flex: none; width: 8px; height: 8px; margin-top: 5px; border-radius: 50%; background: var(--done); } .sv.no i { background: none; box-shadow: inset 0 0 0 2px var(--need); }
+/* what stands under the button */
+.print .foot p { height: auto; max-height: none; white-space: normal; line-height: 20px; text-wrap: pretty; } .print .foot .sv b { color: var(--fg); white-space: nowrap; } .print .sv .link { font-size: inherit; line-height: inherit; } .fl { display: flex; flex-wrap: wrap; gap: 4px 18px; margin-top: 6px; } .fl .link { font-size: 14px; line-height: 20px; } .fl > span { font-size: 14px; line-height: 20px; color: var(--fg-2); } .fl .did { display: inline-flex; align-items: center; gap: 5px; font-weight: 600; color: var(--fg); text-decoration: none; border-color: transparent; background-image: none; } .fl .did svg { width: 14px; height: 14px; }
+
+.print .rd-l { margin: 0 -14px 0 -6px; padding: 0 6px 8px; } .print .rd-l.past { -webkit-mask: linear-gradient(transparent, #000 22px); mask: linear-gradient(transparent, #000 22px); } .print .rd-l.past.more { -webkit-mask: linear-gradient(transparent, #000 22px calc(100% - 34px), transparent); mask: linear-gradient(transparent, #000 22px calc(100% - 34px), transparent); } .print .rd-l > :first-child { box-shadow: inset 0 1px var(--rule-soft), inset 0 -1px var(--rule-soft); } .print :is(.rd-r, .rd-g) { box-shadow: inset 0 -1px var(--rule-soft); } .print .rd-l > :last-child:not(:first-child) { box-shadow: none; }
+@media (min-width: 901px) {
+  .rd-r { min-height: 48px; padding: 6px 0; } .rd-r b, .rd-g b { font-size: 16px; line-height: 22px; font-weight: 400; letter-spacing: 0; } .rd-r p span, .rd-g p span { font-size: 14px; line-height: 19px; } .rd-r .btn { min-height: 32px; padding: 5px 12px; border-radius: 8px; font-size: 14px; line-height: 20px; font-weight: 500; } .rd-ok { min-height: 32px; font-size: 14px; } .rd-g { padding: 12px 0 14px; } .rd-f { gap: 8px; margin-top: 8px; } .rd-i { font-size: 14px; }
+}
 @media (min-width: 901px) and (max-height: 780px) {
-  .print:is(.on, .bye) { padding-bottom: 8px; }
-  .print .foot .tall { display: none; }
-  .rd:not(.snug) .rd-r { min-height: 52px; padding: 7px 0 8px; }
-  .print .ways { margin-top: 10px; } .rd { margin-top: 12px; } .print .ways + .rd { margin-top: 16px; } .print .rd-g:not(:last-child) { padding-bottom: 8px; } .rd-r { min-height: 44px; padding: 3px 0; } .rd-g { padding: 8px 0 6px; } .rd-f { margin-top: 6px; }
+  #pCard .hh-sub { margin-top: 3px; font-size: 14px; line-height: 20px; } .fact { margin-top: 0; font-size: 13px; line-height: 18px; } .print .ways { margin-top: 16px; gap: 30px; } .pr2 { gap: 13px; } .pr2 button { gap: 7px; padding: 3px 0; font-size: 13px; line-height: 18px; } .print .look { top: 0; height: 30px; padding: 0 10px 0 8px; font-size: 13px; } .pr2 [aria-pressed="true"] .ts, .spot[aria-pressed="true"] .gap, .ring { outline-offset: 3px; }
+  .print .acts { margin-top: 14px; } .print .foot { padding-top: 8px; font-size: 13px; line-height: 18px; } .print .foot p { line-height: 18px; } .print .foot .sv { min-height: 18px; } .print .foot .tall { display: none; } .fl { margin-top: 0; gap: 2px 14px; } .fl .link, .fl > span { font-size: 13px; line-height: 18px; } .miss { margin-top: 9px; } .rd-o, .rd-d { min-height: 42px; font-size: 14px; }
+  /* the tip and the copy stand on one line, so the list under them has a row more */ .print #pFoot { display: flex; flex-wrap: wrap; justify-content: space-between; align-content: flex-start; gap: 3px 14px; min-height: 47px; } .print:not(:has(.ops)) .miss { margin-top: 14px; } .print .foot .sv { flex: 0 0 auto; max-width: 100%; } .rd-o b, .rd-d.soft b { min-width: 26px; height: 26px; font-size: 13px; } .spot { font-size: 13px; } .print .foot .sv p { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .print .acts:has(.acts-2) .btn-keep kbd { display: none; } .rd-b { gap: 3px; }
+  .rd-r { gap: 8px; min-height: 40px; padding: 4px 0; } .rd-r b, .rd-g b { font-size: 15px; line-height: 20px; } .rd-r p span, .rd-g p span { font-size: 13px; line-height: 17px; } .rd-r .btn { min-height: 30px; padding: 4px 10px; font-size: 13px; } .rd-r .rd-b .btn { padding-inline: 8px; } .rd-r .btn::before { inset: -5px 0; } .rd-g { padding: 7px 0 9px; } .rd-f { gap: 6px; margin-top: 5px; } .print .rd-i { height: 32px; padding: 0 28px 0 10px; font-size: 13px; }
 }
-/* the two buttons share one line unless there is plenty of room, so that every name still to type is in sight */
-@media (min-width: 901px) and (max-height: 880px) {
-  .print .acts { flex-direction: row; } .print .btn-keep { flex: 1; min-width: 0; height: 44px; padding: 0 12px; } .print .btn-keep kbd { padding: 0 5px; line-height: 20px; }
-  .print .acts-2 { flex: none; grid-template-columns: none; grid-auto-flow: column; } .print .btn-2 { height: 44px; padding: 0 14px; }
-}
-/* the arrow, the words and Enter are one group in the middle of it there */
-@media (min-width: 901px) and (max-height: 880px) { .print .btn-keep { gap: 8px; } .print .btn-keep kbd { position: static; translate: none; margin-left: 4px; } .print .btn-keep .bico { width: 16px; height: 16px; } }
-@media (min-width: 901px) and (max-width: 1320px) and (max-height: 880px) { .print .btn-keep .bico { display: none; } }
-/* a laptop with every bar showing: the paper's size goes beside the name, so that every name still to type is in sight */
-@media (min-width: 901px) and (max-height: 660px) {
-  .print:is(.on, .bye) { grid-template-columns: minmax(420px, 34vw) minmax(0, 1fr); gap: 32px; }
-  .print .hh-top { position: absolute; z-index: 1; top: 18px; right: 24px; } .print .hh-top .num { display: none; } #pCard .hh-name { margin-top: 0; padding-right: 180px; }
-  .rd { margin-top: 6px; } .print .ways + .rd { margin-top: 10px; } .rd-h { padding-bottom: 6px; } .rd-r { min-height: 40px; padding: 3px 0; } .rd-r .btn { min-height: 32px; padding-block: 4px; } .rd-r p span { line-height: 16px; } .rd-g { padding: 4px 0 0; } .rd-f { gap: 6px; margin-top: 4px; }
-}
-@media (min-width: 901px) and (max-width: 1279px) { .print:is(.on, .bye) { grid-template-columns: minmax(340px, 42%) minmax(0, 1fr); gap: 28px; } .print .r-head .hint { display: block; } }
+
 @media (min-width: 901px) and (pointer: coarse) { .rd-i { height: 44px; font-size: 16px; } }
 
 /* a phone: the sheets are a row to swipe */
 @media (max-width: 900px) {
+  .rd-d { width: auto; min-height: 0; }
   .print:is(.on, .bye) { display: flex; flex-direction: column; gap: 0; padding: 0 0 12px; }
   .print .right { order: 1; flex: 1; container-type: normal; }
   .print .left { order: 2; flex: none; }
-  .print .foot, .print .r-head, .spot { display: none; }
+  .print .foot, .spot { display: none; }
   .print .hh { flex: none; padding: 0; background: none; box-shadow: none; border-radius: 0; overflow: visible; }
   .print .page { flex: none; }
   .print .acts { margin-top: 8px; flex-direction: row; }
@@ -175,17 +234,18 @@
   .deck { clip-path: none; display: flex; align-items: center; gap: 20px; overflow: auto hidden; scroll-snap-type: x mandatory; scrollbar-width: none; overscroll-behavior-x: contain; }
   .deck::-webkit-scrollbar { display: none; }
   .deck .doc { position: relative; flex: none; scroll-snap-align: center; scroll-snap-stop: always; pointer-events: auto; cursor: default; transition: none; }
-  .pn { flex: none; display: grid; grid-template-columns: repeat(4, 1fr); height: 44px; }
+  .pn { flex: none; display: grid; grid-auto-flow: column; grid-auto-columns: auto; justify-content: space-between; height: 44px; }
   .pn button { position: relative; font-size: 13px; color: var(--fg-3); }
   .pn button::after { content: ""; position: absolute; left: 50%; bottom: 4px; width: 4px; height: 4px; margin-left: -2px; border-radius: 50%; background: var(--fg); opacity: 0; transition: opacity 140ms var(--ease); }
   .pn button[aria-pressed="true"] { color: var(--fg); font-weight: 600; }
   .pn button[aria-pressed="true"]::after { opacity: 1; }
   .pk { display: flex; align-items: center; justify-content: space-between; gap: 12px; height: 44px; font-size: 13px; }
   .pk-s { color: var(--fg-3); }
+  .pk-w { --one: 17px; flex: none; display: flex; align-items: center; gap: 6px; height: 44px; margin: 0 auto 0 0; font-size: 13px; font-weight: 500; color: var(--fg-2); } .pk .seg button > span > svg { display: none; } /* the word and the little sheet have the room of the tick */
   .pk-a { display: none; }
   .pk-a h2 { font-size: 20px; letter-spacing: -.015em; } .pk-a p { margin-top: 4px; font-size: 13px; color: var(--fg-3); }
   .pk-d { display: inline-flex; align-items: center; gap: 8px; color: var(--fg-2); }
-  .pk .seg { --in: 14px; } .pk .seg button { font-size: 13px; }
+  .pk .seg { --in: 9px; } .pk { gap: 10px; } @media (max-width: 380px) { .pk { gap: 9px; } .pk .seg { --in: 7px; } .pk .pk-w > .paper.pic { display: none; } .pk-w > span { text-decoration: underline; text-decoration-color: var(--rule-2); text-underline-offset: 3px; } } /* all three stand whole on a narrow phone: the word is enough there */ .pk .seg button { font-size: 13px; }
   .rd-r { min-height: 60px; } .rd-r .btn { font-size: 13px; }
   .rd-i { height: 44px; border-radius: 10px; font-size: 16px; }
   .print.in { z-index: 30; }
@@ -223,3 +283,44 @@
   #printout .paper { position: relative; break-after: page; overflow: hidden; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   #printout .paper:last-child { break-after: auto; }
 }
+/* in a low window what has just happened and how many there are stand side by side, when there is room for both */
+/* the lowest window: everything that is missing is in view at once */
+@media (min-width: 901px) and (max-height: 700px) { .pr2 { gap: 10px; } .print .ways { margin-top: 13px; } .print .acts { margin-top: 12px; } .print .foot { padding-top: 7px; } .miss { margin-top: 6px; } .rd-o, .rd-d { min-height: 40px; } .rd-r { gap: 4px; } .print .rd-l { padding-bottom: 2px; } .print .rd-g.nn { padding: 4px 0 6px; } .rd-g.nn > p { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } .rd-g.nn .rd-f { margin-top: 0; } .rd-r.nr p span { display: none; } }
+/* what is said beside a link reads on from it, and the way back to Run sheet stands over the paper's name, where one had come from there */
+.fl:has(> .with) { column-gap: 6px; } #pPage > .link:first-child { display: block; width: fit-content; margin: 0 0 8px; font-size: 14px; line-height: 20px; }
+@media (max-width: 900px) { #pPage > .link:first-child { min-height: 44px; margin: -6px 0 0; padding: 12px 0; } }
+.print .foot .sv p.go { overflow: visible; white-space: normal; }
+/* while the list of what is still open is open, it has the room: how the paper is folded waits until it is closed again. And what is open is read whole, on two lines if it needs them */
+.print:has(.ops) .foot .sv.tip { display: none; } .ops li button { height: auto; min-height: 34px; padding: 5px 0; } .ops b { overflow: visible; white-space: normal; overflow-wrap: anywhere; text-wrap: pretty; }
+@media (min-width: 901px) and (max-height: 780px) { .print:has(.ops) .fl > .with { display: none; } .ops li button { height: auto; min-height: 30px; padding: 4px 0; } }
+
+/* ----- the save the date ----- */
+/* its three looks are small cards of it, larger than the other choices: here it is the picture that is chosen */
+.print .ways:has([data-pair="look"]) { flex-wrap: wrap; row-gap: 22px; }
+.pr2[data-pair="look"] { --one: calc((clamp(264px, 160px + 9.4vw, 360px) - 62px) / 4.24); flex: 1 0 100%; gap: 25px; }
+.pr2[data-pair="look"] button > span { margin: 0 -8px; } /* a word that is bold now takes no more room, so the cards stay where they are */
+#pPage:has([data-pair="look"]) .hh-sub { white-space: normal; text-wrap: balance; } .phs { margin-top: 18px; font-size: 14px; line-height: 20px; color: var(--fg-2); } .phs .fl { margin-top: 5px; }
+.btn-2 .bico { width: 17px; height: 17px; } .lo { display: none; } .for { font-size: 14px; font-weight: 400; color: var(--fg-3); margin-left: -3px; } .btn-2.busy, .btn-2.busy:hover, .btn-2.filed, .btn-2.filed:hover { cursor: default; } a.btn-keep { text-decoration: none; }
+/* what lies over the photo on the card: before there is one the place to press, then two buttons at its foot */
+.phg { position: absolute; z-index: 3; cursor: grab; touch-action: none; } .phg.none { cursor: pointer; touch-action: auto; } .doc:not(.cur) .phg { display: none; } .carries .phg { cursor: grabbing; }
+.phb { position: absolute; left: 50%; bottom: 12px; translate: -50% 0; display: flex; gap: 2px; padding: 3px; border-radius: 99px; background: #fff; box-shadow: 0 0 0 1px rgba(120, 165, 138, .3), 0 6px 18px -4px rgba(15, 59, 42, .34); color: #0f3b2a; opacity: 0; transition: opacity 180ms var(--ease); }
+.phb button { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; color: inherit; } .phb button:hover { background: #e9f5ee; } .phb svg { position: static; width: 17px; height: 17px; }
+.doc.cur:is(:hover, :focus-visible) .phb, .phb:focus-within, .fresh .phb { opacity: 1; } .carries .phb, .midair .phb { opacity: 0; }
+.phx { position: absolute; inset: 0; display: grid; place-items: center; width: 100%; color: #0f3b2a; border-radius: 0; } .phx > span { display: grid; justify-items: center; gap: 2px; }
+.phg.round .phx > span { width: 64%; aspect-ratio: 1; align-content: center; border-radius: 50%; background: radial-gradient(closest-side, #fff 82%, rgba(255, 255, 255, 0)); }
+.phx i { display: grid; place-items: center; width: 60px; height: 60px; margin-bottom: 12px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 1px rgba(120, 165, 138, .3), 0 10px 24px -8px rgba(28, 90, 60, .32); transition: scale 220ms var(--ease), box-shadow 220ms var(--ease); } .phx svg { position: static; width: 27px; height: 27px; }
+.phx b { font-size: 16px; line-height: 22px; font-weight: 600; } .phx em { font-style: normal; font-size: 14px; line-height: 20px; color: #2f6f4d; } .phx:hover i { scale: 1.07; box-shadow: 0 0 0 1px rgba(120, 165, 138, .4), 0 14px 28px -8px rgba(28, 90, 60, .42); }
+/* the photo while it is moved: the photo itself, whole, under the words. In a drawing it stands behind the line, in the colour of the ink */
+.phl { overflow: hidden; background: #eef6f1; } .phl img { position: absolute; left: 0; top: 0; max-width: none; transform-origin: 0 0; } .phl.line { opacity: .94; } .phl.line img { filter: grayscale(1) contrast(1.05); } .phl.line::after { content: ""; position: absolute; inset: 0; background: #1f6a48; mix-blend-mode: screen; }
+.paper.held-line > .bg { opacity: 0; transition: opacity 160ms var(--ease); }
+.paper.takes::after { content: ""; position: absolute; inset: -9px; border: 2px solid var(--accent); border-radius: 3px; pointer-events: none; }
+@media (min-width: 901px) and (max-height: 780px) {
+  .print .acts > .acts-2:has([data-act="savepic"]) { min-width: 0; grid-template-columns: 1fr; grid-auto-flow: row; } .print .acts:has([data-act="savepic"]) :is(.btn-keep, .btn-2) { padding: 0 8px; gap: 7px; font-size: 14px; white-space: nowrap; } .print .acts:has([data-act="savepic"]) > * { flex: 1 1 auto; } .for { display: none; } .lo { display: inline; }
+  .print .ways:has([data-pair="look"]) { row-gap: 14px; } .pr2[data-pair="look"] { --one: 46px; gap: 22px; } .phs { margin-top: 10px; font-size: 13px; line-height: 18px; } .phs .fl { margin-top: 2px; } .for { font-size: 13px; } .phx i { width: 48px; height: 48px; margin-bottom: 8px; } .phx svg { width: 22px; height: 22px; } .phx b { font-size: 15px; line-height: 20px; } .phx em { font-size: 13px; line-height: 18px; }
+}
+@media (max-width: 900px) {
+  .phb { opacity: 1; bottom: 16px; } .phb button { width: 44px; height: 44px; } .print .acts:has([data-act="savepic"]) .btn-2 { flex: none; height: 52px; padding: 0 18px; } .btn-keep .for { display: none; } .pk > .link { font-size: 13px; }
+}
+.print .foot .sv.one { min-height: 20px; }
+
+@media (max-width: 380px) { .pk:has([data-act="look"]) .pk-w > .paper { display: none; } } /* three looks and the word stand whole on a narrow phone */

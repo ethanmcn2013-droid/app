@@ -250,7 +250,7 @@ test("a page in the app's frame has its look before it is painted, and every oth
     for (const address of ["/welcome", "/app", "/waitlist", "/venue"]) {
       assert.deepEqual(await brings((await signedIn(address)).asked), neither, address);
     }
-    for (const address of ["/s/invented", "/share/invented", "/reply/invented", "/sign-in"]) {
+    for (const address of ["/s/invented", "/share/invented", "/reply/invented", "/day/invented", "/sign-in"]) {
       assert.deepEqual(await brings((await signedOut(address)).asked), neither, address);
     }
   });
@@ -294,7 +294,7 @@ test("a page with no wedding, and an old address, are asked about too, and go on
 
 test("links sent to people still open for anyone", async () => {
   const { runsFor, signedOut } = await gate();
-  for (const link of ["/s/invented", "/share/invented", "/i/invented", "/invite/invented", "/reply/invented", "/redeem/invented", "/p/invented"]) {
+  for (const link of ["/s/invented", "/share/invented", "/i/invented", "/invite/invented", "/reply/invented", "/day/invented", "/redeem/invented", "/p/invented"]) {
     if (runsFor(link)) assert.equal((await signedOut(link)).location, null, link);
   }
 });

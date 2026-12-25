@@ -16,7 +16,7 @@ export const contextOf = (W: Wedding, more: Partial<RowContext> = {}): RowContex
 /** What the app doesn't keep, or keeps in its own words: the samples' counters for ids, and "" where nothing has been said. */
 export const bare = (W: Wedding) => ({
   day: { ...W.day, called: W.day.called ?? null, host: W.day.host ?? null, place: W.day.place ?? "", where: W.day.where ?? "", at: W.day.at ?? "", eveningAt: W.day.eveningAt ?? "" },
-  people: { ...W.people, ids: null }, money: W.money, room: W.room,
+  people: { ...W.people, ids: null }, money: W.money, room: W.room, run: W.run,
 });
 
 type See = (W: Wedding, at: string, first: boolean, w: Window1) => void;
@@ -26,7 +26,7 @@ async function pressing(w: Window1, name: string, presses: number, seed: number,
   let n = 0;
   see(w.W, `${name}: as it opens`, true, w);
   for (let i = 0; i < presses; i++) {
-    const tool = TOOLS[Math.floor(R() * 3)]!;
+    const tool = TOOLS[Math.floor(R() * TOOLS.length)]!;
     w.wake(tool);
     const said = press(w, R, tool);
     await flush();

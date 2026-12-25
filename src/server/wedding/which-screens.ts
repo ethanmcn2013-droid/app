@@ -1,12 +1,13 @@
 import "server-only";
 
-/** What a page of Guests, Money or Seating sends: the tools, the screen they replace, or both. */
+/** What a page of Guests, Money, Seating or Run sheet sends: the tools, the screen they replace, or both. Run sheet replaces none. */
 
 import { cookies, headers } from "next/headers";
 import { isDemoMode } from "@/lib/access-mode";
 import { NEVER_OLD, OLD_SCREENS_COOKIE, TOOLS_ON } from "@/components/app/wedding/tools/which";
 import type { OpenedTools } from "@/components/app/wedding/tools/tools-host";
 import type { OpenWedding } from "@/server/projects/wedding-route";
+import { rowsOf } from "./ground-rows";
 import { headOf } from "./tools/head";
 import { openWeddingTools } from "./tools/open";
 
@@ -19,9 +20,10 @@ export async function toolsFor({ actorUserId, workspaceId }: OpenWedding): Promi
   if (!TOOLS_ON) return null;
   if (isDemoMode()) {
     const { sample } = await import("@wedding-tools/made/sample");
-    return { keep: null, door: null, setDate: true, head: headOf(sample), sample };
+    return { keep: null, door: null, setDate: true, head: { ...headOf(sample), rows: rowsOf(sample) }, sample };
   }
-  return openWeddingTools(actorUserId, workspaceId);
+  const opened = await openWeddingTools(actorUserId, workspaceId);
+  return opened && { ...opened, head: { ...opened.head, rows: rowsOf(opened.door.first.W) } };
 }
 
 /** Whether this browser will most likely need the screens from before (which.ts). A phone does the first time. */

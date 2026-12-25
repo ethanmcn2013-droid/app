@@ -1,0 +1,18 @@
+/* ===== a drawing that builds itself (bloom.js) ===== */
+#blooms { position: absolute; inset: 0; z-index: 1; pointer-events: none; }
+#blooms canvas { position: absolute; left: 0; top: 0; transform-origin: 0 0; pointer-events: none; transition: transform 240ms var(--travel), opacity 200ms var(--ease); }
+#stage.still ~ #blooms canvas { transition: none; }
+/* while a table is open the others step back with all that is on them, unless a hand is there */
+#stage.m-floor.open ~ #blooms canvas:not([data-on]) { opacity: var(--away); }
+#blooms canvas[data-dim] { opacity: .44; }
+:is(.hero-in, .lens-in) > canvas { position: absolute; left: 0; top: 0; transform-origin: 0 0; pointer-events: none; }
+/* while it is there it is the leaf */
+.leaf[data-bloom] { visibility: hidden !important; }
+.rt[data-bloom] .rt-leaf { visibility: hidden; transition: none; }
+/* under a hand the words make room: on a small plate they go down for its leaf, at the top table into the middle between its flowers. They come back when most of the drawing has gone */
+.rt :is(.rt-name, .rt-cnt) { transition: transform 240ms var(--travel), opacity 120ms var(--ease), translate 240ms var(--travel); }
+.rt[data-room] :is(.rt-name, .rt-cnt) { translate: var(--room); transition-delay: 0s, 0s, var(--room-at, 0s); }
+/* a name that stands under its table stays there */
+.rt.low[data-room] .rt-name { translate: none; }
+/* and when it is open, the place of the small flower is free as well */
+.lm[data-both] > .leaf { position: absolute; visibility: hidden !important; }

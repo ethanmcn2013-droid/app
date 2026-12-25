@@ -1,5 +1,5 @@
 /* ===== the tools in the app =====
-   openTools() puts them into a box of the app's page and gives back what the app needs to know of them. It holds the shadow root, their styles, the wedding under all three (core/) and the frame that shows one of them at a time (frame/).
+   openTools() puts them into a box of the app's page and gives back what the app needs to know of them. It holds the shadow root, their styles, the wedding under all of them (core/) and the frame that shows one of them at a time (frame/).
      host      the box. It has the size and the place of the demo's page, without its left bar and its top bar. The app draws a line around it and the demo drew its own inside, so the page may lie under that line: --wt-edge on the box says how wide it is
      made      what the build makes: { makeWhole, makeCore, frameCss }
      parts     the tools that are there already, above all the one in the address
@@ -11,7 +11,7 @@
      side      () => how wide the app's sidebar is in this frame. Not a whole number while it folds
      theme     "light" or "dark"
      changed   (name) => another tool is up. Told before the browser draws
-     keys      (shown) => whether the keys that lead to the three tools stand beside their names. They do for whoever gets about with the keyboard (frame/frame.js)
+     keys      (shown) => whether the keys that lead to the tools stand beside their names. They do for whoever gets about with the keyboard (frame/frame.js)
      ways      where things are in the app that the tools only speak of: addresses for { date, name, money, reopen, reply }, and menu(), which brings the app's own menu on a small window
      leaves    the leaves on Seating's tables, LEAVES in host/leaves.mjs. Without them the tables have none
      venue     { venue, door }: what the couple's venue has told them and the way to answer it, for Seating. Or null
@@ -73,7 +73,7 @@ export const openTools = ({ host, made, parts, fetch, address, store, door = nul
     /** The keyboard goes to the ground of the tool that is up, as it is after a press with the mouse in a page of its own. */
     focus: () => body.focus({ preventScroll: true }),
     /** One family, cost or table, open in its tool. Nothing happens when it isn't there any more. */
-    show: (thing) => { const { W: w } = CORE, there = { guests: () => w.people.households.some((h) => h.id === thing.id), money: () => w.money.costs.some((c) => c.id === thing.id), seating: () => w.room.tables.some((t) => t.id === thing.id) }[thing.part]?.(); if (there) WHOLE.to(thing); },
+    show: (thing) => { const { W: w } = CORE, there = { guests: () => w.people.households.some((h) => h.id === thing.id), money: () => w.money.costs.some((c) => c.id === thing.id), seating: () => w.room.tables.some((t) => t.id === thing.id), run: () => !!CORE.door("run", thing.id) }[thing.part]?.(); if (there) WHOLE.to(thing); },
     /** What the couple's venue has told them is something else now. */
     venue: hears,
     /** The wedding has this day, and what is open can be drawn with it. Without a door that is at once. With one the project has it by now, and the look for news brings it. A promise: true when it is here, false when it still isn't after six seconds */

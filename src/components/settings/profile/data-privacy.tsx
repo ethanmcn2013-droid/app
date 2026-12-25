@@ -10,10 +10,10 @@ export function DataPrivacy() {
         Data and privacy
       </h2>
       <p className="mt-1.5 max-w-[560px] text-[12.5px] leading-[1.6] text-ink-quiet">
-        Download your account data as JSON: the projects you own, a wedding’s guests, money and
-        seating with them, and anything you saved in Notes before it was retired. Uploaded files,
-        Google Drive file contents and guests’ reply links are not included. Any unavailable
-        sections are marked in the download.
+        Download your account data as JSON: the projects you own, a wedding’s guests, money,
+        seating and run sheet with them, and anything you saved in Notes before it was retired.
+        Uploaded files, Google Drive file contents, guests’ reply links and the links to a run
+        sheet are not included. Any unavailable sections are marked in the download.
       </p>
       <div className="mt-3">
         <a

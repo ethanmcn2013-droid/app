@@ -1,9 +1,9 @@
 /* === followed ===
-   What a change means to each of the three tools.
+   What a change means to each of the tools.
      followed(was, is, part, { by, many })    was, is: the wedding before it and after it. part: the tool that asks. by: the one it was done in, null for an answer from a phone. Gives { also, touched }
-       also      what followed from it there, to stand behind the sentence that says what was done. Guests hears about chairs, Money what something costs now, Seating about chairs and meals. One sentence, two when two things
+       also      what followed from it there, to stand behind the sentence that says what was done. Guests hears about chairs, Money what something costs now, Seating about chairs and meals, Run sheet about when things are, how many are coming and who is booked. One sentence, two when two things
                  happened, null when nothing did. The part it was done in has said the rest already: Money hears nothing about its own prices, and Seating nothing about its own chairs. No amount ever leaves Money
-       touched   what is different on that tool's screen now, by its id: households in Guests ("us" is the couple's own card), costs in Money, tables and people in Seating
+       touched   what is different on that tool's screen now, by its id: households in Guests ("us" is the couple's own card), costs in Money, tables and people in Seating, things of the day in Run sheet
      many: several changes at once, so there is no sentence in front that says who "they" are
    It is worked out when somebody asks, from the two weddings, and kept nowhere. So it is the same for Undo, Redo, an answer from a phone and what another window did, and it is still right when the page was loaded again */
 const followed = (() => {
@@ -50,7 +50,10 @@ const followed = (() => {
   const guests = (was, is, by, many) => {
     if (was.people === is.people && was.day === is.day) return NOTHING; const m = moves(was, is), old = new Map(was.people.households.map((h) => [h.id, t(h)]));
     const w = words(m, (id) => { const { h, p } = m.b.get(id); return G.typed(G.called(h, p)); }, G.typed, many), us = (W) => t([W.day.couple, W.people.us]), two = new Set(apart(was, is).flat());
-    const also = say([w.free, w.full || w.needs, w.again, !w.free && w.got /* one can come and one can't: the chair that is free is what is new */, w.near]);
+    /* the hour is in every invitation, and it can be changed in Run sheet as well */ const hour = by !== "run" ? "" : (was.day.at || "") !== (is.day.at || "") ? "every invitation says so now" : (was.day.eveningAt || "") !== (is.day.eveningAt || "") ? "evening invitations say so now" : "";
+    /* whoever is taken off the list keeps the page they were given for the day: on the day itself it would be worse to lose it. So it is said here, and Run sheet can stop it */
+    const on = (W) => new Map(W.people.households.flatMap((h) => h.people.map((p) => [p.id, { h, p }]))), [had, has] = is.run?.given?.length ? [was, is].map(on) : [], keep = had ? is.run.given.filter((g) => had.has(g.id) && !has.has(g.id)).map((g) => G.typed(G.called(had.get(g.id).h, had.get(g.id).p))) : [], sheet = keep.length ? `${G.list(keep)} still ${keep.length === 1 ? "has" : "have"} the run sheet` : "";
+    const also = say([hour, sheet, w.free, w.full || w.needs, w.again, !w.free && w.got /* one can come and one can't: the chair that is free is what is new */, w.near]);
     return { also, cost: !also && by === "guests" ? costly(was, is) : null, touched: [...(us(was) === us(is) ? [] : ["us"]), ...is.people.households.filter((h) => old.get(h.id) !== t(h) || h.people.some((p) => two.has(p.id))).map((h) => h.id)] };
   };
 
@@ -78,6 +81,16 @@ const followed = (() => {
     return { also: by === "seating" ? null : say(also), cost: by === "seating" ? costly(was, is) : null, touched: [...new Set([...m.up.map((x) => x.t.id), ...others, ...apart(was, is).flat().filter((id) => n.P[id])])] };
   };
 
-  const OF = { guests, money, seating };
+  /* The day hour by hour. When the hour of the ceremony was changed in Guests, that comes first: how many things moved with it. Then what needs them: somebody was to look after something and can't come. No price is ever in it */
+  const run = (was, is, by, many) => {
+    const [a, b] = [was, is].map(Run.dayOf), old = new Map(a.list.map((x) => [x.id, x])), says = (x) => t([x.at, x.end, x.what, x.where, x.who, x.note, x.book, x.n, x.done]), l = b.list.filter((x) => !old.has(x.id) || says(old.get(x.id)) !== says(x)), n = Run.movedWith(was, is), [A, B] = [old, new Map(b.list.map((x) => [x.id, x]))];
+    const went = n ? `, so ${n === 1 ? "one thing" : `${n} things`} moved with ` : "", hour = a.at !== b.at || a.asks && !b.asks ? `the ceremony is at ${Run.spoken(b.at)} now${went && went + "it"}` : a.evening !== b.evening ? `the evening guests come at ${Run.spoken(b.evening)} now${went && went + "them"}` : "", /* what they typed themselves is a promise to somebody and stays */ stay = hour && Run.stayed(a, b).own.replace(/\.$/, "");
+    const their = !hour && l.find((x) => x.by === "money" && A.has(x.id) && A.get(x.id).at !== x.at), ate = t(a.food) !== t(b.food), here = (x) => x.who.some((p) => !p.out), alone = l.filter((x) => A.has(x.id) && here(A.get(x.id)) && !here(x)).map((x) => x.the);
+    /* who does it now is in the sentence in front already, unless that is about something else as well */ const booked = many && l.find((x) => x.book?.who && A.has(x.id) && A.get(x.id).book?.who !== x.book.who);
+    const also = [hour, stay, their && `${their.what} at ${Run.spoken(their.at)} now`, alone.length && `nobody looks after ${alone.length < 3 ? G.list(alone) : `${alone.length} things`} now`, booked && `you have ${booked.book.who} for ${booked.book.name} now`, a.dinner.n !== b.dinner.n && `dinner is for ${b.dinner.n} now`, !many && ate && "it is on the run sheet as well"];
+    return { also: by === "run" ? null : say(also), touched: [...new Set([...(a.at !== b.at ? ["ceremony"] : a.evening !== b.evening ? ["evening"] : []), ...l.map((x) => x.id), ...(ate && B.has("dinner") ? ["dinner"] : [])])] };
+  };
+
+  const OF = { guests, money, seating, run };
   return (was, is, part, { by = null, many = false } = {}) => (was === is ? NOTHING : OF[part](was, is, by, many));
 })();

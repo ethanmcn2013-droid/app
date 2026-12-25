@@ -22,7 +22,7 @@ const setCalm = () => { calm = mq.matches; document.documentElement.classList.to
 setCalm(); mq.addEventListener("change", setCalm);
 /* one clock for all three tools. new: what is new in its place. gone: what leaves an empty place. way: one thing that goes somewhere.
    far: the whole room, a sheet of paper, a chair at the other end of it. lit: a light that says here */
-const EASE = "cubic-bezier(0.23,1,0.32,1)", TRAVEL = "cubic-bezier(0.32,0.72,0,1)", MS = { new: 120, gone: 70, way: 240, far: 320, lit: 600 };
+const EASE = "cubic-bezier(0.23,1,0.32,1)", TRAVEL = "cubic-bezier(0.32,0.72,0,1)", MS = { new: 120, gone: 70, way: 240, far: 320, lit: 600, lean: 620, home: 340 };
 const anim = (el, frames, o) => el && !calm && el.animate ? el.animate(frames, { easing: EASE, fill: "backwards", ...o }) : null;
 /* what is new is there in the first frame, and in its full light a moment later. 0: nothing stood in its place before */
 const comeUp = (e, from = .6) => anim(e, [{ opacity: from }, {}], { duration: MS.new });
@@ -103,6 +103,8 @@ const full = (id) => P[id].full;
 const others = (h) => HH[h].whole ? HH[HH[h].whole].people.filter((id) => id !== HH[h].people[0]) : [];
 /* what somebody needs on the day, as it is written in the guest list. And the same in as few words as go under a name: "A seat near the door" is "Near the door" there, "Room for a walking frame" is "Walking frame" */
 const low1 = (s) => /^([A-Z][a-z]|A )/.test(s) ? s.charAt(0).toLowerCase() + s.slice(1) : s, needWords = (p) => (p.needs || "").trim().replace(/[.,;]+$/, "");
+/* somebody without an invitation isn't keeping anybody waiting: it is said the same on the card, at the chairs and in the lists */
+const unanswered = (p) => p.un ? "Not invited yet" : "No reply yet";
 const shortNeed = (p) => farOff(p) ? needSaid(p) : cap1(needWords(p).replace(/^((a|the) (seat|place)|room for|space for)\s+(?=\S)/i, "").replace(/^(a|an|the)\s+(?=\S)/i, ""));
 /* A wish for the door is kept at the two tables nearest to it. Anywhere else it is said as a wish, or it would read as if it were done. Only when the door is all they ask for: anything more stays as it was written */
 const ONLYDOOR = /^(?:an? |the )?(?:(?:seat|place|chair|table) )?(?:near|nearer|close|closer|next|by|beside)(?: to)? the door$/i, doorOrder = () => [...S.tables].sort((a, b) => toDoor(a) - toDoor(b));
@@ -115,7 +117,7 @@ const doorText = (t) => doorOrder().find((x) => x.id !== "top") === t ? `${cap1(
    most: how much room there is. half: it may take two lines, each no wider than this */
 const WISH = 156, underName = (p, most = WISH, half = 0) => {
   if (p.al) return ALLERGY[p.al]; const n = p.needs ? shortNeed(p) : "", px = subSize(), fits = (s, wide) => textW(s, px) <= Math.min(most, wide) || half && halves(s, px).every((x) => textW(x, px) <= half), both = n && p.veg && `Vegetarian, ${low1(n)}`;
-  return both && fits(both, 130) ? both : n && fits(n, farOff(p) ? WISH : 130) ? n : p.veg ? "Vegetarian" : p.nr ? "No reply yet" : "";
+  return both && fits(both, 130) ? both : n && fits(n, farOff(p) ? WISH : 130) ? n : p.veg ? "Vegetarian" : p.nr ? unanswered(p) : "";
 };
 const allOf = (p) => [p.al && ALLERGY[p.al], p.veg ? "Vegetarian" : p.diet && cap1(p.diet), p.needs && needSaid(p)].filter(Boolean).map((s, i) => i ? low1(s) : s).join(", ");
 const needList = (ids) => {
@@ -225,6 +227,7 @@ const tableOf = (pid) => S.tables.find((t) => t.seats.includes(pid)) || null;
 const counts = () => {
   /* left: said yes and has no chair. waiting: hasn't replied, with a chair or without. open: everybody without a chair, whatever they said */
   const all = placed(), seated = all.filter((o) => !o.p.nr).length, loose = S.queue.flatMap((h) => HH[h].people), left = loose.filter((id) => !P[id].nr).length, open = loose.length;
+  if (isPast()) return { seated, left: 0, open: 0, coming: seated, waiting: 0, placed: all.length, everyone: all.length, past: true };
   return { seated, left, open, coming: seated + left, waiting: all.length - seated + open - left, placed: all.length, everyone: all.length + open };
 };
 const nowHH = () => HH[S.queue[0]];

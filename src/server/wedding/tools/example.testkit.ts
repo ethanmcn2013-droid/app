@@ -18,11 +18,14 @@ export function withNewIds(W: Wedding, now = new Map<string, string>()): Wedding
   for (const h of [...W.people.households, ...out]) { give("wh", h.id); for (const p of h.people) give("wg", p.id); }
   const costs = [...W.money.costs, ...(W.money.gone ?? []).map((g) => g.c), ...Object.values(W.money.typed ?? {})];
   for (const giver of W.money.people) { give("ws", giver.id); for (const g of giver.gifts) if (g.id !== `${giver.id}-here`) give("gi", g.id); }
-  for (const c of costs) { give("wc", c.id); for (const p of c.pays) give("wp", p.id); for (const q of c.quotes) give("wq", q.id); }
+  for (const c of costs) { give("wc", c.id); for (const p of c.pays) if (!p.id.startsWith(`${c.id}-s`)) give("wp", p.id); for (const q of c.quotes) give("wq", q.id); }
   for (const t of W.room.tables) give("wt", t.id);
 
-  /** An id, or two with a colon between them, or one with something behind it. */
-  const to = (old: string): string => now.get(old) ?? (old.startsWith("couple:") ? old : old.includes(":") ? old.split(":").map(to).join(":") : old.endsWith("-here") ? `${to(old.slice(0, -5))}-here` : old);
+  /** An id, or two with a colon between them, or one with something behind it: a gift that is here, or a payment the rules made for a cost. */
+  const to = (old: string): string => {
+    const [tail] = /-(here|s\d+)$/.exec(old) ?? [""];
+    return now.get(old) ?? (old.startsWith("couple:") ? old : old.includes(":") ? old.split(":").map(to).join(":") : tail ? to(old.slice(0, -tail.length)) + tail : old);
+  };
   const all = (l: readonly string[]): string[] => l.map(to);
   const keys = <T>(o: Readonly<Record<string, T>>, f: (v: T) => T = (v) => v): Record<string, T> => Object.fromEntries(Object.entries(o).map(([k, v]) => [to(k), f(v)]));
   const came = (l: Household["came"]) => l.map((c) => ({ ...c, said: all(c.said), food: all(c.food), needs: all(c.needs), named: all(c.named) }));
@@ -35,9 +38,11 @@ export function withNewIds(W: Wedding, now = new Map<string, string>()): Wedding
   const pay = (p: Pay): Pay => ({ ...p, id: to(p.id), parts: shares(p.parts), ...(p.off && { off: to(p.off) }), ...(p.gave && { gave: { ...p.gave, to: to(p.gave.to) } }) });
   const cost = (c: Cost): Cost => ({ ...c, id: to(c.id), pays: c.pays.map(pay), quotes: c.quotes.map((q) => ({ ...q, id: to(q.id) })), ...(c.backTo && { backTo: shares(c.backTo) }) });
   const table = (t: Table): Table => ({ ...t, id: to(t.id), seats: t.seats.map((x) => x && to(x)) });
-  const { people: P, money: M, room: R } = W;
+  const { people: P, money: M, room: R, run: N } = W;
   return {
     ...W,
+    // What is on the run sheet keeps its name, or has a new id already. Who looks after it, and who has it, are guests.
+    ...(N && { run: { ...N, list: N.list.map((x) => ({ ...x, ...(x.who && { who: all(x.who) }) })), given: N.given.map((g) => ({ ...g, id: to(g.id) })) } }),
     people: {
       ...P, households: P.households.map(house), apart: P.apart.map(([a, b]) => [to(a), to(b)]), told: P.told && { ...P.told, ids: all(P.told.ids), food: keys(P.told.food) },
       off: P.off.map((x) => ({ ...x, h: house(x.h), apart: x.apart.map(([a, b]) => [to(a), to(b)]), told: x.told && { ...x.told, ids: all(x.told.ids), food: keys(x.told.food) }, ...(x.theirs && { theirs: all(x.theirs) }) })),

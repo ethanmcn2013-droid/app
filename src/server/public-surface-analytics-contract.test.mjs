@@ -28,7 +28,7 @@ import ts from "typescript";
 const root = process.cwd();
 const read = (relative) => readFileSync(path.join(root, relative), "utf8");
 
-const EXCLUDED = ["/p", "/s", "/share", "/embed", "/reply", "/invite", "/redeem", "/i", "/venue"];
+const EXCLUDED = ["/p", "/s", "/share", "/embed", "/reply", "/day", "/invite", "/redeem", "/i", "/venue"];
 
 test("the analytics boundary names exactly these routes", () => {
   const source = read("src/lib/public-analytics-boundary.ts");
@@ -228,6 +228,7 @@ test("the per-route CSP for /p, /share, /reply and /embed carries no analytics h
   assert.match(source, /source: "\/p\/:path\*"/);
   assert.match(source, /source: "\/share\/:path\*"/);
   assert.match(source, /source: "\/reply\/:path\*",\s*headers: publicSurfaceAnalyticsHeaders/);
+  assert.match(source, /source: "\/day\/:path\*",\s*headers: publicSurfaceAnalyticsHeaders/);
   assert.match(source, /embedSurfaceAnalyticsHeaders/);
 
   // The policy builder refuses to emit a Google host at all.
