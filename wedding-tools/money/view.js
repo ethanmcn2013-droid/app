@@ -639,7 +639,7 @@ const VIEW = (() => {
   addEventListener("pointerover", (e) => { if (hushAt === null) light(costAt(e.target)); }); AWAKE.push((e) => light(costAt(e.target))); AFTER.push(() => { const id = lit; lit = null; light(id); });
   /* a list that goes on fades at its lower edge */
   const goesOn = () => $$("[data-scroll]").map((e) => [e, e.scrollHeight - e.clientHeight - e.scrollTop > 6, e.scrollTop > 2, e.scrollHeight - e.clientHeight < 44 /* less than a line is out of sight: then it has no scroll bar */]).forEach(([e, on, up, few]) => { e.classList.toggle("goes-on", on); e.classList.toggle("gone-up", up); e.classList.toggle("as-good-as-whole", few); }); /* measured first, all of them */ AFTER.push(goesOn); addEventListener("scroll", goesOn, true);
-  /* the ring. Every part is as long as its share, with a little air between two, and it goes from what it is to what it becomes when a payment goes through. The ring of another cost is simply there. The first time it draws itself.
+  /* the ring. Every part is as long as its share, with a little air between two, and it goes from what it is to what it becomes when a payment goes through. The first one, and the ring of another cost, is simply there, right in its first picture.
      A part is never too small to see, and one that is all of it closes the ring */
   let shown = null, goal = "", ofWhat = "", spin = null; const TURN = 2 * Math.PI, MID = 91.5, THICK = 7.75, THIN = 3.75, ring4 = (e) => e.dataset.ring.split(" ").map(Number);
   const sector = (a, b, half) => { const soft = half > 5 ? 3 : 1.6, all = b - a, pad = (soft + 1.2) / MID * Math.min(1, (1 - all) * 25); let x = a * TURN + pad, y = b * TURN - pad; if (y - x < .004) { const z = (a + b) / 2 * TURN; x = z - .002; y = z + .002; } y = Math.min(y, x + TURN - .0002); const at = (r, t) => `${(100 + r * Math.sin(t)).toFixed(2)} ${(100 - r * Math.cos(t)).toFixed(2)}`, o = MID + half - soft, i = MID - half + soft, big = y - x > Math.PI ? 1 : 0; return `M${at(o, x)}A${o} ${o} 0 ${big} 1 ${at(o, y)}L${at(i, y)}A${i} ${i} 0 ${big} 0 ${at(i, x)}Z`; };
@@ -651,15 +651,15 @@ const VIEW = (() => {
   const paintNew = (svg, to, will) => { const n = $(".n", svg), d = n.getAttribute("d"); paintRing(svg, to, will); if (n.getAttribute("d") === d) return; n.style.transition = "none"; getComputedStyle(n).opacity; n.style.transition = ""; };
   AFTER.push(() => {
     const e = $(".ring"), svg = e && $("svg", e); if (!svg) return; const news = !UI.ringed; UI.ringed = true; const to = ring4(e), was = ofWhat, will = [to[0], to[0] + +e.dataset.next]; if (e.dataset.ring === goal) { ofWhat = e.dataset.of; if (!spin) paintNew(svg, to, will); else if (!$("path[d]", svg)) paintRing(svg, shown, will); return; }
-    const first = !drawn, other = !first && (!shown || news), from = shown || to.map(() => 0), pays = UI.went; goal = e.dataset.ring; ofWhat = e.dataset.of; spin?.cancel(); spin = null; if (other || !first && was !== ofWhat) { shown = to; return paintNew(svg, to, will); } /* the ring of something else, or of another wedding: it never shows shares that are not its own */
+    const from = shown, pays = UI.went; goal = e.dataset.ring; ofWhat = e.dataset.of; spin?.cancel(); spin = null; if (!from || news || was !== ofWhat) { shown = to; return paintNew(svg, to, will); } /* the first one, the ring of something else, or of another wedding: it never shows shares that are not its own */
     /* a payment: what is paid is as long as it will be from the first frame, in one piece. Only the colour of its new end changes: that is still as it was (v), under what was paid before (w), and fades away */
-    if (!first && pays && (ofWhat === "all" || ofWhat === pays.id) && to[0] > from[0]) {
+    if (pays && (ofWhat === "all" || ofWhat === pays.id) && to[0] > from[0]) {
       const [n, v, w] = [".n", ".v", ".w"].map((q) => $(q, svg)), pale = +getComputedStyle(n).opacity > .5; shown = to; paintNew(svg, to, will);
       v.setAttribute("class", pale ? "v pale" : "v"); v.setAttribute("d", sector(0, to[0], THICK)); if (from[0] > .0004) w.setAttribute("d", sector(0, from[0], THICK)); move(v, [{ opacity: 1 }, { opacity: 0 }], NEW, { done: () => { v.removeAttribute("d"); w.removeAttribute("d"); } }); return;
     }
     /* What closes the ring closes it as soon as the last gap is too small to see: the end of a movement is slow, and it hung there. Undo and Redo are there almost at once (rule 6) */
-    const grows = was === ofWhat && to[0] > from[0]; shown = from;
-    spin = tween(first ? 600 : seenIt ? NEW : WAY, (v) => { shown = from.map((x, i) => x + (to[i] - x) * v); const now = $(".ring svg"); if (now) paintRing(now, to[0] > .9999 && shown[1] < .02 ? to : shown, grows ? [shown[0], to[0]] : [0, 0]); }, { done: () => { spin = null; const now = $(".ring svg"); if (now) paintRing(now, to, will); } });
+    const grows = to[0] > from[0];
+    spin = tween(seenIt ? NEW : WAY, (v) => { shown = from.map((x, i) => x + (to[i] - x) * v); const now = $(".ring svg"); if (now) paintRing(now, to[0] > .9999 && shown[1] < .02 ? to : shown, grows ? [shown[0], to[0]] : [0, 0]); }, { done: () => { spin = null; const now = $(".ring svg"); if (now) paintRing(now, to, will); } });
   });
   /* the pages, drawn as they will be printed */
   AFTER.push((S) => $$(".paper").forEach((e) => { const w = e.clientWidth, sig = `${S.rev}-${w}`; if (e.dataset.sig === sig || !w) return; e.dataset.sig = sig; e.replaceChildren(sheetPicture(S, e.dataset.sheet, +e.dataset.page, w)); }));
