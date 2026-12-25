@@ -27,6 +27,7 @@ const toGo = ({ today, day }) => { const n = day ? daysTo(today, day) : null; re
 const TURN1 = [], first2 = (id) => { const i = TURN1.indexOf(id); if (i >= 0) TURN1.splice(i, 1); TURN1.unshift(id); };
 const carersOf = (S) => { const n = new Map(S.given.map((g) => [g.id, { id: g.id, name: g.name, n: 0, has: true }])); for (const x of S.list) for (const p of x.who) { const c = n.get(p.id) || { id: p.id, name: p.name, n: 0, has: false }; c.n++; if (!c.name) c.name = p.name; n.set(p.id, c); } for (const id of [...of(CORE.W).run.list.flatMap((x) => x.who || []), ...n.keys()]) if (n.has(id) && !TURN1.includes(id)) TURN1.push(id); return [...n.values()].filter((c) => c.name).sort((a, b) => b.has - a.has || TURN1.indexOf(a.id) - TURN1.indexOf(b.id)); };
 /* Their first name, and a letter more when there are two of them. "The planner" and "Auntie May" are whole */
+/* whoever looks after most: the day is offered to them first */ const mostOf = (S) => carersOf(S).reduce((a, b) => (!a || b.n > a.n ? b : a), null);
 const shortOf = (name, all = carersOf(Store.S)) => { const [one, ...rest] = String(name || "").split(" "); if (/^(?:the|our|my|a|an|auntie?|uncle|granny|grandad|dr|mrs?|ms|fr|father|sister|dj)\.?$/i.test(one)) return cut1(name, 18); return all.some((c) => c.name !== name && c.name.split(" ")[0] === one) && rest.length ? `${one} ${rest.at(-1)[0]}.` : one; };
 /* the two hours that belong to all of the tools. What hangs on them goes along, unless somebody says that it is only for this one */
 const own1 = (id) => id === "ceremony" || id === "evening";
@@ -131,7 +132,7 @@ const rowEl = (x, S, side, moved, before) => {
 /* an open line: how long, a word for whoever has the page, and out. What stands there is changed where it stands, and who looks after it stands at the end of every line */
 const short1 = (n) => { const h = Math.floor(n / 60), m = n % 60; return !n ? "a moment" : [h && `${h} ${h > 1 ? "hours" : "hour"}`, m && (h ? m : `${m} minutes`)].filter(Boolean).join(" "); };
 const bedEl = (x, S) => {
-  const l = S.given.length ? S.given : carersOf(S).slice(0, 1), whom = !l.length || l.length > 2 ? "whoever has the page" : l.map((g) => shortOf(g.name)).join(" and ");
+  const l = S.given.length ? S.given : [mostOf(S)].filter(Boolean), whom = !l.length || l.length > 2 ? "whoever has the page" : l.map((g) => shortOf(g.name)).join(" and ");
   return `<div class="bed1" data-k="bed"><div class="lg1" data-k="lg"><button type="button" class="st1" data-k="less" data-again${act("longer", x.id, -1)} aria-label="Shorter"${x.long ? "" : " disabled"}>−</button><span data-k="lt" aria-live="polite"${UI.trial?.id === x.id && UI.trial.op[0] === "long" ? ' class="on"' : ""}>${short1(x.long)}</span><button type="button" class="st1" data-k="more" data-again${act("longer", x.id, 1)} aria-label="Longer">+</button></div>
 <input class="nf1" data-k="nf-${x.id}" data-enter="note:${x.id}" data-esc="shut" data-leave="note:${x.id}" value="${esc(x.note)}" placeholder="${esc(`A note for ${whom}`)}" aria-label="${esc(`A note for ${whom}`)}" autocomplete="off">${x.id === "ceremony" ? "" : `<button type="button" class="tk1" data-k="tk"${act("out", x.id)}>Take it out</button>`}</div>`;
 };
