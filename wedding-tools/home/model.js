@@ -93,7 +93,7 @@ const HomeModel = (() => {
 
     /* ---------- whose it is, seen by whoever looks ---------- */
     const people = new Map(home.people.map((p) => [p.id, p])), me = home.people.find((p) => p.me) || null, first = (p) => p?.first || (p && p.couple !== null && W.day.couple?.[p.couple]) || "", couple = home.people.filter((p) => p.couple !== null);
-    const ours = !me || me.couple !== null, mine = (t) => (t.who.length ? !!me && t.who.includes(me.id) : ours), both = (t) => couple.length === 2 && couple.every((p) => t.who.includes(p.id));
+    /* what belongs to nobody belongs to the couple. As long as neither of the two is known here, it belongs to whoever looks */ const ours = !me || me.couple !== null || !couple.length, mine = (t) => (t.who.length ? !!me && t.who.includes(me.id) : ours), both = (t) => couple.length === 2 && couple.every((p) => t.who.includes(p.id));
     const whose = (t) => { if (!t.who.length) return ""; if (both(t) && t.who.length === 2) return me && me.couple !== null ? "both" : list(couple.map(first).filter(Boolean)); const them = t.who.filter((id) => id !== me?.id).map((id) => first(people.get(id)) || "a helper"); return list([...(me && t.who.includes(me.id) ? ["you"] : []), ...new Set(them)]); };
     /* said of what is somebody else's alone, in a list: "Finn: find two bakers" */
     const named = (t) => { const w = mine(t) ? "" : whose(t); return w ? `${w}: ${low(t.title)}` : t.title; };

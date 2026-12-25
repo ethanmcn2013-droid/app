@@ -155,8 +155,9 @@ export function parseTaskInput(raw: string): ParsedTaskInput {
   const lead = inputAfterRecurrence.slice(0, r.index);
   const trail = inputAfterRecurrence.slice(r.index + r.text.length);
 
+  // The words only when they stand alone: the "on" in "invitation" stays.
   const cleanedLead = lead.replace(
-    /\s*(?:by|on|at|due|due on|@|—|–|-|·)\s*$/i,
+    /(?:(?:^|\s+)(?:due on|due|by|on|at)|\s*[@—–·-])\s*$/i,
     "",
   );
   const cleanedTrail = trail.replace(/^[\s,;:.]+/, "");
