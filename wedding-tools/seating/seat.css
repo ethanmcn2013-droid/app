@@ -137,7 +137,7 @@
   .hh-name { margin-top: 6px; font-size: 20px; line-height: 1.15; } .hh-sub { margin-top: 2px; }
   .hero-box { margin-top: 10px; } .why { margin-top: 8px; } .why .calm { display: none; } .acts { margin-top: 12px; }
   .hh-top .link::before { inset: -14px -12px; }
-  .btn-keep { height: 52px; }
+  .btn-keep { height: 52px; border-radius: 12px; font-size: 16px; } .btn-2 { border-radius: 10px; }
   .fin-room { flex: 1; min-height: 0; margin: 14px 0 6px; }
   .prog { width: 100%; flex-direction: column; align-items: stretch; gap: 6px; }
   .prog p { display: flex; gap: 5px; }

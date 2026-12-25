@@ -33,6 +33,7 @@
 .pr2 button::before { content: ""; position: absolute; inset: -4px -6px -2px; } .pr2 button:hover { color: var(--fg); }
 .pr2 button[aria-pressed="true"] { color: var(--fg); font-weight: 600; cursor: default; }
 .pr2 { --one: clamp(36px, 2.55vw, 52px); } .tsb { display: flex; align-items: flex-end; justify-content: center; height: calc(var(--one) * 1.414); transition: translate 220ms var(--ease), rotate 220ms var(--ease); } .pr2 button[aria-pressed="false"]:hover .tsb { translate: 0 -5px; rotate: -1.6deg; }
+.print .paper.ts > svg { overflow: hidden; }
 /* the sheet itself, small */
 .paper.pic.ts { flex: none; display: block; width: calc(var(--w) * var(--one)); height: calc(var(--h) * var(--one)); } .print .paper.ts::before, [data-theme="light"] .print .paper.ts::before { border: 0; border-image: none; opacity: 1; box-shadow: 0 0 0 1px rgba(120, 165, 138, .34), 0 1px 2px rgba(72, 116, 90, .12), 0 5px 9px -3px rgba(72, 116, 90, .24); } .pr2 button[aria-pressed="false"]:hover .ts::before { box-shadow: 0 0 0 1px rgba(120, 165, 138, .34), 0 2px 4px rgba(72, 116, 90, .12), 0 12px 16px -5px rgba(72, 116, 90, .34); }
 /* the line round what is chosen, the same for the pieces at the left and for the choices, and the same line again while it goes from the one to the other */
@@ -102,7 +103,20 @@
 .rd-s .rd-l { overflow: visible; padding-right: 8px; }
 
 /* whose the run sheet is stands beside the way round, or under it where the names are long */
-.print .ways:has([data-pair="whose"]) { flex-wrap: wrap; row-gap: 14px; } [data-pair="whose"] .pr2 { gap: 14px; }
+.print .ways:has(.whose) { flex-wrap: wrap; row-gap: 18px; } .whose { flex: 1 0 100%; font-size: 14px; line-height: 20px; color: var(--fg-2); } .whose > p { margin: 0 0 8px; } .whose.none { margin: 0; text-wrap: pretty; } .whose.none .link { font-size: inherit; white-space: normal; }
+.whose > div { display: flex; flex-wrap: wrap; gap: 8px; } .whose button:not(.link) { position: relative; display: flex; align-items: center; gap: 7px; height: 40px; padding: 0 13px 0 9px; border-radius: 8px; box-shadow: inset 0 0 0 1px var(--rule); font-size: 14px; line-height: 20px; font-weight: 500; white-space: nowrap; color: var(--fg-2); transition: color 120ms var(--ease), box-shadow 120ms var(--ease); }
+.whose button:not(:has(.twg)):not(.link) { padding: 0 13px; } .whose button:not(.link):hover { color: var(--fg); box-shadow: inset 0 0 0 1px var(--accent-half); } .whose button[aria-pressed="true"]:not(.link) { color: var(--fg); font-weight: 600; box-shadow: none; outline: 2px solid var(--accent); outline-offset: -2px; cursor: default; } .whose button.bare { outline-color: transparent !important; } .whose button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.whose button span::after { content: attr(data-t); content: attr(data-t) / ""; display: block; height: 0; overflow: hidden; visibility: hidden; font-weight: 600; } .ring[data-r="whose"] { outline-offset: -2px; border-radius: 8px; }
+.twg { flex: none; position: relative; width: 30px; height: 21px; } .twg svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; transition: rotate 260ms var(--ease); transform-origin: 10% 90%; } .whose button:hover .twg svg { rotate: -9deg; }
+/* on dark ground the ink of the stems would be gone, and the leaves would hang in the air: the whole twig is lighter there */
+[data-theme="dark"] .twg svg, :root:not([data-theme="light"]) .twg svg { filter: contrast(.55) brightness(1.38) saturate(1.35); }
+@media (min-width: 901px) and (max-height: 780px) { .print .ways:has(.whose) { row-gap: 10px; } .whose { font-size: 13px; line-height: 18px; } .whose > p { margin-bottom: 5px; } .whose > div { gap: 6px; } .whose button:not(.link) { height: 32px; padding: 0 9px 0 6px; gap: 4px; font-size: 13px; } .whose button:not(:has(.twg)):not(.link) { padding: 0 9px; } .twg { width: 25px; height: 17.5px; } }
+/* what is still open on the run sheet: one line each, and all of it leads there */
+.ops li { box-shadow: inset 0 -1px var(--rule-soft); } .ops li button { display: flex; align-items: center; gap: 10px; width: 100%; height: 36px; font-size: 15px; line-height: 20px; text-align: left; color: var(--fg); } .ops b { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 400; } .ops span { flex: none; margin-left: auto; font-size: 14px; color: var(--fg-2); } .ops .ico { flex: none; width: 16px; height: 16px; rotate: -90deg; color: var(--fg-3); transition: translate 160ms var(--ease); } .ops button:hover .ico { translate: 3px 0; color: var(--fg); } .ops button:hover b { text-decoration: underline; text-decoration-color: var(--rule-2); text-underline-offset: 3px; } .ops button:focus-visible { outline-offset: -2px; border-radius: 6px; }
+.rd-b0 { margin: 0; font-size: 14px; line-height: 20px; color: var(--fg-2); text-wrap: pretty; }
+@media (min-width: 901px) and (max-height: 780px) { .ops li button { height: 32px; font-size: 14px; } .ops span, .rd-b0 { font-size: 13px; line-height: 18px; } }
+/* what grows on the sheet, and the line under the hand */
+.gl.grows { z-index: 2; pointer-events: none; } .doc.onit { cursor: pointer !important; } .print .foot .sv p.old { color: var(--fg); white-space: normal; } .rd > .rd-q .link { font-size: inherit; }
 
 /* the four sheets: one large, and a place at the side for each, with its name. The place of the one that is out shows it dimmed */
 .pr-n b { color: var(--fg); }
@@ -111,18 +125,21 @@
 .doc { position: absolute; left: 0; top: 0; transform-origin: 0 0; z-index: 1; pointer-events: none; }
 .doc.cur { pointer-events: auto; cursor: zoom-in; }
 .doc:focus-visible { outline-offset: 4px; }
-.paper { position: absolute; background: #fff; }
-.paper::before { content: ""; position: absolute; inset: 0; z-index: -1; border: 1px solid transparent; border-image: var(--lift) 76 / 76px / 44px stretch; opacity: var(--sheet); pointer-events: none; }
-/* on its own, or on its way: the white goes over its own shadow */
-.paper.pic, .paper.midair { z-index: 0; background: none; } .paper.pic { position: relative; } :is(.paper.pic, .paper.midair)::after { content: ""; position: absolute; inset: 0; z-index: -1; background: #fff; }
+/* the white of a sheet is a layer of its own, over its shadow and under what is printed on it. So a sheet that turns, grows or fades by itself takes its shadow along under it, and where many lie side by side all the shadows are under all the sheets */
+.paper { position: absolute; }
+.paper::after { content: ""; position: absolute; inset: 0; z-index: -1; background: #fff; pointer-events: none; }
+.paper::before { content: ""; position: absolute; inset: 0; z-index: -2; border: 1px solid transparent; border-image: var(--lift) 76 / 76px / 44px stretch; opacity: var(--sheet); pointer-events: none; }
+/* on its own, or on its way, it is a thing by itself */
+.paper.pic, .paper.midair { z-index: 0; } .paper.pic { position: relative; }
 /* the line that runs round a sheet while it is saved, and a name on its way to the sheet */
 .lr { position: absolute; overflow: visible; } .lr rect { fill: none; stroke: var(--accent); stroke-width: 2.5; stroke-dasharray: 1; }
 .fly-n { position: absolute; left: 0; top: 0; line-height: 1.2; white-space: pre; color: #0f3b2a; text-rendering: geometricPrecision; } [data-theme="dark"] .fly-n, :root:not([data-theme="light"]) .fly-n { text-shadow: 0 0 6px rgba(255, 255, 255, .9), 0 0 2px #fff; }
 /* a sheet leans the way it would turn, as long as the pointer is on the other way round */
-@media (min-width: 901px) and (hover: hover) { .deck .doc.cur > .paper:only-child { z-index: 0; background: none; transition: rotate 420ms var(--ease); } .deck .doc.cur > .paper:only-child::after { content: ""; position: absolute; inset: 0; z-index: -1; background: #fff; } .print:has([data-act="wide"][data-k="wide"][aria-pressed="false"]:hover) .doc.cur > .paper:only-child { rotate: 1.8deg; } .print:has([data-act="wide"][data-k="tall"][aria-pressed="false"]:hover) .doc.cur > .paper:only-child { rotate: -1.8deg; } .deck .doc.cur > .paper.midair { rotate: none; transition: none; } }
-/* what was printed on a sheet that is being turned: only the ink of it, in the sheet itself */
-.was { position: absolute; pointer-events: none; } .turning { position: absolute; inset: 0; z-index: 4; pointer-events: none; } .turning .paper { background: none; } .turning .paper::before { display: none; }
-.paper svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; } .paper .bg { overflow: hidden; } .paper.midair > .bg { mix-blend-mode: multiply; } .kp { pointer-events: none; } .turning.cut .paper::before { display: block; } :is(.paper.midair, .turning .paper) svg { overflow: hidden; }
+@media (min-width: 901px) and (hover: hover) { .deck .doc.cur > .paper:only-child { transition: rotate 420ms var(--ease); } .print:has([data-act="wide"][data-k="wide"][aria-pressed="false"]:hover) .doc.cur > .paper:only-child { rotate: 1.8deg; } .print:has([data-act="wide"][data-k="tall"][aria-pressed="false"]:hover) .doc.cur > .paper:only-child { rotate: -1.8deg; } .deck .doc.cur > .paper.midair { rotate: none; transition: none; } }
+/* A sheet that is being turned. What is on it is in pieces, each a picture of its own that is only moved. .was: what is only on the sheet as it lay before. Nothing hangs over the edge of the paper */
+.midturn { position: absolute; inset: 0; overflow: hidden; pointer-events: none; } .paper.turns > :is(.bg, .un, .wk, .ov, .gl) { visibility: hidden; } .midturn > div { position: absolute; } .midturn > .piece { overflow: hidden; } .midturn svg { fill: #0f3b2a; } .midturn > .spray { inset: auto; mix-blend-mode: multiply; }
+.turning { position: absolute; inset: 0; z-index: 4; pointer-events: none; }
+.paper svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; } .paper .bg { overflow: hidden; } .paper.midair > .bg { mix-blend-mode: multiply; } :is(.paper.midair, .turning .paper) svg { overflow: hidden; }
 .paper .un, .paper .bg, .paper .wk { pointer-events: none; }
 /* a hair less than solid: the words are then drawn in greys, not with coloured edges that show at small sizes */
 .paper .ov { fill: #0f3b2a; opacity: .999; }
@@ -144,7 +161,7 @@
 .spot { position: absolute; border-radius: 4px; font-size: 14px; font-weight: 500; color: var(--fg-2); }
 .spot > span { position: absolute; left: 50%; bottom: 0; transform: translateX(-50%); height: 18px; line-height: 18px; white-space: nowrap; } .spot:focus-visible { outline-offset: 8px; }
 /* the small print of the one that hangs there stays in its place, with the line round it */
-.gap { position: absolute; left: 50%; top: 0; width: var(--w); height: var(--h); margin-left: calc(var(--w) / -2); opacity: 0; pointer-events: none; } .spot[aria-pressed="true"] .gap { opacity: 1; } .gap0 { position: absolute; left: 50%; top: 50%; } .print .gap .paper::before { border: 0; border-image: none; box-shadow: 0 0 0 1px rgba(120, 165, 138, .22); }
+.gap { position: absolute; isolation: isolate; left: 50%; top: 0; width: var(--w); height: var(--h); margin-left: calc(var(--w) / -2); opacity: 0; pointer-events: none; } .spot[aria-pressed="true"] .gap { opacity: 1; } .gap0 { position: absolute; left: 50%; top: 50%; } .print .gap .paper::before { border: 0; border-image: none; box-shadow: 0 0 0 1px rgba(120, 165, 138, .22); }
 
 .spot[aria-pressed="true"] { color: var(--fg); font-weight: 600; cursor: default; }
 .spot:hover { color: var(--fg); }
@@ -157,7 +174,10 @@
 .pn { display: none; }
 
 /* a closer look */
-.pz { position: absolute; inset: 0; display: none; overflow: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--rule-2) transparent; z-index: 4; }
+.pz { position: absolute; inset: 0; display: none; overflow: auto; overscroll-behavior: contain; z-index: 4; }
+/* a thin line that says where they are, and nothing round it */
+@supports selector(::-webkit-scrollbar) { .pz { scrollbar-width: auto; scrollbar-color: auto; } .pz::-webkit-scrollbar { width: 10px; height: 10px; background: transparent; } .pz::-webkit-scrollbar-thumb { border: 3px solid transparent; border-radius: 5px; background: var(--rule-2) content-box; } .pz::-webkit-scrollbar-corner { background: transparent; } .pz.going::-webkit-scrollbar-thumb { background: none; } }
+@supports not selector(::-webkit-scrollbar) { .pz { scrollbar-width: thin; scrollbar-color: var(--rule-2) transparent; } }
 .print.in .pz { display: block; }
 .print.out .pz { overflow: hidden; }
 .pz-in { display: grid; place-items: center; width: max-content; min-width: 100%; min-height: 100%; padding: 24px; }
@@ -168,7 +188,10 @@
 .pz-b { display: none; }
 @media (min-width: 901px) {
   .print.in .pz-b { position: absolute; z-index: 5; display: flex; align-items: baseline; gap: 12px; } .print.out .pz-b { opacity: 0; }
-  .print.in .pz-b { align-items: center; height: 52px; padding-right: 20px; } .pz-b > div { display: contents; } .pz-b h2 { font-size: 16px; line-height: 24px; font-weight: 600; } #pzHint { order: 1; margin-left: auto; font-size: 14px; color: var(--fg-3); } #pzSum { font-size: 14px; color: var(--fg-2); } #pzSum b { font-weight: 400; color: inherit; } .pz-b .link { order: 2; font-size: 14px; } .pz-b .x { display: none; }
+  .print.in .pz-b { align-items: center; height: 52px; padding-right: 20px; } .pz-b > div { display: contents; } .pz-b h2 { font-size: 16px; line-height: 24px; font-weight: 600; } #pzHint { order: 1; margin-left: auto; font-size: 14px; color: var(--fg-3); } #pzSum { font-size: 14px; color: var(--fg-2); } #pzSum b { font-weight: 400; color: inherit; } .pz-b .x { display: none; }
+  .print.in .pz-b { align-items: flex-start; gap: 8px; height: 40px; padding: 0 var(--at-r, 0px) 0 0; pointer-events: none; } .pz-b > *, .pz-b > div > * { line-height: var(--at-h, 32px) !important; } .pz-b #pzSum { margin-left: 4px; } .pz-b #pzHint { margin-right: 8px; } .pz-b :is(.pz-s, .back) { order: 2; pointer-events: auto; }
+  .pz-b .btn { justify-content: center; height: var(--at-h, 32px); min-height: 0; padding: 0 12px 0 9px; gap: 6px; border-radius: 8px; font-size: 14px; line-height: 20px; font-weight: 500; white-space: nowrap; } .pz-b .back { width: var(--at-w, auto); padding-inline: 0; } .pz-b .ico { width: 16px; height: 16px; }
+  .pz-b .go { min-width: 122px; background: var(--accent); color: var(--ink); box-shadow: none; }
   /* the paper goes out under the line over it */
   .print .pz { -webkit-mask: linear-gradient(transparent 50px, #000 58px); mask: linear-gradient(transparent 50px, #000 58px); } .print .pz.going, .print.out .pz { -webkit-mask: none; mask: none; } .print .pz-in { padding-top: 62px; }
   .print.in:not(.out) .left { opacity: 0; visibility: hidden; transition: opacity 220ms var(--ease) 60ms, visibility 0s 280ms; }
@@ -179,7 +202,7 @@
 .print.in:not(.out) .spot, .print.in:not(.out) .deck .doc:not(.cur) { opacity: 0; visibility: hidden; transition: opacity 220ms var(--ease) 60ms, visibility 0s 280ms; }
 
 /* what stands under the button */
-.print .foot p { height: auto; max-height: none; white-space: normal; line-height: 20px; text-wrap: pretty; } .print .foot .sv b { color: var(--fg); white-space: nowrap; } .fl { display: flex; flex-wrap: wrap; gap: 4px 18px; margin-top: 6px; } .fl .link { font-size: 14px; line-height: 20px; } .fl > span { font-size: 14px; line-height: 20px; color: var(--fg-2); } .fl .did { display: inline-flex; align-items: center; gap: 5px; font-weight: 600; color: var(--fg); text-decoration: none; border-color: transparent; background-image: none; } .fl .did svg { width: 14px; height: 14px; }
+.print .foot p { height: auto; max-height: none; white-space: normal; line-height: 20px; text-wrap: pretty; } .print .foot .sv b { color: var(--fg); white-space: nowrap; } .print .sv .link { font-size: inherit; line-height: inherit; } .fl { display: flex; flex-wrap: wrap; gap: 4px 18px; margin-top: 6px; } .fl .link { font-size: 14px; line-height: 20px; } .fl > span { font-size: 14px; line-height: 20px; color: var(--fg-2); } .fl .did { display: inline-flex; align-items: center; gap: 5px; font-weight: 600; color: var(--fg); text-decoration: none; border-color: transparent; background-image: none; } .fl .did svg { width: 14px; height: 14px; }
 
 .print .rd-l { margin: 0 -14px 0 -6px; padding: 0 6px 8px; } .print .rd-l.past { -webkit-mask: linear-gradient(transparent, #000 22px); mask: linear-gradient(transparent, #000 22px); } .print .rd-l.past.more { -webkit-mask: linear-gradient(transparent, #000 22px calc(100% - 34px), transparent); mask: linear-gradient(transparent, #000 22px calc(100% - 34px), transparent); } .print .rd-l > :first-child { box-shadow: inset 0 1px var(--rule-soft), inset 0 -1px var(--rule-soft); } .print :is(.rd-r, .rd-g) { box-shadow: inset 0 -1px var(--rule-soft); } .print .rd-l > :last-child:not(:first-child) { box-shadow: none; }
 @media (min-width: 901px) {
@@ -187,7 +210,8 @@
 }
 @media (min-width: 901px) and (max-height: 780px) {
   #pCard .hh-sub { margin-top: 3px; font-size: 14px; line-height: 20px; } .fact { margin-top: 0; font-size: 13px; line-height: 18px; } .print .ways { margin-top: 16px; gap: 30px; } .pr2 { gap: 13px; } .pr2 button { gap: 7px; padding: 3px 0; font-size: 13px; line-height: 18px; } .print .look { top: 0; height: 30px; padding: 0 10px 0 8px; font-size: 13px; } .pr2 [aria-pressed="true"] .ts, .spot[aria-pressed="true"] .gap, .ring { outline-offset: 3px; }
-  .print .acts { margin-top: 14px; } .print .foot { padding-top: 8px; font-size: 13px; line-height: 18px; } .print .foot p { line-height: 18px; } .print .foot .sv { min-height: 18px; } .print .foot .tall { display: none; } .fl { margin-top: 3px; } .fl .link, .fl > span { font-size: 13px; line-height: 18px; } .miss { margin-top: 9px; } .rd-o, .rd-d { min-height: 42px; font-size: 14px; } .rd-o b, .rd-d.soft b { min-width: 26px; height: 26px; font-size: 13px; } .spot { font-size: 13px; } .print .foot .sv p { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .print .acts { margin-top: 14px; } .print .foot { padding-top: 8px; font-size: 13px; line-height: 18px; } .print .foot p { line-height: 18px; } .print .foot .sv { min-height: 18px; } .print .foot .tall { display: none; } .fl { margin-top: 0; gap: 2px 14px; } .fl .link, .fl > span { font-size: 13px; line-height: 18px; } .miss { margin-top: 9px; } .rd-o, .rd-d { min-height: 42px; font-size: 14px; }
+  /* the tip and the copy stand on one line, so the list under them has a row more */ .print #pFoot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 3px 14px; } .print .foot .sv { flex: 0 0 auto; max-width: 100%; } .rd-r > p { white-space: nowrap; } .rd-r > p > span { white-space: normal; } .rd-o b, .rd-d.soft b { min-width: 26px; height: 26px; font-size: 13px; } .spot { font-size: 13px; } .print .foot .sv p { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .print .acts:has(.acts-2) .btn-keep kbd { display: none; } .rd-b { gap: 3px; }
   .rd-r { gap: 8px; min-height: 40px; padding: 4px 0; } .rd-r b, .rd-g b { font-size: 15px; line-height: 20px; } .rd-r p span, .rd-g p span { font-size: 13px; line-height: 17px; } .rd-r .btn { min-height: 30px; padding: 4px 10px; font-size: 13px; } .rd-r .rd-b .btn { padding-inline: 8px; } .rd-r .rd-b .ot { width: 28px; padding: 0; } .rd-r .btn::before { inset: -5px 0; } .rd-g { padding: 7px 0 9px; } .rd-f { gap: 6px; margin-top: 5px; } .print .rd-i { height: 32px; padding: 0 28px 0 10px; font-size: 13px; }
 }
@@ -221,7 +245,7 @@
   .pk-a { display: none; }
   .pk-a h2 { font-size: 20px; letter-spacing: -.015em; } .pk-a p { margin-top: 4px; font-size: 13px; color: var(--fg-3); }
   .pk-d { display: inline-flex; align-items: center; gap: 8px; color: var(--fg-2); }
-  .pk .seg { --in: 9px; } .pk { gap: 10px; } .pk .seg button { font-size: 13px; }
+  .pk .seg { --in: 9px; } .pk { gap: 10px; } @media (max-width: 380px) { .pk { gap: 9px; } .pk .seg { --in: 7px; } .pk .pk-w > .paper.pic { display: none; } .pk-w > span { text-decoration: underline; text-decoration-color: var(--rule-2); text-underline-offset: 3px; } } /* all three stand whole on a narrow phone: the word is enough there */ .pk .seg button { font-size: 13px; }
   .rd-r { min-height: 60px; } .rd-r .btn { font-size: 13px; }
   .rd-i { height: 44px; border-radius: 10px; font-size: 16px; }
   .print.in { z-index: 30; }
@@ -259,3 +283,8 @@
   #printout .paper { position: relative; break-after: page; overflow: hidden; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   #printout .paper:last-child { break-after: auto; }
 }
+
+/* in a low window what has just happened and how many there are stand side by side, when there is room for both */
+.aside .gl-s { display: none; } @media (min-width: 901px) and (max-height: 780px) { [data-view="print"] .head:has(#note:not(:empty)) .aside.stays:not(:has(.need)) { display: flex; pointer-events: none; } [data-view="print"] .aside.stays .gl-s { display: block; white-space: nowrap; } [data-view="print"] .aside.stays .gl-n { display: none; } }
+/* the lowest window: everything that is missing is in view at once */
+@media (min-width: 901px) and (max-height: 700px) { .pr2 { gap: 10px; } .print .ways { margin-top: 13px; } .print .acts { margin-top: 12px; } .print .foot { padding-top: 7px; } .miss { margin-top: 6px; } .rd-o, .rd-d { min-height: 40px; } .rd-r { gap: 4px; } .print .rd-l { padding-bottom: 2px; } .print .rd-g.nn { padding: 4px 0 6px; } .rd-g.nn > p { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } .rd-g.nn .rd-f { margin-top: 0; } .rd-r.nr p span { display: none; } }

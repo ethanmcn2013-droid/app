@@ -3,8 +3,12 @@
 :root { --gar-1: #6c917d; --gar-2: #82a692; --gar-3: #9ab9a7; --gar-4: #b3cbbd; --gar-5: #a9c3b5; --gar-twig: #7b9f8b; --gar-dark: #48695a; --gar-rib: #2f3a35; --gar-edge: #a9c3b5; --gar-petal: #cddbd3; --gar-petal-edge: #8fb09d; --gar-heart: #5d8370; }
 :root[data-theme="light"] { --gar-1: #8dbf9e; --gar-2: #a5d0b2; --gar-3: #c0dfc9; --gar-4: #dbeee1; --gar-5: #cfe6d6; --gar-twig: #93c2a3; --gar-dark: #6fab87; --gar-rib: #fff; --gar-edge: #7fb593; --gar-petal: #fff; --gar-petal-edge: #93c3a2; --gar-heart: #8fc0a0; }
 #garDefs { position: absolute; width: 0; height: 0; overflow: hidden; } .gar { pointer-events: none; }
-.gar-t, .gar-s { fill: var(--gar-twig); } .gar-b { fill: var(--gar-2); } .gar-b path { fill: none; stroke: var(--gar-twig); stroke-width: .6; } .gar-w { fill: var(--table-point); } .gar-d { fill: var(--gar-dark); opacity: .2; } .gar-nA { fill: var(--gar-2); } .gar-nB { fill: var(--gar-3); }
-.gar-r, .gar-v { fill: var(--gar-rib); stroke: var(--gar-rib); stroke-width: .3px; vector-effect: non-scaling-stroke; opacity: .85; } .gar-e { fill: none; stroke: var(--gar-edge); stroke-width: .5px; vector-effect: non-scaling-stroke; opacity: .6; stroke-linejoin: round; }
+.gar-t, .gar-s { fill: var(--gar-twig); } .gar-b { fill: var(--gar-2); } .gar-b path { fill: none; stroke: var(--gar-twig); stroke-width: .6; } .gar-w { stroke: var(--gar-edge); stroke-opacity: .6; stroke-width: .5px; vector-effect: non-scaling-stroke; stroke-linejoin: round; } .gar-d { fill: var(--gar-dark); fill-opacity: .2; } .gar-nA { fill: var(--gar-2); } .gar-nB { fill: var(--gar-3); }
+.gar-r { fill: var(--gar-rib); stroke: var(--gar-rib); stroke-width: .3px; vector-effect: non-scaling-stroke; fill-opacity: .85; stroke-opacity: .85; } /* never opacity here: every one of them would be a layer of its own */
 .gar-pw { fill: var(--gar-petal); } .gar-pe { fill: none; stroke: var(--gar-petal-edge); stroke-width: .7px; vector-effect: non-scaling-stroke; } .gar-c { fill: var(--gar-heart); stroke: var(--gar-heart); stroke-width: .5; }
 /* the twigs go behind the words */
 .rt:not(.low) > .gar-on ~ :is(.rt-name, .rt-cnt) { paint-order: stroke; stroke: var(--table-point); stroke-width: 3px; stroke-linejoin: round; }
+/* a long table with nothing on it but its leaf: the leaf opens into the flower in the middle of the garland, and is back before the garland is gone */
+.rt.rt[data-heart] > .rt-leaf.on { opacity: 0; transition: opacity 80ms linear; }
+/* the wreath leaves room for a word of about 130. A longer name stands in two lines on the card, as it does on the open table in Room */
+.hero-in:not(.flat) > .mid:not(.out, .row) > b:not(:has(br)) { max-width: 134px; white-space: normal; text-wrap: balance; line-height: 1.16; }

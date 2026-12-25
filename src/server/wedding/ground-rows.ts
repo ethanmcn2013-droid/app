@@ -31,7 +31,7 @@ export function rowsOf(W: WeddingDoc): ToolsRows | undefined {
 type Counts = Readonly<Record<"guests" | "two" | "coming" | "waiting" | "no" | "notInvited" | "seats" | "dinnerMost", number>>;
 type Sums = Readonly<{ budget: number | null; cost: number; costs: number }>;
 type Named = Readonly<{ id: string; name: string }>;
-type Day = Readonly<{ given: readonly Named[]; noChair?: readonly unknown[]; list: readonly Readonly<{ id: string; who: readonly Named[]; book?: Readonly<{ who?: string }> | null }>[] }>;
+type Day = Readonly<{ asks?: string | null; given: readonly Named[]; noChair?: readonly unknown[]; list: readonly Readonly<{ id: string; who: readonly Named[]; book?: Readonly<{ who?: string }> | null }>[] }>;
 const { G, M, Run } = engine as unknown as Readonly<{
   G: { facts(S: engine.GuestsPlan): Counts };
   M: { facts(S: engine.MoneyPlan): Sums; duePays(S: engine.MoneyPlan): readonly unknown[] };
@@ -43,10 +43,10 @@ function guestsRow(W: Wedding): ToolsRows["guests"] {
   // The two of them have a mark as well, and while the list is made so has every chair that is still free.
   const ring = { of: 2 + people.length + (making ? Math.min(400, Math.max(0, (f.seats || 60) - f.dinnerMost)) : 0), no: people.filter((p) => p.reply === "no").length };
   if (!S.households.length) return { state: "empty", tabs: [{ name: "Who would you like there?" }], ring };
-  if (making) return { state: "making", tabs: [{ name: "On your list", n: f.guests + f.two, mark: "notInvited" }], ring };
+  if (making) return { state: "making", tabs: [{ name: "On your list", n: f.guests + f.two }], ring };
   const first = f.waiting ? "waiting" : f.notInvited ? "notInvited" : "yes";
-  const tab = (mark: NonNullable<ToolsTab["mark"]>, name: string, n: number): ToolsTab => ({ name, n, mark, ...(mark === first && { on: true }) });
-  return { state: "list", ring, tabs: [tab("waiting", "No reply yet", f.waiting), tab("yes", "Coming", f.coming), tab("no", "Can't come", f.no), ...(f.notInvited ? [tab("notInvited", "Not invited yet", f.notInvited)] : [])] };
+  const tab = (mark: NonNullable<ToolsTab["mark"]>, name: string, n: number): ToolsTab => ({ name, n, ...(mark !== "notInvited" && { mark }), ...(mark === first && { on: true }) });
+  return { state: "list", ring, tabs: [tab("waiting", "No reply yet", f.waiting), tab("yes", "Coming", f.coming), tab("no", "Can't come", f.no), ...(f.notInvited ? [tab("notInvited", "Not invited", f.notInvited)] : [])] };
 }
 
 function moneyRow(W: Wedding): ToolsRows["money"] {
@@ -54,7 +54,17 @@ function moneyRow(W: Wedding): ToolsRows["money"] {
   return { over: f.budget == null && !f.costs ? "asks" : f.budget == null || !f.cost ? "sum" : "bar", tabs: [{ name: "Costs", on: true, ...(f.costs && { n: f.costs }) }, { name: "Payments", ...(due && { n: due }) }] };
 }
 
-/** After the day itself come those who look after most of it, whoever has the sheet first. A wide window has room for three of them. */
+/** How wide the tool's own window is when the ground is this wide (wedding-tools/host/widths.mjs). The ground is 10 px narrower than the page beside the sidebar. */
+const windowAt = (ground: number) => Math.max(901, ground + (ground > 1182 ? 258 : ground > 1061 ? 218 : ground > 1037 ? 66 : 58));
+/** Where the row can get longer: at each of the widths of a narrow page, and from there on at four. */
+const GROUNDS = [...Array.from({ length: 228 }, (_, i) => 834 + i), 1062, 1183, 1443, 1743];
+
+/**
+ * After the day itself come those who look after something on it, whoever has
+ * the sheet first, and of them as many as there is room for. The others stand
+ * behind the last word, "3 more". How many that are is what the tool reckons
+ * (`LEFT1` and `tabsOf1` in run/day.js), so its numbers are here once more.
+ */
 function runRow(W: Wedding): ToolsRows["run"] {
   const S = Run.dayOf(W), all = new Map(S.given.map((g) => [g.id, { name: g.name, n: 0, has: true }]));
   for (const x of S.list) for (const p of x.who) {
@@ -67,5 +77,20 @@ function runRow(W: Wedding): ToolsRows["run"] {
     return rest.length && carers.some((c) => c.name !== name && c.name.split(" ")[0] === first) ? `${first} ${rest.at(-1)![0]}.` : first!;
   };
   const open = S.list.filter((x) => (x.book && !x.book.who) || (x.id === "tables" && S.noChair?.length)).length;
-  return { tabs: [{ name: "The day", n: S.list.length, on: true }, ...carers.slice(0, 3).map(({ name, n }, i) => ({ name: short(name), n, ...(i === 2 && { wide: true as const }) })), ...(open ? [{ name: "Still open", n: open }] : [])] };
+  const first = { name: "The day", n: S.list.length, on: true as const }, those = carers.map(({ name, n }) => ({ name: short(name), n })), last = open ? [{ name: "Still open", n: open }] : [];
+  const fit = (window: number) => {
+    const [size, gap, row, ends] = window > 1700 ? [18, 32, window > 2000 ? 1184 : 1000, 372] : window > 1400 ? [17, 26, 760, 312] : window > 1240 ? [16, 22, 664, 252] : [16, 18, Math.max(440, window - 408), 100];
+    const wide = (t: { name: string; n: number }) => [...t.name].length * size * 0.51 + 9 + String(t.n).length * size * 0.6 + gap, sum = (l: readonly { name: string; n: number }[]) => l.reduce((n, t) => n + wide(t), 0);
+    let room = row - ends - sum([first, ...last]) + gap, n = 0;
+    if (sum(those) <= room) return those.length;
+    room -= 6 * size * 0.52 + gap;
+    while (n < those.length && wide(those[n]!) <= room) room -= wide(those[n++]!);
+    return n;
+  };
+  const at: { from: number; n: number }[] = [];
+  for (const from of GROUNDS) {
+    const n = fit(windowAt(from));
+    if (at.at(-1)?.n !== n) at.push({ from: at.length ? from : 0, n });
+  }
+  return { at: at.map(({ from, n }) => ({ from, tabs: [first, ...those.slice(0, n), ...last, ...(n < those.length ? [{ name: `${those.length - n} more`, more: true as const }] : [])] })), print: !S.asks };
 }

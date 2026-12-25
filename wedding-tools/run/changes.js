@@ -2,6 +2,7 @@
    Each takes a wedding whose run and day are copies of its own, changes them, and gives back the sentence to show. null: nothing changed, or it is not there any more. m is always a minute of the day (words.js).
      the day     hour("ceremony" | "evening", m)  for all the tools: it stands in the details of the day, and what hangs on it goes along
                  move(id, m, after)  after: what comes after it goes along, up to the next hour that others were told      long(id, minutes, after)      usual(id)  its time is as usual again
+                 these([ids], by)  only these, all by as many minutes
      things      add(line, id)  line: what readLine() made of some words, or the same with where and note. A usual thing is moved or comes back, and is never there twice.  id: from newOwn(), or none      out(id)      back(id)
      words       say(id, words)  "" for a usual one: as usual      place(id, words)      note(id, words)      who(id, [ids])
      sharing     give(id, on, name)  id: a guest, or one of the couple. name: for somebody who isn't on the list, with an id from newOwn()      take(id)      along("tables" | "food", true | false)  whether that goes along to who has it
@@ -39,6 +40,8 @@ const CHANGE = {
     if (onItsOwn(id)) return CHANGE.hour(S, id, m, after === "alone"); const D = now(S), x = inDay(D, id), by = x && minute(m) ? m - x.plan : 0; if (!by || !set(S, id, at(S, D, id, m))) return null;
     return `${isAt(x, m)} now${along(after ? shift(S, D, behind(D, id), by) : 0)}.`;
   },
+  /* these ones and nobody else, all by as much: "The family photos and the drinks are 30 minutes later now." */
+  these: (S, ids, by) => { const D = now(S), l = [].concat(ids).filter((id) => inDay(D, id) && !onItsOwn(id)); return Number.isInteger(by) && by && l.length && shift(S, D, l, by) ? `${((t) => t[0].toUpperCase() + t.slice(1))(names(l.map((id) => inDay(D, id).the)))} ${l.length > 1 || isMany(inDay(D, l[0])) ? "are" : "is"} ${lasts(Math.abs(by))} ${by > 0 ? "later" : "earlier"} now.` : null; },
   long: (S, id, minutes, after = false) => {
     const D = now(S), x = inDay(D, id); if (!x || !Number.isInteger(minutes) || minutes < 0 || minutes > 1440 || minutes === x.long || !set(S, id, { long: minutes === USUAL.find((u) => u.id === id)?.long ? undefined : minutes })) return null;
     return `${x.what}: ${lasts(minutes)} now${along(after ? shift(S, D, behind(D, id), minutes - x.long) : 0)}.`;

@@ -65,8 +65,10 @@ const hoursOf = (day) => {
 };
 const usually = (u, h, photo) => {
   if (u.id === "photographer" && photo) return photo.from; if (u.id === "leaves" && photo) return photo.to; if (u.id === "last") return h.ends + 120 < u.by ? u.by : Math.min(LAST, h.ends + 180);
-  if (u.id === "evening") return h.evening; if (u.on === "evening") return h.ends + (u.by < 0 && h.k < .7 ? -15 : u.by); return u.by < 0 ? Math.max(u.first && h.at > u.first + 60 ? u.first : 0, h.at + u.by) : h.at + five(u.by * h.k);
+  if (u.id === "evening") return h.evening; if (u.on === "evening") return h.ends + (u.by < 0 && h.k < .7 ? -15 : u.by); return u.by < 0 ? Math.max(u.first && h.at > u.first + 60 ? u.first : 0, h.at + u.by) : h.at + after(u, h.k);
 };
+/* Less time than usual until the evening guests: that comes off the drinks, which have an hour and a half. Nothing begins before the ceremony is over, and the tables and the speeches keep their time before dinner. Only when it is very tight all of it gets closer together */
+const after = (u, k) => { const dinner = five(195 * k); return k >= .72 ? (u.by <= 70 ? u.by : dinner - 195 + u.by) : Math.max(five(u.by * k), u.id === "drinks" ? 45 : u.by <= 70 ? 40 : 0); };
 /* what is kept, as a minute of the day. The other way round it is hang(): m as it is kept for this thing. Whatever is before the evening hangs on the ceremony, and the end of the night on nothing */
 const AT = /^(ceremony|evening)([+-]\d{1,4})$/, minuteOf = (at, h) => { const m = AT.exec(at); return between(m ? h[m[1] === "ceremony" ? "at" : "evening"] + +m[2] : at, 0, LAST); };
 const hang = (W, id, m) => {
@@ -103,7 +105,7 @@ const dayOf = (W) => { if (!days.has(W)) days.set(W, workOut(W)); return days.ge
 const workOut = (W) => {
   const run = W.run || NONE, h = hoursOf(W.day), photo = photoOf(W), live = liveOn(W), had = new Map(run.list.map((x) => [x.id, x])), find = finder(W), n = heads(W), f = G.facts(guestsOf(W)), usual = Object.fromEntries(USUAL.map((u) => [u.id, usually(u, h, photo)]));
   const place = W.day.place || "", rite = costOf(W, OF.get("ceremony").book), there = had.get("ceremony")?.where || (rite?.who && CHURCH.test(rite.who) ? rite.who : ""), two = !!there && G.fold(there) !== G.fold(place); // two: they get married in one place and eat in another
-  if (two) usual.drinks += 30; for (const k in usual) usual[k] = between(usual[k], 0, LAST);
+  if (two) usual.drinks = Math.max(usual.onward + 15, Math.min(usual.drinks + 30, usual.tables - 15)); for (const k in usual) usual[k] = between(usual[k], 0, LAST);
   const later = f.eveningYes || f.eveningWaiting || f.eveningNotInvited, some = (u) => (u.id === "onward" ? two : u.id === "evening" ? h.eveningTold && !!W.day.eveningAt || later : true);
   const one = (id) => {
     const u = OF.get(id), x = had.get(id) || { id }, own = !u, told = id === "ceremony" ? h.told && "guests" : id === "evening" ? h.eveningTold && "guests" : /^(photographer|leaves)$/.test(id) && photo ? "money" : null, moved = x.at !== undefined && id !== "ceremony" && id !== "evening", plan = moved ? minuteOf(x.at, h) : usual[id];

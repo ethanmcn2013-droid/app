@@ -51,7 +51,9 @@ const followed = (() => {
     if (was.people === is.people && was.day === is.day) return NOTHING; const m = moves(was, is), old = new Map(was.people.households.map((h) => [h.id, t(h)]));
     const w = words(m, (id) => { const { h, p } = m.b.get(id); return G.typed(G.called(h, p)); }, G.typed, many), us = (W) => t([W.day.couple, W.people.us]), two = new Set(apart(was, is).flat());
     /* the hour is in every invitation, and it can be changed in Run sheet as well */ const hour = by !== "run" ? "" : (was.day.at || "") !== (is.day.at || "") ? "every invitation says so now" : (was.day.eveningAt || "") !== (is.day.eveningAt || "") ? "evening invitations say so now" : "";
-    const also = say([hour, w.free, w.full || w.needs, w.again, !w.free && w.got /* one can come and one can't: the chair that is free is what is new */, w.near]);
+    /* whoever is taken off the list keeps the page they were given for the day: on the day itself it would be worse to lose it. So it is said here, and Run sheet can stop it */
+    const on = (W) => new Map(W.people.households.flatMap((h) => h.people.map((p) => [p.id, { h, p }]))), [had, has] = is.run?.given?.length ? [was, is].map(on) : [], keep = had ? is.run.given.filter((g) => had.has(g.id) && !has.has(g.id)).map((g) => G.typed(G.called(had.get(g.id).h, had.get(g.id).p))) : [], sheet = keep.length ? `${G.list(keep)} still ${keep.length === 1 ? "has" : "have"} the run sheet` : "";
+    const also = say([hour, sheet, w.free, w.full || w.needs, w.again, !w.free && w.got /* one can come and one can't: the chair that is free is what is new */, w.near]);
     return { also, cost: !also && by === "guests" ? costly(was, is) : null, touched: [...(us(was) === us(is) ? [] : ["us"]), ...is.people.households.filter((h) => old.get(h.id) !== t(h) || h.people.some((p) => two.has(p.id))).map((h) => h.id)] };
   };
 

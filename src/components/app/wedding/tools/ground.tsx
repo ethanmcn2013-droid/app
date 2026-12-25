@@ -26,8 +26,8 @@ export type ToolsTab = Readonly<{
   on?: true;
   /** In Guests: how the marks of these people look in the ring. */
   mark?: "waiting" | "yes" | "no" | "notInvited";
-  /** Only a wide window has room for it. */
-  wide?: true;
+  /** In Run sheet: the ones there was no room for, and it opens a list of them. */
+  more?: true;
 }>;
 
 /** The row of tabs of the three that have one under their name, as it is in this wedding (src/server/wedding/ground-rows.ts). */
@@ -36,7 +36,8 @@ export type ToolsRows = Readonly<{
   guests: Readonly<{ tabs: readonly ToolsTab[]; state: "empty" | "making" | "list"; /** How many marks stand in the ring, the two of them and the chairs that are still free included, and how many of them can't come. */ ring: Readonly<{ of: number; no: number }> }>;
   /** `over`: what stands over the row, and so how far down it is. Their first question, the sum, or the sum with the bar under it. */
   money: Readonly<{ tabs: readonly ToolsTab[]; over: "asks" | "sum" | "bar" }>;
-  run: Readonly<{ tabs: readonly ToolsTab[] }>;
+  /** `at`: which of them have room from this width of the page (100cqw) on, up to the next one. `print`: not before the day has an hour, which is what the sheet asks for first. */
+  run: Readonly<{ at: readonly Readonly<{ from: number; tabs: readonly ToolsTab[] }>[]; print: boolean }>;
 }>;
 
 /** What the server knows of the first line, long before a tool can be drawn (src/server/wedding/tools/head.ts). */
@@ -68,10 +69,10 @@ const WORDS: Readonly<Record<ToolName, readonly [find: string, add: string]>> = 
 };
 const TABS = [["seat", "Seat"], ["room", "Room"], ["print", "Print"]] as const;
 /** What is drawn of a ring before its pieces: the whole of it, as Money's unrolls from, or the line the day hangs on in Run sheet. In Guests it is the line on which their marks are going to stand, for as long as nobody has said how many. */
-const RINGS: Readonly<Partial<Record<ToolName, readonly [box: string, d: string, wide: number]>>> = {
+const RINGS: Readonly<Partial<Record<ToolName, readonly [box: string, d: string, wide: number, inside?: number]>>> = {
   guests: ["-100 -100 200 200", "M0-90.75A90.75 90.75 0 0 1 0 90.75A90.75 90.75 0 0 1 0-90.75Z", .7],
-  money: ["-220 -220 440 440", "M0-206A206 206 0 0 1 0 206A206 206 0 0 1 0-206Z", 20],
-  run: ["-240 -240 480 480", "M-109.96 183.01A213.5 213.5 0 1 1 109.96 183.01", 1.5],
+  money: ["-220 -220 440 440", "M0-206A206 206 0 0 1 0 206A206 206 0 0 1 0-206Z", 20, 17],
+  run: ["-240 -240 480 480", "M-113.31 188.58A220 220 0 1 1 113.31 188.58", 1.5],
 };
 
 const Sign = ({ d, children }: { d: string; children?: React.ReactNode }) => (
@@ -86,32 +87,34 @@ const Add = ({ children }: { children?: React.ReactNode }) => <span className={s
 /** In Guests and Run sheet the number of days is a part of its own, which can change by itself, and so its letters stand a hair apart from the others. */
 const counted = (tool: ToolName, says: string) => (tool === "guests" || tool === "run" ? says.split(/(\d+)(?= days to go$)/).map((words, i) => (i === 1 ? <b key="days">{words}</b> : words)) : says);
 
-const Tabs = ({ children }: { children: readonly ToolsTab[] }) => (
-  <div className={styles.tabs}>
-    {children.map(({ name, n, on, mark, wide }, i) => (
-      <span key={`${i} ${name}`} className={styles.tab} data-on={on} data-wide={wide}>{mark ? <i data-mark={mark} /> : null}<span data-name={name}>{name}</span>{n === undefined ? null : <b>{n}</b>}</span>
+const Tabs = ({ children, style }: { children: readonly ToolsTab[]; style?: CSSProperties }) => (
+  <div className={styles.tabs} style={style}>
+    {children.map(({ name, n, on, mark, more }, i) => (
+      <span key={`${i} ${name}`} className={styles.tab} data-on={on} data-more={more}>{mark ? <i data-mark={mark} /> : null}<span data-name={name}>{name}</span>{n === undefined ? null : <b>{n}</b>}</span>
     ))}
   </div>
 );
 
 /** The row under the name: the tabs, and at its end what finds and what adds. */
 function Row({ tool, head }: { tool: Exclude<ToolName, "seating">; head: ToolsHead | null }) {
-  const rows = head?.rows, tabs = rows?.[tool].tabs, [find, add] = WORDS[tool];
+  const rows = head?.rows, at = tool === "run" ? rows?.run.at : undefined, tabs = tool === "run" ? at?.[0]!.tabs : rows?.[tool].tabs, [find, add] = WORDS[tool];
   // Where Money's row stands is known when its sum is.
   if (!rows && tool === "money") return null;
+  // What tight in guests/tabs.js adds up: the four names and all that stands between them, and two figures or more in each.
+  const four = tool === "guests" && tabs && tabs.length > 3 && { "--needs": `${(884.71 + 12.114 * tabs.reduce((all, { n = 0 }) => all + Math.max(2, String(n).length), 0)).toFixed(1)}px` };
   const ends = tool === "guests" ? rows && rows.guests.state !== "empty" : tool === "money" && head?.find.money;
   return (
-    <div className={styles.row} data-four={tool === "guests" && tabs && tabs.length > 3 ? "" : undefined} data-over={tool === "money" ? rows?.money.over : undefined} data-heading={tool === "guests" && rows && rows.guests.state !== "list" ? "" : undefined} aria-hidden="true">
-      {tabs ? <Tabs>{tabs}</Tabs> : <i />}
-      {tool === "run" ? <span className={styles.field}><Sign d="M8 3.5v9M3.5 8h9" /><span><b>Add</b> “Granny&apos;s lift at 1, Rob”</span></span> : null}
-      {ends ? <div className={styles.ends}>{tool === "money" ? <span className={styles.print}>Print</span> : null}<Find>{find}</Find><Add>{add}</Add></div> : null}
+    <div className={styles.row} data-four={four ? "" : undefined} style={four ? (four as CSSProperties) : undefined} data-over={tool === "money" ? rows?.money.over : undefined} data-heading={tool === "guests" && rows && rows.guests.state !== "list" ? "" : undefined} aria-hidden="true">
+      {at && at.length > 1 ? <div className={styles.fits}>{at.map(({ from, tabs }, i) => <Tabs key={from} style={{ "--from": `${from - 0.5}px`, "--to": `${(at[i + 1]?.from ?? 1e5) - 0.5}px` } as CSSProperties}>{tabs}</Tabs>)}</div> : tabs ? <Tabs>{tabs}</Tabs> : <i />}
+      {tool === "run" ? <div className={styles.ends}>{rows?.run.print ? <span className={styles.print}>Print</span> : null}<span className={styles.field}><Sign d="M8 3.5v9M3.5 8h9" /><span><b>Add</b> “Granny&apos;s lift at 1, Rob”</span></span></div> : null}
+      {ends ? <div className={styles.ends}>{tool === "money" ? <span className={styles.print}>Print</span> : null}<Find>{find}</Find><Add>{tool === "guests" ? <>Add<span> guests</span></> : add}</Add></div> : null}
     </div>
   );
 }
 
 function Ring({ tool, head }: { tool: ToolName; head: ToolsHead | null }) {
-  const [box, d, wide] = RINGS[tool] ?? [], marks = tool === "guests" ? head?.rows?.guests.ring : undefined;
-  if (!marks) return <svg className={styles.ring} viewBox={box} fill="none" aria-hidden="true"><path d={d} strokeWidth={wide} /></svg>;
+  const [box, d, wide, inside] = RINGS[tool] ?? [], marks = tool === "guests" ? head?.rows?.guests.ring : undefined;
+  if (!marks) return <svg className={styles.ring} viewBox={box} fill="none" aria-hidden="true"><path d={d} strokeWidth={wide} data-edge={inside && ""} />{inside ? <path d={d} strokeWidth={inside} /> : null}</svg>;
   // A point for each of them, as the tool's ring begins, and from there they grow. The last ones before twelve o'clock can't come.
   const { of, no } = marks, round = { cx: "50%", cy: "50%", r: "45.375%", pathLength: of };
   return (

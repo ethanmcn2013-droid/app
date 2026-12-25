@@ -14,13 +14,13 @@
   position: absolute; inset: 0; overflow: clip; container-type: inline-size; background: var(--v3-canvas);
   font: 400 15px/20px "Wedding Geist", system-ui, sans-serif; -webkit-font-smoothing: antialiased; color: var(--g-fg);
   --g-fg: #fff; --g-fg2: rgba(255, 255, 255, .72); --g-fg3: rgba(255, 255, 255, .6); --g-rule: rgba(255, 255, 255, .16); --g-rule2: rgba(255, 255, 255, .36); --g-soft: rgba(255, 255, 255, .09); --g-edge: rgba(255, 255, 255, .194); --g-btn: rgba(255, 255, 255, .04); --g-field: transparent; --g-on: #8b8cf8;
-  --g-yes: #9697ff; --g-waiting: #45457c; --g-no: #6c6b93; --g-new: #5a5a94; --g-free: #45457c; --g-ring: rgba(255, 255, 255, .07); --g-thread: rgba(255, 255, 255, .1);
-  --g-card: var(--v3-border); --g-track: var(--v3-fill); --g-picked: var(--v3-surface); --g-lift: var(--v3-shadow-1), 0 0 0 1px var(--v3-border);
+  --g-yes: #9697ff; --g-waiting: #45457c; --g-no: #6c6b93; --g-new: #5a5a94; --g-free: #45457c; --g-ring: rgba(255, 255, 255, .07); --g-ring-edge: rgba(255, 255, 255, .14); --g-thread: rgba(255, 255, 255, .1);
+  --g-card: var(--v3-border);
 }
 :global(html[data-theme="light"]) .ground {
   --g-fg: #1c1743; --g-fg2: #57518a; --g-fg3: #706aa3; --g-rule: #d3cef5; --g-rule2: #a59de0; --g-soft: #e9e6fb; --g-edge: #c4bef0; --g-btn: #fff; --g-field: #fff; --g-on: #4f46e5;
-  --g-yes: #4338d9; --g-waiting: #c9c4fa; --g-no: #a49dd2; --g-new: #b3adf0; --g-free: #d3cef5; --g-ring: #f5f4ff; --g-thread: #e6e2fb;
-  --g-card: #eceafa; --g-track: #f3f1ff; --g-picked: #fff; --g-lift: 0 1px 2px rgba(49, 40, 130, .1), 0 0 0 1px #dcd8f8;
+  --g-yes: #4338d9; --g-waiting: #c9c4fa; --g-no: #a49dd2; --g-new: #b3adf0; --g-free: #d3cef5; --g-ring: #f8f7ff; --g-ring-edge: #c9c4f9; --g-thread: #e6e2fb;
+  --g-card: #eceafa;
 }
 :global(html[data-theme="light"]) .page[data-tool="seating"] { --g-rule: #d9d5f3; --g-soft: #eceafa; }
 
@@ -41,23 +41,23 @@
   --gap: min(62px + (var(--w) - 1366px) * .0706, 74px + (var(--w) - 1536px) * .0365, 88px + (var(--w) - 1920px) * .0188); --between: 26px; --in: 8px;
   /* over the row: the large amounts, what they add at their first question, the bar and what is free under it */ --big: 48px; --first: 46px; --bar: 28px; --free: 16px;
 }
-.page[data-tool="run"] { --under: 15px; --ring: 480px; --gap: 88px; --down: 97px; --right: 48px; --between: 32px; --add: 296px; }
+.page[data-tool="run"] { --under: 16px; --ring: 480px; --gap: 88px; --down: 97px; --right: 48px; --between: 32px; --add: 296px; --ends: 16px; }
 @container (min-width: 1742px) { .page[data-tool="run"] { --ring: 500px; --gap: 97px; --right: 53px; } }
 @container (max-width: 1513px) { .page[data-tool="guests"] { --row: 48px; --t: 17px; --th: 24px; --between: 24px; --in: 8px; --find: 170px; --ends: 8px; } .page[data-tool="money"] { --row: 48px; --t: 17px; --th: 24px; --first: 42px; --bar: 20px; --free: 8px; } }
 @media (max-height: 859px) { .page[data-tool="money"] { --row: 48px; --t: 17px; --th: 24px; --bar: 20px; --free: 8px; } }
 @media (max-height: 780px) { .page { --top: 20px; --under: 12px; --down: 6px; --foot: 51px; } .page[data-tool="money"] { --first: 42px; } }
 @media (max-height: 759px) { .page[data-tool="guests"] { --row: 48px; --t: 17px; --th: 24px; --between: 24px; --in: 8px; --find: 170px; --ends: 8px; } }
-@container (max-width: 1442px) { .page[data-tool="run"] { --row: 48px; --t: 17px; --th: 24px; --ring: 364px; --gap: 60px; --down: 81px; --right: 34px; --between: 26px; --in: 9px; --add: 250px; } }
+@container (max-width: 1442px) { .page[data-tool="run"] { --row: 48px; --t: 17px; --th: 24px; --ring: 364px; --gap: 60px; --down: 81px; --right: 34px; --between: 26px; --in: 9px; --add: 236px; --ends: 14px; } }
 @container (max-width: 1277px) { .page { --wide: calc(320px + (var(--w) - 1366px) * .2588); } .page[data-tool="money"] { --row: 44px; --t: 16px; --th: 24px; --between: 22px; --find: 170px; --big: 44px; } }
 @media (max-height: 700px) { .page[data-tool="money"] { --row: 44px; --t: 16px; --th: 24px; --between: 22px; --find: 170px; --big: 44px; } }
 @container (max-width: 1182px) {
   .page { --w: calc(100cqw + 218px); --m: 32px; --top: 20px; --under: 12px; --wide: calc(320px + (var(--w) - 1326px) * .2588); --down: 4px; }
   .page[data-tool="guests"] { --row: 44px; --t: 16px; --between: 20px; }
   .page[data-tool="money"] { --all: calc(var(--w) - 240px - clamp(28px, 40px + (var(--w) - 1326px) * .02, 42px)); --gap: calc(62px + (var(--w) - 1326px) * .0706); }
-  .page[data-tool="run"] { --row: 44px; --t: 16px; --ring: 320px; --gap: 62px; --down: 79px; --right: 32px; --between: 22px; --add: 222px; }
+  .page[data-tool="run"] { --row: 44px; --t: 16px; --ring: 320px; --gap: 62px; --down: 79px; --right: 32px; --between: 22px; --add: 176px; --ends: 12px; }
 }
 @media (max-height: 660px) { .page { --seat: max(420px, .34 * var(--w)); } }
-@container (max-width: 1061px) { .page { --w: calc(100cqw + 66px); --m: 20px; --wide: calc(236px + (var(--w) - 901px) * .16); --seat: max(340px, 42%); } .page[data-tool="guests"] { --gap: 28px; } .page[data-tool="money"] { --all: 100%; --gap: 28px; --between: 16px; --find: 190px; --ends: 6px; } }
+@container (max-width: 1061px) { .page { --w: calc(100cqw + 66px); --m: 20px; --wide: calc(236px + (var(--w) - 901px) * .16); --seat: max(340px, 42%); } .page[data-tool="guests"] { --gap: 28px; } .page[data-tool="money"] { --all: 100%; --gap: 28px; --between: 16px; --find: 190px; --ends: 6px; } .page[data-tool="run"] { --ring: 280px; --gap: 40px; --right: 24px; --between: 18px; --in: 7px; --add: 36px; } }
 @container (max-width: 1037px) { .page { --w: calc(100cqw + 58px); --m: 16px; } }
 @media (min-height: 980px) { @container (min-width: 1442px) { .page { --seat: 560px; } } }
 
@@ -78,7 +78,7 @@
 .page[data-tool="run"] .under { position: static; grid-template-columns: minmax(0, 1fr) var(--ring); }
 .left { grid-column: 1; min-width: 0; } .page[data-tool="guests"] .left { position: relative; }
 .ring { grid-area: 1 / 2; display: block; width: var(--ring); height: var(--ring); margin-top: var(--down); stroke: var(--g-ring); }
-.page[data-tool="guests"] .ring { stroke: var(--g-thread); }
+.page[data-tool="guests"] .ring { stroke: var(--g-thread); } .ring [data-edge] { stroke: var(--g-ring-edge); }
 /* How large a point is with this many of them round this ring, as shapeOf and dotOf have it in guests/marks.js. --one: from one to the next */
 .points { transform: rotate(-90deg); --one: calc(var(--ring) * 2.850995 / var(--of)); --broad: max(1.4px, var(--one) - min(7px, max(var(--one) * .36, min(6px, var(--one) * .42)))); --point: min(7px, var(--broad)); --point-no: min(10px, max(var(--broad), min(4px, var(--one) * .8))); } .points[data-few] { --broad: max(1.4px, var(--one) - 7px); }
 .points circle { fill: none; stroke: var(--g-free); stroke-width: var(--point); stroke-linecap: round; } .points [data-mark="no"] { stroke: var(--g-no); stroke-width: var(--point-no); }
@@ -87,7 +87,8 @@
 .row::after { content: ""; position: absolute; inset: auto 0 0; height: 1px; background: var(--g-soft); }
 .row[data-over="asks"] { margin-top: calc(var(--big) + var(--first) + var(--free)); } .row[data-over="sum"] { margin-top: calc(40px + var(--big) + var(--free)); } .row[data-over="bar"] { margin-top: calc(40px + var(--big) + var(--bar) + var(--free)); }
 
-/* The tabs. The one the tool opens with has the line. */
+/* The tabs. The one the tool opens with has the line. Run sheet has as many as there is room for: a list for each part of the widths (ground-rows.ts), of which one is there and the others are nothing wide. */
+.fits { align-self: stretch; display: grid; } .fits > .tabs { grid-area: 1 / 1; max-width: calc(min(100cqw - var(--from), var(--to) - 100cqw) * 9999); overflow: hidden; } .page[data-tool="run"] :is(.fits, .row > .tabs) { flex: none; }
 .tabs { position: relative; align-self: stretch; display: flex; gap: var(--between); min-width: 0; }
 .tab { position: relative; display: flex; align-items: center; gap: var(--in); font: 500 var(--t)/var(--th) "Wedding Geist", system-ui, sans-serif; letter-spacing: -.014em; color: var(--g-fg2); white-space: nowrap; }
 .tab[data-on] { color: var(--g-fg); font-weight: 600; }
@@ -98,24 +99,23 @@
 .tab > i { flex: none; width: 6px; height: 18px; border-radius: 3px; background: var(--g-yes); } .tab > i[data-mark="waiting"] { height: 11px; background: var(--g-waiting); } .tab > i[data-mark="no"] { width: 8px; height: 8px; margin-inline: -1px; border-radius: 50%; background: var(--g-no); } .tab > i[data-mark="notInvited"] { height: 11px; background: none; box-shadow: inset 0 0 0 1.5px var(--g-new); }
 .row[data-heading] .tab { color: var(--g-fg); font-weight: 600; }
 .page[data-tool="money"] .tab { letter-spacing: 0; } .page[data-tool="money"] .tab > b { min-width: 0; color: var(--g-fg3); } .page[data-tool="money"] .tab > span::after { content: none; } .page[data-tool="money"] .tab[data-on]::after { border-radius: 2px; }
-.page:is([data-tool="run"], [data-tool="seating"]) .tab { letter-spacing: -.015em; } .page[data-tool="run"] .tab > b { min-width: 0; letter-spacing: inherit; color: inherit; }
-@container (max-width: 1442px) { .tab[data-wide] { display: none; } }
+.page:is([data-tool="run"], [data-tool="seating"]) .tab { letter-spacing: -.015em; } .page[data-tool="run"] .tab > b { min-width: 0; letter-spacing: inherit; color: inherit; } .tab[data-more] { font-weight: 400; } .tab[data-more] > span::after { content: none; }
 
 /* What finds and what adds. Where the tool has no room for its field it is the magnifier alone. */
-.ends, .side { display: flex; align-items: center; gap: var(--ends); min-width: 0; } .ends { flex: none; } .page[data-tool="money"] .ends { flex: 0 1 auto; }
+.ends, .side { display: flex; align-items: center; gap: var(--ends); min-width: 0; } .ends { flex: none; } .page:not([data-tool="guests"]) .ends { flex: 0 1 auto; }
 .find, .add, .field { display: flex; align-items: center; height: 36px; border-radius: 8px; font-size: 14px; white-space: nowrap; }
 .find { flex: none; width: var(--find); padding-left: 10px; gap: 10px; background: var(--g-field); box-shadow: inset 0 0 0 1px var(--g-rule); color: var(--g-fg2); }
 .add { flex: none; gap: 7px; padding: 0 14px 0 11px; background: var(--g-btn); box-shadow: inset 0 0 0 1px var(--g-rule); font-weight: 600; }
 .find svg, .add svg, .field svg { flex: none; width: 16px; height: 16px; }
 .find > span { min-width: 0; overflow: hidden; color: var(--g-fg3); }
-.page[data-tool="money"] .find { flex: 0 1 var(--find); padding: 0 4px 0 12px; box-shadow: inset 0 0 0 1px var(--g-edge); } .page[data-tool="money"] .add { gap: 10px; } .print { margin-right: 6px; font-size: 14px; color: var(--g-fg2); }
+.page[data-tool="money"] .find { flex: 0 1 var(--find); padding: 0 4px 0 12px; box-shadow: inset 0 0 0 1px var(--g-edge); } .page[data-tool="money"] .add { gap: 10px; } .print { margin-right: 6px; font-size: 14px; color: var(--g-fg2); } .page[data-tool="run"] .print { flex: none; margin: 0; color: inherit; text-decoration: underline var(--g-rule2); text-underline-offset: 3px; }
 .page[data-tool="seating"] .find { gap: 8px; box-shadow: inset 0 0 0 1px var(--g-edge); } .page[data-tool="seating"] .add { gap: 10px; padding-left: 12px; }
-.field { position: relative; flex: none; gap: 8px; width: var(--add); padding: 0 8px 0 11px; background: var(--g-field); box-shadow: inset 0 0 0 1px var(--g-rule2); color: var(--g-fg3); } .field svg, .field b { color: var(--g-on); } .field b { margin-right: 6px; font-weight: 500; } .field > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-@container (max-width: 1802px) { .row[data-four] .find { width: 36px; } .page[data-tool="guests"] .row[data-four] .find > span { display: none; } }
-@container (max-width: 1513px) { .page[data-tool="guests"] .row[data-four] { gap: 12px; --between: 20px; --in: 7px; } }
-@media (max-height: 759px) { .page[data-tool="guests"] .row[data-four] { gap: 12px; --between: 20px; --in: 7px; } }
-@container (max-width: 1182px) { .page[data-tool="guests"] .find { width: 36px; } .page[data-tool="guests"] :is(.find > span, .row[data-four] .add > span) { display: none; } .page[data-tool="guests"] .row[data-four] { --between: 16px; --in: 6px; } .page[data-tool="guests"] .row[data-four] .add { width: 36px; padding: 0; justify-content: center; } }
-@container (max-width: 1061px) { .page[data-tool="guests"] .ends { position: absolute; right: 0; bottom: calc(100% + 8px); } .page[data-tool="guests"] .add { width: 36px; padding: 0; justify-content: center; } .page[data-tool="guests"] .add > span { display: none; } .page[data-tool="guests"] .row[data-four] { --between: 12px; --t: 14px; } .print { margin-right: 4px; } .page[data-tool="money"] .find { flex: 1 1 96px; min-width: 96px; } }
+.field { position: relative; flex: 0 1 auto; gap: 8px; width: var(--add); padding: 0 8px 0 11px; background: var(--g-field); box-shadow: inset 0 0 0 1px var(--g-rule2); color: var(--g-fg3); } .field svg, .field b { color: var(--g-on); } .field b { margin-right: 6px; font-weight: 500; } .field > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+/* Beside four tabs the field is there when the row is as long as all of it (--needs) */ .row[data-four] .find { width: clamp(36px, (100cqw + 2px - 2 * var(--m) - var(--ring) - var(--right) - var(--gap) - var(--needs)) * 999, var(--find)); }
+@container (max-width: 1513px) { .row[data-four] .find { width: 36px; } .page[data-tool="guests"] .row[data-four] { gap: 12px; --between: 20px; --in: 7px; } }
+@media (max-height: 759px) { .row[data-four] .find { width: 36px; } .page[data-tool="guests"] .row[data-four] { gap: 12px; --between: 20px; --in: 7px; } }
+@container (max-width: 1182px) { .page[data-tool="guests"] .find { width: 36px; } .page[data-tool="guests"] :is(.find > span, .row[data-four] .add span span) { display: none; } .page[data-tool="guests"] .row[data-four] { --between: 16px; --in: 6px; --ends: 4px; } .page[data-tool="guests"] .row[data-four] .add { padding: 0 11px 0 8px; gap: 5px; } }
+@container (max-width: 1061px) { .page[data-tool="guests"] .ends { position: absolute; right: 0; bottom: calc(100% + 8px); } .page[data-tool="guests"] .row .add { width: 36px; padding: 0; justify-content: center; } .page[data-tool="guests"] .add > span { display: none; } .page[data-tool="guests"] .row[data-four] { --between: 12px; --t: 14px; } .print { margin-right: 4px; } .page[data-tool="money"] .find { flex: 1 1 96px; min-width: 96px; } .page[data-tool="run"] .row { gap: 12px; } .field { padding: 0 10px; } .field > span { display: none; } }
 @container (max-width: 941px) { .page[data-tool="money"] .add { width: 36px; padding: 0; justify-content: center; } .page[data-tool="money"] .add > span { display: none; } }
 /* No empty field that gets its word a moment later: these wait for their letters as long as the tool does (letters.ts), and no longer. */
 .find, .add, .field, .print, .tabs { animation: with-letters 0s .4s backwards; } :global(html[data-tools-letters]) :is(.find, .add, .field, .print, .tabs) { animation: none; }
@@ -138,12 +138,12 @@
   .page.page .head.head { padding: 0 4px; grid-template: "menu who side" 52px / 44px minmax(0, 1fr) auto; row-gap: 0; box-shadow: none; }
   .menu { grid-area: menu; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 8px; color: var(--g-fg2); -webkit-tap-highlight-color: transparent; }
   .menu svg, .side svg { width: 20px; height: 20px; }
-  .who { margin-left: 12px; } .page:not([data-tool="seating"]) .who { align-items: center; } .name { font-size: 17px; }
+  .who { margin-left: 12px; align-items: center; } .name { font-size: 17px; }
   .page .when, .row { display: none; } .phone { display: block; min-width: 0; overflow: hidden; text-overflow: ellipsis; font-size: 13px; color: var(--g-fg3); font-variant-numeric: tabular-nums; }
   .page.page .side { grid-area: side; display: flex; gap: 0; padding: 0; } .page.page .side :is(.find, .add) { flex: none; justify-content: center; width: 44px; min-width: 0; height: 44px; padding: 0; background: none; box-shadow: none; color: var(--g-fg2); animation: none; } .side > * > span { display: none; }
   .page.page[data-tool="seating"] .head.head { grid-template: "menu who side" 52px "tabs tabs tabs" 44px / 44px minmax(0, 1fr) auto; }
-  .screens { margin: 0 12px; } .screens .tabs { flex: 1; gap: 0; height: 44px; padding: 2px; border-radius: 8px; background: var(--g-track); }
-  .screens .tab.tab { flex: 1; justify-content: center; height: 40px; padding: 0; border-radius: 6px; font-size: 15px; line-height: 20px; font-weight: 400; letter-spacing: 0; color: var(--g-fg3); } .screens .tab.tab[data-on] { background: var(--g-picked); box-shadow: var(--g-lift); font-weight: 600; color: var(--g-fg); } .screens .tab[data-on]::after { display: none; }
+  .screens { margin: 0 -4px; padding: 0 16px; box-shadow: inset 0 -1px var(--g-soft); } .screens .tabs { gap: 20px; }
+  .screens .tab.tab { padding: 0; font-size: 16px; line-height: 24px; letter-spacing: -.008em; } .screens .tab.tab[data-on]::after { bottom: 0; border-radius: 2px; }
   .page[data-tool="seating"] .under { margin: 48px 16px 0; } .card { bottom: calc(68px + env(safe-area-inset-bottom, 0px)); width: 100%; max-height: none; } /* under it the line with Undo has its place in every wedding (wedding-tools/frame/bar.css) */ .page[data-seats="line"] .card { display: none; }
   /* The ring stands in the middle, under the first line. Where there is room for more beside it, it comes with the tool. */
   .page.page:not([data-tool="seating"]) .under { display: block; width: auto; margin: 0; } .page.page .ring { position: static; margin: var(--down) auto 0; }
@@ -155,6 +155,6 @@
 @media (max-width: 899px) and (max-height: 480px) {
   .page.page .head.head { grid-template-rows: 48px; } .ring { display: none; }
   .page.page[data-tool="seating"] .head.head { grid-template: "menu tabs . side" 48px / 44px 222px minmax(0, 1fr) auto; column-gap: 12px; } .page[data-tool="seating"] .who { display: none; }
-  .screens { align-self: center; margin: 0 0 0 12px; } .screens .tabs { height: 40px; } .screens .tab.tab { height: 36px; } .page[data-tool="seating"] .under { margin-top: 4px; } .card { bottom: calc(60px + env(safe-area-inset-bottom, 0px)); }
+  .screens { margin: 0 0 0 12px; padding: 0; box-shadow: none; } .page[data-tool="seating"] .under { margin-top: 4px; } .card { bottom: calc(60px + env(safe-area-inset-bottom, 0px)); }
 }
 @media (forced-colors: active) { .find, .add, .field, .card { border: 1px solid; } .tab[data-on]::after { forced-color-adjust: none; background: CanvasText; } }

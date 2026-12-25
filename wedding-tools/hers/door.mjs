@@ -5,7 +5,7 @@ import fs from "node:fs"; import http from "node:http"; import path from "node:p
 const here = path.dirname(fileURLToPath(import.meta.url)), { Run, WEDDINGS: SAMPLES } = rules({ samples: true });
 /* ---------- weddings ---------- */
 const copy = (x) => JSON.parse(JSON.stringify(x)), mara = () => { const W = copy(Run.of(SAMPLES.mara())); return W; }, idOf = (W, name) => W.people.households.flatMap((h) => h.people).find((p) => `${p.first} ${p.last}`.trim() === name).id;
-const give = (W, who, ...list) => { const id = idOf(W, who); W.run.given.push({ id, name: who, on: "2026-09-12" }); for (const x of list) { const had = W.run.list.find((y) => y.id === x); if (had) had.who = [...(had.who || []), id]; else W.run.list.push({ id: x, who: [id] }); } return W; };
+const give = (W, who, ...list) => { const id = idOf(W, who); if (!W.run.given.some((g) => g.id === id)) W.run.given.push({ id, name: who, on: "2026-09-12" }); for (const x of list) { const had = W.run.list.find((y) => y.id === x); if (had) had.who = [...new Set([...(had.who || []), id])]; else W.run.list.push({ id: x, who: [id] }); } return W; };
 const both = (W = mara()) => give(give(W, "Aoife Byrne", "flowers", "dress", "photos", "cut"), "Liam Healy", "guests", "tables", "speeches");
 /** [the wedding, who has the page] */
 export const WEDDINGS = {
@@ -15,6 +15,8 @@ export const WEDDINGS = {
   nothing: () => { const W = mara(); give(W, "Aoife Byrne"); return [W, "Aoife Byrne"]; },
   long: () => { const W = both(); W.day.couple = ["Maximiliana-Josephine", "Bartholomew"]; W.day.place = "The Old Rectory at Ballynahinch and Gardens"; const c = W.money.costs.find((x) => /flower/i.test(x.name)); c.who = "The Wild and Wonderful Flower Company of Enniskerry"; W.run.list.push({ id: "wr-2", what: "Everybody from Finn's side of the family walks down to the lake for the big picture", at: "ceremony+45", long: 25, who: [idOf(W, "Aoife Byrne"), idOf(W, "Liam Healy"), idOf(W, "Rob Keane")], where: "The lake, behind the walled garden", note: "Úna can't do the steps, so Rob brings her round by the lower path with the buggy. If it rains we do it in the barn, and the photographer knows. Bring the blankets from the hall." }); return [W, "Aoife Byrne"]; },
   late: () => { const W = both(); W.run.live = { on: W.day.day, done: { flowers: 604, dress: 772 }, late: { from: 857, by: 15 } }; return [W, "Aoife Byrne"]; },
+  much: () => [give(both(), "Aoife Byrne", "hair", "cake", "photographer", "car"), "Aoife Byrne"],
+  done: () => { const W = both(); W.run.live = { on: W.day.day, done: { flowers: 604, dress: 772, photos: 908, cut: 1183 }, late: null }; return [W, "Aoife Byrne"]; },
   off: () => { const W = both(); W.run.given = []; return [W, "Aoife Byrne"]; },
 };
 /* what leaves for her. Surnames are gone from it already, and the server copies it once more field by field */

@@ -20,7 +20,7 @@
 /* over the page a guest opens lies the veil the app has under everything that covers a page. The line over that page stands on white of its own, and nothing moves for it. On a phone that page is the whole window, without a veil */
 @media (min-width: 901px) { :root[data-theme="light"] .gbar { isolation: isolate; } :root[data-theme="light"] .gbar::before { content: ""; position: absolute; inset: -8px -16px; z-index: -1; border-radius: 12px; background: var(--raise); box-shadow: var(--on-top); } }
 /* a phone: what lies over all of the window has the app's own veil there (frame/phone.css asks for it) */
-@media (max-width: 900px) { :root[data-theme="light"] { --scrim: rgba(10,10,12,.36); } }
+@media (max-width: 900px) { :root[data-theme="light"] { --scrim: rgba(28, 23, 67, .4); } }
 /* the code's paper is as white as the page round it */
 :root[data-theme="light"] .qr { box-shadow: 0 0 0 1px var(--rule); }
 /* the two answers have a white ground, so that they are two buttons on a grey line too. When one is given it goes with their edge */

@@ -50,14 +50,14 @@ const drawNote = () => {
 };
 /* where, how long it still is, and who they are: the wedding's, and not this tool's */
 const toGo = () => { const { today, day } = D.S.day; if (!day) return ""; const n = Math.round((Date.parse(day) - Date.parse(today)) / 864e5); return n < 0 ? "Married" : !n ? "Today" : n === 1 ? "Tomorrow" : `${n} days to go`; };
-const drawDay = () => { const t = toGo(); setHTML($("#meta"), !t ? Couple.undated(!isPhone() && PLACE && `<span${Couple.far(PLACE) ? ' class="far1"' : ""}>${esc(PLACE)}</span>`) : Couple.far(PLACE) ? Couple.headEl(DAY1, t, esc) : PLACE && t !== "Married" ? `<span>${esc(PLACE)}, </span>${t[0].toLowerCase()}${t.slice(1)}` : esc(Couple.head(DAY1, t))); };
+const drawDay = () => { const t = toGo(), back = PRINT.DOCS?.run?.home?.(); if (back) return setHTML($("#meta"), back); setHTML($("#meta"), !t ? Couple.undated(!isPhone() && PLACE && `<span${Couple.far(PLACE) ? ' class="far1"' : ""}>${esc(PLACE)}</span>`) : Couple.far(PLACE) ? Couple.headEl(DAY1, t, esc) : PLACE && t !== "Married" ? `<span>${esc(PLACE)}, </span>${t[0].toLowerCase()}${t.slice(1)}` : esc(Couple.head(DAY1, t))); };
 const drawHead = () => {
   drawDay();
   document.documentElement.toggleAttribute("data-arr", S.arrange && S.view === "room");
   // the line under them is one line: it goes from the tab they leave to the one they come to, also when it was still on its way
-  const tab0 = $('.tab[aria-selected="true"]'), r0 = tab0?.getBoundingClientRect(), m0 = r0 && new DOMMatrix(getComputedStyle(tab0, "::after").transform);
+  const tab0 = $('.tab[aria-selected="true"]'), r0 = tab0?.dataset.k !== S.view && tab0?.getBoundingClientRect() /* measuring has the whole page worked out: only when it goes somewhere */, m0 = r0 && new DOMMatrix(getComputedStyle(tab0, "::after").transform);
   $$(".tab").forEach((b) => { const on = b.dataset.k === S.view; b.setAttribute("aria-selected", on); b.tabIndex = on ? 0 : -1; });
-  const tab1 = $('.tab[aria-selected="true"]'), r1 = tab1.getBoundingClientRect(); if (r0?.width && tab1 !== tab0) anim(tab1, [{ transform: `translateX(${f2(r0.x + m0.e - r1.x)}px) scaleX(${(r0.width * m0.a / r1.width).toFixed(4)})` }, { transform: "none" }], { duration: 160, easing: TRAVEL, pseudoElement: "::after" });
+  const tab1 = $('.tab[aria-selected="true"]'), r1 = r0 && tab1.getBoundingClientRect(); if (r0?.width && tab1 !== tab0) anim(tab1, [{ transform: `translateX(${f2(r0.x + m0.e - r1.x)}px) scaleX(${(r0.width * m0.a / r1.width).toFixed(4)})` }, { transform: "none" }], { duration: 160, easing: TRAVEL, pseudoElement: "::after" });
   if (S.note?.once && (opened || S.open || S.view !== "room" || S.arrange || S.carry || S.need || S.show)) S.note = null;
   syncFind();
   setHTML($("#aside"), S.view === "seat" ? seatAside() : S.view === "room" ? roomAside() : printAside()); drawLine();

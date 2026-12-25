@@ -6,12 +6,12 @@
    What is kept here is where each piece ends, and not how long it is. So one gives way exactly as fast as the other comes, and there is never a hole between two.
    Everything is a spring that can be sent somewhere else at any moment: a second payment goes on from where the first one is, and is seen as well. Nothing waits for it. With reduced motion it is simply right */
 const Coin = (() => {
-  const C = 220, R = 206, WIDE = 20, GAP = 4, TAU = 2 * Math.PI, LONG = TAU * R, CAP = (WIDE + GAP) / 2 / LONG, LEAST = (WIDE + GAP + 1) / LONG, NS = "http://www.w3.org/2000/svg", PARTS = ["paid", "next", "later", "kept", "left", "over"], NAMES = ["left", "over", "kept", "later", "next", "paid", "hot"], TAIL = 12, clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), soft = (x) => x * x * (3 - 2 * x), bell = (x) => (x <= 0 || x >= 1 ? 0 : Math.sin(x * Math.PI) ** 2);
+  const C = 220, R = 206, WIDE = 20, GAP = 4, TAU = 2 * Math.PI, LONG = TAU * R, CAP = (WIDE + GAP) / 2 / LONG, LEAST = (WIDE + GAP + 1) / LONG, NS = "http://www.w3.org/2000/svg", PARTS = ["paid", "next", "later", "kept", "left", "over"], NAMES = ["edge", "left", "over", "kept", "later", "next", "paid", "hot"], TAIL = 12, clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), soft = (x) => x * x * (3 - 2 * x), bell = (x) => (x <= 0 || x >= 1 ? 0 : Math.sin(x * Math.PI) ** 2);
   const at = (s) => [C + R * Math.sin(s * TAU), C - R * Math.cos(s * TAU)], xy = (s) => at(s).map((v) => v.toFixed(2)).join(" "), arc = (a, b) => (b - a > .9995 ? `M${xy(a)}A${R} ${R} 0 0 1 ${xy(a + .5)}A${R} ${R} 0 0 1 ${xy(a)}` : `M${xy(a)}A${R} ${R} 0 ${b - a > .5 ? 1 : 0} 1 ${xy(Math.max(b, a + .00002))}`);
   /* the shares as they are drawn: a piece is never so small that nobody sees it, and the largest one gives it that. Then where each of them ends */
   const endsOf = (v) => { const l = v.map((x) => (x > .00005 ? Math.max(x, LEAST) : 0)), more = l.reduce((a, b) => a + b, 0) - 1, i = l.indexOf(Math.max(...l)); if (l.some(Boolean)) l[i] = Math.max(LEAST, l[i] - more); let s = 0; return l.map((x) => (s += x)); };
   /* HIT: when the light gets to the end of what was paid and pushes it. HELD: how long a payment has the ring, its words and its button, before the next one comes */
-  const HIT = 230, HELD = 2100;
+  const HIT = 230, HELD = 1200;
   /* a spring that is there for the first time after ms. The further it goes, the softer it lands */
   const springs = (far) => { const u = clamp(far / .3), z = .66 + .2 * u, ms = 460 + 130 * u, w = (Math.PI - Math.acos(z)) / (ms / 1000 * Math.sqrt(1 - z * z)); return { k: w * w, d: 2 * z * w, land: HIT + ms }; };
   let looks = null;
@@ -24,6 +24,7 @@ const Coin = (() => {
     const put = (k, a, b, solo, wide = 1) => { const p = part(svg, k), n = b - a; if (n < .0006) return p.removeAttribute("d"); p.setAttribute("d", solo ? arc(0, 1) : arc(Math.min(a + CAP, (a + b) / 2), Math.max(b - CAP, (a + b) / 2))); p.style.strokeWidth = (WIDE * wide * (solo ? 1 : clamp(n / LEAST))).toFixed(2); };
     const t = pay ? (now - pay.t0) / Move.slow : 9e9, L = pay ? pay.land : 0, swell = pay ? 1 + .2 * bell((t - HIT) / (L - HIT + 60)) : 1, live = PARTS.filter((_, i) => cur[i] - (i ? cur[i - 1] : 0) > .0006), solo = live.length === 1;
     if (cur[5] < .5) { for (const k of NAMES) part(svg, k).removeAttribute("d"); put("left", 0, 1, true); } else PARTS.forEach((k, i) => put(k, i ? cur[i - 1] : 0, cur[i], solo || i === 0 && cur[0] > .9985, looks === k ? 1.3 : i === 0 ? swell : 1));
+    /* what is left over is so pale that it has a fine outline, as on the bar */ { const e = part(svg, "edge"), l = part(svg, "left"), d = l.getAttribute("d"), w = parseFloat(l.style.strokeWidth) || 0; if (d && w > 4) { e.setAttribute("d", d); e.style.strokeWidth = w; l.style.strokeWidth = (w - 3).toFixed(2); } else e.removeAttribute("d"); }
     part(svg, "next").classList.toggle("lit", t < L + 200); { const e = part(svg, "aura"), a = Math.max(cur[0], pay ? pay.from : 0), b = cur[1]; if (t < L && b - a > .0006) { e.setAttribute("d", arc(Math.min(a + CAP, (a + b) / 2), Math.max(b - CAP, (a + b) / 2))); e.style.opacity = (clamp(t / 40) * (1 - .5 * clamp(t / L))).toFixed(3); } else e.removeAttribute("d"); }
     /* what the light has filled. It holds until it has landed, and then the ring takes its colour back */
     const h = part(svg, "hot"), head = part(svg, "head"), land = part(svg, "land"), glow = part(svg, "glow"), tail = svg.querySelectorAll(".tail");
@@ -47,20 +48,28 @@ const Coin = (() => {
       paint(now); if (!busy) return me.finish(); id = requestAnimationFrame(step);
     }; job = me; Move.run.add(me); id = requestAnimationFrame(step);
   };
+  /* the picture of a ring that something else takes the place of */
+  const fades = (svg) => { if (!svg?.firstChild) return; const c = svg.cloneNode(true); c.removeAttribute("data-k"); for (const x of c.querySelectorAll("defs, .glow, .head, .tail, .land, .aura, .wave")) x.remove(); svg.after(c); move(c, [{ opacity: 1 }, { opacity: 0 }], 120, { fill: "both", done: () => c.remove() }); };
   let stiff = 62, damp = 11.6, stays = 0; const land1 = () => { cur = [...goal]; speed = goal.map(() => 0); pay = close = null; waits = 0; if (num) { write(num.to); num = null; } paint(performance.now()); };
   const sync = (e, pays, fresh) => {
     const to = endsOf(e.dataset.parts.split(" ").map(Number)), n = e.querySelector("[data-to]"), sum = +n.dataset.to, was = goal, whose = of, first = el !== e || !cur || fresh, before = amount; el = e; of = e.dataset.of; amount = sum; const known = of === "all" ? all0 : null; if (of === "all") all0 = { to, sum };
     if (first || still()) { goal = to; job?.finish(); if (fresh && !Move.calm.matches && sum) { cur = [0, 0, 0, 0, 1, 1]; speed = cur.map(() => 0); [stiff, damp] = [44, 12.6]; loop(); paint(performance.now()); return write(sum); } land1(); write(sum); return; } /* the first time the page is there the ring unrolls, while the drawing draws itself */
     const same = was.every((x, i) => Math.abs(x - to[i]) < 1e-6), now = performance.now(); if (same && before === sum && whose === of) { if (!num) write(sum); if (!e.querySelector("svg").firstChild) paint(now); return; }
-    /* another one's ring: then this is another amount, and not the same one that grew. Only when they come back to all of the money, and some of it has been paid meanwhile, it counts on from what it said */
-    const turned = whose !== of, less = turned && known && known.sum !== sum ? known : null, from = less ? less.sum : num ? (num.whole ? Math.round((num.at ?? num.from) / 100) * 100 : num.at ?? num.from) /* half way through whole amounts it stays with whole ones */ : before; if (turned && !less) write(sum);
-    num = from === sum || turned && !less ? null : { from, to: sum, t0: now, ms: pays || less ? 780 : 420, whole: !(sum % 100) && !(from % 100) }; if (num) write(from, num.whole); goal = to; [stiff, damp] = turned ? [150, 23] : [170, 25];
-    if (pays && !turned && to[0] > was[0]) { const a = pay && now - pay.t0 < pay.land * Move.slow ? cur[0] : was[0]; pay = { from: a, t0: now, ...springs(to[0] - a) }; waits = now + HELD * Move.slow; cur[0] = a; speed[0] = 0; cur[1] = stays = Math.max(cur[1], was[1], cur[0]); speed[1] = 0; if (num) Object.assign(num, { by: true, a, b: to[0] }); if (to[0] > .9985) close = now + (pay.land - 30) * Move.slow; }
+    /* another one's ring, a cost's or the whole wedding's: that is another thing, so nothing winds from the one share to the other. The old one goes in 120 ms, and the new one draws itself on its pale round, from the top forward to its share. Only when they come back to all of the money, and more of it is paid by now, it goes on from where it was, and so does the amount. So a ring never runs backwards when something was paid */
+    if (whose !== of) {
+      const less = known && known.sum < sum && known.to[5] > .5 ? known : null; fades(e.querySelector("svg")); pay = close = null; waits = 0; goal = to; speed = to.map(() => 0); cur = less ? [...less.to] : to[5] < .5 ? [...to] : to.map((x, i) => (i < 2 ? 0 : x)); [stiff, damp] = less ? [70, 14.5] : [96, 19];
+      num = less ? { from: less.sum, to: sum, t0: now, ms: 780, whole: !(sum % 100) && !(less.sum % 100) } : null; write(less ? less.sum : sum, !!num?.whole); loop(); return paint(now);
+    }
+    const from = num ? (num.whole ? Math.round((num.at ?? num.from) / 100) * 100 : num.at ?? num.from) /* half way through whole amounts it stays with whole ones */ : before;
+    num = from === sum ? null : { from, to: sum, t0: now, ms: pays ? 780 : 420, whole: !(sum % 100) && !(from % 100) }; if (num) write(from, num.whole); goal = to; [stiff, damp] = [170, 25];
+    /* a payment is seen in every ring, and the ring only ever grows with it */
+    const base = was; if (pays && base && to[0] > base[0]) { const a = pay && now - pay.t0 < pay.land * Move.slow ? cur[0] : base[0]; pay = { from: a, t0: now, ...springs(to[0] - a) }; waits = now + HELD * Move.slow; cur[0] = a; speed[0] = 0; cur[1] = stays = Math.max(cur[1], base[1], cur[0]); speed[1] = 0; if (num) Object.assign(num, { by: true, a, b: to[0] }); if (to[0] > .9985) close = now + (pay.land - 30) * Move.slow; }
     else { pay = null; waits = 0; }
     loop(); paint(now);
   };
   /* which piece lies under a point, and the one that is pointed at. It stands out a little for as long as that lasts */
   const which = (x, y) => { const svg = el?.isConnected && el.querySelector("svg"); if (!svg || !cur || pay) return null; const r = svg.getBoundingClientRect(), k = r.width / 440, dx = (x - r.left) / k - C, dy = (y - r.top) / k - C, far = Math.hypot(dx, dy); if (Math.abs(far - R) > WIDE * .9) return null; const s = (Math.atan2(dx, -dy) / TAU + 1) % 1, i = cur.findIndex((e, i) => s < e && e - (i ? cur[i - 1] : 0) > .0006); return i < 0 || cur[5] < .5 ? null : PARTS[i]; };
   const look = (k) => { if (looks === k) return; looks = k; if (!job && el?.isConnected && cur) paint(performance.now()); };
-  return { sync, which, look, held: HELD, get busy() { return !!job; } };
+  /* the next one has come before its time: its piece grows now */ const free = () => { if (waits) waits = Math.min(waits, performance.now()); };
+  return { sync, which, look, free, held: HELD, get busy() { return !!job; } };
 })();

@@ -275,7 +275,9 @@ const tieKey = `<svg class="lg lg2" width="38" height="18" viewBox="-17 -8 34 16
 const keyBtn = (q, st, p, label) => `<button data-act="show" data-q="${q}" aria-pressed="${S.show === q}" title="Show them">${lg(st, p)}<u>${label}</u></button>`;
 /* names stay out of the way until a table is pointed at or opened. This brings everybody's out, for whoever wants to read the whole room */
 const everyBtn = () => `<button class="btn every" data-act="every" aria-pressed="${S.every}" title="${S.every ? "Put the names away" : "Show everybody's name"}">${S.every ? ico("check") : ""}All names</button>`;
-const legendHTML = () => `<div class="legend">${findGuests("allergy").length ? keyBtn("allergy", "k", { al: "Nuts" }, "Allergy") : ""}${counts().waiting ? keyBtn("no reply", "n", null, "No reply yet") : ""}${S.view === "seat" && !isPhone() ? `<button data-act="every" title="Show the room with everybody's name"><u>All names</u></button>` : ""}<span class="lg-f">${lg("f")}Free chair</span>${GROUP.size ? `<span class="lg-t">${tieKey}Invited together</span>` : ""}${COUPLE.length === 2 ? `<span>${lg("k", P[COUPLE[0]])}${esc(Couple.you(DAY1))}</span>` : ""}</div>${S.view === "room" && !isPhone() ? everyBtn() : ""}`;
+/* whether Room has a place for the names at this size (drawNames). It is asked in Seat, where Room is not laid out: it has the same floor, less the bar under it */
+const namesFit = () => { const e = $(".views"); return floorView({ x: 0, y: 0, w: e.clientWidth, h: e.clientHeight - (innerHeight <= 780 ? 64 : 80) }).kx * U.R >= 30; };
+const legendHTML = () => `<div class="legend">${findGuests("allergy").length ? keyBtn("allergy", "k", { al: "Nuts" }, "Allergy") : ""}${counts().waiting ? keyBtn("no reply", "n", null, "No reply yet") : ""}${S.view === "seat" && !isPhone() && namesFit() ? `<button data-act="every" title="Show the room with everybody's name"><u>All names</u></button>` : ""}<span class="lg-f">${lg("f")}Free chair</span>${GROUP.size ? `<span class="lg-t">${tieKey}Invited together</span>` : ""}${COUPLE.length === 2 ? `<span>${lg("k", P[COUPLE[0]])}${esc(Couple.you(DAY1))}</span>` : ""}</div>${S.view === "room" && !isPhone() ? everyBtn() : ""}`;
 const rHeadHTML = () => {
   const hh = nowHH(), c = counts();
   if (!S.tables.length) return "";
@@ -390,8 +392,8 @@ const dotsNow = () => {
 const putBack = (was, places, dir, lit) => {
   const now = new Map(); for (const t of S.tables) t.seats.forEach((p, i) => { if (p) now.set(p, [t, i]); });
   const went = [...was].filter(([p, a]) => { const z = now.get(p); return z ? a.t !== z[0].id || a.i !== z[1] : a.t; }), [p0] = went.find(([p]) => p === lit) || went[0] || [], z0 = p0 && now.get(p0);
-  // somebody who was moved is shown where they are now, the same as when they moved
-  if (went.length && went.length < 3 && went.every(([p, a]) => a.t && now.has(p)) && (S.view === "room" ? S.open : S.look)) { S.hi = p0; if (S.view === "room") S.open = z0[0].id; else S.look = z0[0].id; }
+  // somebody who was moved is shown where they are now, the same as when they moved. In the room no other table opens for it: the light round their chair says where that is
+  if (went.length && went.length < 3 && went.every(([p, a]) => a.t && now.has(p)) && (S.view === "room" ? S.open : S.look)) { if (S.view !== "room") { S.hi = p0; S.look = z0[0].id; } else S.hi = S.open === z0[0].id ? p0 : null; }
   drawAll({ how: "back" }); if (went.length <= 14) here(went.map(([p, a]) => now.get(p) || [T(a.t), a.i]));
 };
 /* the last one: they cross to their chair while the tables go to where they will stand. The lights go down, and come up again from that

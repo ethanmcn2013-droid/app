@@ -33,7 +33,7 @@ const SAME = {
   guests: { ...EDGES, "--ring": "--ring1", "--gap": "--g1", "--right": "--rr", "--down": "--rt", "--row": "--tabh", "--between": "--tabg", "--t": [":root", "--tabf", / (\S+)\//], "--th": [":root", "--tabf", /\/(\S+) /], "--in": [".tab", "gap"], "--find": [".fnd", "width"], "--ends": [".tre", "gap"] },
   money: { ...EDGES, "--ring": "--coin", "--gap": "--cg", "--down": "--ct", "--row": "--bar", "--big": "--bigb", "--t": "--t1", "--th": "--t1h", "--between": [".tabs1", "gap"], "--in": [".tab1", "gap"], "--ends": [".find1", "gap"], "--free": [".purse", "padding-bottom"], "--all": [".duo.big1", "width"] },
   seating: { ...EDGES, "--seat": [/^\.seat(\.on|:is\(\.on, \.bye\))/, "grid-template-columns", /^((?:\w+\((?:[^()]|\([^()]*\))*\))|\S+) /], "--between": [".tabs", "gap"], "--t": [".tab", "font-size"], "--th": [".tab", "line-height"] },
-  run: { ...EDGES, "--under": [".body1", "margin", /^(\S+) /], "--ring": "--ring1", "--gap": "--g1", "--down": "--rtop", "--right": "--rright", "--row": [".tabs1", "height"], "--between": [".tbs1", "gap"], "--t": [".tb1", "font-size"], "--th": [".tb1", "line-height"], "--in": [".tb1", "gap"], "--add": [".addf", "width"] },
+  run: { ...EDGES, "--under": [".body1", "margin", /^(\S+) /], "--ring": "--ring1", "--gap": "--g1", "--down": "--rtop", "--right": "--rright", "--row": [".tabs1", "height"], "--between": [".tbs1", "gap"], "--t": [".tb1", "font-size"], "--th": [".tb1", "line-height"], "--in": [".tb1", "gap"], "--ends": [".te1", "gap"], "--add": [/^\.addf(:not\(:focus-within, \.full\))?$/, "width"] },
 };
 /** Both sides for one tool: the ground's own lines, and the tool's, for each length. */
 const sidesOf = (tool, files, its) => {
@@ -72,10 +72,11 @@ test("the points Guests' ring begins with are as large on the ground, however ma
 test("the circles on the ground are the ones the tools draw", () => {
   /* a tool works its own out as it draws it (guests/marks.js, money/ring.js, run/arc.js), and the ground has it written down (RINGS) */
   const LINES = "src/components/app/wedding/tools/ground.tsx", tsx = fs.readFileSync(new URL(`../../${LINES}`, import.meta.url), "utf8"), numbers = (words) => (words?.match(/-?[\d.]+/g) ?? []).map(Number);
-  const mine = Object.fromEntries([...tsx.matchAll(/^ {2}(guests|money|run): \["(-[^"]+)", "(M[^"]+)", ([\d.]+)\],$/gm)].map(([, tool, box, d, wide]) => [tool, { box: numbers(box), d: numbers(d), wide: +wide }])), theirs = (file, what) => { const found = what.exec(part(file)); assert.ok(found, `${file} still says how large its circle is`); return found.slice(1).map(Number); };
+  const mine = Object.fromEntries([...tsx.matchAll(/^ {2}(guests|money|run): \["(-[^"]+)", "(M[^"]+)", ([\d.]+)(?:, ([\d.]+))?\],$/gm)].map(([, tool, box, d, wide, inside]) => [tool, { box: numbers(box), d: numbers(d), wide: +wide, inside: +inside }])), theirs = (file, what) => { const found = what.exec(part(file)); assert.ok(found, `${file} still says how large its circle is`); return found.slice(1).map(Number); };
   const bring = (tool, it, its) => assert.deepEqual(it, its, `The circle of ${tool} in ${LINES} (RINGS) is another one than the tool's. Bring them together`), round = (r) => [0, -r, r, r, 0, 0, 1, 0, r, r, r, 0, 0, 1, 0, -r];
   bring("guests", [mine.guests.box, mine.guests.d], [[-100, -100, 200, 200], round(90.75)]); assert.match(tsx, /\br: "45\.375%"/, "and its points stand on the same one (the test above)");
-  const [half, r, wide] = theirs("money/ring.js", /\bC = ([\d.]+), R = ([\d.]+), WIDE = ([\d.]+),/); bring("money", mine.money, { box: [-half, -half, 2 * half, 2 * half], d: round(r), wide });
+  const [half, r, wide] = theirs("money/ring.js", /\bC = ([\d.]+), R = ([\d.]+), WIDE = ([\d.]+),/), [edges] = theirs("money/ring.js", /\be\.style\.strokeWidth = w; l\.style\.strokeWidth = \(w - ([\d.]+)\)/); bring("money", mine.money, { box: [-half, -half, 2 * half, 2 * half], d: round(r), wide, inside: wide - edges /* what is left over has a fine line round it */ });
+  assert.equal(/\.ring \[data-edge\] \{ stroke: none; \}/.test(ground), !/\.cring \.edge\b/.test(plain(part("money/phone.css"))), `On a phone that line is on the ground exactly when the tool draws it there: money/phone.css and the rule for .ring [data-edge] in ${GROUND} say different things`);
   const [open, far] = theirs("run/arc.js", /\bOPEN = ([\d.]+), RING = ([\d.]+),/), box = theirs("run/arc.js", /\bviewBox="(\S+) (\S+) (\S+) (\S+)"/), [end] = theirs("run/arc.js", /\bd: line\(RING, from \+ ([\d.]+), to - \1\)/), a = (open - end) * Math.PI / 180, [x, y] = [far * Math.sin(a), -far * Math.cos(a)].map((n) => +n.toFixed(2));
   bring("run", [mine.run.box, mine.run.d], [box, [-x, y, far, far, 0, 1, 1, x, y]]);
 });
@@ -85,8 +86,8 @@ test("the circles on the ground are the ones the tools draw", () => {
 const INK = { "--g-fg": "--fg", "--g-fg2": "--fg2", "--g-fg3": "--fg3", "--g-rule": "--rule", "--g-soft": "--rule-soft", "--g-edge": "--edge", "--g-btn": "--btn", "--g-field": "--field", "--g-on": "--indigo" };
 const COLOURS = {
   guests: { ...INK, "--g-yes": "--mk-yes", "--g-waiting": "--mk-waiting", "--g-no": "--mk-no", "--g-new": "--mk-new", "--g-free": "--mk-free" },
-  money: { ...INK, "--g-ring": "--coin-left" },
-  seating: { "--g-fg": "--fg", "--g-fg2": "--fg-2", "--g-fg3": "--fg-3", "--g-rule": "--rule", "--g-soft": "--rule-soft", "--g-edge": "--edge", "--g-btn": "--btn", "--g-on": "--accent", "--g-card": "--card-edge", "--g-track": "--track", "--g-picked": "--picked", "--g-lift": "--picked-edge" },
+  money: { ...INK, "--g-ring": "--coin-left", "--g-ring-edge": "--coin-edge" },
+  seating: { "--g-fg": "--fg", "--g-fg2": "--fg-2", "--g-fg3": "--fg-3", "--g-rule": "--rule", "--g-soft": "--rule-soft", "--g-edge": "--edge", "--g-btn": "--btn", "--g-on": "--accent", "--g-card": "--card-edge" },
   run: { ...INK, "--g-rule2": "--rule2", "--g-thread": "--thread" },
 };
 const LIGHT = ':root[data-theme="light"]', LIT = ':global(html[data-theme="light"])';
@@ -118,22 +119,22 @@ test("in the light look nothing on the ground is gray, and neither is what stand
 
 /* How these lines look, at a computer and on a phone. The number is what these rules were when the ground was last brought to them. What only happens under a pointer or a finger, or while something moves, isn't on the ground: it is left out where a pattern stands in place of the names. */
 const LINE = [".titlerow", ".tl", ".who", ".who h1", ".who .meta", ".who .meta b", ".tr", ".add1", ".who:has(.far1)", ".who :has(> .far1)", ".far1", ".btn"], FIND = [".find", ".find input", ".find input::placeholder", ".finder", ".finder input", ".finder input::placeholder", ".find, .fg", ".fg", ".fg .ico"];
-const AT_REST = (of) => of.split(/,(?![^()]*\))/).some((one) => !/:hover|:focus|:active|\.anim\b|aria-pressed|data-my-(warm|find|kb|small|full|arr)|::-webkit|\.off\b/.test(one));
+const AT_REST = (of) => of.split(/,(?![^()]*\))/).some((one) => !/:hover|:focus|:active|\.anim\b|aria-pressed|data-my-(warm|find|kb|small|full|arr)|::-webkit|\.off\b/.test(one.replace(/:not\((?:[^()]|\([^()]*\))*\)/g, "")));
 const LOOK = {
   "guests/base.css": [[".btn"], "4f897184"],
-  "guests/kit.css": [LINE, "7fc0ffa5"],
+  "guests/kit.css": [[...LINE, ".lnk"], "cf0a6e04"],
   "guests/list.css": [[".two-c", ".left"], "f08c8925"],
   "guests/ring.css": [[".rt"], "35edbe5a"],
-  "guests/tabs.css": [/^(\.two-c\.now, \.titlerow|\.rt\.now|\.now > \.left|(h2)?(\.four )?\.(tabs|tbl|tab|tw|tm|tline|tre|fnd|fgo)\b(?!.*\.fgx)|\.four\b|\.btn\.addg)/, "1c276be7"],
+  "guests/tabs.css": [/^(\.two-c\.now, \.titlerow|\.rt\.now|\.now > \.left|(h2)?(\.four )?\.(tabs|tbl|tab|tw|tm|tline|tre|fnd|fgo)\b(?!.*\.fgx)|\.four\b|\.btn\.addg)/, "c5a3d4ab"],
   "guests/marks.css": [[".mring", ".mcv", ".mcv canvas"], "bda5f7af"],
   "guests/phone.css": [[".two-c", ".left", ".ph-top", ".ph-top .mring"], "b68bfb8c"],
   "money/base.css": [[".btn"], "4f897184"],
   "money/kit.css": [LINE, "7fc0ffa5"],
   "money/view.css": [[...FIND, ".duo", ".left", ".duo > .left"], "66a955b4"],
-  "money/coin.css": [/^(\.titlerow\.big1|\.duo\.big1\b(?!.*(list|pane)).*|\.coin|\.cring|\.cring > svg|\.cring \.(p|left)|\.purse.*|.*\.sum:not\(\.ask\)( > \.fig( > :is\((label, \.lb|\.big, \.keep5)\)| > p)?)?|\.sum \.fig p|\.cut|\.bar1.*|\.tabs1|\.tab1.*|\.mark1|\.find1.*)$/, "fffc0459"],
+  "money/coin.css": [/^(\.titlerow\.big1|\.duo\.big1\b(?!.*(list|pane)).*|\.coin|\.cring|\.cring > svg|\.cring \.(p|left|edge)|\.purse.*|.*\.sum:not\(\.ask\)( > \.fig( > :is\((label, \.lb|\.big, \.keep5)\)| > p)?)?|\.sum \.fig p|\.cut|\.bar1.*|\.tabs1|\.tab1.*|\.mark1|\.find1.*)$/, "08762230"],
   "money/phone.css": [[".duo", ".left", ".ph-top .cring", ".ph-top .coin", ".coin", ".cring"], "a79eb703"],
-  "run/day.css": [/^(\.body1|\.left|\.titlerow \.tl|\.(tabs1|tbs1|tb1|tw1|tline1|addf|ap|ph2|side1|arc1)\b.*|\.thread path)$/, "604c4b2f"],
-  "seating/shell.css": [[...LINE, ...FIND, ".head", ".head > .who", ".head > .tr", ".head .meta", ".head .meta > .way", ".meta > span", ".head:has(.far1)", ".menu", ".menu .ico", ".tools", ".btn.add1", ".add1 > span", ".add1 .ico", ".find-b", ".find-b .ico", ".tabs", ".tab", ".tab::after", '.tab[aria-selected="true"]', '.tab[aria-selected="true"]::after', ".tab span", ".tab span::after", ".panel"], "4ee5efbb"],
+  "run/day.css": [/^(\.body1|\.left|\.titlerow \.tl|\.(tabs1|tbs1|tb1|tw1|tline1|te1|pr1|mr1|addf|ap|ph2|side1|arc1)\b.*|\.thread path)$/, "efcd61ec"],
+  "seating/shell.css": [[...LINE, ...FIND, ".head", ".head > .who", ".head > .tr", ".head .meta", ".head .meta > .way", ".meta > span", ".head:has(.far1)", ".menu", ".menu .ico", ".tools", ".btn.add1", ".add1 > span", ".add1 .ico", ".find-b", ".find-b .ico", ".tabs", ".tab", ".tab::after", '.tab[aria-selected="true"]', '.tab[aria-selected="true"]::after', ".tab span", ".tab span::after", ".panel"], "c55a1d9b"],
   "seating/seat.css": [[".seat.on, .seat.bye", ".seat:is(.on, .bye)", ".seat .foot", ".hh"], "f85a2090"],
   "frame/phone.css": [[...LINE, ".ph-menu", ".ph-menu .ico", ".add1 .ico", ".add1 > span", ":is(.find, .finder)", ":is(.find, .finder) > .ico", ":is(.who, .tl:has(.said) .who) .meta", ".titlerow .who", ".titlerow .who > :not(h1)"], "ea6e70a8"],
 };
@@ -144,6 +145,6 @@ test("the first line of a tool still looks as it does on the ground", () => {
     assert.ok(found.length, `${file} still has them`);
     assert.equal(now, was, `In wedding-tools/${file} one of the rules of the first lines is another one now (${Array.isArray(of) ? of.join("  ") : of}). The page draws the same lines before the tool is there. Bring ${GROUND} to it, look at both, and put ${now} here`);
   }
-  /* where Guests has no room for the field that finds, and so only its magnifier, is said in a line of its own: 2060 is a page of 1802 */
-  assert.ok(part("guests/tabs.js").includes("const tight = (S) => innerWidth <= 1400 || innerWidth <= 2060 && !making(S) && tabsOf(S).length > 3;") && /@container \(max-width: 1802px\) \{ \.row\[data-four\] \.find \{ width: 36px; \}/.test(ground), `Where Guests has only the magnifier is another rule now (tight in wedding-tools/guests/tabs.js). Bring .find in ${GROUND} to it, and that line here`);
+  /* where Guests has no room for the field that finds, and so only its magnifier, is said in a line of its own. With four tabs it is measured, and what they need is --needs in ground.tsx: 884.71 for the names in Geist at 18 px and what stands between, 12.114 for each figure */
+  assert.ok(part("guests/tabs.js").includes("const tight = (S) => { if (innerWidth <= 1400) return true; if (making(S)) return false; const l = tabsOf(S); if (l.length < 4) return false; if (innerWidth < 1772 || innerHeight < 760) return true; const f = facts(S), row = field(\"tabs\")?.offsetWidth || innerWidth - 920; return l.reduce((a, [t, n]) => a + inkOf1(n, \"600 18px\") + inkOf1(\"0\", \"500 18px\") * Math.max(2, String(inTab(f, t)).length) + (t === \"notInvited\" ? 10 : 25), 90) + 190 + 124 + 10 + 24 > row; };") && /@container \(max-width: 1513px\) \{ \.row\[data-four\] \.find \{ width: 36px; \}/.test(ground), `Where Guests has only the magnifier is another rule now (tight in wedding-tools/guests/tabs.js). Bring .find in ${GROUND} to it, and that line here`);
 });

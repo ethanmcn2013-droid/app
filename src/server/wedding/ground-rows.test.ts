@@ -4,6 +4,7 @@ import type { ToolsTab } from "@/components/app/wedding/tools/ground";
 import type { WeddingDoc } from "@/lib/wedding/tools/door";
 import type { Wedding } from "@/lib/wedding/tools/wedding";
 import { part, rules } from "../../../wedding-tools/engine.mjs";
+import { lookAt, OPEN_FROM } from "../../../wedding-tools/host/widths.mjs";
 import { rowsOf } from "./ground-rows";
 import { Couple } from "./tools/engine";
 
@@ -32,15 +33,18 @@ const drawn = (dir: string, files: readonly string[], lines: readonly string[], 
   new Function("innerWidth", "S", `"use strict";\nconst UI = ${JSON.stringify(UI)}, Store = { S }, RG = {}, esc = String, act = () => "", ico = () => "", btn = (t) => t, isPhone = () => false, finderEl = () => "", addEl = () => "", tools = () => "";\n{\n${files.map((f) => part(`${dir}/${f}.js`)).join("\n")}\n${lines.join("\n")}\nreturn tabsEl(S${dir === "money" ? ", facts(S)" : ""});\n}`) as (innerWidth: number, S: object) => string;
 const guests = drawn("guests", ["model", "names"], [line("guests/list.js", /^const making = .*$/m), line("guests/tabs.js", /^const TABS = .*$/m).replace(/, onDesk = .*$/, ";"), line("guests/tabs.js", /^const inTab = .*$/m), line("guests/tabs.js", /^const tabsOf = .*$/m), line("guests/tabs.js", /^const tabsEl = [\s\S]*?^};$/m)], { tab: "", find: "", run: null, adds: false });
 const money = drawn("money", ["model", "plain"], [line("money/view.js", /^ *const tabsEl = .*$/m)], { tab: "costs", side: "", open: null });
-const run = drawn("run", [], [...["isGap", "isOpen", "carersOf", "shortOf", "tabsOf1", "tabsEl"].map((name) => line("run/day.js", new RegExp(`^const ${name} = .*$`, "m")))], { tab: "all" });
+const run = drawn("run", [], [...["isGap", "isOpen", "carersOf", "shortOf"].map((name) => line("run/day.js", new RegExp(`^const ${name} = .*$`, "m"))), line("run/day.js", /^const LEFT1 = [\s\S]*?^};$/m), line("run/day.js", /^const tabsEl = .*$/m)], { tab: "all" });
 
 const read = (html = "") => html.replace(/<[^>]*>/g, "").replace(/&#39;/g, "'").replace(/&amp;/g, "&");
 /** The tabs in what a tool draws: the name, the number, the mark before it, and whether it is the one that is open. */
-const tabsIn = (html: string): ToolsTab[] => [...html.matchAll(/<(h2|button)[^>]*class="(?:tab|tab1|tb1)"([^>]*)>([\s\S]*?)<\/\1>/g)].map(([, , asks, inside]) => {
+const tabsIn = (html: string): ToolsTab[] => [...html.matchAll(/<(h2|button)[^>]*class="(?:tab|tab1|tb1(?: mr1)?)"([^>]*)>([\s\S]*?)<\/\1>/g)].map(([, , asks, inside]) => {
   const n = /<(b|span)[^>]*?(?:class="(?:tn|num)"[^>]*)?>([\d,]+)<\/\1>/.exec(inside!)?.[2], mark = /class="tm (\w+)"/.exec(inside!)?.[1] as ToolsTab["mark"];
   return { name: read(inside!.replace(/<(b|span)[^>]*>[\d,]+<\/\1>/, "")), ...(n && { n: Number(n.replace(",", "")) }), ...(mark && { mark }), ...(/aria-selected="true"/.test(asks!) && { on: true as const }) };
 });
-const bare = (tabs: readonly ToolsTab[], all = true) => tabs.filter((t) => all || !t.wide).map(({ name, n, mark, on }) => ({ name, ...(n !== undefined && { n }), ...(mark && { mark }), ...(on && { on }) }));
+const bare = (tabs: readonly ToolsTab[]) => tabs.map(({ name, n, mark, on }) => ({ name, ...(n !== undefined && { n }), ...(mark && { mark }), ...(on && { on }) }));
+
+/** Windows with every length of Run sheet's row, and both sides of where it turns. The sidebar is folded, and open where there is room for it. */
+const WINDOWS = [900, 910, 933, 960, 1010, 1024, 1060, 1100, 1103, 1104, 1127, 1128, 1200, 1248, 1249, 1280, 1366, 1440, 1441, 1508, 1509, 1536, 1700, 1701, 1808, 1809, 1920, 2000, 2001, 2133, 2560].flatMap((width) => (width < OPEN_FROM ? [56] : [56, 248]).map((side) => ({ width, side, look: lookAt(width, side), ground: width - side - 10 })));
 
 /** This many of the guests look after something on the day, the first of them after most. */
 const helped = (W: Wedding, n: number): Wedding => {
@@ -52,8 +56,9 @@ const helped = (W: Wedding, n: number): Wedding => {
 const weddings = Object.entries(WEDDINGS).flatMap(([name, make]): [string, Wedding][] => {
   const W = make(), people = (of: (h: Wedding["people"]["households"][number], i: number) => object) => ({ ...W, people: { ...W.people, households: W.people.households.map((h, i) => ({ ...h, ...of(h, i) })) } }) as Wedding;
   return [[name, W],
-    ...[1, 2, 3, 5].map((n): [string, Wedding] => [`${name}, with ${n} who help`, helped(W, n)]),
+    ...[1, 2, 3, 5, 9].map((n): [string, Wedding] => [`${name}, with ${n} who help`, helped(W, n)]),
     [`${name}, without a day`, { ...W, day: { ...W.day, day: null as unknown as string } }],
+    [`${name}, without an hour`, { ...W, day: { ...W.day, at: "" } }],
     [`${name}, and nobody was asked`, people((h) => ({ sent: null, people: h.people.map((p) => ({ ...p, reply: null })) }))],
     [`${name}, and everybody was asked`, people((h) => ({ sent: h.sent || W.day.today }))],
     [`${name}, and everybody is coming`, people((h) => ({ sent: h.sent || W.day.today, people: h.people.map((p) => ({ ...p, reply: "yes" })) }))],
@@ -68,10 +73,14 @@ test("the tabs of Guests, Money and Run sheet are the ones the tool draws, with 
     const rows = rowsOfAll(W); assert.ok(rows, name);
     assert.deepEqual(bare(rows.guests.tabs), tabsIn(guests(1920, guestsOf(W))), `Guests: ${name}`);
     assert.deepEqual(bare(rows.money.tabs), tabsIn(money(1920, moneyOf(W))), `Money: ${name}`);
-    for (const [width, wide] of [[1920, true], [1700, false]] as const) assert.deepEqual(bare(rows.run.tabs, wide), tabsIn(run(width, Run.dayOf(W))), `Run sheet in a window of ${width}: ${name}`);
-    seen.add(rows.guests.state).add(rows.money.over).add(`${rows.guests.tabs.length} tabs`).add(rows.run.tabs.some((t) => t.wide) ? "a third name" : "two names");
+    for (const { width, side, look, ground } of WINDOWS) {
+      const drawn = run(look, Run.dayOf(W)), { at, print } = rows.run;
+      assert.deepEqual(bare(at.findLast(({ from }) => from <= ground)!.tabs), tabsIn(drawn), `Run sheet in a window of ${width} beside ${side}: ${name}`);
+      assert.equal(print, drawn.includes('class="lnk pr1"'), `Print in Run sheet: ${name}`);
+    }
+    seen.add(rows.guests.state).add(rows.money.over).add(`${rows.guests.tabs.length} tabs`).add(rows.run.at.length > 1 ? "not room for all of them everywhere" : "room for all of them").add(rows.run.print ? "a sheet to print" : "no hour yet");
   }
-  assert.deepEqual([...seen].sort(), ["1 tabs", "3 tabs", "4 tabs", "a third name", "asks", "bar", "empty", "list", "making", "sum", "two names"], "there are weddings for each of them");
+  assert.deepEqual([...seen].sort(), ["1 tabs", "3 tabs", "4 tabs", "a sheet to print", "asks", "bar", "empty", "list", "making", "no hour yet", "not room for all of them everywhere", "room for all of them", "sum"], "there are weddings for each of them");
 });
 
 test("Guests' ring has as many marks as the tool puts in it, and the ones who can't come stand last", () => {

@@ -308,7 +308,9 @@ const pickUp = (pid) => {
 };
 /* the name in the hand says where it would go, and the table under it answers */
 let aimed = null;
-const answer = (id, txt) => { const e = $(`#tables [data-id="${CSS.escape(id)}"] .rt-cnt`), a = pose.at.get(id); if (e && a) e.textContent = txt ?? a.lab.cnt.txt; };
+const answer = (id, txt) => { const e = $(`#tables [data-id="${CSS.escape(id)}"] .rt-cnt`), a = pose.at.get(id); if (e && a) e.textContent = txt ?? cntOf(T(id), a); };
+/* with somebody in the hand a full table is one to swap at, and says so where its count was */
+const swapsAt = (t) => S.carry && S.view === "room" && !isPhone() && !S.arrange && !S.going && !free(t) && !t.seats.includes(S.carry), cntOf = (t, a) => a.lab.cnt.txt && !a.open && swapsAt(t) ? "Swap" : a.lab.cnt.txt;
 const aimAt = (el) => {
   const inside = inOpen(), near = inside && el?.closest?.("#lens [data-seat]"), told = near ? sayIn(T(S.open), +near.dataset.seat, S.carry) : "", o = !inside && el?.id === "stage" && hold0?.on && hold0.at ? nameUnder(hold0.at) : null, g = inside ? null : o ? $(`#tables [data-id="${CSS.escape(o.t.id)}"]`) : el?.closest?.("#tables .rt[data-id]"), id = g?.dataset.id || null, key = near ? "in|" + near.dataset.seat : id && id + "|" + overSay; if (key === aimed) return; aimed = key; const t = id && T(id), who = S.carry || hold0?.pid;
   $$("#tables .rt.aim").forEach((q) => { q.classList.remove("aim"); answer(q.dataset.id); }); if (t) g.classList.add("aim"); onTable = !!t; const all = !!hold0?.hh && !S.carry, n = all ? nowHH().people.length : 1, said = t && !isPhone() && !hold0?.ph && !!pose.at.get(t.id)?.lab.cnt.txt;
@@ -334,20 +336,20 @@ const moveTo = (toId, i, drop = false) => {
   remember(other ? `${A} and ${B} swapping chairs` : from === to ? `${A} moving round ${inText(to)}` : `${A} to ${inText(to)}`);
   const vis = S.view !== "print" && pose.mode !== "none" && !(S.view === "seat" && isPhone()), p0 = vis && [chairXY(from, a), chairXY(to, i)];
   const spots = from === to ? labSpots() : null, open1 = S.view === "room" ? S.open : null, lands = !!up1 && !rest && from !== to && !!open1 && open1 !== toId; // lands: another table is open. They sit down first, and then one leans over theirs
-  const stood = other && up1 && vis && [spotOf(to, i), nameSpotOf(other)]; if (up1) up1.lands = lands; if (up1 && !lands) { looksUp = false; up1.away = false; } to.seats[i] = pid; from.seats[a] = other;
+  const on1 = card && from === to, stood = other && up1 && vis && [spotOf(to, i, on1), nameSpotOf(other, on1)]; if (up1) up1.lands = lands; if (up1 && !lands) up1.away = false; to.seats[i] = pid; from.seats[a] = other;
   const by = besideNow(pid), stay = other && from !== to ? [[leftAt(pid, from), from], [leftAt(other, to), to]].filter((q) => q[0].length) : []; S.swap = stay.length ? { a: pid, b: other } : null;
   // the ones they came with, when there is no room to bring them along: it is said, since nothing offers it
   const alone = !other && from !== to ? leftAt(pid, from) : [], stays = alone.length && free(to) < alone.length ? ` ${andList(names(alone))} ${alone.length > 1 ? "are" : "is"} still at ${inText(from)}.` : "";
   const both = other && from !== to && `${A} is at ${inText(to)} now, and ${B} has ${P[pid].s} chair at ${inText(from)}.`;
-  S.note = { text: both ? both : other ? `${A} and ${B} swapped chairs.${stay.length ? ` ${stay.map(([l, t], k) => `${l.length > 2 && stay.length > 1 ? `${P[l[0]].n} and ${l.length - 1} more` : andList(names(l))} ${k ? "" : l.length > 1 ? "are still " : "is still "}at ${inText(t)}`).join(", and ")}.` : ""}` : from === to ? (by ? `${A} is ${by} now.` : `${A} moved round the table.`) : `${A} is at ${inText(to)}${by ? `, ${by}` : " now"}.${stays}` };
+  S.note = { text: both && !stay.length ? both : other ? `${A} and ${B} swapped chairs.${stay.length ? ` ${stay.map(([l, t], k) => `${l.length > 2 && stay.length > 1 ? `${P[l[0]].n} and ${l.length - 1} more` : andList(names(l))} ${k ? "" : l.length > 1 ? "are still " : "is still "}at ${inText(t)}`).join(", and ")}.` : ""}` : from === to ? (by ? `${A} is ${by} now.` : `${A} moved round the table.`) : `${A} is at ${inText(to)}${by ? `, ${by}` : " now"}.${stays}` };
   // the card, or the room, shows them where they are now
   S.carry = aimed = null; S.rest = false; chip().classList.remove("on"); S.just = pid; S.hi = lands || rest && !(up1 && open1 === toId) ? null : pid; S.look = S.view === "seat" && (S.queue.length || !isPhone()) ? toId : null; if (S.view === "room") S.open = rest ? up1 && open1 === toId ? toId : null : lands ? open1 : toId;
   if (from === to) {
-    const air = other && !card && held?.how === "up" && vis, two = [onStage(to, i), onStage(to, a)]; drawAll(hand && !card ? { hold: { id: toId, seats: air ? [i, a] : [i], soft: !!up1 } } : {}); if (air) { let left = 2; const done = () => { if (!--left) sat(); }; crossTo(to, a, stood[0] || two[0], stood[1], true, done); return setDown(to, i, { done }); } if (!hand) return glide(to, [[a, i]], { swap: !!other, was: spots });
+    const air = other && held?.how === "up" && vis, two = card ? [cardAt(to, i), cardAt(to, a)] : [onStage(to, i), onStage(to, a)]; drawAll(hand && !card ? { hold: { id: toId, seats: air ? [i, a] : [i], soft: !!up1 } } : {}); if (air) { let left = 2; const done = () => { if (!--left) sat(); }; crossTo(to, a, stood[0] || two[0], stood[1], true, done, card); return setDown(to, i, { card, done }); } if (!hand) return glide(to, [[a, i]], { swap: !!other, was: spots });
     if (other) glide(to, [[i, a]], { was: spots }); return setDown(to, i, { card, done: sat });
   }
   if (!vis || calm) { landed(); return drawAll(); }
-  const hold = [{ id: to.id, seats: [i], soft: !!up1 }, ...(other ? [{ id: from.id, seats: [a], soft: !!up1 }] : [])], b = $(".views").getBoundingClientRect(), at = (c) => ({ x: c.x + b.left, y: c.y + b.top, r: Math.max(3.5, U.dr * c.s * dotScale(c.s)) });
+  const hold = [{ id: to.id, seats: [i], soft: !!up1 }, ...(other ? [{ id: from.id, seats: [a], soft: !!up1 }] : [])], b = up1 ? up1.box : $(".views").getBoundingClientRect(), at = (c) => ({ x: c.x + b.left, y: c.y + b.top, r: Math.max(3.5, U.dr * c.s * dotScale(c.s)) });
   drawAll({ hold }); const p1 = [chairXY(from, a), chairXY(to, i)]; if (up1) { let n = other ? 2 : 1; const end = () => { if (!--n) lands ? leanNext(toId, open1, up1.last) : sat(); }; if (other) crossTo(from, a, stood[0] || at(p0[1]), stood[1], false, end); return setDown(to, i, { done: end }); }
   let left = hand ? 2 : 1; const done = () => { if (!--left) sat(); }, go = [...(hand ? [] : [[[at(p0[0]), at(p1[1])], [to, i]]]), ...(other ? [[[at(p0[1]), at(p1[0]), "arc"], [from, a]]] : [])];
   if (hand) setDown(to, i, { done }); fly(go.map((q) => q[0]), 0, done, go.map((q) => q[1]));

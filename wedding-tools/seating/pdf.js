@@ -21,6 +21,7 @@ const paintRows = async (cv, pg, k, top, pics) => {
     for (let i = 0; i < n; i++) { const u = Math.round(a + (z - a) * i / n), v = Math.round(a + (z - a) * (i + 1) / n); if (v <= u) continue; c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.beginPath(); c.rect(0, u, cv.width, v - u); c.clip(); c.setTransform(k, 0, 0, k, 0, -top); if (q.over) c.globalCompositeOperation = "multiply"; c.drawImage(pics[q.art], q.x, q.y, q.w, q.h); c.restore(); await rest(true); }
   }
   for (const q of pg.it) {
+    if (q.screen) continue; // the crease is only on the screen
     if (q.leaf) {
       if (q.y > y1 || q.y + q.h < y0) continue; c.save(); if (q.r) { c.translate(q.x + q.w / 2, q.y + q.h / 2); c.rotate(q.r * Math.PI / 180); c.translate(-q.w / 2, -q.h / 2); } else c.translate(q.x, q.y); c.scale(q.s, q.s); paintLeaf(c, leafArt(q.leaf, q.mini)); c.restore(); await rest(!q.mini);
     } else if (q.d && !q.low) line(q);

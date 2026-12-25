@@ -187,7 +187,9 @@ const hundredths = (l) => {
   const all = l.reduce((a, b) => a + b, 0), real = l.map((x) => (all ? x * 100 / all : 0)), out = real.map((x) => (x > 0 ? Math.max(1, Math.floor(x)) : 0)); if (!all) return out; let left = 100 - out.reduce((a, b) => a + b, 0);
   for (const i of l.map((x, i) => i).filter((i) => l[i]).sort((a, b) => real[b] - out[b] - (real[a] - out[a]))) if (left > 0) { out[i]++; left--; } while (left < 0) { out[out.indexOf(Math.max(...out))]--; left++; } return out;
 };
-const facts = (S) => {
+/* What was counted once for what the page shows is kept: one answer asks for it thirty times, and with 320 guests that alone stopped the page for a frame. A change counts in its own copy while it changes it, so that is always counted anew.  facts.shown   what the page shows (store.js) */
+const counted = new WeakMap(), facts = (S) => { if (S !== facts.shown?.()) return countAll(S); let f = counted.get(S); if (!f) counted.set(S, (f = countAll(S))); return f; };
+const countAll = (S) => {
   const f = { households: S.households.length, toReply: 0, askNext: 0, quiet: 0 }, EACH = ["guests", "yes", "no", "waiting", "notInvited", "adults", "children"];
   for (const k of EACH) f[k] = f["day" + cap(k)] = f["evening" + cap(k)] = 0;
   Object.assign(f, { unnamed: 0, dayUnnamed: 0, eveningUnnamed: 0, notes: 0, changed: 0, diets: 0, allergies: 0, needs: 0, foodOpen: 0, foodNew: 0, cardsOpen: 0 });
@@ -1856,8 +1858,10 @@ const hoursOf = (day) => {
 };
 const usually = (u, h, photo) => {
   if (u.id === "photographer" && photo) return photo.from; if (u.id === "leaves" && photo) return photo.to; if (u.id === "last") return h.ends + 120 < u.by ? u.by : Math.min(LAST, h.ends + 180);
-  if (u.id === "evening") return h.evening; if (u.on === "evening") return h.ends + (u.by < 0 && h.k < .7 ? -15 : u.by); return u.by < 0 ? Math.max(u.first && h.at > u.first + 60 ? u.first : 0, h.at + u.by) : h.at + five(u.by * h.k);
+  if (u.id === "evening") return h.evening; if (u.on === "evening") return h.ends + (u.by < 0 && h.k < .7 ? -15 : u.by); return u.by < 0 ? Math.max(u.first && h.at > u.first + 60 ? u.first : 0, h.at + u.by) : h.at + after(u, h.k);
 };
+/* Less time than usual until the evening guests: that comes off the drinks, which have an hour and a half. Nothing begins before the ceremony is over, and the tables and the speeches keep their time before dinner. Only when it is very tight all of it gets closer together */
+const after = (u, k) => { const dinner = five(195 * k); return k >= .72 ? (u.by <= 70 ? u.by : dinner - 195 + u.by) : Math.max(five(u.by * k), u.id === "drinks" ? 45 : u.by <= 70 ? 40 : 0); };
 /* what is kept, as a minute of the day. The other way round it is hang(): m as it is kept for this thing. Whatever is before the evening hangs on the ceremony, and the end of the night on nothing */
 const AT = /^(ceremony|evening)([+-]\d{1,4})$/, minuteOf = (at, h) => { const m = AT.exec(at); return between(m ? h[m[1] === "ceremony" ? "at" : "evening"] + +m[2] : at, 0, LAST); };
 const hang = (W, id, m) => {
@@ -1894,7 +1898,7 @@ const dayOf = (W) => { if (!days.has(W)) days.set(W, workOut(W)); return days.ge
 const workOut = (W) => {
   const run = W.run || NONE, h = hoursOf(W.day), photo = photoOf(W), live = liveOn(W), had = new Map(run.list.map((x) => [x.id, x])), find = finder(W), n = heads(W), f = G.facts(guestsOf(W)), usual = Object.fromEntries(USUAL.map((u) => [u.id, usually(u, h, photo)]));
   const place = W.day.place || "", rite = costOf(W, OF.get("ceremony").book), there = had.get("ceremony")?.where || (rite?.who && CHURCH.test(rite.who) ? rite.who : ""), two = !!there && G.fold(there) !== G.fold(place); // two: they get married in one place and eat in another
-  if (two) usual.drinks += 30; for (const k in usual) usual[k] = between(usual[k], 0, LAST);
+  if (two) usual.drinks = Math.max(usual.onward + 15, Math.min(usual.drinks + 30, usual.tables - 15)); for (const k in usual) usual[k] = between(usual[k], 0, LAST);
   const later = f.eveningYes || f.eveningWaiting || f.eveningNotInvited, some = (u) => (u.id === "onward" ? two : u.id === "evening" ? h.eveningTold && !!W.day.eveningAt || later : true);
   const one = (id) => {
     const u = OF.get(id), x = had.get(id) || { id }, own = !u, told = id === "ceremony" ? h.told && "guests" : id === "evening" ? h.eveningTold && "guests" : /^(photographer|leaves)$/.test(id) && photo ? "money" : null, moved = x.at !== undefined && id !== "ceremony" && id !== "evening", plan = moved ? minuteOf(x.at, h) : usual[id];
@@ -1969,6 +1973,7 @@ return { of, dayOf, nowOf, sheetOf, textOf, faults, tidied, mended, onDay, usual
    Each takes a wedding whose run and day are copies of its own, changes them, and gives back the sentence to show. null: nothing changed, or it is not there any more. m is always a minute of the day (words.js).
      the day     hour("ceremony" | "evening", m)  for all the tools: it stands in the details of the day, and what hangs on it goes along
                  move(id, m, after)  after: what comes after it goes along, up to the next hour that others were told      long(id, minutes, after)      usual(id)  its time is as usual again
+                 these([ids], by)  only these, all by as many minutes
      things      add(line, id)  line: what readLine() made of some words, or the same with where and note. A usual thing is moved or comes back, and is never there twice.  id: from newOwn(), or none      out(id)      back(id)
      words       say(id, words)  "" for a usual one: as usual      place(id, words)      note(id, words)      who(id, [ids])
      sharing     give(id, on, name)  id: a guest, or one of the couple. name: for somebody who isn't on the list, with an id from newOwn()      take(id)      along("tables" | "food", true | false)  whether that goes along to who has it
@@ -2006,6 +2011,8 @@ const CHANGE = {
     if (onItsOwn(id)) return CHANGE.hour(S, id, m, after === "alone"); const D = now(S), x = inDay(D, id), by = x && minute(m) ? m - x.plan : 0; if (!by || !set(S, id, at(S, D, id, m))) return null;
     return `${isAt(x, m)} now${along(after ? shift(S, D, behind(D, id), by) : 0)}.`;
   },
+  /* these ones and nobody else, all by as much: "The family photos and the drinks are 30 minutes later now." */
+  these: (S, ids, by) => { const D = now(S), l = [].concat(ids).filter((id) => inDay(D, id) && !onItsOwn(id)); return Number.isInteger(by) && by && l.length && shift(S, D, l, by) ? `${((t) => t[0].toUpperCase() + t.slice(1))(names(l.map((id) => inDay(D, id).the)))} ${l.length > 1 || isMany(inDay(D, l[0])) ? "are" : "is"} ${lasts(Math.abs(by))} ${by > 0 ? "later" : "earlier"} now.` : null; },
   long: (S, id, minutes, after = false) => {
     const D = now(S), x = inDay(D, id); if (!x || !Number.isInteger(minutes) || minutes < 0 || minutes > 1440 || minutes === x.long || !set(S, id, { long: minutes === USUAL.find((u) => u.id === id)?.long ? undefined : minutes })) return null;
     return `${x.what}: ${lasts(minutes)} now${along(after ? shift(S, D, behind(D, id), minutes - x.long) : 0)}.`;

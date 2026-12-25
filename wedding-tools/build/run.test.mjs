@@ -185,3 +185,9 @@ test("whom one can call: the usual word, no sum and no surprise, and a number th
   assert.ok(!/Lads|[Ss]urprise|Mam|2k|450|900|1,200|owes|ask Mara/.test(said), said.match(/.{30}(?:Lads|[Ss]urprise|Mam|2k|450|900|1,200|owes|ask Mara).{30}/)?.[0]);
   assert.equal(s.list.find((x) => x.id === "dance").call, null); assert.equal(s.list.find((x) => x.id === "cake").call, null); assert.deepEqual(s.list.find((x) => x.id === "photographer").call, { who: "Lark Studio", phone: "+353 (0)87 555 0119" });
 });
+
+test("the ceremony is over before anything after it begins, however late it is moved, and the drinks give the time", () => {
+  for (const m of [h(13), h(14), h(14, 30), h(14, 45), h(15), h(16), h(17)]) { const [W] = m === h(14) ? [mara()] : does(mara(), "move", "ceremony", m), at = (id) => one(W, id), over = m + 40; for (const id of ["photos", "drinks", "tables", "speeches", "dinner"]) is(at(id).at >= over, true, `${id} at ${at(id).at}, and the ceremony is on until ${over}`); is(at("drinks").at <= at("tables").at && at("tables").at <= at("speeches").at && at("speeches").at <= at("dinner").at, true, "in their order"); }
+  const [W] = does(mara(), "move", "ceremony", h(14, 30)); is(one(W, "photos").at, h(15, 10)); is(one(W, "drinks").at, h(15, 30)); is(one(W, "tables").at, h(16, 45)); is(one(W, "dinner").at, h(17, 30));
+  const [N, said] = does(does(mara(), "move", "ceremony", h(14, 30), "alone")[0], "these", ["photos", "drinks"], 30); is(said, "The family photos and the drinks are 30 minutes later now."); is(one(N, "photos").at, h(15, 10)); is(one(N, "drinks").at, h(15, 30)); is(one(N, "tables").at, h(16, 30));
+});
