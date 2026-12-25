@@ -21,6 +21,7 @@
   --window: rgba(255, 255, 255, .66); --board: rgba(255, 255, 255, .03); --board-line: rgba(255, 255, 255, .08); --grid: rgba(255, 255, 255, .2); --drop-in: rgba(255, 255, 255, .06); --said: rgba(255, 255, 255, .66); --mark: rgba(16, 185, 129, .5); --tip: #111111; --on-tip: var(--fg); --btn: var(--wash); --away: .26; --away-say: .6; --up: .36; --sheet: 1; --hand: none; --hand-table: none;
   --well: var(--panel); --pencil: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23fff' stroke-opacity='.6' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m3.2 12.8.6-2.6 6.9-6.9a1.1 1.1 0 0 1 1.6 0l.4.4a1.1 1.1 0 0 1 0 1.6l-6.9 6.9z'/%3E%3C/svg%3E");
   --written: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23fff' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m3.5 8.3 2.8 2.7 6.2-6.3'/%3E%3C/svg%3E");
+  --card-edge: var(--v3-border, #2c2c2c); /* a card that lies in the page has the edge of every other card in the app */
   --ring: inset 0 0 0 1px var(--rule); --ring-soft: inset 0 0 0 1px var(--rule-soft); --ring-field: inset 0 0 0 1px var(--rule-2); --ring-on: inset 0 0 0 2px var(--fg);
   --ease: cubic-bezier(0.23, 1, 0.32, 1); --travel: cubic-bezier(0.32, 0.72, 0, 1);
   /* every line that is read is 15 in white at .72. 13 is for the words in the drawing of the room and for what stands under a person's name, 12 for the key on a button. A phone keeps its own */
