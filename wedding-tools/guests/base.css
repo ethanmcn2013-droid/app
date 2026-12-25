@@ -8,6 +8,8 @@
      What lies on top has the app's shadow and an edge as strong as a button's. --edge is that edge where there is no button's ground under it */
   --canvas: var(--v3-sunken, #181818); --panel: var(--v3-canvas, #1c1c1c); --raise: var(--v3-surface, #232323); --over: var(--v3-surface, #232323);
   --on-top: var(--ring), 0 16px 40px rgba(0,0,0,.55); --edge: rgba(255,255,255,.194);
+  /* one of two or three, as in the app's Calendar: --track is what they lie on, --picked the one that is chosen, with its edge */
+  --track: var(--v3-fill, rgba(255,255,255,.07)); --picked: var(--v3-surface, #232323); --picked-edge: var(--v3-shadow-1, 0 1px 2px rgba(0,0,0,.45)), 0 0 0 1px var(--v3-border, #2c2c2c);
   --fg: #fff; --fg2: rgba(255,255,255,.72); --fg3: rgba(255,255,255,.60); --faint: rgba(255,255,255,.36); --on-fg: #111;
   --rule: rgba(255,255,255,.16); --rule-soft: rgba(255,255,255,.09); --rule2: rgba(255,255,255,.36);
   --wash: rgba(255,255,255,.04); --fill: rgba(255,255,255,.08); --chosen: rgba(255,255,255,.14); --point: rgba(255,255,255,.06); --key: rgba(17,17,17,.14);
@@ -55,13 +57,12 @@ h1, h2, h3, p, li, bdi { overflow-wrap: anywhere; }
 .anim .btn { transition: transform calc(120ms * var(--slow)) var(--ease); } .anim .btn:not(:disabled):active { transform: scale(.985); }
 
 /* one of a few */
-/* one edge round all of them and a line between. The one that is chosen is filled and white, the same as in Money and Seating (LOOK.md) */
-.seg { display: flex; border-radius: 8px; box-shadow: var(--ring); }
-.seg button { flex: 1 1 0; min-height: 40px; padding: 4px 14px; text-align: center; white-space: nowrap; color: var(--fg2); }
-.seg button:first-child { border-radius: 8px 0 0 8px; } .seg button:last-child { border-radius: 0 8px 8px 0; } .seg button + button { box-shadow: inset 1px 0 0 var(--rule); }
-.seg button[aria-pressed="true"] { color: var(--fg); background: var(--chosen); }
-.seg button[aria-pressed="false"]:hover { color: var(--fg); background: var(--point); } .seg button:focus-visible { z-index: 1; }
-.phone .seg button { min-height: 44px; }
+/* as in the app's Calendar: they lie on a track, and the one that is chosen has a ground and an edge of its own. The same in Money and Seating (LOOK.md) */
+.seg { display: flex; padding: 2px; border-radius: 8px; background: var(--track); }
+.seg button { position: relative; flex: 1 1 0; min-height: 36px; padding: 2px 14px; border-radius: 6px; text-align: center; white-space: nowrap; color: var(--fg2); } .seg button::before { content: ""; position: absolute; inset: -2px; }
+.seg button[aria-pressed="true"] { color: var(--fg); background: var(--picked); box-shadow: var(--picked-edge); }
+.seg button[aria-pressed="false"]:hover { color: var(--fg); } .seg button:focus-visible { z-index: 1; }
+.phone .seg button { min-height: 40px; }
 
 /* fields */
 .form { display: flex; flex-direction: column; gap: 16px; }
