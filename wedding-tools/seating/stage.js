@@ -112,6 +112,7 @@ const fitWords = (t, s, turns, room, lines, out) => {
     if (leafy(s)) for (const fs of sizes) { const w = r * .76, h = w * LEAF[1] / LEAF[0], gap = cs + 5, all = h + 5 + .72 * fs + gap, y = all / 2 - gap; if (chord(Math.max(Math.abs(y), Math.abs(y - .72 * fs))) >= textW(t.name, fs, 600) + (fs < fs0 ? 5 : 8)) return { ...two({ x: 0, y }, { x: 0, y: y + gap }, fs), leaf: { x: 0, y: (h - all) / 2, w } }; }
     if (weeLeaf(s)) for (const fs of sizes) { const w = 18, h = w * LEAF[1] / LEAF[0], gap = cs + 2, all = h + 3 + .72 * fs + gap, y = all / 2 - gap; if (chord(Math.max(Math.abs(y), Math.abs(y - .72 * fs))) >= textW(t.name, fs, 600) + 3 && chord(y + gap) >= cw + 3) return { ...two({ x: 0, y }, { x: 0, y: y + gap }, fs), leaf: { x: 0, y: (h - all) / 2, w } }; }
     for (const fs of sizes) { const nw = textW(t.name, fs, 600), gap = cs + (fs < 15 ? 2 : 5); for (let y = -2; y > -12; y--) if (chord(Math.abs(y - fs * .72)) >= nw + 2 && chord(y + gap + 1) >= cw + 2) return two({ x: 0, y }, { x: 0, y: y + gap }, fs); }
+    if (isPhone() && lines > 0) { const nw = textW(t.name, 12, 600); if (Math.max(Math.hypot(nw / 2, 11), Math.hypot(cw / 2, 12)) <= r + 4 && amongChairs(t, s, dotScale(s), nw, -11, cw, 12)) return two({ x: 0, y: -2 }, { x: 0, y: 12 }, 12); } // on a small phone the two lines may run over the edge of the table by a hair, before the count is left out
     if (/[ -]/.test(t.name)) for (const fs of sizes) { const [a, b] = halves(t.name, fs), lh = fs + 1, gap = cs + (fs < 15 ? 2 : 4), y = (.72 * fs - lh - gap) / 2; if (b && chord(Math.abs(y - fs * .72)) >= textW(a, fs, 600) + 2 && chord(Math.max(Math.abs(y + lh), Math.abs(y + lh - fs * .72))) >= textW(b, fs, 600) + 2 && chord(y + lh + gap + 1) >= cw + 2) return two({ txt: a, more: b, lh, x: 0, y }, { x: 0, y: y + lh + gap }, fs); }
     const fs = fs0, nw = textW(t.name, fs, 600); if (chord(fs * .4) >= nw + 6) return { ...two({ x: 0, y: fs * .35 }, { x: 0, y: hy * s + cs + 4 }), low: cs + 6 };
     return under();
@@ -175,7 +176,7 @@ const floorPose = (R, mode) => {
   } else if (V.up && mode === "floor") {
     // a name under its table costs a line of floor. So every name goes inside, on tables as big as that leaves room for; and then, when
     // there is a place for it under every table, whose table it is, for a table a little smaller
-    const inside = (z) => [...(z * U.R > 27 ? [labelOf] : []), inner].map((f) => new Map(S.tables.map((t) => [t.id, t.shape === "round" ? f(t, z, turnsOf(t)) : labelOf(t, z, turnsOf(t))]))).find((l) => [...l.values()].every((q) => q && !q.out && !q.low));
+    const inside = (z) => [...(z * U.R > 22 ? [labelOf] : []), inner].map((f) => new Map(S.tables.map((t) => [t.id, t.shape === "round" ? f(t, z, turnsOf(t)) : labelOf(t, z, turnsOf(t))]))).find((l) => [...l.values()].every((q) => q && !q.out && !q.low));
     const fig = [R.w, R.h, ...S.tables.map((t) => [t.id, t.shape, t.cap, t.sides, (t.rot || 0) % 180])].join(), had = S.arrange && floorPose.kept?.fig === fig ? floorPose.kept.z : 0, far = (z) => 24 + (.62 - z) * 200;
     // the one just put down stays where it was put, or settles a little with the rest
     const fit = (z, most) => gather(V, z, stay, most) || (stay && gather(V, z, stay, most, null, false, 36 + Math.max(0, (had || .5) - z) * 250));
@@ -243,10 +244,10 @@ const floorPose = (R, mode) => {
     const grown = (less) => { const S2 = Math.max(big * less, .5);
     const x = clamp(a.x, B.x + L2 + hx * S2, B.x + B.w - R2 - hx * S2), y = clamp(a.y, B.y + lid + hy * S2, B.y + B.h - (tall ? 14 : lid) - hy * S2);
     const who = offerTable() === o && !S.carry ? nowHH().people : [], bx = ([x0, y0, x1, y1]) => ({ x: x + (x0 + x1) / 2, y: y + (y0 + y1) / 2, hw: (x1 - x0) / 2, hh: (y1 - y0) / 2 }), q1 = o.shape === "long" && o.sides === 1 ? (U.off + U.dr - U.D / 2) / 2 * S2 : 0, [ox, oy] = quarter([0, -q1, 0], a.turns);
-    const firm = [o.shape === "round" ? { x, y, r: hx * S2, hw: hx * S2, hh: hx * S2 } : { x: x + ox, y: y + oy, hw: hx * S2 - Math.abs(ox), hh: hy * S2 - Math.abs(oy) }, ...nameBoxes(o, S2, a.turns, who.length ? offerSeats(o) : [], who).map(bx), ...(!tall ? [] : [bx(o.sides === 2 ? [-108, -hy * S2 - 44, 108, -hy * S2 - 6] : a.turns % 4 === 1 ? [-U.D / 2 * S2 - w1 - 10, -34, -U.D / 2 * S2, 46] : [U.D / 2 * S2, -34, U.D / 2 * S2 + w1 + 10, 46])])];
+    const firm = [o.shape === "round" ? { x, y, r: hx * S2, hw: hx * S2, hh: hx * S2 } : { x: x + ox, y: y + oy, hw: hx * S2 - Math.abs(ox), hh: hy * S2 - Math.abs(oy) }, ...nameBoxes(o, S2, a.turns, who.length ? offerSeats(o) : [], who, ph && o.shape === "round" ? [x - B.x, B.x + B.w - x] : null).map(bx), ...(!tall ? [] : [bx(o.sides === 2 ? [-108, -hy * S2 - 44, 108, -hy * S2 - 6] : a.turns % 4 === 1 ? [-U.D / 2 * S2 - w1 - 10, -34, -U.D / 2 * S2, 46] : [U.D / 2 * S2, -34, U.D / 2 * S2 + w1 + 10, 46])])];
     return { S2, x, y, firm }; };
     let g = grown(1); const way = ph ? null : giveWay(at, o, V, B, grown);
-    if (way) { g = grown(way.less); for (const [id, x, y] of way.put) Object.assign(at.get(id), { x, y }); } else stepBack(at, o, s, B, g.firm, ph ? 60 : 90);
+    if (ph) g = furtherOff(at, o, s, V, B, grown); else if (way) { g = grown(way.less); for (const [id, x, y] of way.put) Object.assign(at.get(id), { x, y }); } else stepBack(at, o, s, B, g.firm, 90);
     const { S2, x, y } = g; Object.assign(a, { x, y, s: S2, open: true, w: 2 * hx * S2, h: 2 * hy * S2 }); a.lab = tall ? { fs: a.lab.fs, cs: a.lab.cs, ...headLab(o, a.turns, S2, a.lab.fs, a.lab.cs), low: 0, out: true, leaf: midLeaf(S2) } : labelOf(o, S2, a.turns, 200);
   }
   return { mode, at, V, s, R, B };
@@ -255,11 +256,11 @@ const floorPose = (R, mode) => {
 const firmAt = (V, some = () => true) => !S.house ? [] : fixed().filter(some).map((o) => { const [x, y] = pt(o.x, o.y, V), w = o.r || o.w / 2, h = o.r || o.h / 2; return { x, y, hw: (V.up ? h : w) * V.kx, hh: (V.up ? w : h) * V.ky }; });
 /* what the names round an open table cover, measured from its middle. The words under a name are at most UNDER wide in the room, over two lines when that is what it takes */
 const UNDER = 130;
-const nameBoxes = (t, s, turns, off, who) => {
-  const d = U.dr * s * dotScale(s) + 9, flat = t.shape === "long" && turns % 2 === 0, two = !flat && gapBetween(t, s, turns) >= 56 ? UNDER : 0;
+const nameBoxes = (t, s, turns, off, who, lims) => {
+  const side = lims && gapBetween(t, s, turns) < 33, d = U.dr * s * dotScale(s) + 9, flat = t.shape === "long" && turns % 2 === 0, two = !flat && gapBetween(t, s, turns) >= 56 ? UNDER : 0;
   return chairs(t, turns).flatMap(([x, y, a], i) => {
     const p = P[t.seats[i] || (off.includes(i) ? who[off.indexOf(i)] : null)]; if (!p) return []; const X = x * s, Y = y * s, c = Math.cos(a), more = p.al || p.needs || p.veg || p.nr;
-    const u = p.al || p.needs ? underName(p, UNDER, Math.abs(c) < .26 ? 0 : two) : "", l2 = textW(u, subSize()) > UNDER ? halves(u, subSize()) : null, w = Math.max(textW(p.n, 15, 600) + (p.al ? 15 : 0), l2 ? Math.max(...l2.map((x) => textW(x, subSize()))) : u ? textW(u, subSize()) : more ? textW("No reply yet", subSize()) + 2 : 0), h = l2 ? 52 : more || flat ? 36 : 20;
+    const u = p.al || p.needs ? underName(p, UNDER, Math.abs(c) < .26 ? 0 : two) : "", l2 = textW(u, subSize()) > UNDER ? halves(u, subSize()) : null, wd = textW(p.n, 15, 600) + (p.al ? 15 : 0), most = !side ? 0 : Math.abs(c) < .26 ? clamp(2 * Math.min(...lims) - 24, 90, 200) : lims[c > 0 ? 1 : 0] - Math.abs(X) - d - 4, by = side && !p.nr && [p.al || p.needs ? underName(p, UNDER) : p.veg ? "Vegetarian" : "", p.veg && !p.al ? "veg" : ""].find((x) => x && wd + 7 + textW(x, subSize()) <= most), w = side ? wd + (by ? 7 + textW(by, subSize()) : 0) : Math.max(wd, l2 ? Math.max(...l2.map((x) => textW(x, subSize()))) : u ? textW(u, subSize()) : more ? textW("No reply yet", subSize()) + 2 : 0), h = side ? 20 : l2 ? 52 : more || flat ? 36 : 20;
     if (flat || (t.shape === "round" && Math.abs(c) < .26)) return [Math.sin(a) < 0 ? [X - w / 2, Y - d - h, X + w / 2, Y] : [X - w / 2, Y, X + w / 2, Y + d + h]];
     return [c > 0 ? [X, Y - 10, X + d + w, Y + h - 10] : [X - d - w, Y - 10, X, Y + h - 10]];
   });
@@ -271,8 +272,8 @@ const bodyOf = (t, a) => {
   if (b.box) p.push({ dx: (b.box[0] + b.box[2]) / 2, dy: (b.box[1] + b.box[3]) / 2, hw: (b.box[2] - b.box[0]) / 2, hh: (b.box[3] - b.box[1]) / 2 }); else if (b.low) p.push({ dx: 0, dy: hy * s + b.low / 2, hw: Math.abs(b.name.x) + textW(b.name.txt, b.fs, 600) / 2, hh: b.low / 2 });
   return p;
 };
-/* On a computer every table stays in the room, and as big as it was. Only one that is in the way of the open table goes somewhere else: to the nearest clear floor, on its own side of it, not into the doorway and rather not on the dance floor. The answer is how big the open table is and who goes where, or null when there isn't enough floor for that. It is looked for in steps of 6 and then of 2, and kept: a table that is open is drawn again with every press */
-const ringOf = (step, n) => Array.from({ length: (2 * n + 1) ** 2 }, (_, i) => [(i % (2 * n + 1) - n) * step, (Math.floor(i / (2 * n + 1)) - n) * step]).map(([x, y]) => [x, y, Math.hypot(x, y)]).filter((q) => q[2] <= n * step).sort((a, b) => a[2] - b[2]), RINGS = ringOf(6, 50), CLOSE = ringOf(2, 3);
+/* On a computer every table stays in the room, and as big as it was. Only one that is in the way of the open table goes somewhere else: to the nearest clear floor, on its own side of it, not into the doorway and rather not on the dance floor. The answer is how big the open table is and who goes where, or null when there isn't enough floor for that. It is looked for in steps of 6 (8 on a phone) and then of 2, and kept: a table that is open is drawn again with every press */
+const ringOf = (step, n) => Array.from({ length: (2 * n + 1) ** 2 }, (_, i) => [(i % (2 * n + 1) - n) * step, (Math.floor(i / (2 * n + 1)) - n) * step]).map(([x, y]) => [x, y, Math.hypot(x, y)]).filter((q) => q[2] <= n * step).sort((a, b) => a[2] - b[2]), RINGS = ringOf(6, 50), WIDE = ringOf(8, 38), CLOSE = ringOf(2, 3);
 const gaveWay = new Map(), GIVES = [1, .95, .9, .85], smaller = (k) => (1 - k) * 900; // what it costs to have the open table smaller, in the pixels the others go
 const giveWay = (at, o, V, B, grown) => {
   const l = S.tables.filter((t) => t !== o).map((t) => { const a = at.get(t.id); return { id: t.id, x: a.x, y: a.y, p: bodyOf(t, a) }; }), g1 = grown(1), key = JSON.stringify([o.id, B, V, l, g1, S.dance.on && [S.dance.x, S.dance.y, S.dance.w, S.dance.h], S.house && [S.house.id, S.house.version]]); if (gaveWay.has(key)) return gaveWay.get(key);
@@ -281,23 +282,68 @@ const giveWay = (at, o, V, B, grown) => {
 };
 /* the last 120 answers */
 const keepIn = (m, key, v) => { if (m.size > 120) m.delete(m.keys().next().value); m.set(key, v); return v; };
-const roomFor = (l, V, B, firm, most) => {
-  const c = firm[0], solid = (x, y, m, g) => ({ x, y, hw: m.hw, hh: m.hh, r: m.r || 0, g }), partsAt = (q, g) => q.p.map((m) => solid(q.x + m.dx, q.y + m.dy, m, g)), x0 = B.x + 10, y0 = B.y + 10, x1 = B.x + B.w - 10, y1 = B.y + B.h - 8;
+const roomFor = (l, V, B, firm, most, ph) => {
+  const rings = ph ? WIDE : RINGS, c = firm[0], solid = (x, y, m, g) => ({ x, y, hw: m.hw, hh: m.hh, r: m.r || 0, g }), partsAt = (q, g) => q.p.map((m) => solid(q.x + m.dx, q.y + m.dy, m, g)), x0 = B.x + 10, y0 = B.y + 10, x1 = B.x + B.w - 10, y1 = B.y + B.h - 8;
   const hits = (x, y, m, o) => { const dx = Math.abs(x - o.x), dy = Math.abs(y - o.y), g = o.g, r1 = m.r || 0; if (dx >= m.hw + o.hw + g || dy >= m.hh + o.hh + g) return false; if (r1 && o.r) { const r = r1 + o.r + g; return dx * dx + dy * dy < r * r; } if (r1 || o.r) { const r = (r1 || o.r) + g, q = r1 ? o : m, a = Math.max(0, dx - q.hw), b = Math.max(0, dy - q.hh); return a * a + b * b < r * r; } return true; };
   const clear = (q, x, y, those) => { for (const m of q.p) { const X = x + m.dx, Y = y + m.dy; for (const o of those) if (hits(X, Y, m, o)) return false; } return true; }, inside = (q, x, y) => { for (const m of q.p) if (x + m.dx - m.hw < x0 || x + m.dx + m.hw > x1 || y + m.dy - m.hh < y0 || y + m.dy + m.hh > y1) return false; return true; };
-  const [dx, dy] = pt(RW / 2, RH - 23, V), hard = [...firm.map((f) => solid(f.x, f.y, f, 8)), ...(S.house ? firmAt(V).map((q) => solid(q.x, q.y, q, 5)) : [solid(dx, dy, { hw: 46 * V.kx, hh: 23 * V.ky }, 5)])], dance = S.dance.on && S.dance.w ? (([x, y]) => [solid(x, y, { hw: S.dance.w * V.kx / 2, hh: S.dance.h * V.ky / 2 }, 6)])(pt(S.dance.x, S.dance.y, V)) : [];
+  const [dx, dy] = pt(RW / 2, RH - 23, V), hard = [...firm.map((f) => solid(f.x, f.y, f, 8)), ...(S.house ? firmAt(V).map((q) => solid(q.x, q.y, q, 5)) : [solid(dx, dy, V.up ? { hw: 23 * V.kx, hh: 46 * V.ky } : { hw: 46 * V.kx, hh: 23 * V.ky }, 5)])], dance = S.dance.on && S.dance.w ? (([x, y]) => [solid(x, y, { hw: (V.up ? S.dance.h : S.dance.w) * V.kx / 2, hh: (V.up ? S.dance.w : S.dance.h) * V.ky / 2 }, 6)])(pt(S.dance.x, S.dance.y, V)) : [];
   const inWay = l.filter((q) => !clear(q, q.x, q.y, hard.slice(0, firm.length))), stay = l.filter((q) => !inWay.includes(q)), turned = (q, x, y) => { const a = Math.atan2(q.y - c.y, q.x - c.x) - Math.atan2(y - c.y, x - c.x); return Math.abs(Math.atan2(Math.sin(a), Math.cos(a))); };
   const go = (order, most) => {
     const put = []; let sum = 0;
     for (const q of order) {
       const rest = [...stay, ...put].sort((a, b) => (a.x - q.x) ** 2 + (a.y - q.y) ** 2 - (b.x - q.x) ** 2 - (b.y - q.y) ** 2), tight = [...hard, ...rest.flatMap((r) => partsAt(r, 3))], roomy = rest.flatMap((r) => partsAt(r, 8)); let best = null, top = most - sum;
       // closer than 8 to another table counts as 24 px of way, and on the dance floor as 70
-      const look = (ax, ay, ring) => { for (const [x, y, r] of ring) { const X = ax + x, Y = ay + y, d = ring === RINGS ? r : Math.hypot(X - q.x, Y - q.y); if (d >= top) { if (ring === RINGS) break; continue; } if (!inside(q, X, Y) || !clear(q, X, Y, tight)) continue; const n = d + (clear(q, X, Y, roomy) ? 0 : 24) + (clear(q, X, Y, dance) ? 0 : 70) + 40 * turned(q, X, Y); if (n < top) { top = n; best = [X, Y]; } } };
-      look(q.x, q.y, RINGS); if (!best) return null; look(...best, CLOSE); sum += top; put.push({ ...q, x: best[0], y: best[1] });
+      const look = (ax, ay, ring) => { for (const [x, y, r] of ring) { const X = ax + x, Y = ay + y, d = ring === rings ? r : Math.hypot(X - q.x, Y - q.y); if (d >= top) { if (ring === rings) break; continue; } if (!inside(q, X, Y) || !clear(q, X, Y, tight)) continue; const n = d + (clear(q, X, Y, roomy) ? 0 : 24) + (clear(q, X, Y, dance) ? 0 : 70) + 40 * turned(q, X, Y); if (n < top) { top = n; best = [X, Y]; } } };
+      look(q.x, q.y, rings); if (!best) return null; look(...best, CLOSE); sum += top; put.push({ ...q, x: best[0], y: best[1] });
     }
     return { put, sum };
   };
   const far = inWay.sort((a, b) => Math.hypot(a.x - c.x, a.y - c.y) - Math.hypot(b.x - c.x, b.y - c.y)), one = go(far, most); return far.length > 1 && go([...far].reverse(), one ? one.sum : most) || one;
+};
+/* On a phone no table leaves the room either, and each keeps its name and its count. There isn't floor enough there for all of them in their own size. So the others are all smaller by the same share, as if the room were further off, each at its own place and with its words where they were, at 12. Only one that the open table or its names would lie on goes to the nearest clear floor.
+   Where there are too many tables for that, all of them make a little room, the nearest the most. In such a room they have no count at rest, and none here */
+const SHARES = [.8, .72, .64, .56, .48, .4], further = new Map();
+/* two lines in the middle of a round table, this wide, from the top of the first to the foot of the second: whether they keep clear of every chair */
+const amongChairs = (t, s, ds, w1, y0, w2, y1) => { const d = U.dr * s * ds + 2, m = (y0 + y1) / 2; return chairs(t, 0).every(([x, y]) => { const X = Math.abs(x * s), Y = y * s; return [[w1, y0, m], [w2, m, y1]].every(([w, a, b]) => !w || Math.hypot(Math.max(0, X - w / 2), Math.max(0, a - Y, Y - b)) >= d && X * X + Y * Y > w * w / 4); }); };
+/* its words, in the middle for as long as they go between the chairs there, and under it when they don't */
+const farLab = (t, turns, s, ds, counted, out) => {
+  if (t.shape === "round" && !out) { const c = counted ? `${taken(t) + coming(t)} of ${t.cap}` : "", y = c ? -2 : 4; if (amongChairs(t, s, ds, textW(t.name, 12, 600), y - 9, textW(c, 12), c ? 12 : y)) return { fs: 12, cs: 12, name: { txt: t.name, x: 0, y }, cnt: { txt: c, x: 0, y: 12 }, low: 0 }; }
+  if (t.shape === "long" && turns % 2) { const q = headLab(t, turns, s, 12, 12); return { fs: 12, cs: 12, name: q.name, cnt: q.cnt, low: 0, out: true, over: !!q.head, box: q.b }; }
+  const txt = cut(t.name, 12, 600, 96), c = counted ? `${taken(t) + coming(t)} of ${t.cap}` : "", y = (t.shape === "long" && t.sides === 1 && turns % 4 === 0 ? U.D / 2 : half(t, turns)[1]) * s + 13, w = Math.max(textW(txt, 12, 600), textW(c, 12)) / 2 + 2; return { fs: 12, cs: 12, name: { txt, x: 0, y }, cnt: { txt: c, x: 0, y: y + 14 }, low: 0, out: true, box: [-w, y - 11, w, y + (c ? 18 : 4)] };
+};
+const farLabs = (l, at, s, ds, counted) => { const all = (out) => new Map(l.map((t) => [t.id, farLab(t, at.get(t.id).turns, s, ds, counted, out)])), m = all(); return outside(l.map((t) => [t, m.get(t.id)])) ? all(true) : m; }; // where a third of them have no room for that, all have them under it
+const furtherOff = (at, o, s0, V, B, grown) => {
+  const l = S.tables.filter((t) => t !== o), key = JSON.stringify([o.id, s0, B, V, l.map((t) => [t.id, t.name, t.cap, taken(t), at.get(t.id)]), grown(1).firm, S.dance.on && [S.dance.x, S.dance.y, S.dance.w, S.dance.h]]); if (!further.has(key)) keepIn(further, key, lookFurther(o, l, at, s0, V, B, grown));
+  const got = further.get(key), g = grown(got.less), s = s0 * got.k, labs = farLabs(l, at, s, dotScale(s0), got.counted); for (const [id, x, y] of got.put) { const t = T(id), a = at.get(id), [hx, hy] = half(t, a.turns); Object.assign(a, { x, y, s, ds: dotScale(s0), lab: labs.get(id), bare: false, w: Math.max(44, 2 * hx * s + 10), h: Math.max(44, 2 * hy * s + 10), dy: 0 }); } return g;
+};
+const lookFurther = (o, l, at, s0, V, B, grown) => {
+  const small = (k, counted) => { const s = s0 * k, labs = farLabs(l, at, s, dotScale(s0), counted); return l.map((t) => { const a = at.get(t.id), p = bodyOf(t, { s, turns: a.turns, lab: labs.get(t.id) }), out = (f) => Math.max(...p.map(f)); return { id: t.id, x: clamp(a.x, B.x + 6 + out((m) => m.hw - m.dx), B.x + B.w - 6 - out((m) => m.hw + m.dx)), y: clamp(a.y, B.y + 6 + out((m) => m.hh - m.dy), B.y + B.h - 6 - out((m) => m.hh + m.dy)), p }; }); };
+  const g1 = grown(1), many = l.length > 14, places = (q) => q.map((r) => [r.id, r.x, r.y]);
+  if (!many) {
+    // the open one a little smaller, the others smaller, or some of them further away: what costs least in all, the cheapest tried first. The open one never so small that its own name doesn't go in, and to the other side of the room is worse than twice as far as next door
+    const long = (put) => put.reduce((n, r) => { const a = at.get(r.id); return n + Math.max(0, Math.hypot(r.x - a.x, r.y - a.y) - 100); }, 0), meet = (p, q, m, n) => shove({ ...m, x: p.x + m.dx, y: p.y + m.dy }, { ...n, x: q.x + n.dx, y: q.y + n.dy }, 1), apart = (those) => those.every((p, i) => those.every((q, j) => j <= i || p.p.every((m) => q.p.every((n) => !meet(p, q, m, n)))));
+    const sizes = SHARES.filter((k) => k > .5).map((k) => { const q = small(k, true); return { k, q, cost: (SHARES[0] - k) * 800 + (q.some((r) => r.p.length > 1 && T(r.id).shape === "round") ? 100 : 0) }; }), firms = [1, .9, .8].map((less) => ({ less, g: less === 1 ? g1 : grown(less) })).filter(({ less, g }) => less === 1 || o.shape !== "round" || textW(o.name, 15, 600) <= 2 * U.R * g.S2 - 14).map(({ less, g }) => ({ less, firm: g.firm, cost: smaller(less) })); let best = null;
+    for (const { a, b, cost } of firms.flatMap((a) => sizes.map((b) => ({ a, b, cost: a.cost + b.cost }))).sort((x, y) => x.cost - y.cost)) { if (best && best.cost <= cost) break; const w = roomFor(b.q, V, B, a.firm, best ? best.cost - cost : 1e9, true); if (!w) continue; const put = new Map(w.put.map((r) => [r.id, r])), all = b.q.map((r) => put.get(r.id) || r), sum = w.sum + cost + long(w.put); if ((!best || sum < best.cost) && apart(all)) best = { less: a.less, k: b.k, counted: true, cost: sum, put: places(all) }; }
+    if (best) return best;
+  }
+  // the largest share at which all of them find room, looked for by halves
+  let last = null; for (const counted of many ? [false] : [true, false]) { let got = null; for (let a = 0, b = SHARES.length - 1; a <= b;) { const i = a + b >> 1, k = SHARES[i], q = small(k, counted), ok = makeRoomFor(q, B, g1.firm, i < SHARES.length - 1 ? 80 : 1e9), one = { less: 1, k, counted, put: places(q) }; if (ok) { got = one; b = i - 1; } else { if (!last || k < last.k) last = one; a = i + 1; } } if (got) return got; } return last;
+};
+/* all of them give a little: away from the open table, and from each other, until none lies on anything. True when that is so. Where a wall is in the way of one, it goes past on the other side */
+const makeRoomFor = (l, B, firm, most) => {
+  const out = (q, f) => Math.max(...q.p.map(f)); for (const q of l) { q.l = out(q, (m) => m.hw - m.dx); q.r = out(q, (m) => m.hw + m.dx); q.u = out(q, (m) => m.hh - m.dy); q.d = out(q, (m) => m.hh + m.dy); q.x1 = B.x + 5 + q.l; q.x2 = B.x + B.w - 5 - q.r; q.y1 = B.y + 5 + q.u; q.y2 = B.y + B.h - 5 - q.d; }
+  const inX = (q, d) => q.x + d >= q.x1 - 1 && q.x + d <= q.x2 + 1, inY = (q, d) => q.y + d >= q.y1 - 1 && q.y + d <= q.y2 + 1, past = (q, f, m, v) => inX(q, v[0]) && inY(q, v[1]) ? v : [...[f.x - f.hw - m.hw - m.dx - q.x - 6, f.x + f.hw + m.hw - m.dx - q.x + 6].filter((d) => inX(q, d)).map((d) => [d, 0]), ...[f.y - f.hh - m.hh - m.dy - q.y - 6, f.y + f.hh + m.hh - m.dy - q.y + 6].filter((d) => inY(q, d)).map((d) => [0, d])].sort((a, b) => Math.hypot(...a) - Math.hypot(...b))[0] || v;
+  // one that stands among the names goes to the nearest place clear of them first, or it could be stuck between two
+  const free = (q, X, Y, g = 6) => q.p.every((m) => firm.every((f) => !shove(f, { ...m, x: X + m.dx, y: Y + m.dy }, g))); for (const q of l) if (!free(q, q.x, q.y)) { const at = WIDE.find(([dx, dy]) => inX(q, dx) && inY(q, dy) && free(q, q.x + dx, q.y + dy)); if (at) { q.x += at[0]; q.y += at[1]; } }
+  for (let n = 0; n < 160; n++) {
+    let busy = false;
+    for (const q of l) for (const f of firm) { if (q.x - q.l >= f.x + f.hw + 6 || q.x + q.r <= f.x - f.hw - 6 || q.y - q.u >= f.y + f.hh + 6 || q.y + q.d <= f.y - f.hh - 6) continue; for (const m of q.p) { const v = shove(f, { ...m, x: q.x + m.dx, y: q.y + m.dy }, 6); if (!v || Math.hypot(...v) <= .5) continue; const [dx, dy] = past(q, f, m, v); q.x += dx; q.y += dy; busy = true; } }
+    for (let i = 0; i < l.length; i++) for (let j = i + 1; j < l.length; j++) { const p = l[i], q = l[j]; if (q.x - q.l >= p.x + p.r + 3 || q.x + q.r <= p.x - p.l - 3 || q.y - q.u >= p.y + p.d + 3 || q.y + q.d <= p.y - p.u - 3) continue; for (const m of p.p) for (const f of q.p) { const v = shove({ ...m, x: p.x + m.dx, y: p.y + m.dy }, { ...f, x: q.x + f.dx, y: q.y + f.dy }, 3); if (!v || Math.hypot(...v) <= .5) continue; p.x -= v[0] / 2; p.y -= v[1] / 2; q.x += v[0] / 2; q.y += v[1] / 2; busy = true; } }
+    for (const q of l) { q.x = clamp(q.x, q.x1, q.x2); q.y = clamp(q.y, q.y1, q.y2); } if (!busy) return true;
+  }
+  // whoever still lies on something, as in a full corner, goes to the nearest place that is clear of everything
+  const alone = (q, X, Y) => free(q, X, Y, 3) && l.every((p) => p === q || X - q.l >= p.x + p.r || X + q.r <= p.x - p.l || Y - q.u >= p.y + p.d || Y + q.d <= p.y - p.u || q.p.every((m) => p.p.every((f) => !shove({ ...f, x: p.x + f.dx, y: p.y + f.dy }, { ...m, x: X + m.dx, y: Y + m.dy }, 1))));
+  for (const q of l) if (!alone(q, q.x, q.y)) { const at = WIDE.find(([dx, dy, d]) => d <= most && inX(q, dx) && inY(q, dy) && alone(q, q.x + dx, q.y + dy)); if (!at) return false; q.x += at[0]; q.y += at[1]; } return true;
 };
 /* the others step back until they are clear of the open table, its names and its heading. One that would have to go further than
    most for that grows smaller as well, with its name under it, as something does that is further off. What still has no place is out of
@@ -330,6 +376,8 @@ let nearT = 0, drewAt = 0; const nearBy = (e) => {
   const go = () => { const wait = drewAt + 360 - performance.now(); if (wait > 0) return void (nearT = setTimeout(go, wait)); const R = areaOf("#canvas"), was = S.open; if (!R || !T(id) || off()) return; S.open = id; try { floorPose(R, "floor"); } finally { S.open = was; } }; nearT = setTimeout(go, e.type === "focusin" ? 20 : 50);
 };
 addEventListener("pointerover", nearBy, { passive: true }); addEventListener("focusin", nearBy);
+/* and on a phone as the finger comes down, some 80 ms before it is a press */
+addEventListener("pointerdown", (e) => { const id = isPhone() && S.view === "room" && !S.arrange && !S.carry && !S.going && e.target.closest?.("#tables .rt")?.dataset.id; if (!id || id === S.open || !T(id)) return; setTimeout(() => { const R = areaOf("#canvas"), was = S.open; if (!R || !T(id) || S.view !== "room" || S.open === id) return; S.open = id; try { floorPose(R, "floor"); } finally { S.open = was; } }); }, { passive: true });
 /* what stands on the floor, as shapes on the screen: the tables with their chairs, and the dance floor */
 const shapes = (at, V, s) => { const l = S.tables.flatMap((t) => { const a = at.get(t.id), [hx, hy] = half(t, a.turns); if (t.shape === "round") return { t, x: a.x, y: a.y, r: hx * s }; if (slant(a.turns)) return beads(t, a.turns).map((q) => ({ t, x: a.x + q.dx * s, y: a.y + q.dy * s, r: q.r * s })); const q = t.sides === 1 ? (U.off + U.dr - U.D / 2) / 2 * s : 0, [dx, dy] = quarter([0, -q, 0], a.turns); return { t, x: a.x + dx, y: a.y + dy, hw: hx * s - Math.abs(dx), hh: hy * s - Math.abs(dy) }; }); if (S.dance.on && S.dance.w) { const [x, y] = pt(S.dance.x, S.dance.y, V); l.push({ t: null, x, y, hw: (V.up ? S.dance.h : S.dance.w) * V.kx / 2, hh: (V.up ? S.dance.w : S.dance.h) * V.ky / 2 }); } return l; };
 /* the words of a standing table, the right way up, and the box they need */
@@ -733,7 +781,7 @@ const drawStage = ({ still = false, how = "", hold = null, pop = null } = {}) =>
     const [hw, hh] = sl ? half(t, tn).map((v) => Math.max(44, 2 * v * a.s + 10)) : [a.w, a.h]; if (sl) hit.setAttribute("transform", `rotate(${f2(sl * 90)})`); else if (hit.hasAttribute("transform")) hit.removeAttribute("transform");
     hit.setAttribute("x", f2(-hw / 2)); hit.setAttribute("y", f2(-hh / 2 + a.dy)); hit.setAttribute("width", f2(hw)); hit.setAttribute("height", f2(hh)); hit.setAttribute("rx", t.shape === "round" ? f2(Math.min(a.w, a.h) / 2) : 12);
     lightIn(glow, t, a, next.V); glow.style.opacity = next.V ? f2(glowOf(t) * (next.mode === "grid" ? .5 : 1)) : 0;
-    const ds = f2(dotScale(a.s)), old = [...dots.children], sm = U.dr * a.s * dotScale(a.s) < 6 ? " sm" : ""; dots.style.setProperty("--z", f2(a.s * dotScale(a.s)));
+    const ds = f2(a.ds || dotScale(a.s)), old = [...dots.children], sm = U.dr * a.s * ds < 6 ? " sm" : ""; dots.style.setProperty("--z", f2(a.s * (a.ds || dotScale(a.s)))); /* ds: one that is further off is the same table, smaller, down to its chairs */
     chairs(t, tn).forEach(([x, y], i) => {
       const held = inSet(hold, t.id, i), p = held ? null : P[t.seats[i]];
       const st = held ? "s" : seatState(t, i, my);
