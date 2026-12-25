@@ -689,6 +689,14 @@ test("both type the same sum, or one of them says that somebody gives nothing af
   assert.deepEqual(budgetIn(await s.all("Undo of what she did before")), { ...AS_IT_WAS, budget: 27_000, own: 20_000 });
 });
 
+test("one says who has paid for something, and the other one takes back something else: what is still to come from them stays as they said", async () => {
+  const s = await two(899), paidOne = (W: Wedding) => costOf(W, "Outfits").pays.find((p) => p.paid)!.id;
+  on("Cake", "rename", "The cake")(s.finn); await s.w.run(HEARD);
+  money("payer", paidOne(s.mara.CORE.core.W), giverOf(s.mara.CORE.core.W, PARENTS)!.id)(s.mara); await s.w.run(HEARD);
+  undoMoney(s.finn); await s.w.run(HEARD);
+  assert.deepEqual(budgetIn(await s.all("he takes back a name")), AS_IT_WAS);
+});
+
 test("one adds something or takes something out, and then the other one types what it is in all: that stays when the first one presses Undo", async () => {
   const budget = money("setBudget", euro(26_000)), rose = from("Aunt Rose", 1000), out = money("moneyOut", { amount: euro(500) });
   const cases: [string, Press, Press, Record<string, unknown>, Record<string, unknown>][] = [
@@ -696,6 +704,7 @@ test("one adds something or takes something out, and then the other one types wh
     ["Aunt Rose, and the budget", rose, budget, { budget: 26_000, own: 18_000, "Aunt Rose": 1000 }, { budget: 26_000, own: 19_000 }],
     ["Aunt Rose, and their own money", rose, money("weGive", euro(19_000)), { budget: 27_000, own: 19_000, "Aunt Rose": 1000 }, { budget: 26_000, own: 19_000 }],
     ["more from her mam, and what she gives", from(MAM, 500), giver(MAM, "gives", euro(6000)), { budget: 26_500, [MAM]: 6000 }, { budget: 26_500, [MAM]: 6000 }],
+    ["less from his parents, and how much of theirs is here", giver(PARENTS, "gives", euro(1600)), giver(PARENTS, "hereIs", euro(2900)), { budget: 24_400, [PARENTS]: 2900, [`${PARENTS}, 2026-09-01`]: undefined }, { [`${PARENTS}, 2026-09-01`]: 100 }],
     ["the budget, and how much of her mam's is here", budget, giver(MAM, "hereIs", euro(2800)), { budget: 26_000, own: 19_000, [`${MAM}, some day`]: 1200 }, { [`${MAM}, some day`]: 1200 }],
   ];
   for (const [i, [what, first, then, both, undone]] of cases.entries()) for (const way of ["heard", "at once", "an hour later"]) {
@@ -704,9 +713,11 @@ test("one adds something or takes something out, and then the other one types wh
     if (way === "an hour later") { s.finn.nav.onLine = false; then(s.finn); await s.w.run(HOUR); s.finn.nav.onLine = true; s.finn.tell("online"); }
     else { await s.w.run(way === "heard" ? HEARD : SAVED); then(s.finn); }
     await s.w.run(HEARD);
-    assert.deepEqual(budgetIn(await s.all(at)), { ...AS_IT_WAS, ...both }, at);
+    const is = (o: object) => JSON.parse(JSON.stringify({ ...AS_IT_WAS, ...o })) as unknown;
+    if (way === "heard" && what.startsWith("less")) continue; // then he can't say that more is here than they give
+    assert.deepEqual(budgetIn(await s.all(at)), is(both), at);
     undoMoney(s.mara); await s.w.run(HEARD);
-    assert.deepEqual(budgetIn(await s.all(`${at}, and she presses Undo`)), { ...AS_IT_WAS, ...undone }, `${at}, and she presses Undo`);
+    assert.deepEqual(budgetIn(await s.all(`${at}, and she presses Undo`)), is(undone), `${at}, and she presses Undo`);
   }
 });
 

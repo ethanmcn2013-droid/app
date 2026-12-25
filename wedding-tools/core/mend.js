@@ -293,16 +293,16 @@ const { onto, meeting, ready, listed, nothingLost, upon, knownIn, knownOf, budge
      last sum counts, as it did
      budgeted(a, b, op, who)   that, for one press. a, b: the money before it and after it. op, who: which press it was, and about whom */
   const paidBy = once((m) => { const out = new Map(), add = (l, k) => { for (const x of l || []) out.set(x.from, (out.get(x.from) || 0) + k * x.amount); }; for (const c of m.costs) { for (const p of paid(c.pays)) add(p.parts, 1); add(c.backTo, -1); } return (id) => out.get(id) || 0; }), givesOf = (m, p) => (p ? Math.max(p.promised || 0, paidBy(m)(p.id)) : 0); // the same as in money/plain.js
-  /* what is still to come, as Money shows it: has somebody paid before their money came, then that much of it must be here already (coming, in money/plain.js). Every press about the budget writes it down like that, so only what is different from there is what they did */
+  /* what is still to come, as Money shows it: has somebody paid before their money came, then that much of it must be here already (coming, in money/plain.js). Every press about the budget writes it down like that, so only what is different from there is what they did. A payment alone writes nothing down, and what they said stays as it is */
   const shown = once((m) => (m.budget == null ? m : M.renew({ ...m, people: m.people.map((p) => ({ ...p })) }, "shown")));
   const coming = (p) => byIds((p?.gifts || []).filter((g) => !g.on)), both2 = (a, b) => new Set([...a.keys(), ...b.keys()]), sums = (m) => { const all = m.people.slice(1).reduce((n, p) => n + givesOf(m, p), 0), budget = m.budget == null ? all : Math.max(m.budget, all); return { budget, own: budget - all }; };
   const budgeted = (a, b, op = "", who = null) => {
-    const A = byIds(shown(a).people), B = byIds(shown(b).people), us = [a, b].map((m) => m.people[0]?.id), was = sums(a), is = sums(b), gives = {}, come = {}, before = {};
+    const said = [a, b].map((m) => byIds(m.people)), open = (p) => (p?.gifts || []).filter((g) => !g.on), A = byIds(shown(a).people), B = byIds(shown(b).people), us = [a, b].map((m) => m.people[0]?.id), was = sums(a), is = sums(b), gives = {}, come = {}, before = {};
     for (const id of both2(A, B)) {
       const p = A.get(id), q = B.get(id), n = us.includes(id) || (p?.promised || 0) === (q?.promised || 0) ? 0 : givesOf(b, q) - givesOf(a, p), G = coming(p), H = coming(q); if (n) { gives[id] = n; const k = paidBy(a)(id); if (k) before[id] = k; }
       /* each of them by its id: how much more, on what day, and whether that day is new. What two of them said is to come on one day is one amount (level, in money/plain.js), so it can have the other one's id by now: as */
       const day = (g) => g.due ?? null, as = new Map([...H.values()].filter((y) => !G.has(y.id)).flatMap((y) => { const x = [...G.values()].find((x) => !H.has(x.id) && day(x) === day(y)); return x ? [[y.id, x], [x.id, null]] : []; }));
-      const l = [...both2(G, H)].filter((g) => as.get(g) !== null).map((g) => { const x = as.get(g) || G.get(g), y = H.get(g), moved = !!x && !!y && day(x) !== day(y); return [g, (y?.amount || 0) - (x?.amount || 0), day(y || x), ...(moved || as.has(g) ? [moved] : []), ...(as.has(g) ? [x.id] : [])]; }).filter(([, n, , ...more]) => n || more.length); if (l.length) come[id] = l;
+      const l = alike(open(said[0].get(id)), open(said[1].get(id))) ? [] : [...both2(G, H)].filter((g) => as.get(g) !== null).map((g) => { const x = as.get(g) || G.get(g), y = H.get(g), moved = !!x && !!y && day(x) !== day(y); return [g, (y?.amount || 0) - (x?.amount || 0), day(y || x), ...(moved || as.has(g) ? [moved] : []), ...(as.has(g) ? [x.id] : [])]; }).filter(([, n, , ...more]) => n || more.length); if (l.length) come[id] = l;
     }
     const p = op === "hereIs" && (B.get(who) || b.people[0]), here = p && [p.id, sum(p.gifts.filter((g) => g.on))], names = Object.fromEntries([...new Set([...Object.keys(gives), ...Object.keys(come), ...(p ? [p.id] : [])])].map((id) => [id, (B.get(id) || A.get(id)).name]));
     const one = b.people[0] || a.people[0], some = Object.keys(gives).length > 0, none = b.budget == null && a.budget != null, own = !some && (a.budget ?? null) === (b.budget ?? null) ? 0 : is.budget - was.budget - Object.values(gives).reduce((n, x) => n + x, 0);
@@ -313,7 +313,11 @@ const { onto, meeting, ready, listed, nothingLost, upon, knownIn, knownOf, budge
      here. Those are the last word in every version that is kept for Undo as well, and they are as they stand now. The budget and their own money are two words for one thing, and the later one counts */
   const budgetedBy = (a, b, typed = []) => {
     const { id, l } = budgeted(a, b), A = byIds(a.people), B = byIds(b.people), is = sums(b), more = [], own = typed.findLast((x) => x === "budget" || x === "own");
-    for (const x of new Set(typed)) { const here = x.startsWith("here "), who = here ? x.slice(5) : x, p = B.get(who), q = p || A.get(who); if (!q || x === "budget" || x === "own" || here && !p) continue; more.push(here ? { here: [who, sum(p.gifts.filter((g) => g.on))], names: { [who]: q.name } } : { set: [who, givesOf(b, p)], names: { [who]: q.name } }); }
+    for (const x of new Set(typed)) {
+      const here = x.startsWith("here "), who = here ? x.slice(5) : x, p = B.get(who), q = p || A.get(who); if (!q || x === "budget" || x === "own" || here && !p) continue;
+      if (here && l[0]?.gives?.[who] && !p.gifts.some((g) => !g.on)) { const { [who]: _, ...gives } = l[0].gives, { [who]: _1, ...come } = l[0].come || {}; l[0] = { ...l[0], gives, come }; } // more of it is here than they give: so they give that much, and not that much more
+      more.push(here ? { here: [who, sum(p.gifts.filter((g) => g.on))], names: { [who]: q.name } } : { set: [who, givesOf(b, p)], names: { [who]: q.name } });
+    }
     if (own) more.push(b.budget == null ? { set: ["budget", null], none: true } : { set: [own, is[own]] }); return { id, l: [...l, ...more] };
   };
   /* the presses one after the other. What was done and taken back again is as if it had never been: then a sum that was typed isn't the last word either. Can't it be read, it counts as nothing said */
