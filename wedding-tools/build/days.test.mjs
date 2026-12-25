@@ -22,9 +22,20 @@ test("a day has its year only when it is more than eleven months away, before or
   }
 });
 
+/** What Guests says to others, and the sample wedding: as it is, and in the summer after next. */
+function saying() {
+  const { guestsOf, WEDDINGS } = rules({ samples: true }), W = WEDDINGS.mara();
+  const { message, venueWords } = new Function("CORE", "Core", `"use strict"; ${["core/couple.js", "guests/model.js", "guests/names.js", "guests/say.js"].map(part).join("\n")}\nreturn { message, venueWords };`)({ core: { links: {} } }, { W });
+  return { S: guestsOf(W), message, venueWords, later: (S) => ({ ...S, day: "2028-06-10", replyBy: "2028-04-28" }) };
+}
+
+test("the note for the venue says the year of the wedding, and says it once", () => {
+  const { S, venueWords, later } = saying(), first = (S) => venueWords(S).split("\n")[0];
+  assert.match(first(S), /, Saturday 3 October 2026$/);
+  assert.match(first(later(S)), /, Saturday 10 June 2028$/);
+});
+
 test("the invitation to a wedding that is far away says in which year it is", () => {
-  const { guestsOf, WEDDINGS } = rules({ samples: true }), W = WEDDINGS.mara(), later = (S) => ({ ...S, day: "2028-06-10", replyBy: "2028-04-28" });
-  const { message } = new Function("CORE", "Core", `"use strict"; ${["core/couple.js", "guests/model.js", "guests/names.js", "guests/say.js"].map(part).join("\n")}\nreturn { message };`)({ core: { links: {} } }, { W });
-  const S = guestsOf(W), h = { ...S.households.find((h) => h.invited === "day" && message(S, h)), sent: null, again: [] };
+  const { S, message, later } = saying(), h = { ...S.households.find((h) => h.invited === "day" && message(S, h)), sent: null, again: [] };
   assert.match(message(S, h), /Saturday 3 October\b(?! 2026)/); assert.match(message(later(S), h), /Saturday 10 June 2028\b/); assert.match(message(later(S), h), /by 28 April 2028\?/);
 });
