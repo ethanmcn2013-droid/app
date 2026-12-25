@@ -148,8 +148,8 @@ const drawSign = (back = false) => {
 /* ----- the words ----- */
 /* A table somebody chose is only being tried until they press the button, and the card says so. The one that was suggested is that again when they come back to it, whichever way, unless they chose the chair as well */
 const trying = () => { const h = S.queue[0]; return !!S.mine[h] && S.offer[h] === upTable()?.id; };
-const penText = () => { const t = firstUp(), first = !!t && isUp(t); return trying() && !(first && S.pick?.h !== S.queue[0]) ? "Trying this one" : first ? "Suggested" : "Also free"; };
-const firstFor = (h = S.queue[0]) => choicesFor(h)[0];
+const penKind = () => { const t = firstUp(), first = !!t && isUp(t); return trying() && !(first && S.pick?.h !== S.queue[0]) ? "trying" : first ? "first" : "free"; };
+const penText = () => ({ trying: "Trying this one", first: "Suggested", free: "Also free" })[penKind()], rowText = () => ({ trying: "Trying now", first: "Suggested", free: "On the card" })[penKind()]; // the second one stands in the phone's list of tables
 /* Why this table: who is there already, and what they are to the ones who are going. Never the name of anybody who stands beside it already, on the card or in the bar */
 const crowdText = (t, ids, card = false) => {
   const g = crowd(ids), k = kindOf(t), here = t.seats.filter(Boolean), same = g ? here.filter((id) => P[id].of === g) : [], T0 = cap1(inText(t));
@@ -423,7 +423,7 @@ const split = (first) => {
   if (!S.queue.length || settling()) return;
   const h = S.queue[0], w = HH[h].whole, t = offerTable(), i = t && P[first] ? offerSeats(t)[HH[h].people.indexOf(first)] : null; hold300(); S.look = S.hi = null;
   if (w) { remember(`${cap1(HH[w].short)} together`); S.queue = [w, ...S.queue.filter((q) => HH[q].whole !== w)]; S.note = { text: `${andList(names(HH[w].people))} are together again.` }; return drawAll(); }
-  remember(`${cap1(HH[h].short)} separately`); const k = partsOf(h).sort((a, b) => HH[b].people.includes(first) - HH[a].people.includes(first)); S.queue.splice(0, 1, ...k); if (S.offer[h]) S.offer[k[0]] = S.offer[h];
+  remember(`${cap1(HH[h].short)} separately`); const k = partsOf(h).sort((a, b) => HH[b].people.includes(first) - HH[a].people.includes(first)); S.queue.splice(0, 1, ...k); if (S.offer[h]) { S.offer[k[0]] = S.offer[h]; if (h in S.mine) S.mine[k[0]] = false; else nextBest.set(k[0], S.offer[h]); }
   if (i != null) S.pick = { h: k[0], id: t.id, i };
   // the next one of them is offered another table, since they are being seated apart
   const mine = offerTable(k[0]); if (k[1]) { const o = choicesFor(k[1]).find((t) => t !== mine); if (o) { S.offer[k[1]] = o.id; nextBest.set(k[1], o.id); } }
@@ -435,11 +435,11 @@ const withMore = (t, s) => {
   const grew = (S.note.first || S.note.text).replace(cap1(inText(t)), "It"); S.offer[h] = t.id; S.mine[h] = false; const r = commitKeep(), e = history.pop(), one = history[history.length - 1]; one.label = e.label; if (s) one.s = s; S.note.text += " " + grew; S.note.step = one; /* the head has seen this step already, with the words about the chairs */ return r;
 };
 /* a round table for people who have nowhere to go */
-const addFor = () => { const n = nowHH().people.length, h = S.queue[0]; const t = addTable("round", Math.min(14, Math.max(8, n)), `A table for ${them()}`); if (t) { S.offer[h] = t.id; S.look = null; S.note = { text: `Added ${t.name}, with ${plural(t.cap, "chair")}.` }; drawAll(); } };
+const addFor = () => { const n = nowHH().people.length, h = S.queue[0]; const t = addTable("round", Math.min(14, Math.max(8, n)), `A table for ${them()}`); if (t) { S.offer[h] = t.id; S.mine[h] ??= false; S.look = null; S.note = { text: `Added ${t.name}, with ${plural(t.cap, "chair")}.` }; drawAll(); } };
 /* phone: the tables in a list, with who they would sit beside */
 const tableSheet = () => {
   const hh = nowHH(), h = S.queue[0], cur = offerTable(), can = S.tables.filter((t) => fits(t)), l = [...new Set([cur, ...choicesFor(h), ...can])].filter(Boolean), no = S.tables.filter((t) => !fits(t));
-  sheet(`Seat ${hh.short}`, `${l.map((t) => tableRow("sheetpick", t, hh.people, { now: t === cur, seats: offerSeats(t), right: t === cur ? (trying() ? "Trying now" : t === firstFor() ? "Suggested" : "On the card") : `${free(t)} free` })).join("") || `<p class="bs-none">No table has ${plural(hh.people.length, "free chair")}.</p>`}
+  sheet(`Seat ${hh.short}`, `${l.map((t) => tableRow("sheetpick", t, hh.people, { now: t === cur, seats: offerSeats(t), right: t === cur ? rowText() : t === firstUp() ? "Suggested" : `${free(t)} free` })).join("") || `<p class="bs-none">No table has ${plural(hh.people.length, "free chair")}.</p>`}
     ${hh.people.length > 1 ? `<h5 aria-level="3">Or</h5>${row("sheetsplit", "", "Seat them separately", "", { sub: esc(andList(names(hh.people))) })}` : hh.whole && S.queue.some((q) => q !== h && HH[q].whole === hh.whole) ? `<h5 aria-level="3">Or</h5>${row("sheetsplit", "", "Seat them together", "", { sub: esc(andList(names(HH[hh.whole].people))) })}` : ""}
-    ${no.length ? `<h5 aria-level="3">No room</h5>${no.map((t) => tableRow("sheetlook", t, hh.people, { right: free(t) ? `${free(t)} free` : "Full", sub: "See who is there" })).join("")}` : ""}`, subText(h));
+    ${no.length ? `<h5 aria-level="3">No room</h5>${no.map((t) => tableRow("sheetlook", t, hh.people, { right: free(t) ? `${free(t)} free` : "Full", sub: "See who is there" })).join("")}` : ""}`, subText(h)); $("#sheet").dataset.next = h;
 };

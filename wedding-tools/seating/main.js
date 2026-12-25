@@ -72,7 +72,7 @@ const sayMoved = () => {
   const h = S.queue[0], id = h && upTable()?.id, was = offered; offered = { h, id, o: S.offer[h] };
   if (id && was.id && was.h === h && was.id !== id && was.o === S.offer[h] && S.view !== "print" && S.note?.text && !S.note.once) S.note = { ...S.note, first: S.note.first || S.note.text, text: `${S.note.text} ${cap1(HH[h].short)} ${are()} suggested at ${inText(T(id))} now.` };
 };
-const drawView = (o = {}) => { if (!S.hi && !S.carry) S.two = null; sayMoved(); drawHead(); if (S.view === "seat") drawSeat(o); else if (S.view === "room") drawRoom(o); else { drawStage(); drawPrint(o); } if (S.view !== "room") drawLens(); drawVenue(o); };
+const drawView = (o = {}) => { stillHeld(); if (!S.hi && !S.carry) S.two = null; sayMoved(); drawHead(); if (S.view === "seat") drawSeat(o); else if (S.view === "room") drawRoom(o); else { drawStage(); drawPrint(o); } if (S.view !== "room") drawLens(); drawVenue(o); };
 const drawAll = drawView;
 /* on a phone, Back closes what is open before it leaves the screen: a list, a table, the arranging, a sheet looked at closely. One step
    of history stands for all of them. When what it stood for was closed some other way, Back goes on through it */
@@ -136,7 +136,7 @@ const ACT = {
   seetable: (b) => { closeSheet(); const id = b.dataset.id; if (!S.queue.length) { S.open = id; S.hi = null; return go("room"); } S.look = id; S.hi = null; S.note = null; drawAll({ swap: true }); },
   see: (b) => { closeSheet(); const l = b.dataset.pid.split(","); S.two = l; S.hi = l[0]; if (!S.queue.length) { S.open = b.dataset.id; return go("room"); } S.look = b.dataset.id; S.note = { text: `${andList(names(l))} ${l.length > 1 ? "have" : "has"} a chair at ${inText(T(S.look))}.`, same: true }; drawAll({ swap: true }); }, // the row is the family, and so is what it opens
   sheetpick: (b) => { closeSheet(); tryAt(b.dataset.id); }, sheetlook: (b) => { closeSheet(); S.look = b.dataset.id; S.hi = null; drawAll({ swap: true }); }, sheetsplit: () => { closeSheet(); split(); },
-  sendto: (b) => { S.carry = $("#sheet")?.dataset.pid || S.carry; closeSheet(); moveTo(b.dataset.id); }, swapat: (b) => swapSheet(b.dataset.id), swapwith: (b) => { const pid = b.dataset.pid, t = tableOf(pid); S.carry = $("#sheet").dataset.pid; closeSheet(); moveTo(t.id, t.seats.indexOf(pid)); },
+  sendto: (b) => { S.carry = $("#sheet")?.dataset.pid || S.carry; closeSheet(); moveTo(b.dataset.id); }, swapat: (b) => swapSheet(b.dataset.id), swapwith: (b) => { const pid = b.dataset.pid, t = tableOf(pid); S.carry = $("#sheet").dataset.pid; closeSheet(); moveTo(t?.id, t?.seats.indexOf(pid)); },
   every: () => { S.every = !S.every; save(); drawNames.bloom = S.every; drawAll({ swap: false }); },
   show: (b) => { if (!isPhone() || S.view === "print") return showNeed(b.dataset.q); endFind(); needSheet(b.dataset.q); },
   person: (b) => pickUp(b.dataset.pid), take: (b) => moveTo(b.dataset.id, +b.dataset.seat),

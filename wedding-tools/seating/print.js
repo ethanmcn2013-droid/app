@@ -673,7 +673,8 @@ const inkOf = (c, f) => { if (typeof f === "string") return f; const g = f.l ? c
 /* a leaf on a canvas, with the top left of it at 0, 0 */
 const paintLeaf = (c, art) => { const { list, box } = art, shapes = art.shapes ||= list.map((q) => new Path2D(q[0])); c.translate(-box[0], -box[1]); c.lineJoin = "round"; list.forEach(([, f, o, st, w], i) => { c.globalAlpha = o; if (f) { c.fillStyle = inkOf(c, f); c.fill(shapes[i]); } if (st) { c.strokeStyle = inkOf(c, st); c.lineWidth = w; c.stroke(shapes[i]); } }); };
 const bytesOf = (b64) => Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
-const painting = async (k) => { try { return await createImageBitmap(await (await fetch(PAINTED[k])).blob()); } catch { const im = new Image(); im.src = PAINTED[k]; await im.decode(); return im; } };
+/* one that neither comes nor fails, on a weak line, is let go after ten seconds. It is asked for again the next time it is drawn, and Save as PDF says that it could not be made */
+const painting = (k) => Promise.race([(async () => { try { return await createImageBitmap(await (await fetch(PAINTED[k])).blob()); } catch { const im = new Image(); im.src = PAINTED[k]; await im.decode(); return im; } })(), wait(10000).then(() => { throw new Error(`the painting ${k} didn't come`); })]);
 /* the shadow, cut in nine and stretched round a sheet: a tight one from close by and a soft one from further up */
 const lift = () => {
   const n = 154, m = 44, w = n - 2 * m, cv = document.createElement("canvas"), c = cv.getContext("2d", { willReadFrequently: true }), edge = (v, s) => 1 / (1 + Math.exp(-1.7 * v / s)), side = (s, dy) => Array.from({ length: n }, (_, i) => { const v = i + .5 - m - dy; return edge(v, s) * edge(w - v, s); }), X1 = side(1, 0), Y1 = side(1, 1), X2 = side(14, 0), Y2 = side(14, 10); cv.width = cv.height = n;
@@ -771,7 +772,7 @@ const faint = async (make) => { while (document.hidden) await wait(400); await q
 /* a document that can be shown: its typeface is in, so its words are measured in it, and every picture on its first page is made. What
    is missing goes first and waits for nothing. A typeface that is very late is not waited for */
 const stands = (d) => faces > 0 && pagesOf(d)[0].it.every((q) => !(q.art || q.leaf) || pics.has(idOf(q))); // it could be shown this very moment
-const ready = async (d) => { await Promise.race([facesIn, wait(1500)]); await Promise.all(pagesOf(d)[0].it.map((q) => (q.art || q.leaf) && want(idOf(q), true))); };
+const ready = async (d) => { await Promise.race([facesIn, wait(1500)]); await Promise.race([Promise.all(pagesOf(d)[0].it.map((q) => (q.art || q.leaf) && want(idOf(q), true))), wait(2000)]); }; // and neither is a picture: it comes onto the sheet by itself, see pack
 /* The sign stands on Seat's card and opens up at the end, so it is made ready before anything else: its paintings, its leaves, and its
    words as soon as the typeface is in. What is not there yet when the last household is one press away is hurried */
 const signPics = () => ["a-a", "a-b", "a-c", "a-d", ...new Set(S.tables.map((t) => (S.style === "az" ? "m-" : "t-") + treeOf(t)))].map((id) => want(id));
@@ -874,7 +875,7 @@ const letRows = () => {
   for (const e of $$("#pPage .rd-l > li")) { const y = was.get(key(e)) - e.getBoundingClientRect().top; if (Math.abs(y) > 1) anim(e, [{ transform: `translateY(${f2(y)}px)` }, { transform: "none" }], { duration: MS.way, easing: TRAVEL }); }
 };
 const missHTML = (d = S.doc) => {
-  const { c, named, miss, nr, guests, same } = state(d), l = [], later = [], rows = [...S.queue]; for (const q of miss ? seatedHere : []) if (!rows.includes(q.h) && tableOf(HH[q.h].people[0])) rows.splice(Math.min(q.i, rows.length), 0, q.h);
+  const { c, named, miss, nr, guests, same } = state(d), l = [], later = [], rows = [...S.queue]; for (const q of miss ? seatedHere : []) if (!rows.includes(q.h) && HH[q.h] && tableOf(HH[q.h].people[0])) rows.splice(Math.min(q.i, rows.length), 0, q.h);
   for (const h of rows) { const hh = HH[h], m = moreTable(h), t = m || offerTable(h), to = hh.people.every((id) => P[id].nr) ? later : l; if (!S.queue.includes(h)) { to.push(`<li class="rd-r"><p>${whoLine(h)}</p><span class="rd-ok">${ico("check")}At ${esc(inText(tableOf(hh.people[0])))}</span></li>`); continue; } to.push(`<li class="rd-r"><p>${whoLine(h)}</p><button class="btn" data-act="${t ? "seatat" : "choose"}" data-h="${h}" aria-label="${esc(m ? `${addWord(m)} at ${inText(m)} for ${hh.short}` : t ? `Seat ${hh.short} at ${inText(t)}` : `Choose a table for ${hh.short}`)}"><span>${m ? `${addWord(m)} at ${esc(inText(m))}` : t ? `Seat ${hh.people.length > 1 ? "them" : esc(P[hh.people[0]].n)} at ${esc(inText(t))}` : "Choose a table"}</span></button></li>`); }
   if (named && nr.length) later.unshift(`<li class="rd-r"><p><b>${nrInRow(d) ? `${nr.length} with no reply yet` : "No reply yet"}</b>${S.print.nr ? "<span>On the sign and the cards for now</span>" : nr.length < c.waiting ? `<span>${nr.length} of them ${nr.length === 1 ? "has" : "have"} a table</span>` : ""}</p><button class="btn" data-act="addnr" aria-label="${S.print.nr ? "Take them off" : "Add them"}: ${plural(nr.length, "guest")} with no reply"><span>${S.print.nr ? "Take them off" : "Add them"}</span></button></li>`);
   // guests who share a name come before those without one: that is where the second of them has just been typed
@@ -1293,7 +1294,7 @@ const PRINT_ACT = {
   per: (b) => { if (S.per === b.dataset.k) return; land(); S.per = b.dataset.k; drawPrint({ how: "all" }); },
   seatat: (b) => seatAt(b.dataset.h),
   choose: (b) => { const h = b.dataset.h; closeSheet(false); seatFirst(h); go("seat", { keep: true }); },
-  addnr: () => { land(); const n = counts().waiting, on = !S.print.nr; remember(on ? "Adding those with no reply yet" : "Taking off those with no reply yet"); S.print = { ...S.print, nr: on }; S.note = { text: on ? `${plural(n, "guest")} with no reply yet ${n === 1 ? "is" : "are"} on the sign and the cards.` : "Only people who said yes are on the sign and the cards." }; drawAll({ turn: 1 }); },
+  addnr: () => { land(); const n = placed().filter((o) => o.p.nr && !o.p.guest).length, on = !S.print.nr; /* those who are printed: with a table and a name */ if (on && !n) { S.note = { text: "They need a name first." }; return drawHead(); } remember(on ? "Adding those with no reply yet" : "Taking off those with no reply yet"); S.print = { ...S.print, nr: on }; S.note = { text: on ? `${plural(n, "guest")} with no reply yet ${n === 1 ? "is" : "are"} on the sign and the cards.` : "Only people who said yes are on the sign and the cards." }; drawAll({ turn: 1 }); },
   missing: () => { seatedHere = []; sheet(state().miss ? missHead() : "Everybody is on it", `<div class="rd-s">${missHTML()}</div>`, missSub()); },
   unzoom: () => endZoom(),
   closer: () => openZoom(),
