@@ -65,7 +65,7 @@ export type Tools = Readonly<{
   tell: (type: string) => void;
   /** What isn't saved yet goes to the server now. Whether all of it is there, before so many milliseconds are over. */
   saved: (within: number) => Promise<boolean>;
-  /** Whether the server has kept anything they did, once nothing is on its way there any more. */
+  /** Whether the app's pages are old now, once nothing is on its way to the server any more: it has kept something they did, or they have told their venue something. */
   shut: () => Promise<boolean>;
 }>;
 

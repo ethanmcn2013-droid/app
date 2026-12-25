@@ -232,6 +232,10 @@ export function AppSidebar({
   first?: First;
 } = {}) {
   useFaviconBadge(waitingCount);
+  // The layout answers anew at every refresh, and quicker or slower than before.
+  // `Said` would throw its rows away and make them again, with the keyboard on
+  // one of them. By then the page and the list have said the same.
+  const [by] = useState(first);
   const pathname = useShownPathname();
   const activeId = activeDestinationId(useLitPathname(pathname));
   const toolKey = useToolKey();
@@ -460,7 +464,7 @@ export function AppSidebar({
         </button>
       </div>
 
-      {activeProject ? <Said by={first} segment={segment}>{(said) => {
+      {activeProject ? <Said by={by} segment={segment}>{(said) => {
         const id = shownId ?? said?.project.id;
         return <ProjectSwitcher
           label={switcherLabel ?? (said && labelOf(said.project))}
@@ -516,7 +520,7 @@ export function AppSidebar({
           {PRIMARY_DESTINATIONS.map((destination) => link(destination))}
         </nav>
 
-        <Said by={first} segment={segment}>{(said) => {
+        <Said by={by} segment={segment}>{(said) => {
           const wedding = hubWedding ?? (said?.wedding ? said.project : null);
           return group(groupById("wedding-hub"), weddingHubRows({
             demo: isDemoMode(),

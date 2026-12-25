@@ -132,6 +132,54 @@ test("both take people of one family off the list: everybody can be put back, wi
   }
 });
 
+test("somebody who was moved in the meantime is still on the list when the other one takes older steps back", async () => {
+  for (const [i, family] of [["Edda", "Bela"], ["Bela"], ["Bela", "a guest"]].entries()) {
+    const names = family.filter((n) => n !== "a guest"), others = ["Anke", "Arvid"];
+    const { mara, finn, w, all: both } = await two(742 + i, (p) => {
+      for (const l of [names, others]) {
+        invite(...l)(p);
+        if (l === names && family.length > names.length) guests("addPerson", houseOf(p.CORE.core.W, "Bela").id, { first: "", child: false })(p);
+        guests("removeHousehold", houseOf(p.CORE.core.W, l[0]!).id)(p);
+      }
+    });
+    // Mara puts them back, and then the others. Finn moves Bela to those.
+    for (const first of [names[0]!, "Anke"]) guests("putBack", mara.CORE.core.W.people.off.findIndex((x) => x.h.people.some((p) => p.first === first)))(mara);
+    await w.run(HEARD);
+    guests("moveTo", personOf(finn.CORE.core.W, "Bela").id, houseOf(finn.CORE.core.W, "Anke").id)(finn);
+    await w.run(HEARD);
+    const bela = family.filter((n) => n !== "Edda"), everybody = ["Bela", ...others, ...(family.includes("Edda") ? ["Edda"] : [])];
+    // She takes back the one and then the other. Bela is where Finn has put her, whoever isn't on that invitation any more.
+    for (const at of ["one step", "two steps"]) {
+      undo(mara); await w.run(HEARD);
+      const W = await both(at);
+      assert.deepEqual(all(W, everybody), [[...bela].sort().join(" "), "off the list", "off the list", ...(family.includes("Edda") ? [at === "one step" ? "Edda" : "off the list"] : [])], `${family}: ${at} back`);
+      assert.ok(!W.people.off.some((x) => x.h.people.some((p) => p.first === "Bela")), "and she isn't off it as well");
+    }
+    for (let n = 0; n < 2; n++) { mara.wake("guests"); mara.G.Store.redo(); await w.run(HEARD); }
+    assert.deepEqual(all(await both("and done again"), everybody), [...[0, 1, 2].map(() => [...bela, ...others].sort().join(" ")), ...(family.includes("Edda") ? ["Edda"] : [])], `${family}: and done again`);
+  }
+});
+
+test("a guest whom both move while a save is still on its way is on the list or off it, however many steps are taken back", async () => {
+  for (const between of [0, 250, 500, 600, 700, 800]) {
+    const s = await two(749, (p) => {
+      for (const l of [["Edda", "Bela"], ["Anke", "Arvid"]]) { invite(...l)(p); guests("removeHousehold", houseOf(p.CORE.core.W, l[0]!).id)(p); }
+      invite("Carsten")(p);
+    });
+    const { mara, w } = s, to = (whom: string): Press => (p) => guests("moveTo", personOf(p.CORE.core.W, "Bela").id, houseOf(p.CORE.core.W, whom).id)(p);
+    for (const first of ["Edda", "Anke"]) guests("putBack", mara.CORE.core.W.people.off.findIndex((x) => x.h.people.some((p) => p.first === first)))(mara);
+    await w.run(HEARD);
+    // Mara's first press goes off without her knowing of Finn's, and she has pressed again before the answer to it is here.
+    to("Anke")(s.finn); await w.run(SAVED);
+    guests("editPerson", personOf(mara.CORE.core.W, "Carsten").id, { allergy: "kiwi" })(mara); await w.run(between); to("Carsten")(mara);
+    await w.run(HEARD);
+    const at = [where(await s.all("both have moved her"), "Bela")];
+    for (let n = 0; n < 4; n++) { undo(mara); await w.run(HEARD); at.push(where(await s.all(`${n + 1} back`), "Bela")); }
+    assert.ok(at[0] === "Bela Carsten" && !at.includes("nowhere"), `${between} ms: ${at.join(", ")}`);
+    assert.deepEqual(all(await s.is(), ["Edda", "Anke", "Arvid", "Carsten"]), ["off the list", "off the list", "off the list", "Carsten"], `${between} ms`);
+  }
+});
+
 test("a guest writes a note while they are moved to somebody else's invitation: the couple still have it", async () => {
   for (const late of [false, true]) {
     const s = await two(740, (p) => { invite("Abel")(p); invite("Berta")(p); });
