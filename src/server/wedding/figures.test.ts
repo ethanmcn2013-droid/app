@@ -72,11 +72,11 @@ for (const name of ["mara", "building", "big", "late", "empty", "changed", "unus
 
       const card = homeWedding(f, { id: ONE, name: "Mara & Finn" }, { setDate: true });
       const text = card.steps.map((s) => s.text).join("\n");
-      const count = (n: number, word: string) => new RegExp(`${word} (${n} guests?|[^\\d\\n]+)(, \\d+ more for the evening)?(\\n|$)`);
-      if (card.steps.some((s) => s.text.startsWith("No reply yet"))) assert.match(text, count(guests.dayWaiting, "No reply yet from"));
-      if (card.steps.some((s) => s.text.startsWith("Invitation"))) assert.match(text, count(guests.dayNotInvited, "Invitation not sent yet to"));
+      const counted = (heading: string, day: number, evening: number) => new RegExp(`^${heading}(: ${!day ? `${evening} for the evening` : `${day} for dinner${evening ? `, ${evening} more for the evening` : ""}`}${day + evening === 1 ? "| (from|to) \\D+" : ""}),?$`, "m");
+      if (card.steps.some((s) => s.text.startsWith("No reply yet"))) assert.match(text, counted("No reply yet", guests.dayWaiting, guests.eveningWaiting));
+      if (card.steps.some((s) => s.text.startsWith("Invitation"))) assert.match(text, counted("Invitation not sent yet", guests.dayNotInvited, guests.eveningNotInvited));
       const late = dated.filter((b) => b.due! < W.day.today);
-      if (late.length > 1) assert.ok(card.steps.some((s) => s.late && s.text === `${late.length} payments are late` && s.when === `${formatCents(late.reduce((sum, b) => sum + b.amount, 0), W.day.cur)} together`), text);
+      if (late.length > 1) assert.ok(card.steps.some((s) => s.late && s.text === `${late.length} payments are late,` && s.when === `${formatCents(late.reduce((sum, b) => sum + b.amount, 0), W.day.cur)} together`), text);
       else if (dated.length) assert.ok(card.steps.some((s) => s.text === `${formatCents(dated[0]!.amount, W.day.cur)} for ${dated[0]!.cost}` && s.href.endsWith(`/money?cost=${ids.get(dated[0]!.costId)}`)), text);
     } finally {
       cleanup();
