@@ -71,7 +71,8 @@ const goHere = (S, h, tail = "") => {
   const main = went || copied ? btn(as, "sent:" + h.id, { k: "mb", cls: "pri" }) : land ? `<a class="btn pri" data-k="ma" href="tel:${esc(h.phone.replace(/[^\d+]/g, ""))}"${act("went", h.id, "tel")}><span>Ring them</span></a>` : waLink(S, h, "Send on WhatsApp", "btn pri", "ma");
   const other = land ? (went || copied ? "" : btn(as, "sent:" + h.id, { k: "cb" })) : canShare() ? btn("Send another way", "share:" + h.id, { k: "cb" }) : copyBtn("copy:" + h.id, "cb", "Copy the words");
   const say1 = copied && !went ? copiedEl(S, h, again("send it on WhatsApp")) : land ? hintEl(h, `Or ${again("send it on WhatsApp")} to another number.`) : went && UI.by === "wa" ? hintEl(h, `WhatsApp opened with the words in it. ${again("Open it again")}`) : went ? hintEl(h, `Or ${again("send it on WhatsApp")}.`) : hintEl(h, to ? "WhatsApp opens with the message, ready to send." : l.length > 1 ? `WhatsApp opens with the message. ${l.length > 2 ? "One of them is enough." : `Send it to ${esc(orList(l))}.`}` : "WhatsApp opens with the message and asks who it's for.");
-  return `<div class="go" data-k="go">${main}${other}${tail}</div>${say1}`;
+  /* what the main button does is said right under it, and what else there is comes after that. The line of a landline is about a third way, so there it comes last */
+  return `<div class="go" data-k="go">${main}${land ? "" : say1}${other}${tail}</div>${land ? say1 : ""}`;
 };
 /* A page with nothing but the words and the way they go: for one family, and for all the invitations one after the other */
 const sendEl = (S, h) => {
