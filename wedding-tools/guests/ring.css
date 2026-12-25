@@ -1,7 +1,7 @@
 /* ===== the ring =====
    In the same place as the one in Money, of the same size and shape, with the same three lines beside it (.card and .parts in view.css there). LOOK.md has the values: change one, change both.
    --rg: how large it is. --ra: the air over it. --rl: how high a line beside it is. --ru: the air under it, before the column goes on */
-:root { --rg: 112px; --ra: 8px; --rl: 32px; --ru: 2px; --open: #c2c2c2; --out: #6b6b70; }
+:root { --rg: 112px; --ra: 8px; --rl: 32px; --ru: 2px; --open: #c2c2c2; --out: #717171; }
 .rt { display: flex; flex-direction: column; min-height: 0; margin: -6px -16px 0 0; background: linear-gradient(var(--rule-soft), var(--rule-soft)) 0 6px / 1px 100% no-repeat; } .rt:has(> .col:empty):not(:has(> .stand)) { background: none; } .rt > .col { flex: 1; margin: 0; background: none; }
 .stand { flex: none; display: grid; grid-template-columns: var(--rg) minmax(0, 1fr); column-gap: clamp(16px, 4%, 28px); margin: 0 16px 0 var(--cp); padding: calc(6px + var(--ra)) 0 var(--ru); }
 .rg { position: relative; width: var(--rg); height: var(--rg); border-radius: 99px; } .rg > * { pointer-events: none; } .rg::before { content: ""; position: absolute; inset: -8px; border-radius: 99px; } .rd, .rd svg { position: absolute; inset: 0; width: 100%; height: 100%; } .rd svg { display: block; overflow: visible; }

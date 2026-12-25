@@ -10,7 +10,7 @@
      venueLines(S)                for the venue, line by line, [{ t, k }]: k is "open" for the line about who hasn't said what they eat, "" for an empty line.  venueWords(S): the same lines as one text
      gapOf(S)                     who and what is different from the last number the venue has, one line for each: "Tom Ryan is coming. Nut allergy." */
 const { message, messageKind, voiceOf, linkOf, keyFor, byKey, venueLines, venueWords, gapOf, askName, askFoodOf } = (() => {
-const spaced = (t) => plain(t).replace(/\u00a0/g, " "), shortDay = (S, iso) => spaced(dayText(iso, yearOf(S))), longDayOf = (S) => `${weekday(S.day)} ${shortDay(S, S.day)}`, count = (n, one, more = one + "s") => `${n} ${n === 1 ? one : more}`;
+const spaced = (t) => plain(t).replace(/\u00a0/g, " "), shortDay = (S, iso) => spaced(dayText(iso, S)), longDayOf = (S) => `${weekday(S.day)} ${shortDay(S, S.day)}`, count = (n, one, more = one + "s") => `${n} ${n === 1 ? one : more}`;
 /* In the real thing it is a random word kept with the household. Here it is worked out, so that a link still opens the same page when the demo starts again. No letter in it looks like another one */
 const LETTERS = "abcdefghjkmnpqrstuvwxyz23456789", keyFor = (S, h) => { let x = 2166136261; for (const c of `${S.day} ${h.id} ${S.couple}`) x = Math.imul(x ^ c.charCodeAt(0), 16777619); let k = ""; for (let i = 0; i < 6; i++) { x = Math.imul(x ^ (x >>> 13), 1540483477) ^ i; k += LETTERS[(x >>> 7) % 31]; } return k; };
 const byKey = (S, k) => S.households.find((h) => keyFor(S, h) === k) || null;

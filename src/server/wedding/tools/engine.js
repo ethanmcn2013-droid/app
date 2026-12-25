@@ -92,10 +92,11 @@ const isoOf = (ms) => new Date(ms).toISOString().slice(0, 10);
 const addDays = (iso, n) => isoOf(utc(iso) + n * 864e5);
 const daysTo = (from, to) => Math.round((utc(to) - utc(from)) / 864e5);
 const isDate = (s) => typeof s === "string" && /^\d{4}-\d{2}-\d{2}$/.test(s) && !Number.isNaN(utc(s)) && isoOf(utc(s)) === s;
-/* "24 July", with the year only when it is not the wedding's year */
-const dayText = (iso, year) => { const [y, m, d] = iso.split("-").map(Number); return `${d}\u00a0${MONTHS[m - 1]}${year && y !== year ? "\u00a0" + y : ""}`; };
+/* "24 July". The year only when that day is more than eleven months from today, before it or after it: any nearer, and nobody takes it for another one. S: for its today */
+const isFar = (S, iso) => Math.abs(daysTo(S.today, iso)) > 335;
+const dayText = (iso, S) => { const [y, m, d] = iso.split("-").map(Number); return `${d}\u00a0${MONTHS[m - 1]}${S && isFar(S, iso) ? "\u00a0" + y : ""}`; };
 const weekday = (iso) => DAYS[new Date(utc(iso)).getUTCDay()];
-const yearOf = (S) => +(S.day || S.today).slice(0, 4), isOver = (S) => !!S.day && S.today > S.day; // isOver: the day has been. While nobody knows the day it is null, and nothing is over
+const isOver = (S) => !!S.day && S.today > S.day; // isOver: the day has been. While nobody knows the day it is null, and nothing is over
 
 /* ---------- people ---------- */
 const houseBy = (S, id) => S.households.find((h) => h.id === id) || null;
@@ -278,7 +279,7 @@ const brief = (...ways) => ways.find((t) => plain(t).length <= brief.most) || wa
 /* All of a family have the name of their line in the list, "Tom and Mary Daly and 2 children", and some of them their first names. one1: one by one all the same, where that name is too long for the sentence */
 const who = (h, ps, one1) => (!one1 && ps.length > 1 && ps.length === h.people.length ? typed(nameLine(h, ps)) : list(ps.map((p) => typed(called(h, p)))));
 const told = (h, ps, one, more, short) => brief(...[who(h, ps), who(h, ps, true), typed(h.name)].map((n) => `${n} ${ps.length > 1 ? more : one}.`), short);
-const onDate = (S, iso) => typed(dayText(iso, yearOf(S)));
+const onDate = (S, iso) => typed(dayText(iso, S));
 const text = (v, most) => clean(v, most) || null;
 
 /* An answer, and the one before it when they changed their mind. The couple putting their own slip right on the same day is no change of mind */
@@ -777,7 +778,7 @@ const CHANGE = {
     const { no = 0, ...before } = S.told || {}; if (!S.households.length || JSON.stringify(now) === JSON.stringify(before)) return null; S.told = { ...now, no: no + 1 }; return brief(`You told ${venue} ${f.dinnerNow}.`, `You told the venue ${f.dinnerNow}.`);
   },
   setUp: (S, patch = {}) => {
-    const is = {}, say = { replyBy: () => S.replyBy && is.replyBy ? "You changed when replies are due." : is.replyBy ? `Every message asks for an answer by ${dayText(is.replyBy, yearOf(S))} now.` : "Messages don't say when replies are due now.", finalBy: () => "You changed when the venue needs the number.", seats: () => "You changed how many it seats.", ...Object.fromEntries(Object.entries(SAYS).map(([k, [who, is1, no]]) => [k, () => is[k] ? brief(`${who} ${typed(is[k])} now.`, `${who} ${is1} now.`) : no])) };
+    const is = {}, say = { replyBy: () => S.replyBy && is.replyBy ? "You changed when replies are due." : is.replyBy ? `Every message asks for an answer by ${dayText(is.replyBy, S)} now.` : "Messages don't say when replies are due now.", finalBy: () => "You changed when the venue needs the number.", seats: () => "You changed how many it seats.", ...Object.fromEntries(Object.entries(SAYS).map(([k, [who, is1, no]]) => [k, () => is[k] ? brief(`${who} ${typed(is[k])} now.`, `${who} ${is1} now.`) : no])) };
     for (const k of ["replyBy", "finalBy"]) if (k in patch) { is[k] = patch[k] || null; if (is[k] && !isDate(is[k])) return null; }
     if ("seats" in patch) { const n = String(patch.seats ?? "").trim(); is.seats = n === "" ? null : +n; if (is.seats !== null && !(Number.isInteger(is.seats) && is.seats > 0 && is.seats <= 2000)) return null; }
     for (const k of ["place", "where", "at", "eveningAt"]) if (k in patch) is[k] = text(patch[k], 80) || "";
@@ -844,8 +845,9 @@ const isoOf = (ms) => new Date(ms).toISOString().slice(0, 10);
 const addDays = (iso, n) => isoOf(utc(iso) + n * 864e5);
 const daysTo = (from, to) => Math.round((utc(to) - utc(from)) / 864e5);
 const isDate = (s) => typeof s === "string" && /^\d{4}-\d{2}-\d{2}$/.test(s) && isoOf(utc(s)) === s;
-/* "24 July", with the year only when it is not the wedding's year */
-const dayText = (iso, year) => { const [y, m, d] = iso.split("-").map(Number); return `${d}\u00a0${MONTHS[m - 1]}${year && y !== year ? "\u00a0" + y : ""}`; };
+/* "24 July". The year only when that day is more than eleven months from today, before it or after it: any nearer, and nobody takes it for another one. S: for its today */
+const isFar = (S, iso) => Math.abs(daysTo(S.today, iso)) > 335;
+const dayText = (iso, S) => { const [y, m, d] = iso.split("-").map(Number); return `${d}\u00a0${MONTHS[m - 1]}${S && isFar(S, iso) ? "\u00a0" + y : ""}`; };
 const weekday = (iso) => DAYS[new Date(utc(iso)).getUTCDay()];
 const inDays = (n) => n === 0 ? "today" : n === 1 ? "tomorrow" : n === -1 ? "yesterday" : n > 0 ? `in ${n}\u00a0days` : `${-n}\u00a0days ago`;
 
@@ -1146,7 +1148,7 @@ const CHANGE = {
     return `You set the dates for ${whom(S, c)}.`;
   },
   addPay: (S, id, { label = "Part payment", amount, due }) => { const c = costBy(S, id); amount = Math.min(amount, leftOf(S, c) - total(openPays(c).filter((p) => !p.rest), (p) => p.amount)); if (amount > 0) c.pays.splice(Math.max(0, c.pays.findIndex((p) => p.rest && !p.paid)), 0, { id: newId("p"), label, amount, due, paid: null, parts: [], rest: false }); inStep(S, c); return `You added a payment to ${whom(S, c)}.`; },
-  editPay: (S, pid, patch) => { const { c, p } = payBy(S, pid); if ("amount" in patch && p.rest && patch.amount !== payAmount(S, c, p)) p.rest = false; Object.assign(p, patch); if ("due" in patch) S.people.forEach((q) => q.gifts.forEach((g) => { if (g.plan === pid && !g.on) g.due = p.due; })); inStep(S, c); return "due" in patch && Object.keys(patch).length === 1 ? (p.due ? `You moved ${whom(S, c)} to ${dayText(p.due)}.` : `You took the date off ${whom(S, c)}.`) : `You changed a payment to ${whom(S, c)}.`; },
+  editPay: (S, pid, patch) => { const { c, p } = payBy(S, pid); if ("amount" in patch && p.rest && patch.amount !== payAmount(S, c, p)) p.rest = false; Object.assign(p, patch); if ("due" in patch) S.people.forEach((q) => q.gifts.forEach((g) => { if (g.plan === pid && !g.on) g.due = p.due; })); inStep(S, c); return "due" in patch && Object.keys(patch).length === 1 ? (p.due ? `You moved ${whom(S, c)} to ${dayText(p.due, S)}.` : `You took the date off ${whom(S, c)}.`) : `You changed a payment to ${whom(S, c)}.`; },
   dropPay: (S, pid) => { const { c, p } = payBy(S, pid); unplan(S, p); c.pays = c.pays.filter((p) => p.id !== pid); inStep(S, c); return `You removed a payment to ${whom(S, c)}.`; },
   /* they paid it, with their bank or in cash, and are telling us. Less than was due leaves the rest due on the same day */
   pay: (S, pid, { amount, on = S.today, from = null, how = null, part = false } = {}) => {
@@ -1176,7 +1178,7 @@ const CHANGE = {
     p.parts.forEach((x) => topUp(S, x.from, p.paid, pid)); idle(S, p);
     if (p.amount < was && !hasRest(c)) c.pays.push({ id: newId("p"), label: "The rest", amount: 0, due: p.due > S.today ? p.due : null, paid: null, parts: [], rest: true });
     inStep(S, c);
-    const it = whom(S, c); return andRest(S, p.amount !== was ? `You said ${it} was paid ${fmt(p.amount, S.cur)}.` : who !== JSON.stringify(p.parts) ? `You said ${p.parts.map((x) => personBy(S, x.from).name.replace(/^Our /, "your ")).join(" and ")} paid ${it}.` : p.paid !== day ? `You said ${it} was paid on ${dayText(p.paid, +S.today.slice(0, 4))}.` : null);
+    const it = whom(S, c); return andRest(S, p.amount !== was ? `You said ${it} was paid ${fmt(p.amount, S.cur)}.` : who !== JSON.stringify(p.parts) ? `You said ${p.parts.map((x) => personBy(S, x.from).name.replace(/^Our /, "your ")).join(" and ")} paid ${it}.` : p.paid !== day ? `You said ${it} was paid on ${dayText(p.paid, S)}.` : null);
   },
   unpay: (S, pid) => { const { c, p } = payBy(S, pid); p.paid = null; p.parts = []; p.how = null; untop(S, pid); wake(S, p); if (!hasRest(c)) p.rest = true; inStep(S, c); return andRest(S, `You said ${whom(S, c)} is not paid after all.`); },
   from: (S, pid, from) => { const { c, p } = payBy(S, pid); p.parts = []; untop(S, pid); p.parts = [{ from, amount: p.amount }]; topUp(S, from, p.paid, pid); idle(S, p); return andRest(S, `You said ${personBy(S, from).name.replace(/^Our /, "your ")} paid ${whom(S, c)}.`); },
@@ -1268,12 +1270,12 @@ const faults = (S, quick) => {
 const plain = (t) => t, words = (t) => esc(t);
 const $ = (q, r = document) => r.querySelector(q), $$ = (q, r = document) => [...r.querySelectorAll(q)];
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
-const yearOf = (S) => +S.today.slice(0, 4); // a day in another year says so
+const yearOf = (S) => +S.today.slice(0, 4); // over the payments of a month in another year its year stands too. A day has its own rule (isFar)
 const list = (a) => a.length < 2 ? a.join("") : a.slice(0, -1).join(", ") + " and " + a.at(-1);
 const toGo = (S) => !S.day ? "" : S.today > S.day ? "Married" : S.today === S.day ? "Today" : daysTo(S.today, S.day) === 1 ? "Tomorrow" : `${daysTo(S.today, S.day)} days to go`;
 /* "Fri 24 July", "24 July", "24 Jul" */
-const SHORT = (iso, S) => { const [y, m, d] = iso.split("-").map(Number); return `${d}\u00a0${MONTHS[m - 1].slice(0, 3)}${S && y !== yearOf(S) ? "\u00a0" + y : ""}`; };
-const onDate = (S, iso) => dayText(iso, yearOf(S));
+const SHORT = (iso, S) => { const [y, m, d] = iso.split("-").map(Number); return `${d}\u00a0${MONTHS[m - 1].slice(0, 3)}${S && isFar(S, iso) ? "\u00a0" + y : ""}`; };
+const onDate = (S, iso) => dayText(iso, S);
 const withDay = (S, iso) => `${weekday(iso).slice(0, 3)}\u00a0${onDate(S, iso)}`;
 
 /* ---------- figures ---------- */
