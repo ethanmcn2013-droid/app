@@ -306,7 +306,7 @@ test("an older wedding gets its links also when somebody else is writing just as
   const { db, now } = await wedding();
   writing = 99;
   const opened = (await save.openWith(busy(db), "mara", kit.ONE, now))!;
-  assert.deepEqual([has(opened), opened.W.people.households.length], [0, all], "it opens all the same");
+  assert.deepEqual([has(opened), (opened.W as unknown as Wedding).people.households.length], [0, all], "it opens all the same");
   const look = (at: Readonly<{ rev: number; day: string }>) => save.pullWith(busy(db), "mara", kit.ONE, at.rev, now, at.day);
   assert.equal(await look(opened), null, "nothing new, and still no links");
   writing = 0;

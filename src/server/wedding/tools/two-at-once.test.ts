@@ -279,7 +279,7 @@ test("somebody who is taken off the list just as the other one changes their ans
 test("a copy that was kept wrong before this was mended can be put back too, and a press that the rules refuse says so", async () => {
   const s = await two(798, (p) => { invite("Ursel", "Viktor")(p); guests("invited", houseOf(p.CORE.core.W, "Ursel").id)(p); }), { mara, w } = s, h = houseOf(await s.is(), "Ursel");
   // One of the presses on her page does something else here.
-  const rules = mara.G.CHANGE as unknown as Record<string, (S: { off: { h: Household }[]; households: Household[] }) => string>, other = (await s.is()).people.households.find((x) => x.id !== h.id && x.care === null)!;
+  const rules = (mara.G as unknown as { CHANGE: Record<string, (S: { off: { h: Household }[]; households: Household[] }) => string> }).CHANGE, other = (await s.is()).people.households.find((x) => x.id !== h.id && x.care === null)!;
   await byLink(s, h.id, { answers: { [h.people[0]!.id]: "yes" } });
   await w.run(HEARD);
   guests("removeHousehold", h.id)(mara);
