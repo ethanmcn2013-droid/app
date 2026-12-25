@@ -68,20 +68,23 @@ const frameCss = () => "";
 
 /** All of it. `hooks`: the door for the checks (window.__t). */
 export const all = ({ hooks = false } = {}) => {
-  apart.length = 0; const parts = Object.keys(TOOLS).map((n) => tool(n, { hooks })), o = { tools: parts, core: core({ hooks }), frame: frame(), frameCss: frameCss(), sample: engine({ samples: true }).WEDDINGS.mara() };
+  apart.length = 0; const parts = Object.keys(TOOLS).map((n) => tool(n, { hooks })), o = { tools: parts, core: core({ hooks }), frame: frame(), frameCss: frameCss(), sample: mara() };
   const props = [...new Set(apart.filter((r) => r.startsWith("@property")))], faces = apart.filter((r) => r.startsWith("@font-face")), known = LETTERS.map(([n]) => n);
   for (const f of faces) if (!known.includes(/font-family:\s*"([^"]+)"/.exec(f)?.[1])) throw new Error("letters this build doesn't know: " + f.slice(0, 120));
   return { ...o, props, document: (url) => [...LETTERS.map(([n, file, more]) => face(n, url(file), more)), ...props].join("\n") };
 };
 
+const head = "/* made by wedding-tools/build.mjs out of the parts beside it. Change those */\n", mara = () => engine({ samples: true }).WEDDINGS.mara();
+/** The sample wedding alone, for a test that needs nothing else (hers/ready.mjs). */
+export const makeSample = (W = mara()) => put(at("made/sample.js"), `${head}export const sample = ${JSON.stringify(W)};\n`);
 /** Writes made/, which is what the app takes. */
 export const make = () => {
-  const o = all(), head = "/* made by wedding-tools/build.mjs out of the parts beside it. Change those */\n", js = JSON.stringify;
+  const o = all(), js = JSON.stringify;
   const art = o.tools.flatMap((t) => t.art.map((bytes, i) => ({ name: `${t.name}-${i}.webp`, bytes }))); for (const { name, bytes } of art) put(at("made/art", name), bytes);
   for (const f of fs.existsSync(at("made/art")) ? fs.readdirSync(at("made/art")) : []) if (!art.some((a) => a.name === f)) fs.rmSync(at("made/art", f)); // a picture that is no longer in the parts
   for (const t of o.tools) for (const [n, text] of Object.entries(t.drawn)) put(at("made/drawn", `${n}.js`), `${head}export default ${text};\n`);
   for (const t of o.tools) put(at("made", `${t.name}.js`), `${head}${t.art.map((_, i) => `import art${i} from "./art/${t.name}-${i}.webp";\n`).join("")}const ART = [${t.art.map((_, i) => `art${i}.src`).join(", ")}];\nconst DRAWN = { ${Object.keys(t.drawn).map((n) => `${n}: () => import("./drawn/${n}.js")`).join(", ")} };\nexport const tool = { name: ${js(t.name)}, title: ${js(t.title)}, pictures: ART, css: ${js(t.css)}, make: ${t.make} };\n`);
-  put(at("made/core.js"), `${head}export const makeCore = ${o.core};\n`); put(at("made/sample.js"), `${head}export const sample = ${js(o.sample)};\n`); put(at("made/frame.js"), `${head}export const frameCss = ${js(o.frameCss)};\nexport const makeWhole = ${o.frame};\n`);
+  put(at("made/core.js"), `${head}export const makeCore = ${o.core};\n`); makeSample(o.sample); put(at("made/frame.js"), `${head}export const frameCss = ${js(o.frameCss)};\nexport const makeWhole = ${o.frame};\n`);
   put(at("made/document.css"), head + o.document((f) => `../fonts/${f}`) + "\n"); return o;
 };
 
