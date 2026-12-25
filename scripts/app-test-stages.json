@@ -387,7 +387,8 @@
     "src/server/wedding/tools/reply-page.test.ts",
     "src/server/wedding/tools/reply-way.test.ts",
     "src/server/wedding/tools/reply-route.test.ts",
-    "src/server/wedding/tools/reply.contract.test.ts"
+    "src/server/wedding/tools/reply.contract.test.ts",
+    "src/server/wedding/tools/typed-lists.test.ts"
   ],
   [
     "pnpm",
