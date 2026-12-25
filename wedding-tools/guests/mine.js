@@ -7,7 +7,7 @@
 const Mine = (() => {
   const KEY = "guests-v2-mine-1"; let m = null, was = null, lent = false; // lent: a wedding from the address, which is not kept before something is changed in it. Until then this is not kept either, or it would be read with an older plan
   const fresh = () => ({ name: Store.name, copied: {}, typed: null }), asTyped = (t) => (typeof t?.add === "string" && t.add.trim() ? { add: t.add.slice(0, 2e4), named: Object.fromEntries(Object.entries(t.named || {}).filter(([, v]) => typeof v === "string")) } : null), put = () => { if (!lent) try { localStorage.setItem(KEY, JSON.stringify(m)); } catch {} }; // with no room, or no storage at all, it lasts as long as the page is open
-  const read = () => { let o = null; try { o = JSON.parse(localStorage.getItem(KEY)); } catch {} return o?.name === Store.name ? { name: o.name, copied: Object.fromEntries(Object.entries(o.copied || {}).filter(([, d]) => isDate(d))), typed: asTyped(o.typed) } : fresh(); };
+  const read = () => { let o = null; try { o = JSON.parse(localStorage.getItem(KEY)); } catch {} const days = (l) => Object.fromEntries(Object.entries(l || {}).filter(([, d]) => isDate(d))); return o?.name === Store.name ? { name: o.name, copied: days(o.copied), typed: asTyped(o.typed) } : fresh(); };
   const stands = (S, id) => { const h = id === "venue" ? S : houseBy(S, id); return h && JSON.stringify(id === "venue" ? S.told : [h.sent, h.again, h.sentFor, h.invited, h.people.map((p) => p.reply)]); };
   Store.on((S, why) => {
     if (!m) return; const P = was, late = lent, n = Object.keys(m.copied).length; was = S; lent = false; if (why.kind === "load" || m.name !== Store.name) { m = fresh(); return put(); }

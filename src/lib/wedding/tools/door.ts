@@ -23,6 +23,17 @@ export type WeddingDoc = Readonly<{
  */
 export type Step = readonly [path: readonly (string | number)[], value?: unknown];
 
+/**
+ * Whether this person can change the wedding, and if not, why: it is marked as
+ * completed, it is archived, it is being deleted, or they may only look at it.
+ * `on`: the moment it was completed. Which day that was, the page says in the
+ * reader's own time, as the board does. `reopen`: they can open it again.
+ */
+export type ToolsCan =
+  | Readonly<{ edit: true }>
+  | Readonly<{ edit: false; why: "completed"; on: string; reopen: boolean }>
+  | Readonly<{ edit: false; why: "archived" | "deleting" | "look" }>;
+
 /** What a page opens with. `links` has the reply link of each household by its id. "" is one that the couple turned off. */
 export type ToolsFirst = Readonly<{
   W: WeddingDoc;
@@ -35,7 +46,7 @@ export type ToolsFirst = Readonly<{
   /** Which of `W.day.couple` is looking, by the first name of their account. Null when nobody can say for sure. */
   me: 0 | 1 | null;
   links: Readonly<Record<string, string>>;
-  can: Readonly<{ edit: boolean }>;
+  can: ToolsCan;
 }>;
 
 /**
@@ -100,11 +111,12 @@ export type SaveMark = readonly [path: readonly ["mark"], value: readonly [page:
  * The server's answer to a change. It sends `W` only when the page has another
  * wedding than the server now, because somebody else has changed it. "part": the
  * presses up to `nr` are here already, so nothing was changed, and the page
- * sends the others by themselves.
+ * sends the others by themselves. `can`: nothing can be changed here any more,
+ * which the page didn't know yet, and why.
  */
 export type SaveResult =
   | Readonly<{ ok: true; rev: number; W?: WeddingDoc; has?: ToolsHas; did?: readonly ToolsDid[]; day?: string; links?: Readonly<Record<string, string>> }>
-  | Readonly<{ ok: false; why: "away" | "denied" | "refused"; message: string }>
+  | Readonly<{ ok: false; why: "away" | "denied" | "refused"; message: string; can?: ToolsCan }>
   | Readonly<{ ok: false; why: "part"; nr: number }>;
 
 /** Null when nothing is newer. */

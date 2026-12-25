@@ -1,9 +1,11 @@
+import { ToolStays } from "@/components/app/tool-stays";
 import styles from "@/components/shell/launcher/launcher.module.css";
 
 /** /app/tools loading: the directory's own shape, so nothing jumps on arrival. */
 export default function ToolsLoading() {
   return (
     <div className={styles.page} aria-busy="true">
+      <ToolStays />
       <div className={styles.pageInner}>
         <p className={styles.srOnly} role="status">
           Loading apps and tools

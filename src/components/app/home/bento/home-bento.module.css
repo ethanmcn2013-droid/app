@@ -304,9 +304,11 @@
   inset: 0;
 }
 
-.drawIn {
-  animation: hbDraw 700ms cubic-bezier(0.4, 0, 0.2, 1) 160ms backwards;
-}
+/* After an arrow the other project's plan draws itself. On arrival all of it stands. */
+.heroBody[data-turned] .draw { animation: hbDraw 420ms cubic-bezier(0.4, 0, 0.2, 1) 40ms backwards; }
+.heroBody[data-turned] .dot { animation: hbPop 300ms var(--v3-ease) 400ms both; }
+.heroBody[data-turned] .doneLabel { animation: hbFade 250ms ease-out 450ms both; }
+.heroBody[data-turned] .gap { animation: hbFade 250ms ease-out 450ms both; }
 
 .dot {
   position: absolute;
@@ -316,7 +318,6 @@
   border-radius: 50%;
   box-shadow: 0 0 0 4px rgba(255, 255, 255, 0.24);
   transform: translate(-50%, -50%);
-  animation: hbPop 300ms var(--v3-ease) 680ms both;
 }
 
 /* A chip in the hero's own colour, so the line passes behind the words, never through them. */
@@ -334,7 +335,6 @@
   /* It ends at the point, and near the start of the plan it begins at the edge. */
   --back: max(-100%, var(--today) * -1cqw);
   transform: translate(var(--back), -170%);
-  animation: hbFade 250ms ease-out 750ms both;
 }
 
 .doneLabel[data-below] { transform: translate(var(--back), 50%); }
@@ -377,8 +377,6 @@
   max-width: max(0px, ((100 - var(--today)) * 1cqw - 66px) * 999);
   overflow: hidden;
 }
-
-.gap { animation: hbFade 300ms ease-out 800ms both; }
 
 /* The button is the hit area; the diamond is drawn inside it, so nothing spills. */
 .stage {
@@ -689,16 +687,6 @@
    (live QA H4). This week's zero still says 0, quietly. */
 .value[data-zero] { color: var(--v3-text-3); font-weight: 500; }
 
-.grow .bar:not([data-zero]) {
-  animation: hbGrow 420ms var(--v3-ease) both;
-  animation-delay: var(--d, 0ms);
-}
-
-.grow .value {
-  animation: hbValue 220ms var(--v3-ease) both;
-  animation-delay: calc(var(--d, 0ms) + 320ms);
-}
-
 .value {
   padding-bottom: 4px;
   font-size: 12px;
@@ -854,8 +842,6 @@
   outline: 2px solid var(--v3-text);
   outline-offset: 1px;
 }
-
-.pulse { animation: hbPulse 1600ms ease-out 900ms 1; }
 
 .months > [data-end] { justify-self: end; }
 
@@ -1044,22 +1030,9 @@
   white-space: nowrap;
 }
 
-/* ── Entrance ─────────────────────────────────────────────────────── */
+/* ── Movement ─────────────────────────────────────────────────────── */
 
-.enter .head { animation: hbRise 320ms var(--v3-ease) both; }
-.enter .bento > *:not(.cards), .enter .cards > * { animation: hbRise 340ms var(--v3-ease) both; }
-/* Three rows in order: the countdown and the week, the four start cards (the .cards section is the grid's third child), then the year. */
-.enter .bento > :nth-child(1) { animation-delay: 40ms; }
-.enter .bento > :nth-child(2) { animation-delay: 100ms; }
-.enter .cards > :nth-child(1) { animation-delay: 160ms; }
-.enter .cards > :nth-child(2) { animation-delay: 200ms; }
-.enter .cards > :nth-child(3) { animation-delay: 240ms; }
-.enter .cards > :nth-child(4) { animation-delay: 280ms; }
-.enter .bento > :nth-child(4) { animation-delay: 340ms; }
-
-@keyframes hbRise { from { opacity: 0.001; transform: translateY(8px); } to { opacity: 1; transform: none; } }
-@keyframes hbGrow { from { transform: scaleY(0); } to { transform: scaleY(1); } }
-@keyframes hbValue { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+/* Home comes in one picture (home-arrival.tsx). What moves here moves after an arrow. */
 @keyframes hbCell { from { opacity: 0.25; } to { opacity: 1; } }
 @keyframes hbFade { from { opacity: 0; } to { opacity: 1; } }
 @keyframes hbDraw { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
@@ -1067,10 +1040,6 @@
   0% { opacity: 0; transform: translate(-50%, -50%) scale(0.4); }
   70% { opacity: 1; transform: translate(-50%, -50%) scale(1.12); }
   100% { transform: translate(-50%, -50%) scale(1); }
-}
-@keyframes hbPulse {
-  0% { box-shadow: 0 0 0 1.5px var(--v3-surface), 0 0 0 3px var(--v3-accent), 0 0 0 3px var(--v3-accent-soft); }
-  100% { box-shadow: 0 0 0 1.5px var(--v3-surface), 0 0 0 3px var(--v3-accent), 0 0 0 12px transparent; }
 }
 
 /* ── Responsive ───────────────────────────────────────────────────── */
@@ -1109,22 +1078,35 @@
   .chart svg path, .chart svg line { stroke: CanvasText; }
 }
 
-/* ── Loading tracing ──────────────────────────────────────────────── */
+/* ── On its way (home-wait.tsx) ───────────────────────────────────── */
 
+/* Each part as high as it is going to be, so that nothing moves when Home
+   comes. Change a tile's height, and change it here. */
 .bone {
   display: block;
+  max-width: 100%;
   background: var(--v3-sunken);
   border-radius: 999px;
 }
 
-.boneTile {
-  min-height: 200px;
-  background: var(--v3-surface);
+.h1 > .bone, .date > .bone { display: inline-block; vertical-align: middle; }
+
+.boneHero { min-height: 458px; }
+.boneWeek { min-height: 396px; }
+.boneCard { min-height: 196px; padding: 20px; gap: 16px; }
+.boneYear { min-height: 288px; }
+
+@media (min-width: 1700px) { .boneYear { min-height: 350px; } }
+
+@media (max-width: 720px) {
+  .boneHero { min-height: 497px; }
+  .boneCard { min-height: 145px; padding: 16px; gap: 12px; }
 }
 
-.boneHero { min-height: 420px; }
+@media (max-width: 599px) { .boneWeek { min-height: 416px; } }
 
-.loading { animation: hbBreathe 1.4s ease-in-out infinite; }
+/* Most waits are over before this begins, and then one stands still. */
+.loading { animation: hbBreathe 1.8s ease-in-out 800ms infinite; }
 
 @keyframes hbBreathe { 50% { opacity: 0.55; } }
 

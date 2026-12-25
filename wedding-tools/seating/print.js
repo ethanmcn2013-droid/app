@@ -632,30 +632,36 @@ const kitchenAt = (k) => {
   if (!al.length && c.everyone) { pg.box(L, y, W, 11, 0, 0, BLACK, .45); pg.text("Nobody has given an allergy.", L + 5, y + 7.1, 12 * PT, "s", ink); y += 19; }
   // table by table, and those with no table last, so the meals add up
   const X = [L, L + 10, L + 66, L + 80], XR = R - 50, z = 11.5 * PT * k, lead = 5.1 * k, used = S.tables.filter(taken);
-  const cols = () => { const q = { c: GREY }, hz = 9.5 * PT; y += 3; pg.text("Table", X[1], y, hz, "r", q); pg.text("Meals", X[2], y, hz, "r", { at: "e", ...q }); pg.text(cap1(andList(["vegetarian", ...dietsIn(all)])), X[3], y, hz, "r", q); pg.text("No reply yet", XR, y, hz, "r", q); y += 2.4; pg.line(L, y, R, y, BLACK, .3); };
-  const lines = (l, max) => {
-    const o = [[]]; let x = 0;
-    l.forEach((p, i) => { const comma = i < l.length - 1, w = wideOf(p.n, z), room = max - (comma ? z * .25 : 0), f = w > room ? fitName(p.n, z, "r", room) : { z, l: [p.n] }; f.l.forEach((t, part) => { if (o[o.length - 1].length && (part || x + w + z * .5 > max)) { o.push([]); x = 0; } o[o.length - 1].push({ p, t, part, z: f.z, comma: comma && part === f.l.length - 1 }); x += w + z * .5; }); });
+  const heads = cap1(andList(["vegetarian", ...dietsIn(all)])), cols = () => { const q = { c: GREY }, hz = 9.5 * PT; y += 3; pg.text("Table", X[1], y, hz, "r", q); pg.text("Meals", X[2], y, hz, "r", { at: "e", ...q }); small(wideOf(heads, hz) > XR - X[3] - 4 ? "Vegetarian and other diets" : heads, X[3], y, hz, "r", XR - X[3] - 4, q); pg.text("No reply yet", XR, y, hz, "r", q); y += 2.4; pg.line(L, y, R, y, BLACK, .3); };
+  const lines = (l, max, from = 0) => {
+    const o = [[]]; let x = from;
+    l.forEach((p, i) => { const comma = i < l.length - 1, w = wideOf(p.n, z), room = max - from - (comma ? z * .25 : 0), f = w > room ? fitName(p.n, z, "r", room) : { z, l: [p.n] }; f.l.forEach((t, part) => { if (o[o.length - 1].length && (part || x + w + z * .5 > max)) { o.push([]); x = 0; } o[o.length - 1].push({ p, t, part, z: f.z, comma: comma && part === f.l.length - 1 }); x += w + z * .5; }); });
     return o.filter((q) => q.length);
   };
   const run = (l, x, yy) => l.forEach((q) => { x += pg.text(q.t, x, yy, q.z, "r", { ...ink, pid: q.p.id, part: q.part }).w; if (q.comma) { pg.text(",", x, yy, z, "r", ink); x += z * .5; } });
-  const row = (no, name, who, tid, also) => {
-    const v = lines(onPaper(who.filter((p) => p.diet)).map((p) => eats(p)), XR - X[3] - 5), q = lines(who.filter((p) => p.nr).map((p) => eats(p, false)), R - XR), u = also ? lines(also, X[3] - L - 5) : [], n = Math.max(1, v.length, q.length, u.length ? 1 + u.length : 0), h = 3.7 * k + n * lead; if (y + h > END - 6) { open(); cols(); }
-    const by = y + 5.7 * k; if (no) pg.text(no, X[0] + 6, by, z, "b", { at: "e", ...ink }); small(name, no ? X[1] : X[0], by, 12.5 * PT * k, "s", X[2] - (no ? X[1] : X[0]) - 9, { tid }); pg.text(who.length, X[2], by, 13 * PT * k, "b", { at: "e", ...ink, n: "meals" });
-    v.forEach((l, i) => run(l, X[3], by + i * lead)); q.forEach((l, i) => run(l, XR, by + i * lead)); u.forEach((l, i) => run(l, X[0], by + (i + 1) * lead)); y += h; pg.line(L, y, R, y, HAIR, .2);
+  const rowOf = (no, name, who, tid) => { const v = lines(onPaper(who.filter((p) => p.diet)).map((p) => eats(p)), tid ? XR - X[3] - 5 : R - X[3]), q = tid ? lines(who.filter((p) => p.nr).map((p) => eats(p, false)), R - XR) : [], n = Math.max(1, v.length, q.length); return { no, name, tid, n: who.length, v, q, u: [], at: n, h: 3.7 * k + n * lead }; };
+  /* The kitchen can't find somebody without a table by the table, so they are all named: over the whole width, and each of them once. First whoever said yes, then the others behind words of their own */
+  const looseRow = () => { const l = ids.map((id) => P[id]), r = rowOf(0, "Not at a table yet", l, ""), say = "No reply yet:", w = wideOf(say, z, "s") + z * .45, put = (who, from) => (who.length ? lines(onPaper(who).map((p) => eats(p, false)), W, from).map((l, i) => ({ l, x: i ? 0 : from })) : []); r.u = [...put(l.filter((p) => !p.nr), 0), ...put(l.filter((p) => p.nr), w).map((q, i) => (i ? q : { ...q, say }))]; r.h += r.u.length * lead + .9 * k; return r; };
+  const draw = ({ no, name, tid, n, v, q, u, at, h }) => {
+    const by = y + 5.7 * k; if (no) pg.text(no, X[0] + 6, by, z, "b", { at: "e", ...ink }); small(name, no ? X[1] : X[0], by, 12.5 * PT * k, "s", X[2] - (no ? X[1] : X[0]) - 9, { tid }); pg.text(n, X[2], by, 13 * PT * k, "b", { at: "e", ...ink, n: "meals" });
+    v.forEach((l, i) => run(l, X[3], by + i * lead)); q.forEach((l, i) => run(l, XR, by + i * lead)); u.forEach(({ l, x, say }, i) => { const yy = by + (at + i) * lead + .9 * k; if (say) pg.text(say, L, yy, z, "s", ink); run(l, L + x, yy); }); y += h; pg.line(L, y, R, y, HAIR, .2);
   };
   if (!c.everyone) { pg.text("Nobody is on the list yet.", L, y + 6, 12 * PT, "i", { c: GREY, say: true }); return pages; }
-  if (y + 26 * k > END) open(); cols();
-  for (const t of used) row(num.get(t.id), t.name, seatedAll(t), t.id);
-  if (ids.length) row(0, "Not at a table yet", ids.map((id) => P[id]), "", ids.map((id) => P[id]));
-  if (y + 9 * k > END) open();
-  y += 7.6 * k; pg.text("Everybody", X[0], y, 13 * PT * k, "b", ink); pg.text(c.everyone, X[2], y, 15 * PT * k, "b", { at: "e", ...ink, n: "everyone" }); small(`${veg.length} vegetarian${also ? `, ${also}` : ""}`, X[3], y, z, "s", XR - X[3] - 4, { n: "veg" }); pg.text(`${c.waiting} no reply yet`, XR, y, z, "s", { ...ink, n: "waiting" });
-  if (c.waiting) { if (y + 8 * k > END + 3) open(); pg.text("Everybody who has not replied is counted, so nobody goes without a meal.", L, 285, 9.5 * PT, "i", { c: GREY }); }
+  const kindsAt = (z) => [`${veg.length} vegetarian`, ...dietsIn(all).map((d) => `${all.filter((p) => p.diet === d).length} ${d}`)].reduce((l, s) => { const t = `${l.at(-1)}, ${s}`; if (l.length && wideOf(t + ",", z, "s") <= XR - X[3] - 3) l[l.length - 1] = t; else l.push(s); return l; }, []), zk = [1, .94, .88].map((q) => z * q).reduce((a, b) => (kindsAt(b).length < kindsAt(a).length ? b : a)), kinds = kindsAt(zk);
+  // Which table stands on which page is known before the first is printed. The sum never stands alone: where there is another page, at least two tables go over with it, and whoever has none
+  const rows = used.map((t) => rowOf(num.get(t.id), t.name, seatedAll(t), t.id)), rest = ids.length ? looseRow() : null, last = (rest ? rest.h : 0) + 7.6 * k + (kinds.length - 1) * lead, all1 = (l) => l.reduce((n, r) => n + r.h, 0), parts = []; const top = 32 + 5.4;
+  for (let from = y + 5.4, l = rows; ; from = top) {
+    if (from + all1(l) + last <= 277 || !l.length && from === top) { parts.push(l); break; }
+    let n = 0, at = from; while (n < l.length && at + l[n].h <= END - 6) at += l[n++].h; n = Math.min(n, l.length - 2); if (n < 1) n = from === top ? Math.max(1, l.length) : 0; parts.push(l.slice(0, n)); l = l.slice(n);
+  }
+  parts.forEach((l, i) => { if (i) open(); if (l.length || i === parts.length - 1) cols(); l.forEach(draw); }); if (rest) draw(rest);
+  y += 7.6 * k; pg.text("Everybody", X[0], y, 13 * PT * k, "b", ink); pg.text(c.everyone, X[2], y, 15 * PT * k, "b", { at: "e", ...ink, n: "everyone" }); kinds.forEach((s, i) => small(s + (i < kinds.length - 1 ? "," : ""), X[3], y + i * lead, zk, "s", XR - X[3] - 3, i ? {} : { n: "veg" })); pg.text(`${c.waiting} no reply yet`, XR, y, z, "s", { ...ink, n: "waiting" });
+  if (c.waiting) pg.text("Everybody who has not replied is counted, so nobody goes without a meal.", L, 285, 9.5 * PT, "i", { c: GREY });
   if (pages.length > 1) pages.forEach((g, i) => g.text(`Page ${i + 1} of ${pages.length}`, R, 285, 9.5 * PT, "r", { at: "e", c: GREY }));
   return pages;
 };
-/* larger type while it all still fits on one sheet */
-const kitchenPages = inFigures(() => { let l; for (let k = 1.2; k > .99; k -= .05) { l = kitchenAt(k); if (l.length === 1) return l; } return l; });
+/* as few sheets as it can be, and then the largest type that fits on so many. A sheet less is worth a tenth of the size */
+const kitchenPages = inFigures(() => { let best; for (let k = 1.2; k > .89; k -= .05) { const l = kitchenAt(k); if (l.length === 1) return l; if (!best || l.length < best.length) best = l; } return best; });
 
 /* ----- on screen: the same list, as pictures and words -----
    Each leaf and each painting is put on a canvas once, and every sheet shows that one picture. A graphics card stops to think about
@@ -764,6 +770,7 @@ const needFaces = () => {
 const faint = async (make) => { while (document.hidden) await wait(400); await quiet(); if (S.view === "print") return; const w = document.createElement("div"); w.className = "pwarm"; w.setAttribute("aria-hidden", "true"); w.innerHTML = make(); document.body.append(w); await wait(120); w.remove(); };
 /* a document that can be shown: its typeface is in, so its words are measured in it, and every picture on its first page is made. What
    is missing goes first and waits for nothing. A typeface that is very late is not waited for */
+const stands = (d) => faces > 0 && pagesOf(d)[0].it.every((q) => !(q.art || q.leaf) || pics.has(idOf(q))); // it could be shown this very moment
 const ready = async (d) => { await Promise.race([facesIn, wait(1500)]); await Promise.all(pagesOf(d)[0].it.map((q) => (q.art || q.leaf) && want(idOf(q), true))); };
 /* The sign stands on Seat's card and opens up at the end, so it is made ready before anything else: its paintings, its leaves, and its
    words as soon as the typeface is in. What is not there yet when the last household is one press away is hurried */
@@ -856,40 +863,41 @@ const fill = (d, pages, how) => { if (d._pages === pages) return; d._pages = pag
 /* guests on one print who share a name: a surname tells them apart. The kitchen only has to know when one of them can't have what the others have */
 const sharing = (d) => { if (d === "venue") return []; const m = new Map(); for (const p of withNames(d) ? placed().map((o) => o.p).filter(onSign) : [...placed().map((o) => o.p), ...looseIds().map((id) => P[id])]) { if (COUPLE.includes(p.id) && !Couple.known(DAY1)) continue; const k = plain(p.n); m.set(k, [...m.get(k) || [], p]); } return [...m.values()].filter((l) => l.length > 1 && (withNames(d) || l.some((p) => p.al || p.veg))); };
 const state = (d = S.doc) => { const c = counts(), all = placed(), named = withNames(d), on = named ? all.filter((o) => onSign(o.p)).length : all.length; return { c, named, on, miss: c.everyone - on, same: sharing(d), nr: all.filter((o) => o.p.nr).map((o) => o.p), guests: named ? all.filter((o) => o.p.guest).map((o) => o.p) : [] }; };
-const doneText = (d, n) => nobody() ? (withNames(d) ? `Only you two are ${DOCS[d].on} so far.` : `Only you two have a ${d === "venue" ? "chair" : "meal"} so far.`) : n === 1 ? "The one guest is " + (withNames(d) ? DOCS[d].on : "counted") + "." : withNames(d) ? `All ${n} are ${DOCS[d].on}.` : `All ${n} have a ${d === "venue" ? "chair" : "meal"}.`;
+const doneText = (d, n) => nobody() ? (withNames(d) ? `Only you two are ${DOCS[d].on} so far.` : `Only you two have a ${d === "venue" ? "chair" : "meal"} so far.`) : n === 1 ? "The one guest is " + (withNames(d) ? DOCS[d].on : "counted") + "." : withNames(d) ? `Everybody is ${DOCS[d].on}.` : `Everybody has a ${d === "venue" ? "chair" : "meal"}.`;
+/* how many haven't replied stands at the end of the line over the screen. A low window has no room for it there, so it stands where they can be added */
+const nrInRow = (d = S.doc) => { const { c, named, nr } = state(d); return low() && named && nr.length > 0 && nr.length === c.waiting; };
 let seatedHere = []; const namedHere = new Set(), twins = new Map(); // twins: guests who shared a name until one of them got a surname here. They stay in the list together, until the hand or the keyboard has left it
 const forget = () => { seatedHere = []; namedHere.clear(); twins.clear(); };
-const whoLine = (hh) => `<b>${esc(titleOf(hh))}</b>${hh.people.length > 3 ? `<span>${esc(andList(names(hh.people)))}</span>` : ""}`;
+const whoLine = (h) => { const hh = HH[h], more = [hh.people.length > 3 ? andList(names(hh.people)) : "", openText(h)].filter(Boolean).join(". "); return `<b>${esc(titleOf(hh))}</b>${more ? `<span>${esc(more)}</span>` : ""}`; };
 const letRows = () => {
   if (!seatedHere.length && !namedHere.size && !twins.size || document.activeElement?.matches("#pPage [data-name]")) return; forget(); if (S.view !== "print" || !$("#pPage :is(.rd-ok, .got)")) return; const key = (e) => $("b", e)?.textContent, was = new Map($$("#pPage .rd-l > li").map((e) => [key(e), e.getBoundingClientRect().top])); drawPrint();
   for (const e of $$("#pPage .rd-l > li")) { const y = was.get(key(e)) - e.getBoundingClientRect().top; if (Math.abs(y) > 1) anim(e, [{ transform: `translateY(${f2(y)}px)` }, { transform: "none" }], { duration: MS.way, easing: TRAVEL }); }
 };
 const missHTML = (d = S.doc) => {
-  const { c, named, miss, nr, guests, same } = state(d), l = [], rows = [...S.queue]; for (const q of miss ? seatedHere : []) if (!rows.includes(q.h) && tableOf(HH[q.h].people[0])) rows.splice(Math.min(q.i, rows.length), 0, q.h);
-  for (const h of rows) { const hh = HH[h], m = moreTable(h), t = m || offerTable(h); if (!S.queue.includes(h)) { l.push(`<li class="rd-r"><p>${whoLine(hh)}</p><span class="rd-ok">${ico("check")}At ${esc(inText(tableOf(hh.people[0])))}</span></li>`); continue; } l.push(`<li class="rd-r"><p>${whoLine(hh)}</p><button class="btn" data-act="${t ? "seatat" : "choose"}" data-h="${h}" aria-label="${esc(m ? `${addWord(m)} at ${inText(m)} for ${hh.short}` : t ? `Seat ${hh.short} at ${inText(t)}` : `Choose a table for ${hh.short}`)}"><span>${m ? `${addWord(m)} at ${esc(inText(m))}` : t ? `Seat ${hh.people.length > 1 ? "them" : esc(P[hh.people[0]].n)} at ${esc(inText(t))}` : "Choose a table"}</span></button></li>`); }
-  if (named && nr.length) l.push(`<li class="rd-r"><p><b>No reply yet from ${plural(nr.length, "guest")}</b><span>${S.print.nr ? "On the sign and the cards for now" : `Pencilled in at ${nr.length === 1 ? "a table" : "their tables"}`}</span></p><button class="btn" data-act="addnr" aria-label="${S.print.nr ? "Take them off" : "Add them"}: ${plural(nr.length, "guest")} with no reply"><span>${S.print.nr ? "Take them off" : "Add them"}</span></button></li>`);
+  const { c, named, miss, nr, guests, same } = state(d), l = [], later = [], rows = [...S.queue]; for (const q of miss ? seatedHere : []) if (!rows.includes(q.h) && tableOf(HH[q.h].people[0])) rows.splice(Math.min(q.i, rows.length), 0, q.h);
+  for (const h of rows) { const hh = HH[h], m = moreTable(h), t = m || offerTable(h), to = hh.people.every((id) => P[id].nr) ? later : l; if (!S.queue.includes(h)) { to.push(`<li class="rd-r"><p>${whoLine(h)}</p><span class="rd-ok">${ico("check")}At ${esc(inText(tableOf(hh.people[0])))}</span></li>`); continue; } to.push(`<li class="rd-r"><p>${whoLine(h)}</p><button class="btn" data-act="${t ? "seatat" : "choose"}" data-h="${h}" aria-label="${esc(m ? `${addWord(m)} at ${inText(m)} for ${hh.short}` : t ? `Seat ${hh.short} at ${inText(t)}` : `Choose a table for ${hh.short}`)}"><span>${m ? `${addWord(m)} at ${esc(inText(m))}` : t ? `Seat ${hh.people.length > 1 ? "them" : esc(P[hh.people[0]].n)} at ${esc(inText(t))}` : "Choose a table"}</span></button></li>`); }
+  if (named && nr.length) later.unshift(`<li class="rd-r"><p><b>${nrInRow(d) ? `${nr.length} with no reply yet` : "No reply yet"}</b>${S.print.nr ? "<span>On the sign and the cards for now</span>" : nr.length < c.waiting ? `<span>${nr.length} of them ${nr.length === 1 ? "has" : "have"} a table</span>` : ""}</p><button class="btn" data-act="addnr" aria-label="${S.print.nr ? "Take them off" : "Add them"}: ${plural(nr.length, "guest")} with no reply"><span>${S.print.nr ? "Take them off" : "Add them"}</span></button></li>`);
   // guests who share a name come before those without one: that is where the second of them has just been typed
   const apart = [...new Set(twins.values())].filter((g) => !same.some((s) => s.some((p) => g.ids.includes(p.id)))), pairs = [...same, ...apart.map((g) => Object.assign(g.ids.map((id) => P[id]).filter(Boolean), { first: g.first }))];
   for (const g of pairs) l.push(`<li class="rd-g"><p><b>${g.first ? "Now they can be told apart" : `${g.length} guests are called ${esc(g[0].n)}`}</b><span>${g.first ? `${esc(andList(g.map((p) => p.n)))}` : "A surname tells them apart"}</span></p><div class="rd-f">${g.map((p) => { const t = tableOf(p.id), who = `${g.first || p.n}${t ? ` at ${inText(t)}` : ""}`; if (COUPLE.includes(p.id) && CORE.core.ways.name) return ""; if (g.first && p.last) return `<input class="rd-i got" type="text" data-name="${p.id}" value="${esc(full(p.id))}" aria-label="Name of ${esc(who)}" maxlength="40" autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="done">`; return `<input class="rd-i" type="text" data-name="${p.id}" data-first="${esc(g.first || p.n)}" placeholder="${esc(who)}" aria-label="Surname of ${esc(who)}" maxlength="40" autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="done">`; }).join("")}</div></li>`);
   const set = named ? placed().map((o) => o.p).filter((p) => p.guest || (namedHere.has(p.id) && !pairs.some((g) => g.includes(p)))) : [], open = guests.length;
-  if (set.length) l.push(`<li class="rd-g"><p><b>${!open ? "Every guest has a name now" : open === 1 ? "1 guest has no name yet" : `${open} guests have no name yet`}</b></p><div class="rd-f${set.length === 1 ? " one" : ""}">${set.map((p) => `<input class="rd-i${p.guest ? "" : " got"}" type="text" data-name="${p.id}" ${p.guest ? "" : `value="${esc(p.n)}" `}placeholder="${esc(p.n)}" aria-label="Name of ${esc(p.n)}" maxlength="40" autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="done">`).join("")}</div></li>`);
-  const say = !named && c.waiting ? `<p class="rd-q rd-w">No reply yet from ${plural(c.waiting, "guest")}. They are counted.</p>` : "";
+  if (set.length) l.push(`<li class="rd-g"><p><b>${open ? "No name yet" : "Every guest has a name now"}</b></p><div class="rd-f${set.length === 1 ? " one" : ""}">${set.map((p) => `<input class="rd-i${p.guest ? "" : " got"}" type="text" data-name="${p.id}" ${p.guest ? "" : `value="${esc(p.n)}" `}placeholder="${esc(p.n)}" aria-label="Name of ${esc(p.n)}" maxlength="40" autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="done">`).join("")}</div></li>`);
+  l.push(...later);
+  const say = !named && c.waiting ? `<p class="rd-q rd-w">Whoever hasn't replied is counted too.</p>` : "";
   if (!c.everyone) return `<p class="rd-q">Nobody is on the guest list yet.</p>`;
   if (!miss) return `<p class="rd-d">${nobody() ? "" : "<i></i>"}${doneText(d, c.everyone)}</p>${l.length ? `<ul class="rd-l">${l.join("")}</ul>` : ""}${say}`;
   return `<ul class="rd-l">${l.join("")}</ul>${say}`;
 };
-/* as the line over it counts them: who is coming and isn't on it, and behind that those who haven't replied */
-const missWords = (d = S.doc) => { const { c, named, miss, nr } = state(d), open = c.waiting - (named && !S.print.nr ? 0 : nr.length), sure = miss - open; return `${sure || !open ? `<span data-n="missing">${sure}</span>` : ""}${open ? `${sure ? ", and " : ""}<span data-n="open">${open}</span> with no reply` : ""}`; };
 const missHead = (d = S.doc) => withNames(d) ? `Not ${DOCS[d].on} yet` : "Not at a table yet";
 
 /* ----- the card ----- */
 const seg = (act, label, l, cur) => `<div class="seg" role="group" aria-label="${label}">${l.map(([k, t]) => `<button data-act="${act}" data-k="${k}" aria-pressed="${k === cur}"><span>${k === cur ? ico("check") : ""}${t}</span></button>`).join("")}</div>`;
-const waysHTML = () => S.doc === "sign" ? seg("way", "How names are listed", [["table", "By table"], ["az", "A to Z"]], S.style) : S.doc === "cards" ? seg("per", "Paper", [["a6", isPhone() ? "One to a page" : "A6, one to a page"], ["a4", "Four to an A4"]], S.per) : "";
-const mm = (p) => `${p.w} × ${p.h} mm`, sheetsOf = (d) => { const p = pagesOf(d), n = p.length; return d === "cards" && S.per !== "a4" ? plural(p[0].bare ? 0 : n, "card") : plural(n, d === "sign" ? "sheet" : "page"); };
+const waysHTML = () => S.doc === "sign" ? seg("way", "How names are listed", [["table", "By table"], ["az", "A to Z"]], S.style) : S.doc === "cards" ? seg("per", "Paper", isPhone() ? [["a6", "1 to a page"], ["a4", "4 to an A4"]] : [["a6", "A6, one to a page"], ["a4", "Four to an A4"]], S.per) : "";
+const mm = (p) => `${p.w} × ${p.h} mm`, sheetsOf = (d) => { const p = pagesOf(d), n = p.length; return d === "cards" && S.per !== "a4" ? "" : plural(n, d === "sign" ? "sheet" : "page"); };
 const paperOf = (d) => `${d === "sign" ? "A1 poster" : d === "cards" && S.per !== "a4" ? "A6 postcard" : "A4"}, ${mm(pagesOf(d)[0])}`;
 const cardHTML = () => {
   const d = DOCS[S.doc], { miss } = state(), ways = waysHTML();
-  return `<div class="hh-top"><span>${paperOf(S.doc)}</span><span class="num">${sheetsOf(S.doc)}</span></div><h2 class="hh-name">${d.name}</h2><p class="hh-sub">${d.say}</p>${ways ? `<div class="ways">${ways}</div>` : ""}<div class="rd">${miss ? `<div class="rd-h"><h3>${missHead()}</h3><span class="num">${missWords()}</span></div>` : ""}${missHTML()}${noteHTML()}</div>`;
+  return `<div class="hh-top"><span>${paperOf(S.doc)}</span><span class="num">${sheetsOf(S.doc)}</span></div><h2 class="hh-name">${d.name}</h2><p class="hh-sub">${d.say}</p>${ways ? `<div class="ways">${ways}</div>` : ""}<div class="rd">${miss ? `<div class="rd-h"><h3>${missHead()}</h3></div>` : ""}${missHTML()}${noteHTML()}</div>`;
 };
 /* a few words to send with it, to whoever gets it: the print shop, the venue or the kitchen. Made from the plan as it stands */
 const noteOf = (d = S.doc) => {
@@ -908,7 +916,7 @@ const noteHTML = () => { const n = noteOf(); return n ? `<div class="nt"><div cl
 const fitNote = () => { const r = $("#pPage .rd"); if (!r) return; const n = $(".nt", r), l = $(".rd-l", r), over = () => r.scrollHeight > r.clientHeight + 1 || !!l && l.scrollHeight > l.clientHeight + 1; r.classList.remove("snug"); if (n) n.hidden = true; if (l) r.classList.toggle("snug", over()); if (n) { n.hidden = false; n.hidden = over(); } };
 const noted = () => { const n = $("#pPage .nt"); return !!n && !n.hidden; };
 /* on a phone: the choice, and one line about being ready */
-const lineHTML = () => { const { miss, c, same } = state(), w = waysHTML(); return `<div class="pk-a"><h2>${DOCS[S.doc].name}</h2><p>${DOCS[S.doc].say}</p></div><div class="pk">${w || `<span class="pk-s">${paperOf(S.doc)}</span>`}${miss ? `<button class="link" data-act="missing">${miss === c.everyone ? `${miss} to add` : `${withNames(S.doc) ? "Add" : "Seat"} the other ${miss}`}</button>` : same.length ? `<button class="link" data-act="missing">${same[0].length} called ${esc(same[0][0].n)}</button>` : `<span class="pk-d"><i></i>${withNames(S.doc) ? `All ${c.everyone} on it` : `All ${c.everyone} counted`}</span>`}</div>`; };
+const lineHTML = () => { const { miss, c, same } = state(), w = waysHTML(); return `<div class="pk-a"><h2>${DOCS[S.doc].name}</h2><p>${DOCS[S.doc].say}</p></div><div class="pk">${w || `<span class="pk-s">${paperOf(S.doc)}</span>`}${miss ? `<button class="link" data-act="missing">${addWords()}</button>` : same.length ? `<button class="link" data-act="missing">${same[0].length} called ${esc(same[0][0].n)}</button>` : `<span class="pk-d"><i></i>${withNames(S.doc) ? `All ${c.everyone} on it` : `All ${c.everyone} counted`}</span>`}</div>`; };
 const canSave = (d = S.doc) => d === "venue" ? S.tables.length > 0 : d === "kitchen" ? counts().everyone > 0 : state(d).on > 0;
 const copyKey = () => S.doc + S.style + planKey();
 const printActs = () => {
@@ -927,9 +935,9 @@ const underHTML = () => saved?.key === saveKey() ? `<p class="sv${saved.ok ? "" 
 const n1 = (k, n, one, many) => `<span data-n="${k}">${plural(n, one, many)}</span>`;
 const canFix = () => S.doc !== "venue" && pagesOf(S.doc).some((pg) => pg.it.some((q) => q.pid));
 const sumHTML = () => {
-  const { c, on } = state(), t = S.tables.filter((q) => listed(q).length).length, used = S.tables.length, all = [...placed().map((o) => o.p), ...looseIds().map((id) => P[id])];
+  const { c } = state(), t = S.tables.filter((q) => listed(q).length).length, used = S.tables.length, all = [...placed().map((o) => o.p), ...looseIds().map((id) => P[id])];
   if (!c.everyone) return S.doc === "venue" && used ? n1("tables", used, "table") : "Nobody has a chair yet";
-  return S.doc === "sign" ? `<b>${n1("placed", on, "name")}</b>${S.style === "az" ? ", A to Z" : ` at ${n1("tables", t, "table")}`}` : S.doc === "cards" ? `<b>${n1("cards", t, "card")}</b>, ${n1("placed", on, "name")}` : S.doc === "venue" ? `<b>${n1("everyone", c.everyone, "chair")}</b>, ${n1("tables", used, "table")}` : `<b>${n1("everyone", c.everyone, "meal")}</b>, ${n1("veg", all.filter((p) => p.veg).length, "vegetarian", "vegetarian")}, ${n1("allergies", all.filter((p) => p.al).length, "allergy", "allergies")}`;
+  return S.doc === "sign" ? `<b>${n1("tables", t, "table")}</b>` : S.doc === "cards" ? `<b>${n1("cards", t, "card")}</b>` : S.doc === "venue" ? `<b>${n1("everyone", c.everyone, "chair")}</b>, ${n1("tables", used, "table")}` : `<b>${n1("everyone", c.everyone, "meal")}</b>, ${n1("veg", all.filter((p) => p.veg).length, "vegetarian", "vegetarian")}, ${n1("allergies", all.filter((p) => p.al).length, "allergy", "allergies")}`;
 };
 const headHTML = () => `<span class="num pr-n">${sumHTML()}</span><span class="hint">${!canFix() ? "" : keys && !isPhone() ? "Arrow keys find a name, Enter corrects it" : !learned ? `${press1()} a name to correct it` : ""}</span>${pagesOf(S.doc)[0]?.bare ? "" : `<button class="link" data-act="closer">Look closer</button>`}`;
 
@@ -1004,10 +1012,14 @@ const drawPrint = (o = {}) => {
 const inSheet = () => { const s = $("#sheet"); if (!s || !$(".rd-s", s)) return; const { miss } = state(), l = $(".bs-list", s), y = l.scrollTop; $("h4", s).textContent = miss ? missHead() : "Everybody is on it"; if ($(".bs-h p", s)) $(".bs-h p", s).textContent = missSub(); $(".rd-s", s).innerHTML = missHTML(); l.scrollTop = y; };
 /* a list that goes on fades at its foot */
 const moreBelow = () => { const l = $("#pPage .rd-l"); if (!l) return; const f = () => l.classList.toggle("more", l.scrollHeight - l.clientHeight - l.scrollTop > 6); f(); l.onscroll = f; };
-const missSub = () => { const { c, on, named } = state(); return named ? `${on} of ${c.everyone} are ${DOCS[S.doc].on}` : `${c.everyone} in all, ${c.left} with no table`; };
+const missSub = () => { const { c, on, named } = state(); const { sure, open } = notOn(); return !named ? `${c.everyone} in all, ${c.left} with no table` : [sure && `${sure} of the ${c.coming} coming`, open && `${open} with no reply`].filter(Boolean).join(", and ") || `All ${on} are ${DOCS[S.doc].on}`; };
+/* On a phone there is room for one of the two, and the way to a closer look stands behind it. What it says adds up: the names on it, and how many are still to come. Whoever hasn't replied is a line of their own in the sheet (missHTML), and never in that number */
+const notOn = (d = S.doc) => { const { c, named, miss, nr } = state(d), open = c.waiting - (named && !S.print.nr ? 0 : nr.length); return { sure: miss - open, open }; };
+const phoneLine = () => { const { c, named, on } = state(), { sure } = notOn(), w = DOCS[S.doc].on; return `<span class="gl-n num">${!named ? `<b>${c.coming} coming</b>: ${c.left ? `${c.left} to seat` : "all seated"}` : sure ? on ? `<b>${on} ${w}</b>, ${sure} not yet` : `<b>Nobody ${w}</b> yet` : `<b>All ${on}</b> ${w}`}</span>`; };
+const addWords = () => { const { miss, on } = state(), { sure, open } = notOn(); return !miss ? "" : !on ? `${sure || open} to add` : sure ? `${withNames(S.doc) ? "Add" : "Seat"} these ${sure}` : `${open} no reply`; };
 /* the line of the other screens, and on the prints with names it says how many of those are on it */
-const printAside = () => { const { c, named } = state(), w = DOCS[S.doc].on, on = named ? placed().filter((o) => onSign(o.p) && !o.p.nr).length : 0, nrOn = named ? placed().filter((o) => onSign(o.p) && o.p.nr).length : 0; const short = !isPhone() || nobody() ? "" : named ? `<span class="gl-n num"><b>${on < c.coming ? `${on} of ${c.coming}` : `All ${c.coming}`}</b> ${w}</span>` : `<span class="gl-n num"><b>${c.coming} coming</b>: ${c.left ? `${c.left} to seat` : "all seated"}</span>`; /* on a phone there is room for one of the two, and the way to a closer look stands behind it */
-  return `${short || nobody() ? short || `<span class="gl-n num"><b>Only you two</b> so far</span>` : !named ? guestLine() : `<span class="gl-n num"><b>${c.coming} coming to dinner</b>: ${on < c.coming ? `${on} ${w}, ${c.coming - on} not yet` : `all ${w}`}${c.waiting ? `<wbr><span class="tail">. ${c.waiting} no reply yet${!S.print.nr || !nrOn ? "" : nrOn < c.waiting ? `, ${nrOn} of them ${w} too` : `, ${w} too`}</span>` : ""}</span>`}${isPhone() && !pagesOf(S.doc)[0]?.bare ? `<button class="link" data-act="closer">Look closer</button>` : ""}`; };
+const printAside = () => { const { c, named } = state(), w = DOCS[S.doc].on, on = named ? placed().filter((o) => onSign(o.p) && !o.p.nr).length : 0, nrOn = named ? placed().filter((o) => onSign(o.p) && o.p.nr).length : 0; const short = !isPhone() || nobody() ? "" : phoneLine();
+  return `${short || nobody() ? short || `<span class="gl-n num"><b>Only you two</b> so far</span>` : !named ? guestLine() : `<span class="gl-n num"><b>${c.coming} coming to dinner</b>: ${on < c.coming ? `${on} ${w}, ${c.coming - on} ${c.left ? "not yet" : c.coming - on === 1 ? "needs a name" : "need a name"}` : `all ${w}`}${c.waiting && !nrInRow() ? `<wbr><span class="tail">. ${c.waiting} no reply yet${!S.print.nr || !nrOn ? "" : nrOn < c.waiting ? `, ${nrOn} of them ${w} too` : `, ${w} too`}</span>` : ""}</span>`}${isPhone() && !pagesOf(S.doc)[0]?.bare ? `<button class="link" data-act="closer">Look closer</button>` : ""}`; };
 /* the PDF is made while nobody waits for it: when somebody goes to the button, or once a computer has been left in peace for a
    moment. So pressing the button only has to save it */
 let aheadT = 0; const jobOf = (d) => ({ key: saveKey(), title: `${DOCS[d].name}, ${Couple.title(DAY1)}`, pages: () => pagesOf(d).filter((p) => !p.bare) });
@@ -1155,7 +1167,7 @@ const endZoom = (now) => {
   const done = closing = () => { if (closing !== done) return; const a = document.activeElement, lost = had && !now && (el.contains(a) || a === document.body || !!a?.closest(".pz-b")); closing = null; el.remove(); d.style.visibility = ""; v.classList.remove("in", "out"); slack(); if (isPhone() && S.view === "print") rowGo(S.doc); if (lost && doc === S.doc) focusOn(d, hand); }; setHTML($("#pHead"), headHTML()); if (!isPhone() && !now && S.view === "print") $$(WORDS.left).forEach((e) => comeUp(e)); // the card comes back as it came, with its button in full
   d.tabIndex = doc === S.doc ? 0 : -1; if (now || calm) { done(); return marks(); }
   land(); const r0 = d.getBoundingClientRect(), r1 = el.getBoundingClientRect(); v.classList.add("out"); el.style.pointerEvents = "none";
-  if (isPhone()) anim(box, [{ opacity: 1 }, { opacity: 0 }], { duration: MS.new, delay: MS.far - MS.new, fill: "both", pseudoElement: "::before" });
+  if (isPhone()) anim(box, [{ opacity: 1 }, { opacity: 0 }], { duration: MS.new, fill: "both", pseudoElement: "::before" }); // the page is there again with the press, and the sheet goes back over it, as in Money
   el.animate([{ transform: "none" }, { transform: `translate(${r0.left - r1.left}px,${r0.top - r1.top}px) scale(${r0.width / r1.width})` }], { duration: isPhone() ? MS.far : MS.way, easing: TRAVEL, fill: "forwards" }).finished.then(done, done); marks();
 };
 /* a name that is out of sight is brought to the middle */
@@ -1346,6 +1358,6 @@ const PAINTED = {
 /* a font with nothing in it, for the words that can be searched and copied but not seen */
 const BLANK = "AAEAAAAKAIAAAwAgT1MvMkXIQ7AAAAEoAAAAYGNtYXAADABzAAABkAAAADRnbHlmAAAAAAAAAcwAAAABaGVhZF8WQOAAAACsAAAANmhoZWEDhgDKAAAA5AAAACRobXR4AfQAAAAAAYgAAAAGbG9jYQAAAAAAAAHEAAAABm1heHAAAwACAAABCAAAACBuYW1lK08x0wAAAdAAAABycG9zdAADAAAAAAJEAAAAIAABAAAAAQAA+iUtvl8PPPUAAwPoAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAwACAAAAAAAAAAEAAAOE/tQAAAH0AAAAAAAAAAEAAAAAAAAAAAAAAAAAAAABAAEAAAACAAAAAAAAAAAAAgAAAAAAAAAAAAAAAAAAAAAAAwH0AZAABQAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABAAAAAAAAAAAAAAAAPz8/PwAAACAAIAOE/tQAAAOEASwAAAAAAAAAAAAAAAAAAAAgAAAB9AAAAAAAAAAAAAIAAAADAAAAFAADAAEAAAAUAAQAIAAAAAQABAABAAAAIP//AAAAIP///+EAAQAAAAAAAAAAAAAAAAAAAAAAAAAGAE4AAQAAAAAAAQAFAAAAAQAAAAAAAgAHAAUAAQAAAAAABgAFAAAAAwABBAkAAQAKAAwAAwABBAkAAgAOABYAAwABBAkABgAKAAxCbGFua1JlZ3VsYXIAQgBsAGEAbgBrAFIAZQBnAHUAbABhAHIAAAADAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA";
 
-return { DOCS, onSign, drawPrint, drawPrintFind, printKey, printAside, PRINT_ACT, sheetPicture, treeOf, ready, get faces() { return faces; }, fontAt, wideOf, leafArt, paintLeaf, painting, bytesOf, BLANK, wait, lab: { PAGES, pagesOf, pageSVG, drawn, widths, listed, memo } };
+return { DOCS, onSign, drawPrint, drawPrintFind, printKey, printAside, PRINT_ACT, sheetPicture, treeOf, ready, stands, get faces() { return faces; }, fontAt, wideOf, leafArt, paintLeaf, painting, bytesOf, BLANK, wait, lab: { PAGES, pagesOf, pageSVG, drawn, widths, listed, memo } };
 })();
 const { DOCS, onSign, drawPrint, drawPrintFind, printKey, printAside, PRINT_ACT, sheetPicture } = PRINT;

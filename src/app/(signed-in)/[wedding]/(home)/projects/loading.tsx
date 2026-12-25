@@ -1,6 +1,7 @@
 import { isActiveProjectV3Enabled } from "@/lib/projects/flags";
 import { ProjectConsoleSkeleton } from "@/components/app/project/project-console-skeleton";
 import { ProjectPageSkeleton } from "@/components/app/project/project-page-skeleton";
+import { ToolStays } from "@/components/app/tool-stays";
 
 /**
  * Loading skeleton for /app/project (v3). Mirrors the settled page so
@@ -20,6 +21,7 @@ export default function ProjectOverviewLoading() {
       aria-busy="true"
       aria-label="Loading projects"
     >
+      <ToolStays />
       <div className={`mx-auto w-full max-w-[var(--v3-page-w)] px-4 pb-16 pt-5 md:px-[32px] md:pt-[28px]`}>
         {withIndex ? (
           <>

@@ -59,12 +59,12 @@ export const makeWindow = ({ host, root, html, body, head, address, store, side,
     defineProperty: (_, k, d) => Reflect.defineProperty(own, k, d) }); };
   const away = page.createElement("wt-away"), holder = () => { const e = page.activeElement; return root.activeElement || (e && e !== page.body && e !== host && e.matches(":focus-visible") ? away : body); }; head.append(away); // something that was only pressed with the mouse has a focus nobody uses
   const at = (x, y) => { const e = root.elementFromPoint(x, y); return e && root.contains(e) ? e : null; };
-  /* the letters are the page's own, and so is what the keyboard on a phone leaves of it. What waits for them is let go with everything else, or every wedding they leave would go on drawing whenever another page of the app loads some */
+  /* the letters are the page's own, and so is what the keyboard on a phone leaves of it, and whether somebody wants less motion. What waits for them is let go with everything else, or every wedding they leave would stay in the memory, and go on drawing */
   const lent = (thing) => {
-    if (!thing) return thing; const waits = []; ends.add(() => { for (const a of waits.splice(0)) thing.removeEventListener(...a); });
+    if (!thing) return thing; let waits;
     return over({
-      addEventListener: (...a) => { thing.addEventListener(...a); waits.push(a); },
-      removeEventListener: (type, f, o) => { thing.removeEventListener(type, f, o); const i = waits.findIndex((a) => a[0] === type && a[1] === f); if (i >= 0) waits.splice(i, 1); },
+      addEventListener: (...a) => { thing.addEventListener(...a); if (!waits) { waits = []; ends.add(() => { for (const w of waits.splice(0)) thing.removeEventListener(...w); }); } waits.push(a); },
+      removeEventListener: (type, f, o) => { thing.removeEventListener(type, f, o); const i = waits ? waits.findIndex((a) => a[0] === type && a[1] === f) : -1; if (i >= 0) waits.splice(i, 1); },
     }, thing);
   };
   const D = over({
@@ -75,11 +75,19 @@ export const makeWindow = ({ host, root, html, body, head, address, store, side,
   const W = over({
     document: D, location: address.location, history: address.history, localStorage: store, get event() { return event || real.event; }, get innerWidth() { return lookAt(real.innerWidth, side()); }, get innerHeight() { return real.innerHeight; }, get realWidth() { return real.innerWidth; },
     addEventListener: (...a) => on("window", ...a), removeEventListener: (...a) => off("window", ...a), setTimeout, clearTimeout, requestAnimationFrame, cancelAnimationFrame, requestIdleCallback, cancelIdleCallback,
-    visualViewport: lent(real.visualViewport), getSelection: () => (root.getSelection ? root.getSelection() : real.getSelection()), // Chrome keeps what is marked in a shadow root apart
+    visualViewport: lent(real.visualViewport), matchMedia: (q) => lent(real.matchMedia(q)), getSelection: () => (root.getSelection ? root.getSelection() : real.getSelection()), // Chrome keeps what is marked in a shadow root apart
   }, real);
   D.defaultView = W; if (real.top === real) Object.defineProperty(W, "top", { value: W });
 
+  /** The same as tell(), before the browser draws: what they put off to the next frame when they hear it is done in this one. */
+  const tellNow = (type) => {
+    const asked = new Map(), { requestAnimationFrame: ask, cancelAnimationFrame: drop } = W; let last = 0;
+    W.requestAnimationFrame = (f) => { asked.set((last -= 1), f); return last; }; W.cancelAnimationFrame = (id) => { if (!asked.delete(id)) drop(id); };
+    try { tell(type); } finally { W.requestAnimationFrame = ask; }
+    try { for (const [id, f] of asked) { asked.delete(id); f(real.performance.now()); } } finally { W.cancelAnimationFrame = drop; }
+  };
+
   /** Nothing of theirs hears anything any more, and nothing goes on. */
   const shut = () => { for (const level of ["window", "document"]) for (const l of [...heard[level]]) drop(level, l); for (const f of ends) f(); ends.clear(); for (const type of ["focusin", "focusout"]) root.removeEventListener(type, nowhere, true); for (const [kind, clear] of [["Timeout", "clearTimeout"], ["AnimationFrame", "cancelAnimationFrame"], ["IdleCallback", "cancelIdleCallback"]]) { for (const id of clocks[kind]) real[clear](id); clocks[kind].clear(); } };
-  return { W, D, tell, shut };
+  return { W, D, tell, tellNow, shut };
 };

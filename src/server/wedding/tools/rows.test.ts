@@ -414,11 +414,11 @@ test("the same weddings, with presses by chance in all three tools", async () =>
 });
 
 test("a day ahead is today, and one much further ahead was a clock that was wrong", () => {
-  const rows = { households: [house("wh-1", { invitation: "sent", more: JSON.stringify({ sent: "2026-12-20", for: "day" }) })], guests: [guest("wg-1", "wh-1", { rsvp: "attending", more: JSON.stringify({ yes: { how: "told", on: "2026-12-25" } }) })] };
-  assert.deepEqual([opened(rows).W.day.today, opened(rows).W.people.households[0]!.people[0]!.on], ["2026-12-25", "2026-12-25"]);
-  const wild = { ...rows, guests: [guest("wg-1", "wh-1", { rsvp: "attending", more: JSON.stringify({ yes: { how: "told", on: "2031-01-01" } }) })] };
+  const rows = { households: [house("wh-1", { invitation: "sent", more: JSON.stringify({ sent: "2026-12-20", for: "day", fed: "2026-12-25" }) })], guests: [guest("wg-1", "wh-1", { rsvp: "attending", more: JSON.stringify({ yes: { how: "told", on: "2026-12-25" } }) })] };
+  assert.deepEqual([opened(rows).W.day.today, opened(rows).W.people.households[0]!.people[0]!.on, opened(rows).W.people.households[0]!.fed], ["2026-12-25", "2026-12-25", "2026-12-25"]);
+  const wild = { households: [{ ...rows.households[0]!, more: JSON.stringify({ sent: "2026-12-20", for: "day", fed: "2031-01-01" }) }], guests: [guest("wg-1", "wh-1", { rsvp: "attending", more: JSON.stringify({ yes: { how: "told", on: "2031-01-01" } }) })] };
   const W = toWedding({ ...NO_ROWS, ...wild }, context());
-  assert.deepEqual([W.day.today, W.people.households[0]!.people[0]!.on, wrong(W)], ["2026-12-25", "2026-12-25", []]);
+  assert.deepEqual([W.day.today, W.people.households[0]!.people[0]!.on, W.people.households[0]!.fed, wrong(W)], ["2026-12-25", "2026-12-25", "2026-12-25", []]);
 });
 
 test("steps: from one wedding to the next, also without what the count made of the bills", async () => {

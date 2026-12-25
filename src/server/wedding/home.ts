@@ -1,4 +1,4 @@
-import { addDays, daysBetween, formatConsoleDate } from "@/lib/projects/project-console";
+import { addDays, daysBetween } from "@/lib/projects/project-console";
 import { weddingUrl, type WeddingRef } from "@/lib/projects/wedding-address";
 import { WEDDING_DATE_PAGE, WEDDING_GUESTS_APP_PATH, WEDDING_MONEY_APP_PATH, WEDDING_SEATING_APP_PATH } from "@/lib/product-urls";
 import type { Some, WeddingFigures } from "./figures";
@@ -13,9 +13,9 @@ import type { Some, WeddingFigures } from "./figures";
  */
 
 export type HomeWeddingStep = Readonly<{
-  /** "€450 for Photography" */
+  /** "€450 for Photography". It ends with a comma where one belongs before what is added. */
   text: string;
-  /** "by 24 Jul", or "" when there is nothing to add. */
+  /** "by 24 July", or "" when there is nothing to add. */
   when: string;
   /** Its day has gone. */
   late: boolean;
@@ -24,6 +24,8 @@ export type HomeWeddingStep = Readonly<{
 export type HomeWedding = Readonly<{
   projectId: string;
   projectName: string;
+  /** "2027-03-13", or null without one. */
+  day: string | null;
   /** "79 days to go" */
   countdown: string;
   steps: readonly HomeWeddingStep[];
@@ -41,10 +43,17 @@ const SOME_DAY = "9999";
 const FOUR_WEEKS = 28;
 
 const capital = (text: string) => `${text[0]!.toUpperCase()}${text.slice(1)}`;
-const people = (n: number, kind = "guest") => `${n} ${kind}${n === 1 ? "" : "s"}`;
 const any = ({ dinner, evening }: Some) => dinner + evening > 0;
-/** One person has a name. More are counted the way Guests counts them, so the numbers there are the numbers here. */
-const who = ({ dinner, evening, only }: Some) => only ?? (!dinner ? people(evening, "evening guest") : `${people(dinner)}${evening ? `, ${evening} more for the evening` : ""}`);
+/** As the headings in Guests count: "10 for dinner, 2 more for the evening". */
+const counted = ({ dinner, evening }: Some) => !dinner ? `${evening} for the evening` : `${dinner} for dinner${evening ? `, ${evening} more for the evening` : ""}`;
+/** "No reply yet: 10 for dinner". One person has a name. */
+const said = (heading: string, of: Some, one: string) => of.only ? `${heading} ${one} ${of.only}` : `${heading}: ${counted(of)}`;
+
+/** About eleven months. A day that is nearer is this one's and needs no year. */
+const ELEVEN_MONTHS = 335;
+const LONG = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long", timeZone: "UTC" });
+/** "22 January" as the tools write it, and with its year once that isn't plain. Never broken in two. */
+const dayText = (iso: string, today: string) => `${LONG.format(new Date(`${iso}T00:00:00Z`))}${Math.abs(daysBetween(today, iso)) > ELEVEN_MONTHS ? ` ${iso.slice(0, 4)}` : ""}`.replaceAll(" ", "\u00a0");
 
 export function countdownOf({ today, day }: Pick<WeddingFigures, "today" | "day">): string {
   if (!day) return "No date yet";
@@ -68,26 +77,26 @@ export function stepsOf(f: WeddingFigures, wedding: WeddingRef, may: HomeMay): H
   /** With its own day beside it. */
   const on = (due: string, text: string, href: string) => {
     const left = daysBetween(today, due);
-    const short = formatConsoleDate(due, today).replaceAll(" ", "\u00a0");
-    put(due, text, href, left < 0 ? `was due ${short}` : left === 0 ? "due today" : left === 1 ? "due tomorrow" : `by ${short}`, left < 0);
+    const day = dayText(due, today);
+    put(due, text, href, left < 0 ? `was due ${day}` : left === 0 ? "due today" : left === 1 ? "due tomorrow" : `by ${day}`, left < 0);
   };
 
   /* The next payment. What is late is one line, however much of it there is. On the day itself nobody wants to hear of a later one. */
   const [next] = money.toPay;
-  if (money.late.count > 1) put(next!.due!, `${money.late.count} payments are late`, moneyPage, `${money.late.amount} together`, true);
+  if (money.late.count > 1) put(next!.due!, `${money.late.count} payments are late,`, moneyPage, `${money.late.amount} together`, true);
   else if (next?.due && (days !== 0 || next.due <= today)) on(next.due, capital(`${next.amount} for ${next.cost}`), costPage(wedding, next.costId));
   // Until the wedding Money asks for the day. After it, that they are still open is what counts.
-  else if (next && days !== null && days < 0) put(SOME_DAY, money.undated.count > 1 ? `${money.undated.count} payments are still open` : capital(`${next.amount} for ${next.cost}`), money.undated.count > 1 ? moneyPage : costPage(wedding, next.costId), money.undated.count > 1 ? `${money.undated.amount} together` : "no date yet");
+  else if (next && days !== null && days < 0) put(SOME_DAY, money.undated.count > 1 ? `${money.undated.count} payments are still open,` : capital(`${next.amount} for ${next.cost},`), money.undated.count > 1 ? moneyPage : costPage(wedding, next.costId), money.undated.count > 1 ? `${money.undated.amount} together` : "no date yet");
 
   if (before) {
     /* The people, and what the venue has to hear about them. */
     const replies = guests.replyBy ?? (day ? addDays(day, -FOUR_WEEKS) : null);
     const invite = replies ? addDays(replies, -FOUR_WEEKS) : SOME_DAY;
-    if (guests.making) put(invite, "Finish your guest list", guestsPage, `${guests.most} for dinner so far`);
-    else if (any(guests.notInvited)) put(invite, `Invitation not sent yet to ${who(guests.notInvited)}`, guestsPage);
+    if (guests.making) put(invite, "Finish your guest list,", guestsPage, `${guests.most} for dinner so far`);
+    else if (any(guests.notInvited)) put(invite, said("Invitation not sent yet", guests.notInvited, "to"), guestsPage);
     if (any(guests.waiting)) {
-      const text = `No reply yet from ${who(guests.waiting)}`;
-      if (guests.replyBy) on(guests.replyBy, text, guestsPage);
+      const text = said("No reply yet", guests.waiting, "from");
+      if (guests.replyBy) on(guests.replyBy, `${text},`, guestsPage);
       else put(replies ?? SOME_DAY, text, guestsPage);
     }
     const place = f.place || "your venue";
@@ -103,7 +112,7 @@ export function stepsOf(f: WeddingFigures, wedding: WeddingRef, may: HomeMay): H
   /* A chair for everybody: once they have begun with it, once everybody has answered, and when the day is near. */
   const { standing, begun } = seating;
   if (any(standing) && (before || days === 0) && (begun || guests.allIn || (days !== null && days <= FOUR_WEEKS)))
-    put(day ? addDays(day, -7) : SOME_DAY, `${who(standing)} still ${standing.only ? "needs" : "need"} a chair`, weddingUrl(wedding, WEDDING_SEATING_APP_PATH));
+    put(day ? addDays(day, -7) : SOME_DAY, standing.only ? `${standing.only} still to seat` : `${standing.dinner + standing.evening} to seat`, weddingUrl(wedding, WEDDING_SEATING_APP_PATH));
 
   return steps
     .sort((a, b) => (a.by < b.by ? -1 : a.by > b.by ? 1 : 0))
@@ -118,10 +127,10 @@ export function calmOf({ today, day, guests, seating, money }: WeddingFigures): 
   if (days !== null && days < 0) return "Nothing left to do but enjoy it.";
   if (days === 0) return "Enjoy the day.";
   const answered = guests.listed > 0 && !any(guests.waiting) && !any(guests.notInvited);
-  const done = [answered && "everybody has replied", answered && seating.begun && !any(seating.standing) && "everybody has a chair", money.allPaid && "everything is paid"].filter((x) => x !== false);
+  const done = [answered && "everybody has replied", answered && seating.begun && !any(seating.standing) && "everybody has a seat", money.allPaid && "everything is paid"].filter((x) => x !== false);
   return done.length ? `${capital([done.slice(0, -1).join(", "), done.at(-1)].filter(Boolean).join(" and "))}.` : "Nothing to do right now.";
 }
 
 export const homeWedding = (f: WeddingFigures, { id, name }: Readonly<{ id: string; name: string }>, may: HomeMay): HomeWedding => ({
-  projectId: id, projectName: name, countdown: countdownOf(f), steps: stepsOf(f, { id, name }, may), calm: calmOf(f),
+  projectId: id, projectName: name, day: f.day, countdown: countdownOf(f), steps: stepsOf(f, { id, name }, may), calm: calmOf(f),
 });

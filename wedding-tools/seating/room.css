@@ -3,17 +3,22 @@
 .canvas { flex: 1; min-height: 0; pointer-events: none; }
 .room-foot { flex: none; min-height: 64px; display: flex; align-items: center; justify-content: space-between; gap: 16px; font-size: var(--read); color: var(--fg-2); }
 /* the key keeps what fits on one line, most needed first, and the name beside it is never squeezed */
-.room-foot .legend { margin-left: auto; flex: 0 1 auto; min-width: 0; height: 32px; padding: 6px 0; flex-wrap: wrap; justify-content: flex-end; overflow: hidden; }
+.room-foot .legend { margin-left: auto; flex: 0 1000 auto; min-width: 0; height: 32px; padding: 6px 0; flex-wrap: wrap; justify-content: flex-end; overflow: hidden; }
 .room-foot .legend::before { content: ""; height: 20px; } /* a sign that doesn't fit goes under this one, out of sight, also when it is the first */
 .room-foot > .rf-t:has(~ :is(.legend, .of1)), .room-foot > :is(.btn, .lk2) { flex: none; } .room-foot > .lk2 { gap: 16px; }
 @media (min-width: 901px) { .room-foot > [data-act="close"] { margin-left: auto; } }
+/* The way to remove the table stands with the buttons, 24 px before Close, and not among the facts about it. Those end 32 px before it at the latest */
+.room-foot > .rm { flex: none; margin: 0 8px 0 auto; } .room-foot > .rm + [data-act="close"] { margin-left: 0; } .room-foot > .of1:has(~ .rm) { margin-right: 16px; }
+.room-foot > .rm.near::after { content: ""; position: absolute; left: -16px; top: 0; bottom: 0; width: 1px; background: var(--rule); }
+@media (min-width: 1280px) { .room-foot > .of1:has(~ .rm) { margin-right: 0; } .room-foot > .hint:has(+ .rm) { margin: 0 16px 0 -16px; } .room-foot > .hint:has(+ .rm)::before { flex: none; width: 32px; } }
 /* its last word is a switch, and always there */
 .room-foot .every { flex: none; margin-left: 4px; } .room-foot .every[hidden] { display: none; }
 .rf-t { min-width: 0; display: flex; align-items: center; gap: 12px; font-size: 15px; color: var(--fg-2); white-space: nowrap; }
 .rf-t b { color: var(--fg); overflow: hidden; text-overflow: ellipsis; } .rf-t > .link { flex: none; } .rf-t > .tell { margin-left: 4px; } .rf-t > .tell + .tell { margin-left: -4px; }
 .pic.lay svg { width: 54px; height: auto; }
 .pic.lay svg.up { width: 34px; margin: 6px 0; }
-.rf-why { flex: none; white-space: nowrap; }
+/* why this table: as a whole or not at all, and before it goes the key gives what it can */
+.rf-why { flex: 0 1 auto; min-width: 0; height: 20px; line-height: 20px; overflow: hidden; display: flex; flex-wrap: wrap; white-space: nowrap; } .rf-why::before { content: ""; height: 20px; }
 @media (max-width: 1819px) { .rf-why { display: none; } }
 @media (max-width: 1559px) { .kd { display: none; } .kd + .mp::before { content: none !important; } }
 .rf-t.done b { display: inline-flex; gap: 8px; align-items: center; }
@@ -103,7 +108,7 @@
 @container (max-width: 744px) { .arr-w.one .btn { min-width: 0 !important; padding: 0 10px; } .arr-w.one .insp { gap: 8px; } .arr-w.one .nm-f { min-width: 100px; } .arr-w.one :is(.btn kbd, .seg svg) { display: none; } .arr-w.one .seg { --in: 0px; } }
 @media (min-width: 901px) and (max-width: 1279px) { .room .hint, .why-not { display: none; } }
 @media (max-width: 900px) {
-  .room:is(.on, .bye) { padding: 0 0 max(8px, env(safe-area-inset-bottom)); }
+  .room:is(.on, .bye) { padding: 0 0 4px; }
   .room-foot { min-height: 60px; gap: 8px; }
   .room-foot > .btn { flex: 1; min-width: 0; padding: 0 8px; } .room-foot > .btn.fit { flex: none; padding: 0 12px; } .room-foot > .btn.pri { flex: 1.8; min-width: 0; overflow: hidden; }
   .room-foot > .rf-t + .btn:last-child { flex: none; padding: 0 20px; }

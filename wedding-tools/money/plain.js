@@ -16,12 +16,12 @@
 const plain = (t) => t, words = (t) => esc(t);
 const $ = (q, r = document) => r.querySelector(q), $$ = (q, r = document) => [...r.querySelectorAll(q)];
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
-const yearOf = (S) => +S.today.slice(0, 4); // a day in another year says so
+const yearOf = (S) => +S.today.slice(0, 4); // over the payments of a month in another year its year stands too. A day has its own rule (isFar)
 const list = (a) => a.length < 2 ? a.join("") : a.slice(0, -1).join(", ") + " and " + a.at(-1);
 const toGo = (S) => !S.day ? "" : S.today > S.day ? "Married" : S.today === S.day ? "Today" : daysTo(S.today, S.day) === 1 ? "Tomorrow" : `${daysTo(S.today, S.day)} days to go`;
 /* "Fri 24 July", "24 July", "24 Jul" */
-const SHORT = (iso, S) => { const [y, m, d] = iso.split("-").map(Number); return `${d}\u00a0${MONTHS[m - 1].slice(0, 3)}${S && y !== yearOf(S) ? "\u00a0" + y : ""}`; };
-const onDate = (S, iso) => dayText(iso, yearOf(S));
+const SHORT = (iso, S) => { const [y, m, d] = iso.split("-").map(Number); return `${d}\u00a0${MONTHS[m - 1].slice(0, 3)}${S && isFar(S, iso) ? "\u00a0" + y : ""}`; };
+const onDate = (S, iso) => dayText(iso, S);
 const withDay = (S, iso) => `${weekday(iso).slice(0, 3)}\u00a0${onDate(S, iso)}`;
 
 /* ---------- figures ---------- */

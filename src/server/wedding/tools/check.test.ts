@@ -40,7 +40,7 @@ function full(): Wedding {
   const W = asApp(at);
   const yes = W.people.households.filter((h) => h.invited === "day" && h.sent && h.people.every((p) => p.reply === "yes"));
   let N = rules.changed(W, "removeHousehold", yes[0]!.id)!;
-  N = { ...N, people: { ...N.people, households: N.people.households.map((h) => (h.id === yes[1]!.id ? { ...h, care: 1 as const, newIn: [h.people[0]!.id] } : h)) } };
+  N = { ...N, people: { ...N.people, households: N.people.households.map((h) => (h.id === yes[1]!.id ? { ...h, care: 1 as const, newIn: [h.people[0]!.id], fed: "2026-07-01" } : h)) } };
   const [t] = N.room.tables;
   const c = N.money.costs.find((x) => x.state === "agreed" && x.pays.some((p) => !p.paid))!;
   const free = N.room.tables.flatMap((x) => x.seats.flatMap((s, i) => (s === null ? [{ at: x.id, i }] : [])))[0]!;

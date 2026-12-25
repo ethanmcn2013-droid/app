@@ -13,8 +13,11 @@
  * opacity settle.
  *
  * Guests, Money and Seating stand on a ground of their own, so the wait for
- * one of them is that ground (ToolsWait).
+ * one of them is that ground (ToolsWait). This is the only one they have:
+ * tools-ahead.ts says why. Home has a shape of its own, and stands in that
+ * (HomeOnItsWay).
  */
+import { HomeOnItsWay } from "@/components/app/home/bento/home-wait";
 import { ToolsWait } from "@/components/app/wedding/tools/tools-wait";
 import { ArrivalSettle } from "@/components/system/arrival-settle";
 import { PendingWait } from "@/components/system/pending-wait";
@@ -26,7 +29,7 @@ export default function AppLoading() {
       <ArrivalSettle />
       <div className="flex h-full min-h-0 flex-col bg-[color:var(--v3-canvas)]" aria-busy="true">
         <PendingWait label="Loading" />
-        <GhostRows heading />
+        <HomeOnItsWay><GhostRows heading /></HomeOnItsWay>
       </div>
     </ToolsWait>
   );

@@ -5,7 +5,7 @@
 
      asking      startAsking()  the list is ready          ask(household)  they were asked today          care(household, 0 | 1 | null)  who of the couple looks after them
                  invited(household)  they have their invitation, on paper or by word of mouth          invitedAll()  everybody has
-     food        us(0 | 1, { diet, allergy })  what one of the couple eats      eatAll(people)  whoever of them hasn't said yet eats everything
+     food        us(0 | 1, { diet, allergy })  what one of the couple eats      eatAll(people)  whoever of them hasn't said yet eats everything      askFood(household)  they were asked today what they eat
      answers     reply(person, "yes" | "no", how)      replyAll(household, "yes" | "no", how)      takeBack(person)      takeBackAll(household)
                  send(household, { answers, note, diets, allergies, needs, names })      any part of it on its own. Each but the note is { person id: ... }. names: words, or
                  { first, last }. Somebody who eats everything is in diets with null: then we know it, and before that nobody had asked them
@@ -77,6 +77,11 @@ const CHANGE = {
     const h = houseBy(S, hid); if (!h || h.sent && !toAsk(h)) return null; if (h.sent) h.again.push(S.today); else { h.sent = S.today; h.undated = true; } h.sentFor = h.invited; h.was = null; S.asking = true; delete h.newIn;
     return told(h, h.people, "has been invited", "have been invited", "They have been invited.");
   },
+  /* once a day is enough, and only while somebody there has a dinner to choose. Whoever is asked is grown up: a child's dinner is asked of them */
+  askFood: (S, hid) => {
+    const h = houseBy(S, hid), l = h?.invited === "day" ? h.people.filter((p) => p.reply === "yes") : []; if (!l.some((p) => !p.ate) || h.fed === S.today) return null;
+    const grown = l.filter((p) => p.first && !p.child); h.fed = S.today; return brief(`You asked ${who(h, grown.length ? grown : h.people)} what they eat.`, "You asked them what they eat.");
+  },
   invitedAll: (S) => { const l = S.households.filter((h) => !h.sent || toAsk(h)); if (!l.length) return null; for (const h of l) CHANGE.invited(S, h.id); return l.length > 1 ? "They have all been invited." : "They have been invited."; },
   care: (S, hid, by = null) => {
     const h = houseBy(S, hid), n = by === null || by === "" ? null : +by; if (!h || ![null, 0, 1].includes(n) || h.care === n) return null;
@@ -119,7 +124,7 @@ const CHANGE = {
     return JSON.stringify(p) === was ? null : foodOf(p) ? brief(`${cap(n)} ${isEats(p)}.`, `You wrote down what ${n} can't eat.`) : `${cap(n)} eats everything.`;
   },
   /* everybody who hasn't said yet eats everything */
-  eatAll: (S, ids = []) => { const l = ids.map((id) => personBy(S, id)).filter((x) => x && !x.p.ate); if (!l.length) return null; for (const { p } of l) p.ate = true; return l.every((x) => x.h === l[0].h) ? told(l[0].h, l.map((x) => x.p), "eats everything", "eat everything", "They eat everything.") : `The other ${l.length} eat everything.`; },
+  eatAll: (S, ids = []) => { const l = ids.map((id) => personBy(S, id)).filter((x) => x && !x.p.ate); if (!l.length) return null; for (const { p } of l) p.ate = true; return l.every((x) => x.h === l[0].h) ? told(l[0].h, l.map((x) => x.p), "eats everything", "eat everything", "They eat everything.") : `${l.length} people eat everything.`; },
 
   /* ---------- people ---------- */
   addHousehold: (S, { name = "", group = null, invited = "day", people = [], email = null, phone = null, address = null, ours = null } = {}) => {
@@ -258,7 +263,7 @@ const CHANGE = {
     const { no = 0, ...before } = S.told || {}; if (!S.households.length || JSON.stringify(now) === JSON.stringify(before)) return null; S.told = { ...now, no: no + 1 }; return brief(`You told ${venue} ${f.dinnerNow}.`, `You told the venue ${f.dinnerNow}.`);
   },
   setUp: (S, patch = {}) => {
-    const is = {}, say = { replyBy: () => S.replyBy && is.replyBy ? "You changed when replies are due." : is.replyBy ? `Every message asks for an answer by ${dayText(is.replyBy, yearOf(S))} now.` : "Messages don't say when replies are due now.", finalBy: () => "You changed when the venue needs the number.", seats: () => "You changed how many it seats.", ...Object.fromEntries(Object.entries(SAYS).map(([k, [who, is1, no]]) => [k, () => is[k] ? brief(`${who} ${typed(is[k])} now.`, `${who} ${is1} now.`) : no])) };
+    const is = {}, say = { replyBy: () => S.replyBy && is.replyBy ? "You changed when replies are due." : is.replyBy ? `Every message asks for an answer by ${dayText(is.replyBy, S)} now.` : "Messages don't say when replies are due now.", finalBy: () => "You changed when the venue needs the number.", seats: () => "You changed how many it seats.", ...Object.fromEntries(Object.entries(SAYS).map(([k, [who, is1, no]]) => [k, () => is[k] ? brief(`${who} ${typed(is[k])} now.`, `${who} ${is1} now.`) : no])) };
     for (const k of ["replyBy", "finalBy"]) if (k in patch) { is[k] = patch[k] || null; if (is[k] && !isDate(is[k])) return null; }
     if ("seats" in patch) { const n = String(patch.seats ?? "").trim(); is.seats = n === "" ? null : +n; if (is.seats !== null && !(Number.isInteger(is.seats) && is.seats > 0 && is.seats < 1e5)) return null; }
     for (const k of ["place", "where", "at", "eveningAt"]) if (k in patch) is[k] = text(patch[k], 80) || "";

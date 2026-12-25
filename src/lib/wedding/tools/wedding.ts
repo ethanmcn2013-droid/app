@@ -42,6 +42,8 @@ export type Household = {
   id: string; name: string; group: string | null; invited: InvitedTo; sent: string | null; sentFor: InvitedTo | null; again: string[]; undated: boolean;
   care: CouplePlaceNo | null; was: PutAside | null; answers: number; came: Came[]; note: string | null; ours: string | null;
   email: string | null; phone: string | null; address: string | null; people: Person[]; newIn?: string[];
+  /** The last day one of the couple asked them what they eat. */
+  fed?: string;
 };
 export type Eats = { diet: Diet | null; allergy: string | null };
 export type Told = { on: string; adults: number; children: number; evening: number; final: boolean; ids: string[]; food: Record<string, string>; us: [string, string]; no?: number;

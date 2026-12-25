@@ -7,6 +7,7 @@ import { isDemoMode } from "@/lib/access-mode";
 import { NEVER_OLD, OLD_SCREENS_COOKIE, TOOLS_ON } from "@/components/app/wedding/tools/which";
 import type { OpenedTools } from "@/components/app/wedding/tools/tools-host";
 import type { OpenWedding } from "@/server/projects/wedding-route";
+import { headOf } from "./tools/head";
 import { openWeddingTools } from "./tools/open";
 
 /**
@@ -16,7 +17,10 @@ import { openWeddingTools } from "./tools/open";
  */
 export async function toolsFor({ actorUserId, workspaceId }: OpenWedding): Promise<OpenedTools | null> {
   if (!TOOLS_ON) return null;
-  if (isDemoMode()) return { keep: null, door: null, sample: (await import("@wedding-tools/made/sample")).sample };
+  if (isDemoMode()) {
+    const { sample } = await import("@wedding-tools/made/sample");
+    return { keep: null, door: null, setDate: true, head: headOf(sample), sample };
+  }
   return openWeddingTools(actorUserId, workspaceId);
 }
 
