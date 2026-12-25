@@ -49,10 +49,11 @@ const isoOf = (ms) => new Date(ms).toISOString().slice(0, 10);
 const addDays = (iso, n) => isoOf(utc(iso) + n * 864e5);
 const daysTo = (from, to) => Math.round((utc(to) - utc(from)) / 864e5);
 const isDate = (s) => typeof s === "string" && /^\d{4}-\d{2}-\d{2}$/.test(s) && !Number.isNaN(utc(s)) && isoOf(utc(s)) === s;
-/* "24 July", with the year only when it is not the wedding's year */
-const dayText = (iso, year) => { const [y, m, d] = iso.split("-").map(Number); return `${d}\u00a0${MONTHS[m - 1]}${year && y !== year ? "\u00a0" + y : ""}`; };
+/* "24 July". The year only when that day is more than eleven months from today, before it or after it: any nearer, and nobody takes it for another one. S: for its today */
+const isFar = (S, iso) => Math.abs(daysTo(S.today, iso)) > 335;
+const dayText = (iso, S) => { const [y, m, d] = iso.split("-").map(Number); return `${d}\u00a0${MONTHS[m - 1]}${S && isFar(S, iso) ? "\u00a0" + y : ""}`; };
 const weekday = (iso) => DAYS[new Date(utc(iso)).getUTCDay()];
-const yearOf = (S) => +(S.day || S.today).slice(0, 4), isOver = (S) => !!S.day && S.today > S.day; // isOver: the day has been. While nobody knows the day it is null, and nothing is over
+const isOver = (S) => !!S.day && S.today > S.day; // isOver: the day has been. While nobody knows the day it is null, and nothing is over
 
 /* ---------- people ---------- */
 const houseBy = (S, id) => S.households.find((h) => h.id === id) || null;
@@ -235,7 +236,7 @@ const brief = (...ways) => ways.find((t) => plain(t).length <= brief.most) || wa
 /* All of a family have the name of their line in the list, "Tom and Mary Daly and 2 children", and some of them their first names. one1: one by one all the same, where that name is too long for the sentence */
 const who = (h, ps, one1) => (!one1 && ps.length > 1 && ps.length === h.people.length ? typed(nameLine(h, ps)) : list(ps.map((p) => typed(called(h, p)))));
 const told = (h, ps, one, more, short) => brief(...[who(h, ps), who(h, ps, true), typed(h.name)].map((n) => `${n} ${ps.length > 1 ? more : one}.`), short);
-const onDate = (S, iso) => typed(dayText(iso, yearOf(S)));
+const onDate = (S, iso) => typed(dayText(iso, S));
 const text = (v, most) => clean(v, most) || null;
 
 /* An answer, and the one before it when they changed their mind. The couple putting their own slip right on the same day is no change of mind */

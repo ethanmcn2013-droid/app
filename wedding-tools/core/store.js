@@ -8,7 +8,7 @@
      Core.load(made, how)        another wedding, in all three. A step like any other. Only in the demo
      Core.on(f)                  f(why) after all of these, and after a change made in another window. why.before: the wedding as it was, for followed()
      Core.met(is, D, tells, known)    what somebody else has changed, out of the server's (net.js). No step either, and in every older and newer version too
-     Core.say(text)              a few words beside Undo, for a while, in whichever tool is up. why.kind is "say" then, and nothing has changed
+     Core.say(text, refused)     a few words beside Undo, for a while, in whichever tool is up. why.kind is "say" then, and nothing has changed. refused, without words: what they pressed can't be done, and why stands there for good (shut, in line.js)
    A step: { part, at, text, said, far, was, again, op, a, keep }. part: guests, money or seating. at: the screen it was done on. said: the whole sentence, when text is only what the step is called ("Orla and Tom at
    Rowan"). far: the sentence with the names in it, for the other parts, when text has none. keep: the old quarters, and only those that changed. when: when it was done. quiet: Money only looks at it, see look(). load, name, top: the wedding that was open before */
 const KEEP = "signal-wedding-1", ASIDE = "signal-wedding-unread", SHAPE = 1, MOST = 200, KEPT = 40, ROOM = 1.6e6; // KEPT, ROOM: this many steps are saved, in this many letters. A browser has room for five million
@@ -92,7 +92,7 @@ const Core = (() => {
     W = { ...W, rev: Math.max(W.rev, typedAt(here)) }; now(here); if (!q) for (const l of [back, fwd]) while (l.length && !l.at(-1).load && empty(l.at(-1))) l.pop();
     const why = tells?.(was, W); if (why) tell({ kind: "other", part: null, text: null, ...why, before: was });
   };
-  const say = (text) => tell({ kind: "say", text });
+  const say = (text, refused = false) => tell({ kind: "say", text, refused });
 
   /* ---------- an answer from a phone ----------
      It belongs to the person and not to the invitation: they may have had an invitation of their own since, or not yet, in one version or another. Somebody who is off the list just then has it as well, for when they are put

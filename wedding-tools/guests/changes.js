@@ -119,7 +119,7 @@ const CHANGE = {
     return JSON.stringify(p) === was ? null : foodOf(p) ? brief(`${cap(n)} ${isEats(p)}.`, `You wrote down what ${n} can't eat.`) : `${cap(n)} eats everything.`;
   },
   /* everybody who hasn't said yet eats everything */
-  eatAll: (S, ids = []) => { const l = ids.map((id) => personBy(S, id)).filter((x) => x && !x.p.ate); if (!l.length) return null; for (const { p } of l) p.ate = true; return l.every((x) => x.h === l[0].h) ? told(l[0].h, l.map((x) => x.p), "eats everything", "eat everything", "They eat everything.") : `The other ${l.length} eat everything.`; },
+  eatAll: (S, ids = []) => { const l = ids.map((id) => personBy(S, id)).filter((x) => x && !x.p.ate); if (!l.length) return null; for (const { p } of l) p.ate = true; return l.every((x) => x.h === l[0].h) ? told(l[0].h, l.map((x) => x.p), "eats everything", "eat everything", "They eat everything.") : `${l.length} people eat everything.`; },
 
   /* ---------- people ---------- */
   addHousehold: (S, { name = "", group = null, invited = "day", people = [], email = null, phone = null, address = null, ours = null } = {}) => {
@@ -258,7 +258,7 @@ const CHANGE = {
     const { no = 0, ...before } = S.told || {}; if (!S.households.length || JSON.stringify(now) === JSON.stringify(before)) return null; S.told = { ...now, no: no + 1 }; return brief(`You told ${venue} ${f.dinnerNow}.`, `You told the venue ${f.dinnerNow}.`);
   },
   setUp: (S, patch = {}) => {
-    const is = {}, say = { replyBy: () => S.replyBy && is.replyBy ? "You changed when replies are due." : is.replyBy ? `Every message asks for an answer by ${dayText(is.replyBy, yearOf(S))} now.` : "Messages don't say when replies are due now.", finalBy: () => "You changed when the venue needs the number.", seats: () => "You changed how many it seats.", ...Object.fromEntries(Object.entries(SAYS).map(([k, [who, is1, no]]) => [k, () => is[k] ? brief(`${who} ${typed(is[k])} now.`, `${who} ${is1} now.`) : no])) };
+    const is = {}, say = { replyBy: () => S.replyBy && is.replyBy ? "You changed when replies are due." : is.replyBy ? `Every message asks for an answer by ${dayText(is.replyBy, S)} now.` : "Messages don't say when replies are due now.", finalBy: () => "You changed when the venue needs the number.", seats: () => "You changed how many it seats.", ...Object.fromEntries(Object.entries(SAYS).map(([k, [who, is1, no]]) => [k, () => is[k] ? brief(`${who} ${typed(is[k])} now.`, `${who} ${is1} now.`) : no])) };
     for (const k of ["replyBy", "finalBy"]) if (k in patch) { is[k] = patch[k] || null; if (is[k] && !isDate(is[k])) return null; }
     if ("seats" in patch) { const n = String(patch.seats ?? "").trim(); is.seats = n === "" ? null : +n; if (is.seats !== null && !(Number.isInteger(is.seats) && is.seats > 0 && is.seats < 1e5)) return null; }
     for (const k of ["place", "where", "at", "eveningAt"]) if (k in patch) is[k] = text(patch[k], 80) || "";

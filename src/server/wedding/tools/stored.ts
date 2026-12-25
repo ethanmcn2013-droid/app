@@ -42,6 +42,8 @@ export type Stored = Readonly<{
   name: string | null;
   rev: number;
   isWedding: boolean;
+  /** When it was marked as completed, for as long as it is. */
+  completedAt: Date | null;
   /** What was done last, and by whom (`told.ts`). It stands beside the wedding and is no part of it. */
   done: readonly Done[];
 }>;
@@ -50,7 +52,7 @@ export type Stored = Readonly<{
 
 const PROJECT = { id: workspaces.id, name: workspaces.name, currency: workspaces.currency, target: meta.value, ...NAMING_COLUMNS, ...PROJECT_DATE_COLUMNS };
 const facts = (ex: Reader, ws: string) => ex
-  .select({ ...PROJECT, settings: weddingSettings })
+  .select({ ...PROJECT, completedAt: workspaces.completedAt, settings: weddingSettings })
   .from(workspaces)
   .leftJoin(users, eq(users.id, workspaces.ownerUserId))
   .leftJoin(meta, PROJECT_TARGET_ROW)
@@ -106,7 +108,7 @@ function contextOf(ws: string, project: Project, people: readonly Member[], read
 const nameOf = (project: Project): string | null => (isUnnamedWedding(project, project) ? null : project.name);
 
 const storedOf = (ws: string, reader: string | null, now: number, project: Facts, people: readonly Member[], rows: Omit<WeddingRows, "settings">, { more, done } = apart(project.settings?.more ?? null)): Stored => ({
-  rows: { settings: project.settings && { ...project.settings, more }, ...rows }, done, context: contextOf(ws, project, people, reader, now), name: nameOf(project), rev: project.settings?.revision ?? 0, isWedding: isWeddingWorkspace(project),
+  rows: { settings: project.settings && { ...project.settings, more }, ...rows }, done, context: contextOf(ws, project, people, reader, now), name: nameOf(project), rev: project.settings?.revision ?? 0, isWedding: isWeddingWorkspace(project), completedAt: project.completedAt,
 });
 
 type All = Readonly<{ [K in keyof ReturnType<typeof everything>]: Awaited<ReturnType<typeof everything>[K]> }>;

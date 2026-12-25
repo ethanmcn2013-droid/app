@@ -321,6 +321,9 @@ html:not(.anim) *, html:not(.anim) *::before, html:not(.anim) *::after { transit
   .anim #sheet:not(.again) .bs { animation: sheetIn 320ms var(--travel); }
   .bs-row { min-height: 52px; }
 }
+/* Nothing can be changed in this wedding (data-my-shut, host/open.mjs), and the words that say why stay. There is no Undo then, so at a computer they end where the list does. On a phone they stand in the bar at the foot, as in Guests and Money */
+.said a.lnk { color: inherit; }
+@media (min-width: 901px) { :root[data-my-shut] #undoB { display: none; } }
 /* a phone on its side: everything above the screen goes on one line */
 @media (max-width: 900px) and (max-height: 480px) {
   .head { grid-template-columns: 44px 210px minmax(0, 1fr) auto; grid-template-areas: "menu tabs aside tools"; grid-template-rows: 48px; column-gap: 12px; align-items: center; }

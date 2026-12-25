@@ -19,7 +19,7 @@ const besideEl = (S) => {
   return l.length ? `<div class="ph-side" data-k="ph-side">${l.map(([t, k]) => btn(t, "beside:" + k, { k: "bs-" + k })).join("")}</div>` : "";
 };
 /* everybody who hasn't said what they eat. The same lines as at a computer, and the way back is Done */
-const fedPage = (S) => { const n = facts(S).foodOpen, l = fedEl(S); return `<div class="rest ph-fed" data-k="rest"><h2 tabindex="-1">What do they eat?</h2><p class="sub">${n ? `${still1(n, "foodOpen")} ${n > 1 ? "haven't" : "hasn't"} said yet` : "Everybody has said"}</p>${n > 1 ? btn("The rest eat everything", "restEat", { k: "restall" }) : ""}${l.slice(l.indexOf("<ul"))}</div>`; };
+const fedPage = (S) => { const n = facts(S).foodOpen, l = fedEl(S); return `<div class="rest ph-fed" data-k="rest"><h2 tabindex="-1">What do they eat?</h2><p class="sub">${n ? `${still1(n, "foodOpen")} ${n > 1 ? "haven't" : "hasn't"} said yet` : "Everybody has said"}</p>${n > 1 ? btn("", "restEat", { k: "restall", html: restWords(n, UI.fed.length) }) : ""}${l.slice(l.indexOf("<ul"))}</div>`; };
 /* where the way back leads to, by the name it has there, and what each page is called when it is read aloud */
 const BACK_TO = { add: "Add guests", fed: "What do they eat?", news: "New", venue: "The note", ready: "When the list is right" }, PHONE_PAGE = { us: "You two", day: "Where and when", add: "Adding guests", fed: "What they eat", news: "What is new", wait: "How the replies come in", venue: "The note to the venue", ready: "When the list is right", send: "The words to send" };
 const phoneView = (S) => {
