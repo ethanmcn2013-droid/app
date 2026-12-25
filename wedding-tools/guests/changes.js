@@ -5,7 +5,7 @@
 
      asking      startAsking()  the list is ready          ask(household)  they were asked today          care(household, 0 | 1 | null)  who of the couple looks after them
                  invited(household)  they have their invitation, on paper or by word of mouth          invitedAll()  everybody has
-     food        us(0 | 1, { diet, allergy })  what one of the couple eats      eatAll(people)  whoever of them hasn't said yet eats everything
+     food        us(0 | 1, { diet, allergy })  what one of the couple eats      eatAll(people)  whoever of them hasn't said yet eats everything      askFood(household)  they were asked today what they eat
      answers     reply(person, "yes" | "no", how)      replyAll(household, "yes" | "no", how)      takeBack(person)      takeBackAll(household)
                  send(household, { answers, note, diets, allergies, needs, names })      any part of it on its own. Each but the note is { person id: ... }. names: words, or
                  { first, last }. Somebody who eats everything is in diets with null: then we know it, and before that nobody had asked them
@@ -76,6 +76,11 @@ const CHANGE = {
   invited: (S, hid) => {
     const h = houseBy(S, hid); if (!h || h.sent && !toAsk(h)) return null; if (h.sent) h.again.push(S.today); else { h.sent = S.today; h.undated = true; } h.sentFor = h.invited; h.was = null; S.asking = true; delete h.newIn;
     return told(h, h.people, "has been invited", "have been invited", "They have been invited.");
+  },
+  /* once a day is enough, and only while somebody there has a dinner to choose. Whoever is asked is grown up: a child's dinner is asked of them */
+  askFood: (S, hid) => {
+    const h = houseBy(S, hid), l = h?.invited === "day" ? h.people.filter((p) => p.reply === "yes") : []; if (!l.some((p) => !p.ate) || h.fed === S.today) return null;
+    const grown = l.filter((p) => p.first && !p.child); h.fed = S.today; return brief(`You asked ${who(h, grown.length ? grown : h.people)} what they eat.`, "You asked them what they eat.");
   },
   invitedAll: (S) => { const l = S.households.filter((h) => !h.sent || toAsk(h)); if (!l.length) return null; for (const h of l) CHANGE.invited(S, h.id); return l.length > 1 ? "They have all been invited." : "They have been invited."; },
   care: (S, hid, by = null) => {

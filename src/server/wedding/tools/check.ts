@@ -92,7 +92,7 @@ const household = thing({
   was: none(thing({ to: invited, said: each(id, thing({ reply: one("yes", "no"), how: one("link", "told"), on: day, before: none(thing({ reply: one("yes", "no"), on: day })) }), PEOPLE), came })),
   answers: whole(0, 5000), came, note: words(1000), ours: words(1000), email: words(1000), phone: words(1000), address: words(1000),
   people: list(person, PEOPLE, 1),
-}, { newIn: ids });
+}, { newIn: ids, fed: day });
 const pairs = list(two(id), 2000);
 const count = whole(0, 10_000);
 const PEOPLE_PART = {
