@@ -61,9 +61,9 @@ export type ToolsHas = Readonly<Record<string, number>>;
  * it. `text` is the sentence that stood beside Undo on their page, without a
  * name of who did it and without an amount: "Fiona can't come.", "You paid for
  * Photography." It is text and nothing else. `at` is what it was about, and
- * `n` how many it stands for, when there were more than are kept.
+ * `n` how many it stands for, when there were more than are kept. `typed`: a sum was typed for all of it, their budget or their own money (1), what somebody gives (2), or both (3).
  */
-export type ToolsDid = Readonly<{ rev: number; name: string | null; part: "guests" | "money" | "seating"; text: string; at: string | null; n?: number }>;
+export type ToolsDid = Readonly<{ rev: number; name: string | null; part: "guests" | "money" | "seating"; text: string; at: string | null; n?: number; typed?: number }>;
 
 /** Where a page sends what was changed there, and asks for what is new: JSON, by POST. */
 export const TOOLS_ADDRESS = "/api/wedding-tools";

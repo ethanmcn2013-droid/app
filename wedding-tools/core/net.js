@@ -78,7 +78,7 @@ if (typeof DOOR !== "undefined" && DOOR) Core.net = (() => {
   const enter = (small, h = null, kind = "do") => {
     const was = top(), is = here(), steps = between(was, is), at = Date.now(), said = {}; if (small ? !counts(steps) : !steps.length) return; const q = byPerson(was.people); if (was.people !== is.people) for (const [id, p] of byPerson(is.people)) { const o = q.get(id); if (o && !sameAnswer(o, p)) said[id] = [at, o.reply, o.how, o.on]; }
     const sums = steps.some(([p]) => p[0] === "money" && ["budget", "people"].includes(p[1])) ? [kind === "undo" ? budgeted(was.money, is.money) : budgeted(was.money, is.money, h?.part === "money" ? h.op : "", h?.a?.[0])] : [];
-    line.push({ page, nr, at, steps, was: [...knownOf(steps, knownIn(was)), ...sums], said, did: small ? null : inWords(h, kind, steps), is }); knows(page, nr++);
+    if (!small && h) h.press = `${page} ${nr}`; line.push({ page, nr, at, steps, was: [...knownOf(steps, knownIn(was)), ...sums], said, did: small ? null : inWords(h, kind, steps), is }); knows(page, nr++);
   };
   const moved = () => { for (const s of line) s.is = undefined; if (line.length) last(line).is = here(); }; // the wedding under them is another one now. Only the last is known, and that is enough as a rule
   const sum = ({ day, people, money, room }) => digest({ day: omit(day, ["couple", "called", "host", "day", "today", "cur"]), people, money, room }); // the same as in src/server/wedding/tools/save.ts
@@ -118,10 +118,10 @@ if (typeof DOOR !== "undefined" && DOOR) Core.net = (() => {
     const l = line, inIt = (s) => there?.[s.page.slice(0, 13)] >= s.nr, n = l.findIndex((s) => !inIt(s)), some = l.filter(inIt); line = l.filter((s) => !inIt(s));
     const was = !some.length ? B : (n < 0 || n === some.length) && last(some).is || on(B, some), own = between(was, here()), D = between(was, N), mine = Core.still.room.every, told = []; let is = { ...N, rev: Core.W.rev }; if (own.length) is = take(is, own, before(was, line), told);
     /* what came of the two together, and neither of them pressed, is told to both: here now, and there with the next save. It says all there is to say about that one */
-    const both1 = told.map(({ part, at, text }) => ({ part, at, text, both: true })); if (told.length && line.length) last(line).did = [last(line).did || [], both1].flat();
+    const typed = (did || []).reduce((n, x) => (x.rev > R ? n | (x.typed || 0) : n), 0), unsaved = new Set(l.map((s) => `${s.page} ${s.nr}`)), both1 = told.map(({ part, at, text }) => ({ part, at, text, both: true })); if (told.length && line.length) last(line).did = [last(line).did || [], both1].flat();
     const new1 = left1([...(did || []).filter((x) => x.rev > R && !told.some((t) => t.part === x.part && t.at === x.at)), ...both1.map((x) => ({ ...x, name: null }))]);
     R = rev; day = today ?? day; B = { ...N }; if (links) quiet ? Core.links = links : linked(links); if (D.length && !quiet) { both = WHILE; tick.in(BOTH); }
-    try { if (D.length) Core.met(every(is, mine), D, quiet || over ? null : (a, b) => saved(words(a, b, new1)), from(was, N)); } finally { for (const k of PARTS) for (const x of [Core.W, was]) if (B[k] !== x[k] && alike(B[k], x[k])) { B[k] = x[k]; break; } moved(); } // the same thing is the same object, so nobody has to look through it again
+    try { if (D.length) Core.met(every(is, mine), D, quiet || over ? null : (a, b) => saved(words(a, b, new1)), from(was, N), { typed, unsaved }); } finally { for (const k of PARTS) for (const x of [Core.W, was]) if (B[k] !== x[k] && alike(B[k], x[k])) { B[k] = x[k]; break; } moved(); } // the same thing is the same object, so nobody has to look through it again
   };
   /* A guest has answered, or the other one of the two has done something: that is said, and the light comes on where it was. Several answers at once are one sentence, and of several things they did it is the last one */
   const words = (was, is, did) => {

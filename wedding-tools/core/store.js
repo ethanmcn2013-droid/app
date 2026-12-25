@@ -7,7 +7,7 @@
      Core.told(t, said)          the number the venue was told (venue.js). No step either, and in every older version too
      Core.load(made, how)        another wedding, in all three. A step like any other. Only in the demo
      Core.on(f)                  f(why) after all of these, and after a change made in another window. why.before: the wedding as it was, for followed()
-     Core.met(is, D, tells, known)    what somebody else has changed, out of the server's (net.js). No step either, and in every older and newer version too
+     Core.met(is, D, tells, known, about)    what somebody else has changed, out of the server's (net.js). No step either, and in every older and newer version too
      Core.say(text, refused)     a few words beside Undo, for a while, in whichever tool is up. why.kind is "say" then, and nothing has changed. refused, without words: what they pressed can't be done, and why stands there for good (shut, in line.js)
    A step: { part, at, text, said, far, was, again, op, a, keep }. part: guests, money or seating. at: the screen it was done on. said: the whole sentence, when text is only what the step is called ("Orla and Tom at
    Rowan"). far: the sentence with the names in it, for the other parts, when text has none. keep: the old quarters, and only those that changed. when: when it was done. quiet: Money only looks at it, see look(). load, name, top: the wedding that was open before */
@@ -87,17 +87,19 @@ const Core = (() => {
      did it (onto, in mend.js). Whoever has two chairs in one of them then keeps the new one. A step that nothing is left of goes: the other one has done the same, or has taken away what it was about. tells(was, is): what the tools are told */
   const LEFT = { money: (q) => asTyped({ money: q }).money, room: (q) => omit(q, ["offer", "mine", "did", "queue", "every", "freed"]) }, empty = (h) => Object.entries(h.keep).every(([k, q]) => { const f = LEFT[k] || ((q) => q); return q === W[k] || alike(f(q), f(W[k])); });
   const twice = (R) => { const l = R.tables.flatMap((t) => t.seats.filter(Boolean)); return new Set(l).size < l.length; }, typedAt = (W) => Math.max(0, ...W.money.costs.map((c) => +c.typed || 0)); // a price says after which change it was typed. The other one counts from another number
-  /* A step that typed a whole sum: the budget, their own money, what somebody gives, or that they give nothing after all. When the other one has changed that sum since, theirs counts, and nothing is left of the step. Half of the one and half of the
-     other would be a sum that nobody has typed. For the steps before it, what is new is then what has become of the wedding as it was before that step */
-  const WHOLE = { setBudget: false, weGive: false, gives: true, unhelp: true }, theirs = (h, m, n) => {
-    if (!(h.op in WHOLE) || !h.keep.money || m === n) return false; const x = budgeted(m, n).l[0], id = h.a?.[0]; if (!x || !WHOLE[h.op]) return !!x && !!(x.own || x.none);
-    const low = (t) => t.trim().toLowerCase(), name = [h.keep.money, m].flatMap((q) => q.people).find((p) => p.id === id)?.name; return Object.keys(x.gives || {}).some((g) => g === id || !!name && low(x.names[g]) === low(name)); // whoever was taken off and written down again has another id
+  /* A step that typed a whole sum: the budget, their own money, what somebody gives, or that they give nothing after all. When the other one has typed that sum too, or has changed it while this step wasn't on the server yet, then it is as it stands
+     now, and nothing is left of the step. Half of the one and half of the other would be a sum that nobody has typed. For the steps before it, what is new is then what has become of the wedding as it was before that step.
+     typed: 1 when their budget or their own money was typed, 2 when it was what somebody gives, 3 both (told.ts). unsaved: the presses that weren't on the server yet */
+  const WHOLE = { setBudget: false, weGive: false, gives: true, unhelp: true }, theirs = (h, m, n, { typed = 0, unsaved } = {}) => {
+    if (!(h.op in WHOLE) || !h.keep.money || m === n) return false; const x = budgeted(m, n).l[0], id = h.a?.[0], mine = !!h.press && !!unsaved?.has(h.press); if (!x) return false;
+    if (!WHOLE[h.op]) return (mine || !!(typed & 1)) && !!(x.own || x.none); if (x.gives?.[id]) return mine || !!(typed & 2);
+    const low = (t) => t.trim().toLowerCase(), name = [h.keep.money, m].flatMap((q) => q.people).find((p) => p.id === id)?.name; return !!name && Object.keys(x.gives || {}).some((g) => low(x.names[g]) === low(name)); // whoever was taken off and written down again has another id
   };
-  const met = (is, D, tells, known) => {
+  const met = (is, D, tells, known, about) => {
     const news = (k, l, known) => once((q) => { if (!l.length) return q; return upon(k === "money" ? asTyped({ day: is.day, money: q }) : { day: is.day, [k]: q }, l, known, is)[k]; }), since = (m, n) => { const f = knownIn({ money: m }); return news("money", diff(asTyped({ money: m }), asTyped({ money: n })), (part, id) => (id === "budget" ? budgeted(m, n) : f(part, id))); };
     const into = Object.fromEntries(PARTS.map((k) => [k, news(k, D.filter(([p]) => p[0] === k), known)])), all = (o, money = into.money) => Object.fromEntries(Object.entries(o).map(([k, q]) => [k, (k === "money" ? money : into[k])(q)]));
     const was = W, q = back.at(-1)?.quiet ? back.at(-1) : null, old = Object.fromEntries(PARTS.map((k) => [k, alike(is[k], W[k]) ? W[k] : is[k]])), here = q ? settle({ ...old, ...all(pick(W, Object.keys(q.keep))) }) : old; // what they are only looking at stays there
-    for (const l of [back, fwd]) { let a = was, b = here, money; for (let i = l.length - 1; i >= 0 && !l[i].load; i--) { const h = l[i], k = Object.keys(h.keep), typed = h !== q && theirs(h, a.money, b.money) ? b.money : null; a = { ...a, ...h.keep }; b = { ...b, ...(h === q ? pick(old, k) : all(h.keep, money)), ...(typed && { money: typed }) }; if (typed) money = since(a.money, typed); if (twice(b.room)) b = mend(b, a); l[i] = { ...h, keep: pick(b, k) }; } }
+    for (const l of [back, fwd]) { let a = was, b = here, money; for (let i = l.length - 1; i >= 0 && !l[i].load; i--) { const h = l[i], k = Object.keys(h.keep), typed = h !== q && theirs(h, a.money, b.money, about) ? b.money : null; a = { ...a, ...h.keep }; b = { ...b, ...(h === q ? pick(old, k) : all(h.keep, money)), ...(typed && { money: typed }) }; if (typed) money = since(a.money, typed); if (twice(b.room)) b = mend(b, a); l[i] = { ...h, keep: pick(b, k) }; } }
     W = { ...W, rev: Math.max(W.rev, typedAt(here)) }; now(here); if (!q) for (const l of [back, fwd]) while (l.length && !l.at(-1).load && empty(l.at(-1))) l.pop();
     const why = tells?.(was, W); if (why) tell({ kind: "other", part: null, text: null, ...why, before: was });
   };
