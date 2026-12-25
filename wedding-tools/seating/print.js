@@ -764,6 +764,7 @@ const needFaces = () => {
 const faint = async (make) => { while (document.hidden) await wait(400); await quiet(); if (S.view === "print") return; const w = document.createElement("div"); w.className = "pwarm"; w.setAttribute("aria-hidden", "true"); w.innerHTML = make(); document.body.append(w); await wait(120); w.remove(); };
 /* a document that can be shown: its typeface is in, so its words are measured in it, and every picture on its first page is made. What
    is missing goes first and waits for nothing. A typeface that is very late is not waited for */
+const stands = (d) => faces > 0 && pagesOf(d)[0].it.every((q) => !(q.art || q.leaf) || pics.has(idOf(q))); // it could be shown this very moment
 const ready = async (d) => { await Promise.race([facesIn, wait(1500)]); await Promise.all(pagesOf(d)[0].it.map((q) => (q.art || q.leaf) && want(idOf(q), true))); };
 /* The sign stands on Seat's card and opens up at the end, so it is made ready before anything else: its paintings, its leaves, and its
    words as soon as the typeface is in. What is not there yet when the last household is one press away is hurried */
@@ -1346,6 +1347,6 @@ const PAINTED = {
 /* a font with nothing in it, for the words that can be searched and copied but not seen */
 const BLANK = "AAEAAAAKAIAAAwAgT1MvMkXIQ7AAAAEoAAAAYGNtYXAADABzAAABkAAAADRnbHlmAAAAAAAAAcwAAAABaGVhZF8WQOAAAACsAAAANmhoZWEDhgDKAAAA5AAAACRobXR4AfQAAAAAAYgAAAAGbG9jYQAAAAAAAAHEAAAABm1heHAAAwACAAABCAAAACBuYW1lK08x0wAAAdAAAABycG9zdAADAAAAAAJEAAAAIAABAAAAAQAA+iUtvl8PPPUAAwPoAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAwACAAAAAAAAAAEAAAOE/tQAAAH0AAAAAAAAAAEAAAAAAAAAAAAAAAAAAAABAAEAAAACAAAAAAAAAAAAAgAAAAAAAAAAAAAAAAAAAAAAAwH0AZAABQAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABAAAAAAAAAAAAAAAAPz8/PwAAACAAIAOE/tQAAAOEASwAAAAAAAAAAAAAAAAAAAAgAAAB9AAAAAAAAAAAAAIAAAADAAAAFAADAAEAAAAUAAQAIAAAAAQABAABAAAAIP//AAAAIP///+EAAQAAAAAAAAAAAAAAAAAAAAAAAAAGAE4AAQAAAAAAAQAFAAAAAQAAAAAAAgAHAAUAAQAAAAAABgAFAAAAAwABBAkAAQAKAAwAAwABBAkAAgAOABYAAwABBAkABgAKAAxCbGFua1JlZ3VsYXIAQgBsAGEAbgBrAFIAZQBnAHUAbABhAHIAAAADAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA";
 
-return { DOCS, onSign, drawPrint, drawPrintFind, printKey, printAside, PRINT_ACT, sheetPicture, treeOf, ready, get faces() { return faces; }, fontAt, wideOf, leafArt, paintLeaf, painting, bytesOf, BLANK, wait, lab: { PAGES, pagesOf, pageSVG, drawn, widths, listed, memo } };
+return { DOCS, onSign, drawPrint, drawPrintFind, printKey, printAside, PRINT_ACT, sheetPicture, treeOf, ready, stands, get faces() { return faces; }, fontAt, wideOf, leafArt, paintLeaf, painting, bytesOf, BLANK, wait, lab: { PAGES, pagesOf, pageSVG, drawn, widths, listed, memo } };
 })();
 const { DOCS, onSign, drawPrint, drawPrintFind, printKey, printAside, PRINT_ACT, sheetPicture } = PRINT;

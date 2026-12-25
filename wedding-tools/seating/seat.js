@@ -113,11 +113,17 @@ const inkOn = (e, N) => {
 const drawSign = (back = false) => {
   const e = $("#tsign"), hh = $("#hh"), ph = isPhone(), up = signUp(), big = up && !ph; if (!e) return; hh.classList.toggle("fin", up);
   if (e.hidden = ph ? !up : !S.tables.length) { signAt = null; return; }
-  const N = ph ? 220 : Math.round(clamp(innerHeight * .5, 240, 560)), key = JSON.stringify([N, PRINT.faces, S.names, S.print, S.style, COUPLE, S.tables.map((t) => [t.name, t.seats])]);
+  const N = ph ? 220 : Math.round(clamp(innerHeight * .5, 240, 560)), keyNow = () => JSON.stringify([N, PRINT.faces, S.names, S.print, S.style, COUPLE, S.tables.map((t) => [t.name, t.seats])]), key = keyNow();
   if (e._k !== key) {
-    const first = !e.firstElementChild; e._k = key; // until it is drawn there is neither a sheet nor its caption: an empty one looks like a picture that didn't load
-    // after the press has been answered, and never blank: the new one is there before the old one goes
-    setTimeout(() => PRINT.ready("sign").then(() => { if (e._k !== key || $("#tsign") !== e) return; const old = [...e.children]; e.insertAdjacentHTML("afterbegin", sheetPicture("sign", N)); if (first && !ph) { comeUp(e, 0); comeUp($(".sign-cap", hh), 0); } else if (!first && !up) inkOn(e, N); requestAnimationFrame(() => requestAnimationFrame(() => old.forEach((q) => q.remove()))); }), first || lastMode === "none" || signAt && signAt.big !== big ? 0 : 90); // when it opens, or in another wedding, the old one is not to be seen on its way
+    const first = !$("svg", e); e._k = key;
+    // never blank: the new one is there before the old one goes
+    const put = () => { const old = [...e.children]; e.insertAdjacentHTML("afterbegin", sheetPicture("sign", N)); if (first) return old.forEach((q) => q.remove()); if (!up) inkOn(e, N); requestAnimationFrame(() => requestAnimationFrame(() => old.forEach((q) => q.remove()))); };
+    // the first one is there with the card. While its typeface or a painting of it is still on its way that is its paper, and what is printed comes onto it
+    if (first && PRINT.stands("sign")) put(); else {
+      if (first && !ph) e.innerHTML = `<div class="paper pic up" style="width:${Math.round(N * 594 / 841)}px;height:${N}px"></div>`;
+      // the others are drawn after the press has been answered. When it opens, or in another wedding, the old one is not to be seen on its way
+      setTimeout(() => PRINT.ready("sign").then(() => { if (e._k !== key || $("#tsign") !== e) return; put(); e._k = keyNow(); /* its typeface may have come since */ if (first && !ph) $$("svg", e).forEach((q) => comeUp(q)); }), first || lastMode === "none" || signAt && signAt.big !== big ? 0 : 90);
+    }
   }
   const o = hh.getBoundingClientRect(), c = $("#signSpot").getBoundingClientRect(), b = big && $("#hero").getBoundingClientRect(), dy = big ? new DOMMatrix(getComputedStyle($("#page")).transform).m42 : 0;
   const z = big ? (b.height - 10) / N : c.height / N, wide = N * c.width / c.height * z, x = big ? b.x - o.x + (b.width - wide) / 2 : c.x - o.x, y = big ? b.y - o.y - dy + 5 : c.y - o.y;

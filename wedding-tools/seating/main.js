@@ -87,15 +87,15 @@ addEventListener("popstate", (e) => {
 /* the sign on the card and the sheet in Print are one thing. It goes from the one place to the other, both ways, and everything else
    only fades */
 const signIn = (v) => v === "print" ? $("#v-print.on:not(.in) #pDeck .doc.cur") : v === "seat" ? $("#v-seat.on #tsign:not([hidden])") : null;
-const signFrom = (was, v) => { if (calm || S.doc !== "sign" || [was, v].sort().join() !== "print,seat") return null; const e = signIn(was), r = e?.firstElementChild && e.getBoundingClientRect(); return r?.width > 20 ? { left: r.left, top: r.top, width: r.width, o: getComputedStyle(e).opacity } : null; };
+const signFrom = (was, v) => { if (calm || S.doc !== "sign" || [was, v].sort().join() !== "print,seat") return null; const e = signIn(was), r = e && $("svg", e) && e.getBoundingClientRect(); return r?.width > 20 ? { left: r.left, top: r.top, width: r.width, o: getComputedStyle(e).opacity } : null; };
 const signTo = (r, v) => {
-  const d = signIn(v), z = d?.getBoundingClientRect(), view = $("#v-" + v); if (!(z?.width > 20)) return;
+  const d = signIn(v), z = d?.getBoundingClientRect(), view = $("#v-" + v); if (!(z?.width > 20) || !$("svg", d)) return;
   // like a guest on the way to a chair, it goes over everything. The one that waits for it is already where it belongs, unseen
   const c = document.createElement("div"), s = z.width / d.offsetWidth, at = (q, k) => ({ transform: `translate(${f2(q.left)}px,${f2(q.top)}px) scale(${k.toFixed(4)})` }), to = at(z, s);
   c.className = "fly-sign"; c.style.cssText = `width:${d.offsetWidth}px;height:${d.offsetHeight}px`; Object.assign(c.style, to); c.append(...[...d.childNodes].map((n) => n.cloneNode(true)));
   $$("#fly .fly-sign").forEach((e) => e.remove()); $("#fly").append(c); view.classList.add("sent"); const end = () => { if (!c.isConnected) return; c.remove(); view.classList.remove("sent"); };
   /* it is paper, so nothing is read through it on the way: it gets darker instead of thinner. As dark as it looks on the card, where it lets a little of the ground through */
-  const lit = (o) => ({ filter: inLight() ? `invert(1) brightness(${o}) invert(1)` /* on white it is as pale as that, and no thinner either */ : `brightness(${o < 1 ? (+o + .06).toFixed(2) : 1})` }); anim(c, [{ ...at(r, s * r.width / z.width), ...lit(r.o) }, { ...to, ...lit(v === "print" ? 1 : getComputedStyle(d).opacity) }], { duration: MS.far, easing: TRAVEL }).finished.then(end, end); // small on the card it is in the background. In Print it has its full light all the way, and the one there takes its place in one frame
+  const lit = (o) => ({ filter: inLight() ? `invert(1) brightness(${o}) invert(1)` /* on white it is as pale as that, and no thinner either */ : `brightness(${(+o + (1 - o) * .14).toFixed(2)})` }); anim(c, [{ ...at(r, s * r.width / z.width), ...lit(r.o) }, { ...to, ...lit(v === "print" ? 1 : getComputedStyle(d).opacity) }], { duration: MS.far, easing: TRAVEL }).finished.then(end, end); // small on the card it is a little quieter. In Print it has its full light all the way, and the one there takes its place in one frame
 };
 /* what is new when a page comes on which the sheets of paper lie, or which comes after them: its words, and what is printed. The card, the white of the paper and a filled button are there in full from the first frame, or what was there before shines through them */
 const WORDS = { left: "#pPage, #pFoot, #pHead, #pActs .btn-keep > *, #pActs .acts-2, #pTabs", seat: "#page, #seatFoot, #seatLegend, #acts .btn-keep > *, #acts .acts-2", room: "#roomFoot > :not(.btn.pri), #roomFoot > .btn.pri > *" };
