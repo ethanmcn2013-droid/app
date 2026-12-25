@@ -35,6 +35,7 @@ function project(id: string, revision = 1): ProjectSummary {
       open: true,
       viewPrivateTimeline: true,
       createOrEditTasks: true,
+      editWedding: true,
       manageProject: true,
       moveIntoPlanningPeriod: true,
       curatePrimaryTimeline: true,

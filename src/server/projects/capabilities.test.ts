@@ -63,6 +63,7 @@ test("the capability table matches plan §5", () => {
     assert.equal(capabilities.open, true);
     assert.equal(capabilities.viewPrivateTimeline, true);
     assert.equal(capabilities.createOrEditTasks, true);
+    assert.equal(capabilities.editWedding, true);
   }
 
   assert.equal(primary.manageProject, true);
@@ -104,6 +105,7 @@ test("archiving narrows capabilities and never widens them", () => {
     }
     // Archive prohibits new association and outward publishing.
     assert.equal(archived.createOrEditTasks, false);
+    assert.equal(archived.editWedding, false);
     assert.equal(archived.publishTimeline, false);
     assert.equal(archived.moveIntoPlanningPeriod, false);
     // It stays openable and readable.
@@ -144,11 +146,12 @@ test("an archived Project can still revoke a live bearer link, but not publish a
   assert.equal(member.revokeTimeline, false);
 });
 
-test("a completed Project takes the archived policy and keeps reopen with owners", () => {
+test("a completed Project takes the archived policy, except that Guests, Money and Seating go on, and keeps reopen with owners", () => {
   for (const role of ["primary-owner", "owner", "member"] as const) {
     const done = projectCapabilities({ role, archived: false, ownsPlanningPeriod: true, completed: true });
     const archived = projectCapabilities({ role, archived: true, ownsPlanningPeriod: true });
-    assert.deepEqual(done, archived);
+    assert.deepEqual(done, { ...archived, editWedding: true });
+    assert.deepEqual(projectCapabilities({ role, archived: true, ownsPlanningPeriod: true, completed: true }), archived, "archiving a completed one shuts these too");
     assert.equal(done.open, true);
     assert.equal(done.createOrEditTasks, false);
     assert.equal(done.publishTimeline, false);

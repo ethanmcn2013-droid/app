@@ -176,6 +176,12 @@ test("the database can't be reached: it says so, and the phone tries again", asy
   assert.deepEqual(await sendGuestSay(away, open, "test", a, { say: { answers: { [one]: "yes" } }, seen: {} }), { ok: false, why: "unavailable" }); assert.equal(await everything(), was);
 });
 
+test("a guest's answer arrives when the wedding is completed, which is only about the couple's tasks", async () => {
+  const { db, plan, send, one } = await family(), completed = (completedAt: Date | null) => db.update(workspaces).set({ completedAt }).where(eq(workspaces.id, P));
+  await completed(new Date());
+  try { assert.equal(good(await send({ answers: { [one]: "yes" } })).changed, true); assert.equal((await plan()).people[0]!.reply, "yes"); } finally { await completed(null); }
+});
+
 test("the couple's own last day only says that it has come, and once the wedding has been nothing can be said any more", async () => {
   const { db, plan, send, everything, one } = await family(), on = (primaryDate: string) => db.update(workspaces).set({ primaryDate }).where(eq(workspaces.id, P));
   const more = async (finalBy: string) => { await db.update(weddingSettings).set({ more: JSON.stringify({ v: 1, day: { finalBy } }) }).where(eq(weddingSettings.workspaceId, P)); };

@@ -24,10 +24,12 @@ export type WeddingDoc = Readonly<{
 export type Step = readonly [path: readonly (string | number)[], value?: unknown];
 
 /**
- * Whether this person can change the wedding, and if not, why: it is marked as
- * completed, it is archived, it is being deleted, or they may only look at it.
- * `on`: the moment it was completed. Which day that was, the page says in the
- * reader's own time, as the board does. `reopen`: they can open it again.
+ * Whether this person can change the wedding, and if not, why: it is archived,
+ * it is being deleted, or they may only look at it. Completing a wedding is
+ * only about its tasks, so since 25 December 2026 the server doesn't say
+ * `completed` any more. It stays for the pages and the server of the release
+ * before. `on`: the moment it was completed. Which day that was, the page says
+ * in the reader's own time, as the board does. `reopen`: they can open it again.
  */
 export type ToolsCan =
   | Readonly<{ edit: true }>

@@ -18,7 +18,7 @@ import { eq } from "drizzle-orm";
 import * as schema from "@/server/db/schema";
 import { activities, projectCompletions, tasks, users, workspaceMembers, workspaces } from "@/server/db/schema";
 import { completeProject, listProjectCompletions, readEligibilityTasks, reopenProject } from "./completion";
-import { proveProjectCapability } from "@/server/actions/project-authz";
+import { proveProjectCapability, type ProjectCapabilityKey } from "@/server/actions/project-authz";
 import { readCompletionSummary } from "./completion-summary";
 import { eligibilityFingerprint } from "@/lib/projects/completion-eligibility";
 import { runMigrations } from "../../../scripts/db/migrate.mjs";
@@ -131,6 +131,16 @@ test("a completed project is readable but refuses task writes; reopen keeps ever
     assert.ok(first.ok);
     const write = await proveProjectCapability(OWNER, P as never, "createOrEditTasks", "defer", f.database);
     assert.equal(write.ok, false, "task writes pause while completed, even under the deferred archive policy");
+    // Guests, Money and Seating go on, for everybody who is on it. Nothing else does.
+    const may = async (who: string, capability: ProjectCapabilityKey) => { const r = await proveProjectCapability(who, P as never, capability, "enforce", f.database); return r.ok || r.reason; };
+    for (const who of [OWNER, COOWNER, MEMBER]) {
+      assert.equal(await may(who, "editWedding"), true);
+      for (const other of ["createOrEditTasks", "publishTimeline", "curatePrimaryTimeline", "moveIntoPlanningPeriod"] as const) assert.equal(await may(who, other), "forbidden", `${who} ${other}`);
+    }
+    assert.equal(await may(STRANGER, "editWedding"), "not-a-member");
+    await f.database.update(workspaces).set({ archivedAt: new Date() }).where(eq(workspaces.id, P));
+    assert.equal(await may(OWNER, "editWedding"), "forbidden", "archived as well, and all of it is shut");
+    await f.database.update(workspaces).set({ archivedAt: null }).where(eq(workspaces.id, P));
     const read = await proveProjectCapability(MEMBER, P as never, "open", "defer", f.database);
     assert.equal(read.ok, true);
     assert.equal((await listProjectCompletions(MEMBER, P, f.database))?.length, 1);

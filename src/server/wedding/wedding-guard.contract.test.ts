@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { after } from "node:test";
 import { freshFileDb } from "../db/memory-test-db";
-import { users, weddingGuests, weddingHouseholds, weddingPayments, weddingSettings, workspaceMembers, workspaces } from "../db/schema";
-import { runWeddingWrite } from "./write-guard";
+import { projectDriveOperations, users, weddingGuests, weddingHouseholds, weddingPayments, weddingSettings, workspaceMembers, workspaces } from "../db/schema";
+import { WEDDING_BEING_DELETED, runWeddingWrite } from "./write-guard";
 import { applyGuestOpsWith } from "./guest-sync";
 import { readGuestListWith } from "./guests";
 import { readWeddingPartnersWith, readWeddingSettingsWith, saveWeddingSettingsWith } from "./settings";
@@ -100,6 +100,25 @@ test("a stranger is refused and nothing is written", async () => {
   const settings = await runWeddingWrite(db, "aoife", P1, (ws, tx) => saveWeddingSettingsWith(tx, ws, { dinnerPlaces: 120 }));
   assert.equal(settings.ok, false);
   assert.equal((await db.select().from(weddingSettings)).length, 0);
+});
+
+test("a completed wedding goes on for those who plan it, and for nobody else; archived or being deleted, it is shut for them too", async () => {
+  const { db } = await seeded();
+  const set = (values: Partial<typeof workspaces.$inferInsert>) => db.update(workspaces).set(values).where(eq(workspaces.id, P1));
+  const adds = (who: string) => sync(db, who, P1, [], [household("Byrne household", ["Aoife"])]);
+  const families = async () => (await db.select().from(weddingHouseholds)).length;
+  await set({ completedAt: new Date() });
+  assert.deepEqual([(await adds("mara")).ok, (await adds("finn")).ok, await families()], [true, true, 2]);
+
+  assert.equal((await adds("aoife")).ok, false);
+  await db.delete(workspaceMembers).where(and(eq(workspaceMembers.workspaceId, P1), eq(workspaceMembers.userId, "finn")));
+  assert.equal((await adds("finn")).ok, false, "he was taken out of the planning");
+  await set({ archivedAt: new Date() });
+  assert.equal((await adds("mara")).ok, false);
+  await set({ archivedAt: null });
+  await db.insert(projectDriveOperations).values({ id: "op-1", workspaceId: P1, operationKind: "project_delete", status: "pending", dedupeKey: "a".repeat(64) });
+  assert.deepEqual(await adds("mara"), { ok: false, reason: "not-found", message: WEDDING_BEING_DELETED });
+  assert.equal(await families(), 2);
 });
 
 test("a Project that is not a wedding, or a malformed id, is refused", async () => {
