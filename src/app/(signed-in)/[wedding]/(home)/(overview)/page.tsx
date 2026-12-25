@@ -8,7 +8,7 @@ import { loadHomeBento } from "@/server/home/home-bento-read";
 import { projectPageUrl } from "@/lib/projects/project-url";
 import { parseWeddingSegment, weddingUrl } from "@/lib/projects/wedding-address";
 import { PROJECT_APP_PATH } from "@/lib/product-urls";
-import { loadHomeWedding } from "@/server/wedding/home-load";
+import { loadHomeWedding, maySetOpenDate } from "@/server/wedding/home-load";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Home · Signal Studio" };
@@ -30,10 +30,15 @@ export default async function HomePage(props: WeddingPageProps) {
   if (!open) return <ProjectUnavailable />;
 
   const active = open.kind === "ready";
-  // "Set a target date" opens the current Project's own page with its date picker open.
-  const targetHref = active ? projectPageUrl(open.project, "?set=target") : weddingUrl(open.project, PROJECT_APP_PATH);
-  // The open Project's wedding card, when it is a wedding. A failed read leaves Home as it was.
-  const wedding = active ? await loadHomeWedding(open).catch(() => null) : null;
+  // Home asks for a target date only while no Project has one.
+  const asksForDate = model !== null && model.launches.length === 0 && model.nextBigDay === null;
+  const [wedding, maySetDate] = await Promise.all([
+    // The open Project's wedding card, when it is a wedding. A failed read leaves Home as it was.
+    active ? loadHomeWedding(open).catch(() => null) : null,
+    active && asksForDate ? maySetOpenDate(open).catch(() => false) : false,
+  ]);
+  // "Set a target date" opens the current Project's own page with its date picker open, for whoever finds one there.
+  const targetHref = !active ? weddingUrl(open.project, PROJECT_APP_PATH) : maySetDate ? projectPageUrl(open.project, "?set=target") : null;
 
   return (
     <>

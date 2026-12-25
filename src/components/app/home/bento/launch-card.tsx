@@ -23,8 +23,8 @@ type Props = Readonly<{
   /** The soonest dated Project when no countdown chart can be drawn yet. */
   nextBigDay?: NextBigDay | null;
   hasProjects: boolean;
-  /** Opens the current Project's page with its target date picker open. */
-  targetHref: string;
+  /** Opens the current Project's page with its target date picker open. Null for whoever only reads the date there. */
+  targetHref: string | null;
   createProjectHref: string;
 }>;
 
@@ -111,14 +111,18 @@ export function LaunchCard({ launches, nextBigDay = null, hasProjects, targetHre
           </span>
           <p className={styles.launchEmptyText}>
             <b>{hasProjects ? "No target dates yet" : "Start with one project"}</b>
-            {hasProjects
-              ? "Give a project a target date and Home counts down to it, and shows if you are on pace."
-              : "Add a project with a target date and Home counts down to it, and shows if you are on pace."}
+            {!hasProjects
+              ? "Add a project with a target date and Home counts down to it, and shows if you are on pace."
+              : targetHref
+                ? "Give a project a target date and Home counts down to it, and shows if you are on pace."
+                : "Once a project has a target date, Home counts down to it, and shows if you are on pace."}
           </p>
-          <Link className={styles.launchEmptyGo} href={hasProjects ? targetHref : createProjectHref}>
-            {hasProjects ? "Set a target date" : "Set up your first project"}
-            <ShellIcon.arrowRight />
-          </Link>
+          {hasProjects && !targetHref ? null : (
+            <Link className={styles.launchEmptyGo} href={(hasProjects && targetHref) || createProjectHref}>
+              {hasProjects ? "Set a target date" : "Set up your first project"}
+              <ShellIcon.arrowRight />
+            </Link>
+          )}
         </div>
       </section>
     );
