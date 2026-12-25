@@ -78,7 +78,7 @@ export function ToolsHost({ children }: { children: ReactNode }) {
   const box = useRef<HTMLDivElement>(null);
   const running = useRef<Tools | null>(null);
   const said = useRef<HTMLParagraphElement>(null);
-  const { collapsed, setMobileOpen } = useShell();
+  const { setMobileOpen } = useShell();
   const { toast } = useToast();
   const router = useWaitingRouter();
   const routes = useRef(router);
@@ -96,10 +96,6 @@ export function ToolsHost({ children }: { children: ReactNode }) {
     return () => setGiven((now) => (now?.page === next ? { page: next, gone: true } : now));
   }, []);
   const host = useMemo<Host>(() => ({ give, fits }), [give, fits]);
-
-  const side = useRef(248);
-  const folded = useRef(collapsed);
-  useLayoutEffect(() => { folded.current = collapsed; side.current = sidebarWidth(collapsed); running.current?.sidebar(); }, [collapsed]);
 
   // The first picture is whole, so it waits for its letters.
   const here = Boolean(page) && fits === true && !broken;
@@ -138,7 +134,7 @@ export function ToolsHost({ children }: { children: ReactNode }) {
   useLayoutEffect(() => {
     const place = box.current, first = opened.current;
     if (!up || !place || !first) return;
-    let at = window.location.pathname, width = window.innerWidth, wanted = false;
+    let at = window.location.pathname, width = window.innerWidth, side = sidebarWidth(), wanted = false;
     const failed = (error: unknown) => {
       wanted = false;
       lightBack();
@@ -148,7 +144,6 @@ export function ToolsHost({ children }: { children: ReactNode }) {
       if (navigator.onLine) window.location.assign(addressOf(error.tool === "seating" ? "seat" : error.tool));
       else toast(`${LABELS[error.tool]} didn’t open`, { body: "You’re offline. Try again when you’re back.", tone: "warn", key: "wedding-tools" });
     };
-    side.current = sidebarWidth(folded.current);
     let tools: Tools;
     try {
       tools = openTools({
@@ -160,7 +155,7 @@ export function ToolsHost({ children }: { children: ReactNode }) {
         store: first.keep === null ? untilClosed : keptFor(first.keep),
         door: first.door,
         sample: first.sample,
-        side: () => side.current,
+        side: () => side,
         theme: readThemeChoice(),
         ways: { ...waysFrom(first), menu: () => setMobileOpen(true) },
         venue: first.venue,
@@ -192,10 +187,16 @@ export function ToolsHost({ children }: { children: ReactNode }) {
     const thing = thingIn(window.location);
     if (thing) tools.show(thing);
 
-    // The box also changes when the window doesn't: the sidebar folds. The
-    // window says so itself. While a print is made the box is gone, which is
-    // no other width.
-    const room = new ResizeObserver(() => { if (!place.offsetWidth) return; if (width === window.innerWidth) tools.tell("resize"); width = window.innerWidth; side.current = sidebarWidth(folded.current); tools.sidebar(); });
+    // While the sidebar folds the box is wider in every frame. This hears of it
+    // before the browser draws, so the page and what is in it move as one. The
+    // window says itself when it changes, and what else can change the box is
+    // told here. While a print is made the box is gone, which is no other width.
+    const room = new ResizeObserver(() => {
+      if (!place.offsetWidth) return;
+      const now = sidebarWidth();
+      if (now !== side) { side = now; tools.sidebar(); } else if (width === window.innerWidth) tools.tell("resize");
+      width = window.innerWidth;
+    });
     room.observe(place);
     const theme = subscribeThemeChoice(() => tools.look(readThemeChoice()));
 

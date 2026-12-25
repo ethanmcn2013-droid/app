@@ -8,13 +8,15 @@
   margin-bottom: 14px;
 }
 
+/* The dot stands on the line of the signs under it, 28 from the edge, open or
+   folded (shell.module.css). */
 .trigger {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 9px;
   width: 100%;
   height: 36px;
-  padding: 0 8px;
+  padding: 0 8px 0 9px;
   border: 0;
   border-radius: var(--v3-radius);
   background: color-mix(in srgb, var(--v3-text) 6%, transparent);
@@ -27,7 +29,7 @@
   cursor: pointer;
   transition: background-color 120ms var(--v3-ease);
 }
-.trigger:hover,
+:where([data-lights]) .trigger:hover,
 .trigger[aria-expanded="true"] { background: color-mix(in srgb, var(--v3-text) 10%, transparent); }
 .trigger:active { background: color-mix(in srgb, var(--v3-text) 13%, transparent); }
 .trigger:focus-visible { outline: 2px solid var(--v3-accent); outline-offset: 2px; }
@@ -190,20 +192,23 @@
 .note a:hover { text-decoration: underline; text-underline-offset: 3px; }
 .note a:focus-visible { outline: 2px solid var(--v3-accent); outline-offset: 2px; }
 
-/* ── the rail: the dot alone, and the list opens beside it ───────── */
+/* ── the sidebar folded: the dot alone, and the list opens beside it ── */
 
 :global([data-collapsed]) .switcher { margin-bottom: 10px; }
-:global([data-collapsed]) .trigger { justify-content: center; width: 40px; padding: 0; }
-:global([data-collapsed]) .trigger .name,
-:global([data-collapsed]) .trigger .bone,
-:global([data-collapsed]) .trigger .chevron { display: none; }
 :global([data-collapsed]) .panel { top: 0; left: calc(100% + 10px); width: 268px; }
+:global([data-collapsed]:not([data-moving])) .trigger :is(.name, .bone, .chevron) { visibility: hidden; }
+/* On its way the edge cuts the name off, which lies there as wide as in the
+   open sidebar. */
+:global([data-moving]) .switcher { transition: margin 240ms var(--v3-ease); }
+:global([data-moving]) .trigger { overflow: hidden; }
+:global([data-moving]) .trigger :is(.name, .bone) { flex: none; width: 163px; }
+:global([data-moving][data-collapsed]) .trigger :is(.name, .bone, .chevron) { opacity: 0; transition: opacity 70ms linear 70ms; }
 
 /* ── the phone drawer: room for a thumb ──────────────────────────── */
 
 @media (max-width: 899px) {
   .switcher { margin-bottom: 12px; }
-  .trigger { height: 44px; gap: 12px; font-size: 16px; }
+  .trigger { height: 44px; gap: 11px; font-size: 16px; }
   .row { height: 44px; gap: 12px; font-size: 16px; }
   .note { font-size: 14px; }
 }

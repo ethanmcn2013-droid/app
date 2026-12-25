@@ -53,6 +53,7 @@ import { useGroundMenu, useShownPathname, useToolsHere } from "@/components/app/
 import { OPEN_FROM } from "@wedding-tools/host/widths.mjs";
 import { ShellIcon } from "./shell-icons";
 import { crumbsForPath } from "./shell-nav";
+import { pointerRests } from "./pointer-rests";
 import { ConnectionLine, TopbarLockup } from "@/components/system/connection-status";
 import { TOPBAR_SLOT_ATTRIBUTE, isTasksFloorPath } from "./topbar-slots";
 import styles from "./shell.module.css";
@@ -110,6 +111,7 @@ const DRAWER = windowIs(DRAWER_AT);
  */
 const TIGHT_AT = `(min-width: 900px) and (max-width: ${OPEN_FROM - 1}px)`;
 const TIGHT = windowIs(TIGHT_AT);
+const CALM = windowIs("(prefers-reduced-motion: reduce)");
 function windowIs(query: string) {
   return {
     read: () => window.matchMedia(query).matches,
@@ -174,6 +176,26 @@ export function AppShell({
   const tools = useToolsHere();
   const tight = tools && small;
   const collapsed = (savedCollapsed || tight) && !drawer;
+  const calm = useSyncExternalStore(CALM.subscribe, CALM.read, () => false);
+  const frame = useRef<HTMLDivElement>(null);
+  // It folds and opens in one movement (shell.module.css) when somebody presses
+  // for it, or when Guests, Money or Seating comes or goes in a small window.
+  // Not in the first picture, and not while the window itself changes.
+  const [moving, setMoving] = useState(false);
+  const [toolsBefore, setToolsBefore] = useState(tools);
+  if (toolsBefore !== tools) {
+    setToolsBefore(tools);
+    if (small && !savedCollapsed) setMoving(true);
+  }
+  useEffect(() => {
+    if (!moving) return;
+    const bar = frame.current?.querySelector(":scope > aside"), there = () => setMoving(false);
+    const ended = (event: Event) => { if (event.target === bar && (event as TransitionEvent).propertyName === "width") there(); };
+    bar?.addEventListener("transitionend", ended);
+    // A window nobody sees doesn't say when.
+    const late = window.setTimeout(there, 700);
+    return () => { bar?.removeEventListener("transitionend", ended); window.clearTimeout(late); };
+  }, [moving, collapsed]);
   const [mobileOpen, setMobileOpen] = useState(false);
   // Navigating closes the mobile drawer (adjusted during render, not in an effect).
   const [drawerPath, setDrawerPath] = useState(pathname);
@@ -195,6 +217,8 @@ export function AppShell({
   }, [mobileOpen]);
 
   const toggleCollapsed = useCallback(() => {
+    pointerRests();
+    setMoving(true);
     try {
       window.localStorage.setItem(COLLAPSE_KEY, readCollapsed() ? "0" : "1");
     } catch {
@@ -217,8 +241,12 @@ export function AppShell({
         <div
           // The first picture waits for this one to be read whole (the root layout).
           id={APP_FRAME_ID}
+          ref={frame}
           className={`${styles.shell} v3-focus`}
           data-shell="v3"
+          // Gone for as long as the pointer rests (pointer-rests.ts).
+          data-lights=""
+          data-moving={moving && !calm ? "" : undefined}
           data-tools={tools ? "" : undefined}
           data-collapsed={collapsed ? "" : undefined}
           data-tight={tight ? "" : undefined}
