@@ -24,13 +24,13 @@ const nearer = (x, y) => {
   e.innerHTML = `<div class="cl-bg"></div><div class="cl-box" tabindex="0"><div class="cl-in"><div class="cl-doc">${pagesIn(S, l)}</div></div></div><header class="cl-b"><div><h2>${name}</h2><p></p></div><button type="button" class="x" data-do="closer" aria-label="Close ${name}">${ico("cross")}</button></header>`;
   document.body.append(e); const box = $(".cl-box", e), doc = $(".cl-doc", e), steps = stepsIn(box); doc.style.setProperty("--gap", l[1] ? (l[1].getBoundingClientRect().top - l[0].getBoundingClientRect().bottom) / k0 : 0); UI.near = { e, box, doc, k: 0, k0, steps, in: true, rev: S.rev }; sizeTo(steps[1]);
   if (x == null) { box.scrollLeft = doc.offsetLeft + 18 * steps[1] - 16; box.scrollTop = 0; } /* on its first words */ else putAt((x - was.left) / was.width, (y - was.top) / (was.bottom - was.top), x, y);
-  sayNear(); grow(was); move(box, [{ clipPath: windowOf(l) }, { clipPath: "inset(0px)" }], FAR, { ease: "travel" }); for (const q of [".cl-bg", ".cl-b"]) move($(q, e), [{ opacity: 0 }, { opacity: 1 }], NEW); $("#root").inert = true; $(".x", e).focus({ preventScroll: true, focusVisible: false });
+  sayNear(); grow(was); move(box, [{ clipPath: windowOf(l) }, { clipPath: "inset(0px)" }], FAR, { ease: "travel" }); move($(".cl-bg", e), [{ opacity: 0 }, { opacity: 1 }], NEW); /* its heading is there in the first frame, on a solid ground: never two of them through each other */ $("#root").inert = true; $(".x", e).focus({ preventScroll: true, focusVisible: false });
 };
-/* back into its place, and out of the way at once: the next press is for what is under it */
+/* back into its place, and out of the way at once: the next press is for what is under it. The page is there again with the press, and the paper goes back over it */
 const farther = () => {
   const n = UI.near, l = papers(); if (!n) return; land(); const { e, box, doc } = n, r = doc.getBoundingClientRect(); UI.near = null; $("#root").inert = false; $('#root [data-k="closer"]')?.focus({ preventScroll: true, focusVisible: false }); if (!l.length || !isPhone() || still() || swiped) return e.remove(); /* a swipe from the edge has shown the way back already */
-  const to = rectOf(l), o = { ease: "travel", fill: "both" }; e.inert = true; e.style.pointerEvents = "none"; $(".cl-b", e).remove(); move($(".cl-bg", e), [{ opacity: 1 }, { opacity: 0 }], NEW, { delay: FAR - NEW, fill: "both" }); move(box, [{ clipPath: "inset(0px)" }, { clipPath: windowOf(l) }], FAR, o);
-  move(doc, [{ transform: "none" }, { transform: `translate(${to.left - r.left}px, ${to.top - r.top}px) scale(${to.width / r.width})` }], FAR, { ...o, done: () => e.remove() });
+  const to = rectOf(l), o = { ease: "travel", fill: "both" }; e.inert = true; e.style.pointerEvents = "none"; $(".cl-b", e).remove(); l.forEach((x) => { x.style.visibility = "hidden"; }); move($(".cl-bg", e), [{ opacity: 1 }, { opacity: 0 }], NEW, { fill: "both" }); move(box, [{ clipPath: "inset(0px)" }, { clipPath: windowOf(l) }], FAR, o);
+  move(doc, [{ transform: "none" }, { transform: `translate(${to.left - r.left}px, ${to.top - r.top}px) scale(${to.width / r.width})` }], FAR, { ...o, done: () => { e.remove(); l.forEach((x) => { x.style.visibility = ""; }); } });
 };
 ACT.closer = (at) => (UI.near ? farther() : nearer(...(at ? spot : [])));
 /* one step in, or out, round the place they pressed */
