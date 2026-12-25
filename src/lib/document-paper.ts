@@ -22,11 +22,12 @@ const APP_SIDE = "#141414";
 const APP_SIDE_WIDTH = "248px";
 
 /**
- * What the window shows before the page is drawn on it. Only a signed-in page
- * has data-theme, and has it before its body begins (layout.tsx), so in the
- * evening no white picture comes before a dark one. It shows the app's two
- * grounds, the left bar's and the page's. The body has no ground of its own
- * there, or it would lie on them. Print keeps white paper.
+ * What the window shows before the page is drawn on it. Only a page in the
+ * app's frame has data-theme, and has it before its body begins (layout.tsx),
+ * so in the evening no white picture comes before a dark one. It shows the
+ * app's two grounds, the left bar's and the page's. The body has no ground of
+ * its own there, or it would lie on them. Every other page is white paper, and
+ * so is what is printed.
  */
 export const PAPER_GUARD =
   `html{background:${PAPER_LIGHT}}` +

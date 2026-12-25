@@ -7,7 +7,7 @@ import { BARE_CHROME_HEADER, isBareArtifactPath } from "@/lib/bare-artifact-path
 import { APP_ORIGIN, STUDIO_ORIGIN } from "@/lib/product-urls";
 import { clerkAuthorizedParties } from "@/lib/auth/recipient-proof-authorized-parties";
 import { signInUrlForAppReturn } from "@/lib/auth/app-return";
-import { SIGNED_IN_PAGE_HEADER } from "@/lib/auth/gate-header";
+import { APP_FRAME_HEADER, PAGES_WITHOUT_THE_FRAME, SIGNED_IN_PAGE_HEADER } from "@/lib/auth/gate-header";
 import { isBarePage } from "@/lib/projects/old-addresses";
 import { VENUE_HOME, VENUE_SIGN_IN } from "@/lib/venue-console/addresses";
 import { BARE_HOME, isWeddingPath, splitWeddingPath } from "@/lib/projects/wedding-address";
@@ -102,10 +102,11 @@ function forwarder(request: NextRequest): NextResponse {
 function signedInPage(request: NextRequest): NextResponse | undefined {
   const { pathname } = request.nextUrl;
   if (isBarePage(pathname)) return forwarder(request);
-  const { wedding } = splitWeddingPath(pathname);
+  const { wedding, page } = splitWeddingPath(pathname);
   if (!wedding) return undefined;
   const requestHeaders = new Headers(request.headers);
   requestHeaders.set(SIGNED_IN_PAGE_HEADER, wedding);
+  if (!PAGES_WITHOUT_THE_FRAME.has(page)) requestHeaders.set(APP_FRAME_HEADER, "1");
   return NextResponse.next({ request: { headers: requestHeaders } });
 }
 

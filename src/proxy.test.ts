@@ -1,9 +1,15 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createHash, generateKeyPairSync, sign } from "node:crypto";
-import { readdirSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
+import { createRequire } from "node:module";
+import type { ReactElement, ReactNode } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import type { NextFetchEvent } from "next/server";
-import { SIGNED_IN_PAGE_HEADER } from "@/lib/auth/gate-header";
+import ts from "typescript";
+import { PAGES_WITHOUT_THE_FRAME, SIGNED_IN_PAGE_HEADER } from "@/lib/auth/gate-header";
+import { isBareChromePath } from "@/lib/bare-artifact-path";
+import { APP_FRAME_ID, PAPER_GUARD, PAPER_LIGHT } from "@/lib/document-paper";
 import { BARE_PAGE_WORDS } from "@/lib/projects/old-addresses";
 import { FIXED_ROUTES_LIKE_A_WEDDING, isWeddingPath } from "@/lib/projects/wedding-address";
 
@@ -123,6 +129,9 @@ async function gate() {
       rewrite: response.headers.get("x-middleware-rewrite"),
       seenAs: response.headers.get("x-middleware-request-x-clerk-auth-status"),
       checked: response.headers.get(`x-middleware-request-${SIGNED_IN_PAGE_HEADER}`),
+      /** The request as the page gets it. */
+      asked: new Headers([...response.headers].flatMap(([name, value]) =>
+        name.startsWith("x-middleware-request-") ? [[name.slice("x-middleware-request-".length), value] as [string, string]] : [])),
     };
   };
   return {
@@ -142,8 +151,11 @@ const WEDDING = "/aoife-and-conor-3f2b8c";
 const FULL_ID = "/ws-11111111-1111-4111-8111-1111113f2b8c";
 const SAMPLE: Record<string, string> = { slug: "wedding-planner" };
 
+const IN_THE_FRAME = "src/app/(signed-in)/[wedding]";
+const WITHOUT_IT = "src/app/[wedding]";
+
 /** Every page under a wedding, read from the folders, so a new one is asked about too. */
-function weddingPages(): string[] {
+function weddingPages(...folders: string[]): string[] {
   const pages: string[] = [];
   const walk = (folder: string, path: string) => {
     for (const entry of readdirSync(folder, { withFileTypes: true })) {
@@ -154,14 +166,13 @@ function weddingPages(): string[] {
       walk(`${folder}/${entry.name}`, path + part);
     }
   };
-  walk("src/app/(signed-in)/[wedding]", "");
-  walk("src/app/[wedding]", "");
+  for (const folder of folders) walk(folder, "");
   return pages;
 }
 
 test("every page under a wedding asks who is there, and sends anyone else to sign in and back", async (t) => {
   const { runsFor, signedIn, backFromSignIn } = await gate();
-  const pages = weddingPages();
+  const pages = weddingPages(IN_THE_FRAME, WITHOUT_IT);
   assert.ok(pages.length > 25, "the folders were found");
   for (const page of pages) {
     await t.test(page, async () => {
@@ -174,6 +185,81 @@ test("every page under a wedding asks who is there, and sends anyone else to sig
       }
     });
   }
+});
+
+/** The document's head, as the root layout writes it for a request the gate has let through. */
+async function headFor(asked: Headers): Promise<string> {
+  const code = ts.transpileModule(readFileSync("src/app/layout.tsx", "utf8"), {
+    compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX },
+  }).outputText;
+  const font = () => ({ variable: "" });
+  const through = ({ children }: { children?: ReactNode }) => children ?? null;
+  const instead: Record<string, unknown> = {
+    "next/headers": { headers: async () => asked },
+    "next/font/google": { Geist: font, Geist_Mono: font },
+    "./globals.css": {},
+    "@/components/analytics/google-tag": { GoogleTag: () => null },
+    "@/components/app/suite-chrome-gate": { SuiteChromeGate: through },
+    "@/components/dev-banner": { DevBanner: () => null },
+    "@/components/motion-provider": { MotionProvider: through },
+  };
+  const own = createRequire(import.meta.url);
+  const layout = { exports: {} as { default: (props: { children: ReactNode }) => Promise<ReactElement> } };
+  new Function("require", "module", "exports", code)((name: string) => instead[name] ?? own(name), layout, layout.exports);
+  const page = renderToStaticMarkup(await layout.exports.default({ children: null }));
+  return page.slice(page.indexOf("<head>"), page.indexOf("</head>"));
+}
+
+test("a page in the app's frame has its look before it is painted, and every other page is white paper", async (t) => {
+  const { signedIn, signedOut } = await gate();
+  const wait = `<link rel="expect" href="#${APP_FRAME_ID}" blocking="render"/>`;
+  /** What the head brings of the app: the script that finds the look, and the wait for the frame. */
+  const brings = async (asked: Headers) => {
+    const head = await headFor(asked);
+    assert.ok(head.includes(PAPER_GUARD), "every document has the guard");
+    return { look: /<script>[^<]*data-theme/.test(head), wait: head.includes(wait) };
+  };
+  const both = { look: true, wait: true }, neither = { look: false, wait: false };
+
+  await t.test("in the frame: the pages in the app's folder, and an address on a wedding that has no page", async () => {
+    // Settings' overlay matches every address, so the app's layout answers those, in the frame.
+    readFileSync("src/app/(signed-in)/@overlay/[wedding]/[...catchAll]/page.tsx");
+    const unknown = ["/nonsense", "/print", "/print/timeline", "/welcome/again", "/guests/again"];
+    for (const page of [...weddingPages(IN_THE_FRAME), ...unknown]) {
+      for (const wedding of [WEDDING, FULL_ID]) {
+        const address = page === "/" ? wedding : wedding + page;
+        assert.deepEqual(await brings((await signedIn(address)).asked), both, address);
+        assert.equal(isBareChromePath(address), false, `${address} has the frame drawn round it`);
+      }
+    }
+  });
+
+  await t.test("without it: a wedding's setup and what it prints", async () => {
+    const pages = weddingPages(WITHOUT_IT);
+    assert.deepEqual(pages.toSorted(), [...PAGES_WITHOUT_THE_FRAME].toSorted(), "the list says what the folder holds");
+    for (const page of pages) {
+      for (const wedding of [WEDDING, FULL_ID]) {
+        const { asked, checked } = await signedIn(wedding + page);
+        assert.equal(checked, wedding.slice(1), "the gate has looked at it all the same");
+        assert.deepEqual(await brings(asked), neither, wedding + page);
+      }
+    }
+  });
+
+  await t.test("without it: every page that names no wedding", async () => {
+    for (const address of ["/welcome", "/app", "/waitlist", "/venue"]) {
+      assert.deepEqual(await brings((await signedIn(address)).asked), neither, address);
+    }
+    for (const address of ["/s/invented", "/share/invented", "/reply/invented", "/sign-in"]) {
+      assert.deepEqual(await brings((await signedOut(address)).asked), neither, address);
+    }
+  });
+
+  await t.test("without a look the guard paints one ground, white", () => {
+    const rules = [...PAPER_GUARD.replace(/@media[^{]+\{/g, "").matchAll(/([^{}]+)\{([^{}]*)\}/g)].map(([, selector, body]) => [selector, body]);
+    assert.ok(rules.length > 3, "the rules were read");
+    assert.deepEqual(rules.filter(([selector]) => !selector!.startsWith("html[data-theme")), [["html", `background:${PAPER_LIGHT}`]]);
+  });
 });
 
 test("a wedding's name can't open its pages", async () => {
