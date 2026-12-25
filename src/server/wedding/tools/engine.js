@@ -638,7 +638,7 @@ const CHANGE = {
     return JSON.stringify(p) === was ? null : foodOf(p) ? brief(`${cap(n)} ${isEats(p)}.`, `You wrote down what ${n} can't eat.`) : `${cap(n)} eats everything.`;
   },
   /* everybody who hasn't said yet eats everything */
-  eatAll: (S, ids = []) => { const l = ids.map((id) => personBy(S, id)).filter((x) => x && !x.p.ate); if (!l.length) return null; for (const { p } of l) p.ate = true; return l.every((x) => x.h === l[0].h) ? told(l[0].h, l.map((x) => x.p), "eats everything", "eat everything", "They eat everything.") : `The other ${l.length} eat everything.`; },
+  eatAll: (S, ids = []) => { const l = ids.map((id) => personBy(S, id)).filter((x) => x && !x.p.ate); if (!l.length) return null; for (const { p } of l) p.ate = true; return l.every((x) => x.h === l[0].h) ? told(l[0].h, l.map((x) => x.p), "eats everything", "eat everything", "They eat everything.") : `${l.length} people eat everything.`; },
 
   /* ---------- people ---------- */
   addHousehold: (S, { name = "", group = null, invited = "day", people = [], email = null, phone = null, address = null, ours = null } = {}) => {

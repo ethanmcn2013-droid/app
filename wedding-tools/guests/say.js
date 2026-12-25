@@ -1,6 +1,6 @@
 /* ===== the words they send =====
    All of it is plain text that can be pasted as it is. On the screen it goes into something with data-out: a frame round words always means that they are going to leave the house.
-     message(S, h, link, voice)   for one household: an invitation in at most 42 words, anything else in 30, and then the link. "" when nobody has to be asked.  voice: "family", "friend" or "older"
+     message(S, h, link, voice)   for one household: an invitation in at most 42 words, anything else in 30, with the link behind them and the names of the two last. "" when nobody has to be asked.  voice: "family", "friend" or "older"
      messageKind(S, h)            "first", "moved" (they were asked for something else), "second", "later", "some" (the others have replied), "joined" (somebody is invited with them now, and they haven't heard), "now" (the reply date is over), or null
      askFoodOf(S, h, link)        to a household where everybody has said yes and not what they eat
      askName(S, h, p, link)       to whoever brings somebody with no name yet: who is it?
@@ -21,7 +21,7 @@ const messageKind = (S, h) => {
   return open.length < h.people.length ? "some" : h.again.length || h.undated ? "later" : "second"; // nobody can ask whether the invitation came when it was word of mouth
 };
 const signOf = (S, h) => { const n = Couple.sign(S, h.care); return n && "\n" + n; }, // on a line of its own, so their names are never broken in two. Nobody signs it when we don't know who they are: it comes from their own phone
-  hello = (h, names) => `${voiceOf(h) === "older" ? "Dear" : "Hi"} ${names}`, endOf = (text, link) => (link ? `${spaced(text)}\nYou can reply here: ${link}` : spaced(text));
+  hello = (h, names) => `${voiceOf(h) === "older" ? "Dear" : "Hi"} ${names}`, /* the words, where to reply, and who it is from. A person writes their name last: with the link under it the message looked as if a program had gone on after them. The link has a line of its own, so it can be pressed as a whole */ endOf = (text, link, sign) => spaced(text) + (link ? ` You can reply here:\n${link}` : "") + spaced(sign), long = (text, sign) => spaced(text + sign).split(/\s+/).length;
 
 /* By name to the grown-ups who have not replied. When only a child or a guest is missing it goes to whoever brings them, and asks about them.
    There are longer and shorter ways to say it. The first that stays within its number of words is taken, so a long name costs a detail and never a sentence. An invitation has more room: it always says the day, the time and the place, and by when they would like to know */
@@ -30,7 +30,7 @@ const message = (S, h, link = linkOf(S, h), voice = voiceOf(h)) => {
   /* the others are told who is invited with them now, and are asked for everybody who hasn't answered */
   if (kind === "joined") {
     const new1 = newOn(h), old = h.people.filter((p) => !new1.includes(p)), to = withName(old).filter((p) => !p.child), name = (p) => (p.first ? called(h, p) : p.child ? "your child" : "a guest of yours"), n = open.length;
-    return endOf(`${hello(h, list((to.length ? to : withName(old)).map((p) => called(h, p))))}, ${list(new1.map(name))} ${areWord(new1.length)} invited with you now. Can you let us know for ${n === h.people.length ? ["", "", "both of you", "all three", "all four", "all five", "all six"][n] || "all of you" : list(open.map(name))}${S.replyBy && S.today < S.replyBy ? ` by ${shortDay(S, S.replyBy)}` : ""}?${signOf(S, h)}`, link);
+    return endOf(`${hello(h, list((to.length ? to : withName(old)).map((p) => called(h, p))))}, ${list(new1.map(name))} ${areWord(new1.length)} invited with you now. Can you let us know for ${n === h.people.length ? ["", "", "both of you", "all three", "all four", "all five", "all six"][n] || "all of you" : list(open.map(name))}${S.replyBy && S.today < S.replyBy ? ` by ${shortDay(S, S.replyBy)}` : ""}?`, link, signOf(S, h));
   }
   const hosts = h.people.filter((p) => p.first && !p.child && (open.some((x) => x.plusOf === p.id) || !open.some((x) => x.plusOf))), to = grown.length ? fresh ? open.filter((p) => p.first) : grown : hosts.length ? hosts : h.people.filter((p) => p.first);
   const kids = open.filter((p) => p.child && !p.first).length, guest = open.some((p) => !p.child && !p.first), third = grown.length ? "" : list([...open.filter((p) => p.first).map((p) => called(h, p)), guest ? "your guest" : "", kids ? kids > 1 ? "the children" : "your child" : ""].filter(Boolean)), several = !grown.length && open.length > 1;
@@ -47,18 +47,18 @@ const message = (S, h, link = linkOf(S, h), voice = voiceOf(h)) => {
       : kind === "later" || h.again.length ? `${hi}, we'd still love to know if you can come${on}. ${fine}`
       : `${hi}, ${older ? "we hope our invitation reached you." : "did you get our invitation?"} ${can} ${fine}`);
   }
-  const all = ways.map((t) => spaced(t + signOf(S, h))); return endOf(all.find((t) => t.split(/\s+/).length <= (fresh ? (S.day ? 42 : 50) : 30)) || all.at(-1), link); /* that there is no date yet takes eight words more, and the place stays */
+  const sign = signOf(S, h); return endOf(ways.find((t) => long(t, sign) <= (fresh ? (S.day ? 42 : 50) : 30)) || ways.at(-1), link, sign); /* that there is no date yet takes eight words more, and the place stays */
 };
 /* they are coming, and nobody has said what they eat. Their page asks it too */
 const askFoodOf = (S, h, link = linkOf(S, h)) => {
   const open = h.people.filter((p) => p.reply === "yes" && !p.ate), to = withName(h.people.filter((p) => !p.child && p.reply === "yes")); if (h.invited !== "day" || !open.length || isOver(S)) return "";
-  const them = to.length ? to : withName(h.people), venue = S.place || "the kitchen", all = [list(them.map((p) => called(h, p))), "all"].map((names) => `${hello(h, names)}, ${venue} would like to know what everybody eats${S.day ? ` on ${shortDay(S, S.day)}` : ""}. Is there anything ${h.people.length > 2 ? "any of you" : h.people.length > 1 ? "either of you" : "you"} can't eat?${signOf(S, h)}`);
-  return endOf(all.find((t) => t.split(/\s+/).length <= 34) || all[1], link);
+  const them = to.length ? to : withName(h.people), venue = S.place || "the kitchen", all = [list(them.map((p) => called(h, p))), "all"].map((names) => `${hello(h, names)}, ${venue} would like to know what everybody eats${S.day ? ` on ${shortDay(S, S.day)}` : ""}. Is there anything ${h.people.length > 2 ? "any of you" : h.people.length > 1 ? "either of you" : "you"} can't eat?`), sign = signOf(S, h);
+  return endOf(all.find((t) => long(t, sign) <= 34) || all[1], link, sign);
 };
 /* One question and why we ask. "I don't know yet" is fine on their page as well */
 const askName = (S, h, p, link = linkOf(S, h)) => {
   const host = h.people.find((x) => x.id === p.plusOf) || h.people[0], hi = hello(h, called(h, host));
-  return endOf(p.child ? `${hi}, what is your child called? We're writing the place cards${S.day ? ` for ${shortDay(S, S.day)}` : ""} and want to spell it right.${signOf(S, h)}` : `${hi}, who are you bringing ${S.day ? `on ${shortDay(S, S.day)}` : "to our wedding"}? We're writing the place cards and want to spell their name right. No hurry if you don't know yet.${signOf(S, h)}`, link);
+  return endOf(p.child ? `${hi}, what is your child called? We're writing the place cards${S.day ? ` for ${shortDay(S, S.day)}` : ""} and want to spell it right.` : `${hi}, who are you bringing ${S.day ? `on ${shortDay(S, S.day)}` : "to our wedding"}? We're writing the place cards and want to spell their name right. No hurry if you don't know yet.`, link, signOf(S, h));
 };
 
 /* ---------- for the venue ----------

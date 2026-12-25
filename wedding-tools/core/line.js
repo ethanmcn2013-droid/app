@@ -4,6 +4,7 @@
      heard(part, why)   for what Store.on has just told a tool: { line, last }, or null when there is nothing to say. last: it is what Undo would take back, so the words stay beside it. Otherwise they are said for a while and go
      beyond(part, words, had)   for Find, a line about what is in the other two: [{ part, id, name, tail, where }], such as "Kevin Nolan", "is in Guests, and is coming" and "Guests". had: something is found here already. Then only what is called exactly what they typed counts, because the rest isn't what they are looking for. With nothing found here it takes three letters, or a whole name: two match half of a guest list
      sits(id)           for a family's card in Guests: where they sit, { at: [{ id, name }], without: [ids] }. without: who said yes and has no chair, once anybody has one at all. null when none of them may come to dinner, and when there is nothing to say
+     shut()             nothing can be changed in this wedding: why, and what can be done about it. That stands there for as long as nothing else is said, from the first moment. [] when it can be changed. A piece with `way` is a link into the app, and `then` stands behind it
      waiting(part)      for the frame, before a part comes up: true when something is different there now, and little enough for it to change before their eyes. More than FEW things are simply there when they come */
 const FEW = 6, JUST = "Just in: ";
 /* taken back somewhere else: the words are crossed out, as at home, or they sound as if it still were so */
@@ -27,6 +28,11 @@ const known = new Map(), line = (part) => {
   const h = lastOf(false), W = Core.W, k = known.get(part); if (!h) return []; if (k?.h === h && k.W === W) return k.l; let l = [{ text: null, to: null }];
   if (!h.load) { const was = Core.before, is = Core.still; const f = followed(was, is, part, { by: h.part }); l = [{ text: null, to: h.part === part ? null : goal(h, was, is) }, ...behind(f.also, part, was, is), ...(f.cost ? [{ text: f.cost, to: firstOf("money", followed(was, is, "money").touched) }] : [])]; }
   known.set(part, { h, W, l }); return l;
+};
+/* the day it was completed is the one the board has (longDate in src/lib/projects/completion-metrics.ts): in the reader's own time, and never broken over two lines */
+const ONLY = "It can only be looked at.", SHUT = { archived: "Archived.", deleting: "This wedding is being deleted." }, shut = () => {
+  const { edit = true, why, on, reopen } = Core.can || {}; if (edit) return []; if (why === "look") return [{ text: "You can look at this wedding, not change it." }]; const way = reopen && Core.ways.reopen;
+  return [{ text: SHUT[why] || `Completed ${new Date(on).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" }).replace(/ /g, "\u00a0")}.` }, way ? { text: "Reopen it", way, then: " to change anything." } : { text: ONLY }];
 };
 let theirs = null; Core.on((why) => { if (why.op === "theirs") theirs = { was: why.before, is: Core.W }; }); // what the other one of the two did last (net.js)
 let phoned = null; Core.on((why) => { if (why.op === "send" && why.kind === "other") phoned = { why, was: why.before, is: Core.W, step: lastOf(false) }; }); // the last answer from a phone, the wedding before and after it, and what they had done last by then

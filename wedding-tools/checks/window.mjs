@@ -19,7 +19,7 @@ ${read("core", WHOLE.first)}
 const G = (() => {\n${read("guests", ["model", "names", "changes", "weddings"])}\nreturn { VERSION, WEDDINGS, CHANGE, faults, facts, houseBy, personBy, cameIn, called, typed, list, shortName, nameOf, find, fold, brief, isWedding, partnerOf, householdName, clean, isDate };\n})();
 const M = (() => {\n${read("money", ["model", "plain", "weddings"])}\nreturn { WEDDINGS, CHANGE, faults, facts, priceOf, costOf, paidOut, openPays, payAmount, keptOf, backOf, ownName, fmt, duePays, renew };\n})();
 ${read("core", WHOLE.js)}
-return { guests, money, seating, last, newFor, since, line, heard, waiting, beyond, on, get W() { return Core.W; }, get name() { return Core.name; }, heads: () => heads(Core.W), core: Core, Couple, clean: G.clean, show: { settle, heads, wrong, text, guestsOf, moneyOf, seats, bills, chairs, PARTS, diff, apply, alike, asTyped, take, mend, roomOf } };
+return { guests, money, seating, last, newFor, since, line, heard, shut, waiting, beyond, on, get W() { return Core.W; }, get name() { return Core.name; }, heads: () => heads(Core.W), core: Core, Couple, clean: G.clean, show: { settle, heads, wrong, text, guestsOf, moneyOf, seats, bills, chairs, PARTS, diff, apply, alike, asTyped, take, mend, roomOf } };
 })();`;
 const NAMES = ["localStorage", "addEventListener", "document", "window", "location", "console", "ears", "innerWidth", "innerHeight", "matchMedia", "requestAnimationFrame", "cancelAnimationFrame", "getComputedStyle", "CSS", "visualViewport", "navigator", "setTimeout", "clearTimeout", "removeEventListener", "MutationObserver", "crypto", "fetch", "DOOR", "Date"];
 const make = new Function(...NAMES, `"use strict";\n${CORE_JS}

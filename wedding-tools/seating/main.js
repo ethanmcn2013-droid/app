@@ -33,15 +33,15 @@ const drawNote = () => {
   const note = S.note, txt = note?.text || "", same = !!note?.hush || (!!note?.same && S.view === "seat"), was = (e, w) => !!e && txt.startsWith(`${w} ${e.label}.`), gone = was(nx, "Undone:"), again = was(last, "Done again:");
   if (last !== topStep) { if (last && txt && !gone && !again && !same && !note.apart) saidOf.set(last.label, last.said = note.first || txt), note.step = last; topStep = last; }
   // old: what was done last stands there quietly. Not after an Undo, when Redo is still possible: the words of something older looked like something that had just happened
-  const on = !!txt && !same, old = !on && !ph && !!last && !nx, rest = (w, e) => esc(txt.slice(`${w} ${e.label}.`.length));
-  const bits = (l) => l.map((x) => (x.way ? `<a class="lnk way" href="${esc(x.way)}">${esc(x.text)}</a>` : x.gone ? `Undone. <s>${esc(x.gone)}</s>` : x.act ? `<button class="lnk" data-act="${x.act}" data-pid="${x.id}">${esc(x.text)}</button>` : x.to ? `<button class="lnk" data-act="to" data-part="${x.to.part}" data-id="${esc(x.to.id)}">${esc(x.text)}</button>` : esc(x.text))).map((s) => (l.length > 1 ? `<span class="bit">${s}</span>` : s)).join(" "), [did, ...rest1] = old ? NEXT.line() : [];
-  const html = !on ? old ? bits([{ text: wordsOf(last), to: did?.to }, ...rest1]) : "" : gone ? `Undone. <s>${esc(wordsOf(nx))}</s>${rest("Undone:", nx)}` : again ? esc(wordsOf(last)) + rest("Done again:", last) : note.l ? bits(note.l) : esc(txt), aloud = same ? txt : note?.more || "", key = html + "|" + aloud;
+  const on = !!txt && !same, old = !on && !ph && !!last && !nx, shut = on || old ? [] : CORE.shut(), rest = (w, e) => esc(txt.slice(`${w} ${e.label}.`.length));
+  const bits = (l) => l.map((x) => (x.way ? `<a class="lnk way" href="${esc(x.way)}">${esc(x.text)}</a>${esc(x.then || "")}` : x.gone ? `Undone. <s>${esc(x.gone)}</s>` : x.act ? `<button class="lnk" data-act="${x.act}" data-pid="${x.id}">${esc(x.text)}</button>` : x.to ? `<button class="lnk" data-act="to" data-part="${x.to.part}" data-id="${esc(x.to.id)}">${esc(x.text)}</button>` : esc(x.text))).map((s) => (l.length > 1 ? `<span class="bit">${s}</span>` : s)).join(" "), [did, ...rest1] = old ? NEXT.line() : [];
+  const html = !on ? old ? bits([{ text: wordsOf(last), to: did?.to }, ...rest1]) : bits(shut) : gone ? `Undone. <s>${esc(wordsOf(nx))}</s>${rest("Undone:", nx)}` : again ? esc(wordsOf(last)) + rest("Done again:", last) : note.l ? bits(note.l) : esc(txt), aloud = same ? txt : note?.more || "", key = html + "|" + aloud;
   if (n._k !== key) { n._k = key; n.innerHTML = (html ? `<span>${html}</span>` : "") + (aloud ? `<span class="vh"> ${esc(aloud)}</span>` : ""); }
   const more = old ? NEXT.newFor() : 0; clearTimeout(newT); if (more) newT = setTimeout(() => drawNote(), more + 20); if (html) n.firstElementChild.classList.toggle("old", old && !more);
   const says = html ? n.firstElementChild.textContent : ""; n.classList.toggle("on", on); n.classList.toggle("once", !!note?.once); n.classList.toggle("long", ph ? textW(says, 15) > innerWidth - 34 : says.length > 62);
   if (note !== noted0) {
     noted0 = note; clearTimeout(noteT); if (on) comeUp(n.firstElementChild);
-    const off = () => { if (isPhone()) return n.classList.remove("on"); if (document.activeElement === r) return void (noteT = setTimeout(off, 2000)); S.note = null; drawHead(); }; if (txt) noteT = setTimeout(off, ph ? 6000 : 8000); // not while the keyboard stands on Redo
+    const off = () => { if (isPhone() && !CORE.shut().length) return n.classList.remove("on"); if (document.activeElement === r) return void (noteT = setTimeout(off, 2000)); S.note = null; drawHead(); }; if (txt) noteT = setTimeout(off, ph ? 6000 : 8000); // not while the keyboard stands on Redo
   }
   u.disabled = !last; r.disabled = !nx; u.hidden = !last || (!ph && on && !gone && !again && note.step !== last); r.hidden = !nx || (!ph && !gone);
   u.lastElementChild.textContent = undoIn() ? `Undo in ${undoIn()}` : "Undo"; r.lastElementChild.textContent = D.redoIn ? `Redo in ${D.redoIn}` : "Redo"; for (const [b, e] of [[u, last], [r, nx]]) { const l = `${b.lastElementChild.textContent}${e ? `: ${wordsOf(e)}` : ""}`; b.title = l; b.setAttribute("aria-label", l); }
@@ -106,7 +106,7 @@ const go = (v, o = {}) => {
   if (was === "room" && v !== "room") { S.arrange = false; S.sel = S.open = S.going = null; S.renaming = false; }
   if (was !== v && !first) { S.carry = null; if (v === "print") S.show = ""; chip().classList.remove("on"); if (was === "seat") S.look = null; if (v !== "print" && !S.open) S.hi = null; if (!o.keep) S.note = null; }
   S.view = v; document.documentElement.dataset.view = v; if (S.find) endFind();
-  if (v === "room" && isPhone() && !opened && !S.open && !S.arrange && !S.note) S.note = { text: restHint(), once: true };
+  if (v === "room" && isPhone() && !opened && !S.open && !S.arrange && !S.note && !CORE.shut().length) S.note = { text: restHint(), once: true };
   $$(".view").forEach((e) => { const on = e.id === "v-" + v, came = on && !first && !e.classList.contains("on"); e.classList.toggle("gave", !!sign && e.id === "v-" + was); e.classList.toggle("on", on); if (came && !words) comeUp(e); }); // the next page is there in the first frame, like the next tool
   const ph = isPhone() && !first && !calm && was !== v, c0 = ph && was === "seat" && v === "room" ? cardXY() : null, r0 = ph && was === "room" && v === "seat" && pose.mode === "floor" ? new Map(pose.at) : null;
   drawView({ ...o, come: was !== v }); if (sign) signTo(sign, v); if (words) $$(words).forEach((e) => comeUp(e));
