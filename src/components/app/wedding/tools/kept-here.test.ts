@@ -142,14 +142,17 @@ test("a deleted wedding goes from this browser, and a tab that still has it open
   assert.deepEqual(kept(), left);
 });
 
+/** The store of the photo, by the name under which it is cleared. */
+const PHOTOS = /const PHOTOS = "([^"]+)"/.exec(fs.readFileSync(new URL("./kept-here.ts", import.meta.url), "utf8"))![1]!;
+
 /** The names under which the tools keep something, out of their own files. */
 const wordsOfTheTools = (): string[] => {
   const TOOLS = new URL("../../../../../wedding-tools/", import.meta.url), found = new Set<string>();
-  for (const dir of ["core", "frame", "guests", "money", "seating", "run"]) {
+  for (const dir of ["core", "frame", "home", "guests", "money", "seating", "run"]) {
     const all = fs.readdirSync(new URL(`${dir}/`, TOOLS)).filter((file) => file.endsWith(".js")).map((file) => fs.readFileSync(new URL(`${dir}/${file}`, TOOLS), "utf8")).join("\n");
-    // How often a tool failed in this tab is only a number, and it goes with the tab.
-    assert.doesNotMatch(all.replace(/sessionStorage\.[gs]etItem\("signal-wedding-net"/g, ""), /sessionStorage|indexedDB|document\.cookie/, `${dir} keeps something where nobody takes it away`);
-    for (const [, name] of all.matchAll(/localStorage\.\w+Item\(([\w"-]+)/g)) {
+    // How often a tool failed in this tab is only a number, and it goes with the tab. The photo for the save the date has a store of its own, which is cleared by its name: see the last test here.
+    assert.doesNotMatch(all.replace(/sessionStorage\.[gs]etItem\("signal-wedding-net"/g, "").replace(`indexedDB.open("${PHOTOS}"`, ""), /sessionStorage|indexedDB|document\.cookie/, `${dir} keeps something where nobody takes it away`);
+    for (const [, name] of all.matchAll(/localStorage\.\w+Item\(([\w".-]+)/g)) {
       const word = name!.startsWith('"') ? name!.slice(1, -1) : new RegExp(`\\b${name} = "([^"]+)"`).exec(all)?.[1];
       assert.ok(word, `${dir} keeps something under ${name}, and this can't see what that is`);
       found.add(word);
@@ -161,7 +164,7 @@ const wordsOfTheTools = (): string[] => {
 test("all that the tools keep is apart for each wedding, goes with it, and only what isn't saved yet is ever sent", async () => {
   for (const key of Object.keys(real)) real.removeItem(key);
   const words = wordsOfTheTools(), copy = "signal-wedding-1", papers = "signal-wedding-papers";
-  assert.deepEqual(words, ["guests-v2-mine-1", "guests-v2-ring", copy, papers, "signal-wedding-part", "signal-wedding-unread"], "the tools keep something new. It is taken away like the others: see that it may be, and write it here");
+  assert.deepEqual(words, ["guests-v2-mine-1", "guests-v2-ring", "home.last", copy, papers, "signal-wedding-part", "signal-wedding-save-the-date", "signal-wedding-unread"], "the tools keep something new. It is taken away like the others: see that it may be, and write it here");
   const says = (word: string, project: string) => (word === copy ? waiting(project, 0) : word === papers ? '{"venue":false,"sign":true}' : `${word} of ${project}`), under = (keep: string) => words.map((word) => `signal-wedding-tools:${keep}:${word}`).sort();
   const fill = (store: ReturnType<typeof keptFor>, project: string) => { for (const word of words) store.setItem(word, says(word, project)); };
   await new Promise((ok) => setTimeout(ok, 5));
