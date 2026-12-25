@@ -23,6 +23,16 @@ const seatWho = (h = nowHH()) => `Seat ${h.people.length > 1 ? "them" : P[h.peop
 /* ----- the drawing of one table with everybody's names ----- */
 /* what is said beside the name at the top may go as far as this from the middle: the sign in the corner can hang down as far as that line */
 const halfOf = (W) => { const c = isPhone() ? null : $(".sign-cap")?.getBoundingClientRect(), h = $("#hero")?.getBoundingClientRect(); return W / 2 - (c?.height && h && c.bottom > h.top + 2 ? Math.max(c.width, 56) + 8 : 0); };
+/* how far a name runs past the box of the drawing on a phone: to 8 px from the edge of the card */
+const heroRun = () => innerHeight < 800 ? 8 : 12;
+/* Whoever is being seated is never cut on a phone either. A name with no place to break ("Rosaleen K"), or no room for two lines, has the table go aside for it, by 16 at the most and only into room that nobody's name needs. When that is not enough it is drawn a little smaller */
+const asideFor = (t, off, who, W, s0) => {
+  const c = chairs(t), half = W / 2 + heroRun(), at = (i) => P[t.seats[i] || who[off.indexOf(i)]], own = off.filter((i) => sideAt(c[i][2])), dot = (s) => U.dr * s * dotScale(s) + 9.5, from = (i, s = s0) => Math.abs(c[i][0]) * s + dot(s), long = (i) => own.includes(i) && at(i).n.includes(" ") && from(i) + fatW(at(i)) > half;
+  const w = (i) => { const q = at(i), h = long(i) && clear2(c, s0, i, at, long, gapBetween(t, s0, 0) < 33) ? halves(q.n, 15) : []; return h[1] ? Math.max(...h.map((x) => textW(x, 15, 600))) + (q.al ? 15 : 0) : fatW(q); };
+  const over = (d) => Math.max(0, ...own.filter((i) => sideAt(c[i][2]) === d).map((i) => from(i) + w(i) - half)), free = (d) => half - Math.max(0, ...c.map(([, , a], i) => sideAt(a) === d && at(i) ? Math.min(half, from(i) + (t.seats[i] ? textW(at(i).n, 15) + (at(i).al ? 15 : 0) : w(i))) : 0));
+  const [l, r] = [over(-1), over(1)], by = r > l ? -Math.min(r, 16, free(-1)) : Math.min(l, 16, free(1)), left = Math.max(l - by, r + by); if (left < .5) return { s: s0, by };
+  let s = s0; while (s > .64 && own.some((i) => from(i, s) + w(i) > half + (sideAt(c[i][2]) < 0 ? by : -by))) s -= .01; return { s, by };
+};
 const heroPlan = (t, off, who, W, H) => {
   const ph = isPhone(), nm = (i, f = textW) => { const p = P[t.seats[i] || who[off.indexOf(i)]]; return p ? f(p.n, 15) + (p.al ? 15 : 0) : 0; }, sub = (i) => { const p = P[t.seats[i]]; return p && (p.al || p.veg || p.nr) ? 16 : 0; };
   if (t.shape === "round") {
@@ -30,8 +40,8 @@ const heroPlan = (t, off, who, W, H) => {
     // one size and one place for every round table: from one to the next only the names change
     const mids = c.map(([, y, a], i) => [Math.abs(Math.cos(a)) < .26, y, i]).filter((q) => q[0]), line = (i) => { const p = P[t.seats[i]]; return p && besideName(p, halfOf(W)) ? 24 : 24 + sub(i); }, up = Math.max(24, ...mids.filter((q) => q[1] < 0).map((q) => line(q[2]))), dn = Math.max(24, ...mids.filter((q) => q[1] > 0).map((q) => line(q[2])));
     // a name goes over two lines sooner than it makes the whole table small
-    const most = Math.min(W > 600 ? 2.7 : ph ? 1.4 : W > 460 ? 2.2 : 1.95, (H - up - dn - 8) / (2 * (U.rs + U.dr))), one = Math.min(...side(textW)), s = Math.max(.64, Math.min(most, one < most * (ph ? .8 : .97) ? Math.max(one, Math.min(...side(wrapW))) : ph ? one : most));
-    return { s, turns: 0, cx: W / 2, cy: up + (H - up - dn) / 2 + clamp((H - up - dn) / 2 - (U.rs + U.dr) * (ph ? s : most) - 1, 0, 7) };
+    const most = Math.min(W > 600 ? 2.7 : ph ? 1.4 : W > 460 ? 2.2 : 1.95, (H - up - dn - 8) / (2 * (U.rs + U.dr))), one = Math.min(...side(textW)), s1 = Math.max(.64, Math.min(most, one < most * (ph ? .8 : .97) ? Math.max(one, Math.min(...side(wrapW))) : ph ? one : most)), { s, by } = ph && off.length ? asideFor(t, off, who, W, s1) : { s: s1, by: 0 };
+    return { s, turns: 0, cx: W / 2 + by, cy: up + (H - up - dn) / 2 + clamp((H - up - dn) / 2 - (U.rs + U.dr) * (ph ? s : most) - 1, 0, 7) };
   }
   const L = longLen(t), wide = Math.max(...t.seats.map((_, i) => nm(i))), s = Math.min(W > 460 ? 1.9 : 1.4, W / L), two = t.sides === 2;
   // lying down, when every name fits over its own chair; standing up when they don't
@@ -64,8 +74,8 @@ const heroHTML = (W, H) => {
   if (signUp()) return "";
   const hh = nowHH(), look = t === lookTable(), off = look || !hh || S.carry ? [] : offerSeats(t), who = off.length ? hh.people : [], plan = heroPlan(t, off, who, W, H);
   hero = { t, off, plan };
-  const reach = plan.turns && t.sides === 1 ? 2 * (W - plan.cx) : W;
-  return `<div class="hero-in${t.shape === "long" && !plan.turns ? " flat" : ""}" style="left:${f2(plan.cx)}px;top:${f2(plan.cy)}px"><div class="hero-ring">${tableSVG(t, { s: plan.s, turns: plan.turns, off, me: S.carry || lookedAt(), hit: S.carry && S.hi, deep: plan.deep, dots: plan.ds })}</div>${midHTML(t, plan, off.length)}${namesHTML(t, { s: plan.s, turns: plan.turns, W: reach, off, who, me: S.carry || lookedAt(), hit: S.carry && S.hi, fs: plan.fs, mm: W - 190, one: t.shape === "round", by: halfOf(W), dots: plan.ds })}</div>`;
+  const reach = plan.turns && t.sides === 1 ? 2 * (W - plan.cx) : t.shape === "round" ? [plan.cx, W - plan.cx] : W;
+  return `<div class="hero-in${t.shape === "long" && !plan.turns ? " flat" : ""}" style="left:${f2(plan.cx)}px;top:${f2(plan.cy)}px"><div class="hero-ring">${tableSVG(t, { s: plan.s, turns: plan.turns, off, me: S.carry || lookedAt(), hit: S.carry && S.hi, deep: plan.deep, dots: plan.ds })}</div>${midHTML(t, plan, off.length)}${namesHTML(t, { s: plan.s, turns: plan.turns, W: reach, off, who, me: S.carry || lookedAt(), hit: S.carry && S.hi, fs: plan.fs, mm: W - 190, one: t.shape === "round", ...(isPhone() && { run: heroRun() }), by: halfOf(W) - Math.abs(W / 2 - plan.cx), dots: plan.ds })}</div>`;
 };
 const drawHero = () => {
   const h = $("#hero"); if (!h) { hero = null; return; }

@@ -166,12 +166,12 @@ const nameField = (t, w) => `<input class="nm-in" data-rename value="${esc(t.nam
 const fieldW = (s, fs, w, row) => clamp(Math.ceil(textW(s, fs, 600)) + (row ? 20 : 12), 72, Math.max(72, w - 16));
 const growName = (i) => { const l = i.closest(".lm-f"); if (l) i.style.width = fieldW(i.value, +l.dataset.fs, +l.dataset.w, l.dataset.row) + "px"; };
 const lensMid = (t, a) => {
-  const ph = isPhone(), round = t.shape === "round", up = !round && a.turns % 2, k = a.turns % 4 === 1 ? "l" : "r", by = !up ? "" : t.sides === 2 ? " atop" : ` beside ${k}`, spot = !up ? "" : t.sides === 2 ? `top:${f2(-longLen(t) * a.s / 2 - 26)}px;` : `left:${f2((k === "l" ? -1 : 1) * (U.D * a.s / 2 + 14))}px;`, w = round ? 2 * U.R * a.s - 18 : longLen(t) * a.s - 24, one = up ? 17 : [20, 17, 15, ...(ph ? [13] : [])].find((f) => textW(t.name, f, 600) <= w - (!ph ? 44 : f > 15 ? 4 : -4)), fs = one || (!round ? [15, 13].find((f) => textW(t.name, f, 600) <= w - 60) || 13 : w > 110 ? 15 : 13);
+  const ph = isPhone(), round = t.shape === "round", up = !round && a.turns % 2, k = a.turns % 4 === 1 ? "l" : "r", by = !up ? "" : t.sides === 2 ? " atop" : ` beside ${k}`, spot = !up ? "" : t.sides === 2 ? `top:${f2(-longLen(t) * a.s / 2 - 26)}px;` : `left:${f2((k === "l" ? -1 : 1) * (U.D * a.s / 2 + 14))}px;`, w = round ? 2 * U.R * a.s - 18 : longLen(t) * a.s - 24, one = up ? 17 : [20, 17, 15, ...(ph ? [13] : [])].find((f) => textW(t.name, f, 600) <= w - (!ph ? 44 : f > 15 ? 4 : f > 13 ? -4 : -10 /* small letters in a small table go to 4 from its edge, and the name is whole */)), fs = one || (!round ? [15, 13].find((f) => textW(t.name, f, 600) <= w - 60) || 13 : w > 110 ? 15 : 13);
   if (S.renaming && (ph || up || (!one && round))) return `<div class="lm${by}" style="${spot}">${nameField(t, up ? ph ? 120 : 150 : Math.min(w, 220))}${t.sides === 2 && up ? "" : `<span class="lm-c num">${taken(t)} of ${t.cap}</span>`}</div>`;
   const ask = S.carry && P[S.carry] && (free(t) ? `Which chair for ${P[S.carry].m}?` : `Who swaps with ${P[S.carry].m}?`);
   if (ask) return `<div class="lm${by}${round || up ? "" : " flat"}" style="${spot}${round ? `width:${f2(w)}px` : ""}">${round && one && w > (ph ? 88 : 124) ? leafHTML(t, w * .3) : ""}<span class="lm-n" style="font-size:${fs}px;max-width:${f2(up ? 170 : w)}px"><span>${!one && round ? twoLines(t.name, fs, w - 40) : esc(t.name)}</span></span><span class="lm-q">${esc(ask)}</span></div>`;
   // the field has the size and the place of the name, so that nothing else in the table moves when it opens
-  const nm = S.renaming ? `<span class="lm-n lm-f" data-fs="${fs}" data-w="${Math.round(w)}"${round ? "" : ` data-row="1"`} style="font-size:${fs}px">${nameField(t, fieldW(t.name, fs, w, !round))}</span>` : `<span class="lm-n" style="font-size:${fs}px;max-width:${f2(up ? 170 : ph ? w + 4 : w - 40)}px"><span>${!one && round ? twoLines(t.name, fs, w - (ph ? 0 : 40)) : esc(t.name)}</span>${ph ? "" : `<button class="lm-e" data-act="rename" aria-label="Rename ${esc(t.name)}" title="Rename ${esc(t.name)}">${ico("edit")}</button>`}</span>`, c = `<span class="lm-c num">${taken(t)} of ${t.cap}</span>`;
+  const nm = S.renaming ? `<span class="lm-n lm-f" data-fs="${fs}" data-w="${Math.round(w)}"${round ? "" : ` data-row="1"`} style="font-size:${fs}px">${nameField(t, fieldW(t.name, fs, w, !round))}</span>` : `<span class="lm-n" style="font-size:${fs}px;max-width:${f2(up ? 170 : ph ? w + 10 : w - 40)}px"><span>${!one && round ? twoLines(t.name, fs, w - (ph ? 0 : 40)) : esc(t.name)}</span>${ph ? "" : `<button class="lm-e" data-act="rename" aria-label="Rename ${esc(t.name)}" title="Rename ${esc(t.name)}">${ico("edit")}</button>`}</span>`, c = `<span class="lm-c num">${taken(t)} of ${t.cap}</span>`;
   const st = ph || (round && a.s < 1.3) ? "" : `<span class="lm-s"><button data-act="less" data-id="${esc(t.id)}" aria-label="One chair fewer" ${free(t) && t.cap > 4 ? "" : "disabled"}>${ico("minus")}</button><button data-act="more" data-id="${esc(t.id)}" aria-label="One chair more" ${t.cap < MAXC(t) ? "" : "disabled"}>${ico("plus")}</button></span>`;
   if (up) return `<div class="lm${by}" style="${spot}">${nm}${c}${st}</div>`;
   return `<div class="lm${round ? "" : " flat"}" style="${round ? `width:${f2(w)}px` : ""}">${round ? (one && w > (st ? 150 : ph ? 60 : 124) ? leafHTML(t, ph ? Math.max(25, w * .36) : w * (st ? .3 : .36)) : "") : w > 440 && U.D * a.s > 56 ? leafHTML(t, 60) : U.D * a.s > 48 && w > textW(t.name, fs, 600) + (st ? 260 : 130) ? leafHTML(t, 40) : ""}${nm}${c}${st}</div>`;
@@ -211,7 +211,7 @@ const drawLens = (was, hold, undone) => {
   const grows = L._cap !== t.cap, stood = fresh || calm ? null : new Map($$(".det-lab", L).map((e) => [e.dataset.pid || "s" + e.dataset.seat, grows || !e.dataset.pid || t.seats[+e.dataset.seat] === e.dataset.pid ? midXY(e) : null])); L._cap = t.cap;
   L.dataset.id = t.id;
   const W = [a.x - pose.B.x, pose.B.x + pose.B.w - a.x];
-  L.innerHTML = `<div class="lens-in" style="left:${f2(a.x)}px;top:${f2(a.y)}px">${lensMid(t, a)}${namesHTML(t, { s: a.s, turns: a.turns, W, off, who: ot ? nowHH().people : [], me: S.carry || lookedAt(), hit: S.carry && S.hi, mm: 2 * Math.min(...W) - 24 })}</div>`;
+  L.innerHTML = `<div class="lens-in" style="left:${f2(a.x)}px;top:${f2(a.y)}px">${lensMid(t, a)}${namesHTML(t, { s: a.s, turns: a.turns, W, off, who: ot ? nowHH().people : [], me: S.carry || lookedAt(), hit: S.carry && S.hi, mm: 2 * Math.min(...W) - 24 })}</div>`; nameFoot();
   if (fresh) atRest(L); const o = L.firstElementChild, come = $$(".det-lab", o).filter((e) => { const wait = !calm && inSet(hold, t.id, +e.dataset.seat); e.classList.toggle("wait", wait); return !wait; });
   if (fresh && !calm && was) {
     const q = shutAt(was.lab), [X, Y] = [was.x - a.x, was.y - a.y], from = chairOf(t, a.turns, was.s, a.s), same = was.turns === a.turns;
@@ -265,8 +265,12 @@ const fitMeals = (alone, bare) => {
 };
 const mealShort = (t) => {
   const w = t.seats.filter(Boolean).map((s) => P[s]), k = (f) => w.filter(f).length, l = [[k((p) => p.al), "allergy", "allergies"], [k((p) => p.veg), "vegetarian", "vegetarian"], [k((p) => p.nr), "no reply yet", "no reply yet"]].filter((x) => x[0]).map(([n, a, b]) => plural(n, a, b)); while (l.length > 1 && textW(l.join(", "), 13) > innerWidth - 200) l.pop(); // beside the two buttons, on a phone
-  return w.length ? `<b>${mealsAt(w.length, k((p) => p.nr))}</b><span>${l.join(", ") || "No meal needs"}</span>` : "<b>Nobody here yet</b>";
+  // a small table in a big room can't hold a long name (Hawthorn): then the whole of it stands here
+  const a = pose.at.get(t.id), nm = t.shape === "round" && a?.open && textW(t.name, 13, 600) > 2 * U.R * a.s - 8 && `<b>${esc(t.name)}</b>`, say = w.length ? mealsAt(w.length, k((p) => p.nr)) : "Nobody here yet";
+  return nm ? `${nm}<span>${say}</span>` : `<b>${say}</b>${w.length ? `<span>${l.join(", ") || "No meal needs"}</span>` : ""}`;
 };
+/* the foot is written before the table has its size, so once that is known it is looked at again, in the same frame */
+const nameFoot = () => { const t = isPhone() && S.open && T(S.open), e = t && $("#roomFoot > .rf-t[data-meals]"), h = e && mealShort(t); if (h && e._m !== h) e.innerHTML = e._m = h; };
 /* phone: a table's name and its places, in the sheet */
 const tableEdit = (id) => {
   const t = T(id);
@@ -359,7 +363,7 @@ const roomFootHTML = () => {
     if (ph) {
       const w = innerWidth - 226, here = hh && fits(o), odd = here && !m && !hi ? notBeside(o) : "", say = rubs1 || (odd ? warn(odd, "Not side by side") : "");
       const act = m ? `<button class="btn act" data-act="bring">${matesText(m, w)}</button>` : hi ? hi.guest ? `<button class="btn act" data-act="namethem">Add their name</button>` : `<button class="btn act" data-act="person" data-pid="${hi.id}">${esc(fitText([`Move ${hi.m}`, "Move"], w))}</button>` : here ? `<button class="btn act pri" data-act="seathere">${esc(fitText([`Seat ${them()} here`, "Seat them here"], w))}</button>` : "";
-      return `${act && !say ? act : `<p class="rf-t">${say || mealShort(o)}</p>`}<button class="btn fit" data-act="edittable" data-id="${esc(o.id)}" aria-label="Edit ${esc(o.name)}">Edit table</button><button class="btn fit" data-act="close" aria-label="Close ${esc(o.name)}">Close</button>`;
+      return `${act && !say ? act : `<p class="rf-t"${say ? "" : " data-meals"}>${say || mealShort(o)}</p>`}<button class="btn fit" data-act="edittable" data-id="${esc(o.id)}" aria-label="Edit ${esc(o.name)}">Edit table</button><button class="btn fit" data-act="close" aria-label="Close ${esc(o.name)}">Close</button>`;
     }
     // with a guest chosen the bar is about the guest, in the same two places: who, and what a press does
     const one = hi || (m && P[S.just]), two = hi ? lookedAt() : [], all = two.length > 1, does = !one ? "" : all ? `<button class="btn" data-act="change" data-h="${houseOf(hi.id)}">${moveAll(two.length)}</button>` : m ? `<button class="btn" data-act="bring">${matesText(m, 280)}</button>` : hi.guest ? `<button class="btn" data-act="namethem">Add their name</button>` : `<button class="btn" data-act="person" data-pid="${hi.id}">${esc(fitText([`Move ${hi.m}`, "Move"], 280))}</button>`;
