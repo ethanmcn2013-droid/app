@@ -13,8 +13,9 @@
  * opacity settle.
  *
  * Guests, Money and Seating stand on a ground of their own, so the wait for
- * one of them is that ground (ToolsWait). Home has a shape of its own, and
- * stands in that (HomeOnItsWay).
+ * one of them is that ground (ToolsWait). This is the only one they have:
+ * tools-ahead.ts says why. Home has a shape of its own, and stands in that
+ * (HomeOnItsWay).
  */
 import { HomeOnItsWay } from "@/components/app/home/bento/home-wait";
 import { ToolsWait } from "@/components/app/wedding/tools/tools-wait";

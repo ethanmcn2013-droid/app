@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import test from "node:test";
+import vm from "node:vm";
 import ts from "typescript";
 import { all } from "../build.mjs";
 import { rules } from "../engine.mjs";
@@ -20,6 +21,12 @@ test("the parts fit together, for the app and for the page of the checks", () =>
     for (const t of made.tools) assert.equal(/window\.__t\b/.test(t.make), hooks, `${t.name}: the door for the checks`);
     assert.equal(made.tools.some((t) => /UklGR[\w+/]{200}/.test(t.make)), false, "a picture is a file, and not text in a script");
   }
+});
+
+test("a script that is only read ahead of time runs nothing", () => {
+  const read = (make) => vm.runInNewContext(`(${make})`, { ART: [] })(null);
+  for (const { name, make } of APP.tools) assert.equal(read(make)(), undefined, name);
+  assert.equal(read(APP.core), null);
 });
 
 test("what Guests and Money take from the wedding under them asks for nothing of a page", () => {

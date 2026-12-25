@@ -68,3 +68,6 @@ export type Tools = Readonly<{
 }>;
 
 export function openTools(options: OpenTools): Tools;
+
+/** What the browser has to read before a tool can open, read now, as in a quiet moment. Nothing runs. */
+export function readAhead(make: MakeCore | WeddingTool["make"]): void;

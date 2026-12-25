@@ -127,7 +127,7 @@
 @media (min-width: 901px) and (max-width: 1279px) { .seat:is(.on, .bye) { grid-template-columns: minmax(340px, 42%) minmax(0, 1fr); gap: 28px; } .btn-keep kbd { display: none; } .r-head .hint { display: none; } }
 
 @media (max-width: 900px) {
-  .seat:is(.on, .bye) { display: flex; padding: 4px 0 max(12px, env(safe-area-inset-bottom)); }
+  .seat:is(.on, .bye) { display: flex; padding: 4px 0 12px; }
   .seat .left { flex: 1; min-width: 0; }
   .seat .right, .seat .foot { display: none; }
   .hh { --sh: 74px; --st: 14px; --sr: 16px; flex: 1; padding: 14px 16px 16px; } .page.ghost { inset: 14px 16px auto; } .sign-cap { display: none; }

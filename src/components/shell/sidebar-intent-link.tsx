@@ -2,14 +2,13 @@
 
 import Link, { useLinkStatus } from "next/link";
 import { useVisibleWait } from "@/lib/connection/connection";
-import { forwardRef, useState, type ComponentPropsWithoutRef } from "react";
+import { wayOver } from "@/components/app/wedding/tools/shown-page";
+import { forwardRef, useEffect, useState, type ComponentPropsWithoutRef } from "react";
 
 type LinkProps = ComponentPropsWithoutRef<typeof Link>;
 type Props = Omit<LinkProps, "prefetch"> & {
-  /** It leads to something that is in the page already, so nothing is fetched ahead for it. */
+  /** It leads to something that is in the page already, or that comes ahead by itself (tools-ahead.ts), so nothing is fetched ahead for it. */
   here?: boolean;
-  /** The page is fetched ahead with what is in it, and not only the frame it waits in. */
-  whole?: boolean;
 };
 type Intent = { destination: string; pointer: boolean; keyboard: boolean };
 
@@ -19,17 +18,18 @@ function destinationKey(href: LinkProps["href"]): string {
   return typeof href === "string" ? href : JSON.stringify(href);
 }
 
-/** Same anchor and navigation contract as Link; only speculative work changes. */
-/** While this link's navigation is pending, the lockup holds the wait. */
-function LinkWait() {
+/** While this link's navigation is pending, the lockup holds the wait. After it the light is where the page is. */
+function LinkWait({ to }: { to: string }) {
   const { pending } = useLinkStatus();
   useVisibleWait(pending);
+  useEffect(() => (pending ? () => wayOver(to.replace(/[?#].*$/, "")) : undefined), [pending, to]);
   return null;
 }
 
+/** Same anchor and navigation contract as Link; only speculative work changes. */
 export const SidebarIntentLink = forwardRef<HTMLAnchorElement, Props>(
   function SidebarIntentLink(
-    { href, here = false, whole = false, onPointerEnter, onPointerLeave, onFocus, onBlur, children, ...props },
+    { href, here = false, onPointerEnter, onPointerLeave, onFocus, onBlur, children, ...props },
     ref,
   ) {
     const destination = destinationKey(href);
@@ -64,7 +64,7 @@ export const SidebarIntentLink = forwardRef<HTMLAnchorElement, Props>(
         {...props}
         ref={ref}
         href={href}
-        prefetch={active && !here ? whole || null : false}
+        prefetch={active && !here ? null : false}
         onPointerEnter={(event) => {
           onPointerEnter?.(event);
           if (!event.defaultPrevented && event.pointerType !== "touch") {
@@ -87,7 +87,7 @@ export const SidebarIntentLink = forwardRef<HTMLAnchorElement, Props>(
         }}
       >
         {children}
-        <LinkWait />
+        <LinkWait to={typeof href === "string" ? href : href.pathname ?? ""} />
       </Link>
     );
   },

@@ -19,9 +19,10 @@ import { Suspense, use, useCallback, useEffect, useRef, useState, useSyncExterna
 import { SidebarIntentLink } from "./sidebar-intent-link";
 import { useActiveProject } from "@/components/app/active-project-provider";
 import { useOpenWedding, useWeddingUrl } from "@/components/app/use-wedding-url";
-import { useShownPathname } from "@/components/app/wedding/tools/shown-page";
+import { useLitPathname, useShownPathname } from "@/components/app/wedding/tools/shown-page";
+import { rowPress, useSidebarLight } from "@/components/app/wedding/tools/sidebar-light";
 import { useToolKey } from "@/components/app/wedding/tools/tool-key";
-import { fetchTool, useToolsAhead } from "@/components/app/wedding/tools/tools-ahead";
+import { useToolsAhead } from "@/components/app/wedding/tools/tools-ahead";
 import { toolIn } from "@/components/app/wedding/tools/tools-address";
 import { TOOLS_ON } from "@/components/app/wedding/tools/which";
 import { useToast } from "@/components/primitives/toast";
@@ -232,13 +233,14 @@ export function AppSidebar({
 } = {}) {
   useFaviconBadge(waitingCount);
   const pathname = useShownPathname();
-  const activeId = activeDestinationId(pathname);
+  const activeId = activeDestinationId(useLitPathname(pathname));
   const toolKey = useToolKey();
   const activeProject = useActiveProject();
   const to = useWeddingUrl();
   const segment = useOpenWedding();
   const { toast } = useToast();
   const { collapsed, toggleCollapsed, setMobileOpen } = useShell();
+  useSidebarLight(activeId, collapsed);
   const { rows, marks, weddingIds, failed, colors } = useProjectRows(Boolean(activeProject));
   const foldedSections = useFolded();
   const chrome = activeProject?.chrome;
@@ -331,14 +333,13 @@ export function AppSidebar({
       <SidebarIntentLink
         key={destination.id}
         href={href}
-        here={Boolean(key)}
-        whole={tool}
-        onPointerEnter={tool ? () => void fetchTool(destination.id) : undefined}
+        here={Boolean(key) || tool}
+        onPointerDown={rowPress.onPointerDown}
         className={styles.item}
         aria-current={current ? "page" : undefined}
         aria-keyshortcuts={key?.shortcut}
         title={collapsed ? destination.label : undefined}
-        onClick={() => setMobileOpen(false)}
+        onClick={(event) => { rowPress.onClick(event); setMobileOpen(false); }}
       >
         {sidebarIcon ? <SidebarIcon name={sidebarIcon} selected={current} /> : <Icon />}
         <span className={styles.itemLabel}>{destination.label}</span>
@@ -427,8 +428,8 @@ export function AppSidebar({
   const listedWedding = openProject && weddingIds.has(openProject.id) ? openProject : rows?.find((row) => weddingIds.has(row.id));
   const addressed = toolIn({ pathname }) && (!openProject || !rows) ? segment : null;
   const hubWedding = addressed ?? listedWedding ?? routeWedding;
-  useToolsAhead(Boolean(hubWedding && segment) && !toolIn({ pathname }));
   const hubSegment = !hubWedding ? null : typeof hubWedding === "string" ? hubWedding : weddingSegment(hubWedding);
+  useToolsAhead(segment && !toolIn({ pathname }) ? hubSegment : null);
   // The search lists what the hub does, once it is known which wedding that is.
   const hubKnown = Boolean(hubSegment) || !activeProject || rows !== null || failed;
   useEffect(() => {

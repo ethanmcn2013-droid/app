@@ -11,7 +11,8 @@
   --done: #2f9e6a; --flight: #b87d14; --needs: #cd2b31;
   --sel: rgba(79,70,229,.2); --on-sel: #141414; --edge: rgba(20,20,20,.3); --lit: rgba(79,70,229,.12); --lit-on: color-mix(in srgb, #4f46e5 12%, #fff); --cheer: #4f46e5 #4f46e5 #6f68ee; --cheer-back: #a5a3f7 #c9c9ff #a5a3f7 #6f68ee;
   --on-top: 0 0 0 1px #ccc, 0 10px 32px rgba(20,20,20,.16); --btn: #fff; --field: #fff; --field-on: #fff; --sheet: 0 0 0 1px rgba(20,20,20,.12), 0 8px 24px rgba(20,20,20,.1);
-  --open: #5c5c5c; --keep: #767676; --free: #8c8c8c; --free2: #949494; --will: #8a85f2; --will-say: #4f46e5; --would: .68;
+  --track: #f0f0f0; --picked: #fff; --picked-edge: 0 1px 2px rgba(20,20,20,.07), 0 1px 1px rgba(20,20,20,.04), 0 0 0 1px #e3e3e3;
+  --open: #5c5c5c; --keep: #767676; --free: #8c8c8c; --free2: #949494; --will: #8a85f2; --will-say: #4f46e5;
   --dashed: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8'%3E%3Ccircle cx='4' cy='4' r='3.5' fill='none' stroke='%23141414' stroke-opacity='.72' stroke-dasharray='1.6 1.15'/%3E%3C/svg%3E");
   --ticked: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='m5.5 10.3 3 3 6-6.6' fill='none' stroke='%23fff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
 }

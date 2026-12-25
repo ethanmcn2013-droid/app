@@ -42,6 +42,9 @@ export const showPage = ahead.set;
 let standing: string | null = null;
 export const standingPage = () => standing;
 
+/** The page the shell shows. */
+export const shownPage = () => ahead.get() ?? standing;
+
 /** `usePathname()`, and a moment ahead of it inside the wedding tools. */
 export function useShownPathname(): string {
   const pathname = usePathname() ?? "";
@@ -49,6 +52,38 @@ export function useShownPathname(): string {
   const shown = useSyncExternalStore(ahead.subscribe, ahead.get, () => null);
   useEffect(() => { if (shown === pathname) showPage(null); }, [shown, pathname]);
   return shown ?? pathname;
+}
+
+const pressed = shared<string | null>(null);
+let tired: number | undefined;
+/** Somebody has pressed what leads to this page, and it isn't here yet. Null: it isn't going to be. */
+export function lightPage(path: string | null) {
+  window.clearTimeout(tired);
+  // Only a net: a page that comes, or doesn't, always says so.
+  if (path !== null) tired = window.setTimeout(() => pressed.set(null), 60_000);
+  pressed.set(path);
+}
+/** The way to this page is over. When it hasn't come by now it won't. */
+export function wayOver(path: string) {
+  window.setTimeout(() => { if (pressed.get() === path) lightPage(null); });
+}
+
+/** The page whose row is the lit one: the one that was pressed, and else the one that is shown. */
+export function useLitPathname(shown: string): string {
+  const to = useSyncExternalStore(pressed.subscribe, pressed.get, () => null);
+  useEffect(() => {
+    if (pressed.get() === null) return;
+    // Into the tools the address can be written in the same breath (tools-host.tsx), so another page only counts when that is over.
+    if (pressed.get() === shown) { lightPage(null); return; }
+    const other = window.setTimeout(() => lightPage(null));
+    return () => window.clearTimeout(other);
+  }, [shown]);
+  useEffect(() => {
+    const back = () => lightPage(null);
+    window.addEventListener("popstate", back);
+    return () => window.removeEventListener("popstate", back);
+  }, []);
+  return to ?? shown;
 }
 
 function subscribeLook(changed: () => void) {
@@ -65,6 +100,7 @@ export function useToolsFit(): boolean | null {
 const up = shared(false);
 /** Told by what holds them (tools-host.tsx). */
 export const tellToolsUp = up.set;
+export const toolsUp = up.get;
 export const useToolsUp = () => useSyncExternalStore(up.subscribe, up.get, () => false);
 
 /** The tools are in the page, or on their way. Settings lies over them, with an address of its own. */
@@ -73,16 +109,6 @@ export function useToolsHere(): boolean {
   const there = useToolsUp();
   return there || fits !== false && toolIn({ pathname }) !== null;
 }
-
-const coming = shared(0);
-/** One of the three isn't here yet. What waits in its place says so, for as long as it stands there. */
-export function usePageComing() {
-  useLayoutEffect(() => {
-    coming.set(coming.get() + 1);
-    return () => coming.set(coming.get() - 1);
-  }, []);
-}
-export const useIsComing = () => useSyncExternalStore(coming.subscribe, () => coming.get() > 0, () => false);
 
 /** Has the router take the page in the address, and goes on then. Null while no tools are up. */
 type Settle = (go: () => void) => void;

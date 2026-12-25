@@ -4,7 +4,9 @@
 
 import type { ReactNode } from "react";
 import { tool } from "@wedding-tools/made/guests";
-import { ToolsPage, type OpenedTools } from "./tools-host";
+import { readCore, ToolsPage, type OpenedTools } from "./tools-host";
+
+export { readCore };
 
 export function GuestsTool(props: OpenedTools & { children?: ReactNode }) {
   return <ToolsPage {...props} tool={tool} />;
