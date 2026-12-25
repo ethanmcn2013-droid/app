@@ -103,7 +103,7 @@ const full = (id) => P[id].full;
 const others = (h) => HH[h].whole ? HH[HH[h].whole].people.filter((id) => id !== HH[h].people[0]) : [];
 /* what somebody needs on the day, as it is written in the guest list. And the same in as few words as go under a name: "A seat near the door" is "Near the door" there, "Room for a walking frame" is "Walking frame" */
 const low1 = (s) => /^([A-Z][a-z]|A )/.test(s) ? s.charAt(0).toLowerCase() + s.slice(1) : s, needWords = (p) => (p.needs || "").trim().replace(/[.,;]+$/, "");
-const shortNeed = (p) => farOff(p) ? "Not near the door yet" : cap1(needWords(p).replace(/^((a|the) (seat|place)|room for|space for)\s+(?=\S)/i, "").replace(/^(a|an|the)\s+(?=\S)/i, ""));
+const shortNeed = (p) => farOff(p) ? needSaid(p) : cap1(needWords(p).replace(/^((a|the) (seat|place)|room for|space for)\s+(?=\S)/i, "").replace(/^(a|an|the)\s+(?=\S)/i, ""));
 /* A wish for the door is kept at the two tables nearest to it. Anywhere else it is said as a wish, or it would read as if it were done. Only when the door is all they ask for: anything more stays as it was written */
 const ONLYDOOR = /^(?:an? |the )?(?:(?:seat|place|chair|table) )?(?:near|nearer|close|closer|next|by|beside)(?: to)? the door$/i, doorOrder = () => [...S.tables].sort((a, b) => toDoor(a) - toDoor(b));
 const farOff = (p) => { const t = p.needs && ONLYDOOR.test(needWords(p)) && tableOf(p.id); return !!t && !(S.house && !S.house.doors.length) && !doorOrder().slice(0, 2).includes(t); };
@@ -111,8 +111,12 @@ const needSaid = (p) => farOff(p) ? "Wants to be near the door" : cap1(needWords
 /* the table nearest to the door that has a chair, when it is nearer than theirs, and what to say about it */
 const doorTable = (id) => { const at = tableOf(id), t = doorOrder().find((x) => x.id !== "top" && x !== at && free(x)); return at && t && toDoor(t) < toDoor(at) ? t : null; };
 const doorText = (t) => doorOrder().find((x) => x.id !== "top") === t ? `${cap1(inText(t))} is nearest and has ${plural(free(t), "free chair")}.` : `${cap1(inText(t))} is the nearest with a free chair.`;
-/* the one line under a name at a table: an allergy, what they need, what they eat, or that they haven't replied. What has no room is left out whole, and the pointer shows all there is */
-const underName = (p, most = 130, half = 0) => { /* half: it may take two lines, each no wider than this */ const n = p.needs && !p.al ? shortNeed(p) : "", l = n ? [p.veg && `Vegetarian, ${low1(n)}`, n] : []; return p.al ? ALLERGY[p.al] : l.find((s) => s && (textW(s, subSize()) <= most || half && halves(s, subSize()).every((x) => textW(x, subSize()) <= half))) || (p.veg ? "Vegetarian" : p.nr ? "No reply yet" : ""); };
+/* The words under a name at a table: an allergy, what they need, what they eat, or that they haven't replied. What has no room is left out whole, and the pointer shows all there is. They are at most 130 wide. A wish that isn't kept yet has the same words wherever it stands, and on one line it gets the width they take
+   most: how much room there is. half: it may take two lines, each no wider than this */
+const WISH = 156, underName = (p, most = WISH, half = 0) => {
+  if (p.al) return ALLERGY[p.al]; const n = p.needs ? shortNeed(p) : "", px = subSize(), fits = (s, wide) => textW(s, px) <= Math.min(most, wide) || half && halves(s, px).every((x) => textW(x, px) <= half), both = n && p.veg && `Vegetarian, ${low1(n)}`;
+  return both && fits(both, 130) ? both : n && fits(n, farOff(p) ? WISH : 130) ? n : p.veg ? "Vegetarian" : p.nr ? "No reply yet" : "";
+};
 const allOf = (p) => [p.al && ALLERGY[p.al], p.veg ? "Vegetarian" : p.diet && cap1(p.diet), p.needs && needSaid(p)].filter(Boolean).map((s, i) => i ? low1(s) : s).join(", ");
 const needs = (ids) => {
   const l = ids.filter((id) => P[id].al).map((id) => ids.length === 1 ? ALLERGY[P[id].al] : `${P[id].n} ${HAS[P[id].al]}`);

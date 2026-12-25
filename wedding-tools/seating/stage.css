@@ -119,7 +119,8 @@
 .m-floor.open .rt:is(.far, .gone) { transition-duration: 240ms, 0s; } /* and it is that in the first frame: the names are over it in the second */
 .rt.open .rt-sug { opacity: 0; }
 .m-floor.open .dance { opacity: .2; }
-.m-floor.open :is(.df-pl, .df-lab, .fl-cap) { opacity: 0; }
+.m-floor.open :is(.df-pl, .df-lab, .fl-cap:not(.ask)) { opacity: 0; }
+.m-floor.open .fl-cap.ask { fill: var(--fg-2); } /* somebody at that table asks for it */
 .fl-win { transition: opacity 120ms var(--ease); } .m-floor.open .fl-win { opacity: .26; } #stage.finding:not(.open) .fl-win { opacity: .36; } /* the windows step back with everything else */
 .rt.open { cursor: default; }
 /* its words are in its middle then: they are handed over at once, not faded, or they would be there twice */
