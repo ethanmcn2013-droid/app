@@ -3,6 +3,7 @@ import "server-only";
 import { createHash } from "node:crypto";
 import { answerVenueRoomAction, chooseVenueRoomAction, sendFinalNumberAction } from "@/server/actions/wedding-venue";
 import { db } from "@/server/db";
+import { maySetWeddingDate } from "@/server/db/sponsored-wedding-date";
 import { readCoupleVenue } from "@/server/venue-console/couple";
 import { consoleOpen } from "@/server/venue-console/session";
 import { TOOLS_ADDRESS, type ToolsDoor } from "@/lib/wedding/tools/door";
@@ -19,13 +20,20 @@ import { openWith } from "./save";
  * what they can undo: another one for each wedding and each person, and it
  * begins with whose it is (`kept-mark.ts`).
  */
-export async function openWeddingTools(actorUserId: string, projectId: string): Promise<Readonly<{ keep: string; door: ToolsDoor; venue: ToolsVenue | null }> | null> {
-  const [first, venue, person] = await Promise.all([openWith(db, actorUserId, projectId), consoleOpen() ? venueOf(projectId) : null, keptMark()]);
+export async function openWeddingTools(actorUserId: string, projectId: string): Promise<Readonly<{ keep: string; door: ToolsDoor; venue: ToolsVenue | null; setDate: boolean }> | null> {
+  const [first, venue, person, setDate] = await Promise.all([
+    openWith(db, actorUserId, projectId),
+    consoleOpen() ? venueOf(projectId) : null,
+    keptMark(),
+    // Not being able to say never keeps them from their wedding.
+    maySetWeddingDate(db, { projectId, actorUserId }).catch(() => false),
+  ]);
   return first && {
     keep: `${person ?? markOf(actorUserId)}-${createHash("sha256").update(`${actorUserId} ${projectId}`).digest("hex").slice(0, 24)}`,
     door: { first, at: TOOLS_ADDRESS, project: projectId },
     // Somebody who may only look has nothing to say to the venue.
     venue: first.can.edit ? venue : null,
+    setDate,
   };
 }
 

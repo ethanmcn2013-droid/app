@@ -47,7 +47,7 @@ const tool = (name, { hooks }) => {
   const t = TOOLS[name], art = [], css = turned(named(t.css.map((f) => read(`${name}/${f}.css`)).join("\n")), { apart, mouse: t.mouse }); let js = [stays(name), join(name, [...t.js, ...(hooks && t.scenes || [])].filter((f) => !CORE[name]?.lends?.includes(f)))].filter(Boolean).join("\n");
   if (hooks && t.after) js = once(js, t.after, `${t.after}\n${t.hook}`); if (t.begin) js += `\n/* --- it begins --- */\n${t.begin}`; if (hooks && !t.after) js += `\n${t.hook}`;
   js += `\n/* --- frame/joint-${name}.js --- */\n${read(`frame/joint-${name}.js`)}`; taken[name] = lent(name, js, hooks); if (taken[name].length) js = `const { ${taken[name].join(", ")} } = CORE.rules.${name};\n${js}`;
-  const make = `(window, CORE, localStorage, getSelection) => function (addEventListener, removeEventListener, setTimeout, clearTimeout, requestAnimationFrame, cancelAnimationFrame, requestIdleCallback, cancelIdleCallback, document, location, WHOLE) {\n"use strict";\n${own(pictures(js, art))}\n}`;
+  const make = `(window, CORE, localStorage, getSelection) => function (addEventListener, removeEventListener, setTimeout, clearTimeout, requestAnimationFrame, cancelAnimationFrame, requestIdleCallback, cancelIdleCallback, document, location, WHOLE) {\n"use strict";\nconst matchMedia = (q) => window.matchMedia(q);\n${own(pictures(js, art))}\n}`;
   sound(name, `(${make})`); return { name, title: t.title, css, make, art };
 };
 const rules = (dir, hooks) => `(() => {\n${join(dir, CORE[dir].js, rule(dir, hooks))}\nreturn { ${[...new Set([...CORE[dir].gives.split(/,\s*/), ...taken[dir]])].join(", ")} };\n})()`;
