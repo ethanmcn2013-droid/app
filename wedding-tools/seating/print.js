@@ -632,30 +632,36 @@ const kitchenAt = (k) => {
   if (!al.length && c.everyone) { pg.box(L, y, W, 11, 0, 0, BLACK, .45); pg.text("Nobody has given an allergy.", L + 5, y + 7.1, 12 * PT, "s", ink); y += 19; }
   // table by table, and those with no table last, so the meals add up
   const X = [L, L + 10, L + 66, L + 80], XR = R - 50, z = 11.5 * PT * k, lead = 5.1 * k, used = S.tables.filter(taken);
-  const cols = () => { const q = { c: GREY }, hz = 9.5 * PT; y += 3; pg.text("Table", X[1], y, hz, "r", q); pg.text("Meals", X[2], y, hz, "r", { at: "e", ...q }); pg.text(cap1(andList(["vegetarian", ...dietsIn(all)])), X[3], y, hz, "r", q); pg.text("No reply yet", XR, y, hz, "r", q); y += 2.4; pg.line(L, y, R, y, BLACK, .3); };
-  const lines = (l, max) => {
-    const o = [[]]; let x = 0;
-    l.forEach((p, i) => { const comma = i < l.length - 1, w = wideOf(p.n, z), room = max - (comma ? z * .25 : 0), f = w > room ? fitName(p.n, z, "r", room) : { z, l: [p.n] }; f.l.forEach((t, part) => { if (o[o.length - 1].length && (part || x + w + z * .5 > max)) { o.push([]); x = 0; } o[o.length - 1].push({ p, t, part, z: f.z, comma: comma && part === f.l.length - 1 }); x += w + z * .5; }); });
+  const heads = cap1(andList(["vegetarian", ...dietsIn(all)])), cols = () => { const q = { c: GREY }, hz = 9.5 * PT; y += 3; pg.text("Table", X[1], y, hz, "r", q); pg.text("Meals", X[2], y, hz, "r", { at: "e", ...q }); small(wideOf(heads, hz) > XR - X[3] - 4 ? "Vegetarian and other diets" : heads, X[3], y, hz, "r", XR - X[3] - 4, q); pg.text("No reply yet", XR, y, hz, "r", q); y += 2.4; pg.line(L, y, R, y, BLACK, .3); };
+  const lines = (l, max, from = 0) => {
+    const o = [[]]; let x = from;
+    l.forEach((p, i) => { const comma = i < l.length - 1, w = wideOf(p.n, z), room = max - from - (comma ? z * .25 : 0), f = w > room ? fitName(p.n, z, "r", room) : { z, l: [p.n] }; f.l.forEach((t, part) => { if (o[o.length - 1].length && (part || x + w + z * .5 > max)) { o.push([]); x = 0; } o[o.length - 1].push({ p, t, part, z: f.z, comma: comma && part === f.l.length - 1 }); x += w + z * .5; }); });
     return o.filter((q) => q.length);
   };
   const run = (l, x, yy) => l.forEach((q) => { x += pg.text(q.t, x, yy, q.z, "r", { ...ink, pid: q.p.id, part: q.part }).w; if (q.comma) { pg.text(",", x, yy, z, "r", ink); x += z * .5; } });
-  const row = (no, name, who, tid, also) => {
-    const v = lines(onPaper(who.filter((p) => p.diet)).map((p) => eats(p)), XR - X[3] - 5), q = lines(who.filter((p) => p.nr).map((p) => eats(p, false)), R - XR), u = also ? lines(also, X[3] - L - 5) : [], n = Math.max(1, v.length, q.length, u.length ? 1 + u.length : 0), h = 3.7 * k + n * lead; if (y + h > END - 6) { open(); cols(); }
-    const by = y + 5.7 * k; if (no) pg.text(no, X[0] + 6, by, z, "b", { at: "e", ...ink }); small(name, no ? X[1] : X[0], by, 12.5 * PT * k, "s", X[2] - (no ? X[1] : X[0]) - 9, { tid }); pg.text(who.length, X[2], by, 13 * PT * k, "b", { at: "e", ...ink, n: "meals" });
-    v.forEach((l, i) => run(l, X[3], by + i * lead)); q.forEach((l, i) => run(l, XR, by + i * lead)); u.forEach((l, i) => run(l, X[0], by + (i + 1) * lead)); y += h; pg.line(L, y, R, y, HAIR, .2);
+  const rowOf = (no, name, who, tid) => { const v = lines(onPaper(who.filter((p) => p.diet)).map((p) => eats(p)), tid ? XR - X[3] - 5 : R - X[3]), q = tid ? lines(who.filter((p) => p.nr).map((p) => eats(p, false)), R - XR) : [], n = Math.max(1, v.length, q.length); return { no, name, tid, n: who.length, v, q, u: [], at: n, h: 3.7 * k + n * lead }; };
+  /* The kitchen can't find somebody without a table by the table, so they are all named: over the whole width, and each of them once. First whoever said yes, then the others behind words of their own */
+  const looseRow = () => { const l = ids.map((id) => P[id]), r = rowOf(0, "Not at a table yet", l, ""), say = "No reply yet:", w = wideOf(say, z, "s") + z * .45, put = (who, from) => (who.length ? lines(onPaper(who).map((p) => eats(p, false)), W, from).map((l, i) => ({ l, x: i ? 0 : from })) : []); r.u = [...put(l.filter((p) => !p.nr), 0), ...put(l.filter((p) => p.nr), w).map((q, i) => (i ? q : { ...q, say }))]; r.h += r.u.length * lead + .9 * k; return r; };
+  const draw = ({ no, name, tid, n, v, q, u, at, h }) => {
+    const by = y + 5.7 * k; if (no) pg.text(no, X[0] + 6, by, z, "b", { at: "e", ...ink }); small(name, no ? X[1] : X[0], by, 12.5 * PT * k, "s", X[2] - (no ? X[1] : X[0]) - 9, { tid }); pg.text(n, X[2], by, 13 * PT * k, "b", { at: "e", ...ink, n: "meals" });
+    v.forEach((l, i) => run(l, X[3], by + i * lead)); q.forEach((l, i) => run(l, XR, by + i * lead)); u.forEach(({ l, x, say }, i) => { const yy = by + (at + i) * lead + .9 * k; if (say) pg.text(say, L, yy, z, "s", ink); run(l, L + x, yy); }); y += h; pg.line(L, y, R, y, HAIR, .2);
   };
   if (!c.everyone) { pg.text("Nobody is on the list yet.", L, y + 6, 12 * PT, "i", { c: GREY, say: true }); return pages; }
-  if (y + 26 * k > END) open(); cols();
-  for (const t of used) row(num.get(t.id), t.name, seatedAll(t), t.id);
-  if (ids.length) row(0, "Not at a table yet", ids.map((id) => P[id]), "", ids.map((id) => P[id]));
-  if (y + 9 * k > END) open();
-  y += 7.6 * k; pg.text("Everybody", X[0], y, 13 * PT * k, "b", ink); pg.text(c.everyone, X[2], y, 15 * PT * k, "b", { at: "e", ...ink, n: "everyone" }); small(`${veg.length} vegetarian${also ? `, ${also}` : ""}`, X[3], y, z, "s", XR - X[3] - 4, { n: "veg" }); pg.text(`${c.waiting} no reply yet`, XR, y, z, "s", { ...ink, n: "waiting" });
-  if (c.waiting) { if (y + 8 * k > END + 3) open(); pg.text("Everybody who has not replied is counted, so nobody goes without a meal.", L, 285, 9.5 * PT, "i", { c: GREY }); }
+  const kindsAt = (z) => [`${veg.length} vegetarian`, ...dietsIn(all).map((d) => `${all.filter((p) => p.diet === d).length} ${d}`)].reduce((l, s) => { const t = `${l.at(-1)}, ${s}`; if (l.length && wideOf(t + ",", z, "s") <= XR - X[3] - 3) l[l.length - 1] = t; else l.push(s); return l; }, []), zk = [1, .94, .88].map((q) => z * q).reduce((a, b) => (kindsAt(b).length < kindsAt(a).length ? b : a)), kinds = kindsAt(zk);
+  // Which table stands on which page is known before the first is printed. The sum never stands alone: where there is another page, at least two tables go over with it, and whoever has none
+  const rows = used.map((t) => rowOf(num.get(t.id), t.name, seatedAll(t), t.id)), rest = ids.length ? looseRow() : null, last = (rest ? rest.h : 0) + 7.6 * k + (kinds.length - 1) * lead, all1 = (l) => l.reduce((n, r) => n + r.h, 0), parts = []; const top = 32 + 5.4;
+  for (let from = y + 5.4, l = rows; ; from = top) {
+    if (from + all1(l) + last <= 277 || !l.length && from === top) { parts.push(l); break; }
+    let n = 0, at = from; while (n < l.length && at + l[n].h <= END - 6) at += l[n++].h; n = Math.min(n, l.length - 2); if (n < 1) n = from === top ? Math.max(1, l.length) : 0; parts.push(l.slice(0, n)); l = l.slice(n);
+  }
+  parts.forEach((l, i) => { if (i) open(); if (l.length || i === parts.length - 1) cols(); l.forEach(draw); }); if (rest) draw(rest);
+  y += 7.6 * k; pg.text("Everybody", X[0], y, 13 * PT * k, "b", ink); pg.text(c.everyone, X[2], y, 15 * PT * k, "b", { at: "e", ...ink, n: "everyone" }); kinds.forEach((s, i) => small(s + (i < kinds.length - 1 ? "," : ""), X[3], y + i * lead, zk, "s", XR - X[3] - 3, i ? {} : { n: "veg" })); pg.text(`${c.waiting} no reply yet`, XR, y, z, "s", { ...ink, n: "waiting" });
+  if (c.waiting) pg.text("Everybody who has not replied is counted, so nobody goes without a meal.", L, 285, 9.5 * PT, "i", { c: GREY });
   if (pages.length > 1) pages.forEach((g, i) => g.text(`Page ${i + 1} of ${pages.length}`, R, 285, 9.5 * PT, "r", { at: "e", c: GREY }));
   return pages;
 };
-/* larger type while it all still fits on one sheet */
-const kitchenPages = inFigures(() => { let l; for (let k = 1.2; k > .99; k -= .05) { l = kitchenAt(k); if (l.length === 1) return l; } return l; });
+/* as few sheets as it can be, and then the largest type that fits on so many. A sheet less is worth a tenth of the size */
+const kitchenPages = inFigures(() => { let best; for (let k = 1.2; k > .89; k -= .05) { const l = kitchenAt(k); if (l.length === 1) return l; if (!best || l.length < best.length) best = l; } return best; });
 
 /* ----- on screen: the same list, as pictures and words -----
    Each leaf and each painting is put on a canvas once, and every sheet shows that one picture. A graphics card stops to think about
