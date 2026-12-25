@@ -23,3 +23,5 @@
 /* the grey of Undo when there is nothing to take back, as in Guests and Money */ :root[data-theme="light"] { --faint: rgba(20, 20, 20, .46); }
 /* what lies over all of the window, a list on a phone, has the app's own veil */
 @media (max-width: 900px) { :root[data-theme="light"] { --scrim: rgba(10, 10, 12, .36); } }
+/* the ground is at .6 beside the card (stage.css), so the words on it are black here to come out as #676767, as they are in Room */
+[data-theme="light"] .m-grid :is(.fl-cap, .df-lab) { fill: #020202; }
