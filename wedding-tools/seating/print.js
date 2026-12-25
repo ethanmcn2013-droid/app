@@ -1293,7 +1293,7 @@ const PRINT_ACT = {
   per: (b) => { if (S.per === b.dataset.k) return; land(); S.per = b.dataset.k; drawPrint({ how: "all" }); },
   seatat: (b) => seatAt(b.dataset.h),
   choose: (b) => { const h = b.dataset.h; closeSheet(false); seatFirst(h); go("seat", { keep: true }); },
-  addnr: () => { land(); const n = counts().waiting, on = !S.print.nr; remember(on ? "Adding those with no reply yet" : "Taking off those with no reply yet"); S.print = { ...S.print, nr: on }; S.note = { text: on ? `${plural(n, "guest")} with no reply yet ${n === 1 ? "is" : "are"} on the sign and the cards.` : "Only people who said yes are on the sign and the cards." }; drawAll({ turn: 1 }); },
+  addnr: () => { land(); const n = placed().filter((o) => o.p.nr && !o.p.guest).length, on = !S.print.nr; /* those who are printed: with a table and a name */ if (on && !n) { S.note = { text: "They need a name first." }; return drawHead(); } remember(on ? "Adding those with no reply yet" : "Taking off those with no reply yet"); S.print = { ...S.print, nr: on }; S.note = { text: on ? `${plural(n, "guest")} with no reply yet ${n === 1 ? "is" : "are"} on the sign and the cards.` : "Only people who said yes are on the sign and the cards." }; drawAll({ turn: 1 }); },
   missing: () => { seatedHere = []; sheet(state().miss ? missHead() : "Everybody is on it", `<div class="rd-s">${missHTML()}</div>`, missSub()); },
   unzoom: () => endZoom(),
   closer: () => openZoom(),
