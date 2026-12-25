@@ -2,7 +2,7 @@
 // sidebar that can be folded. Three things are turned here, and nothing else. No rule weighs more or less than before.
 //
 // 1. WIDTHS. A rule by the window's width is about the room the tool has. In the demo that room was the window less
-//    the menu it draws at that width (248, 208, 56 or 48). In the app it is the window less the sidebar (248, or 60
+//    the menu it draws at that width (248, 208, 56 or 48). In the app it is the window less the sidebar (248, or 56
 //    folded). So every width stands between two § marks, and host/widths.mjs puts in what it is beside the sidebar.
 // 2. THE ROOT. `:root`, `html` and `body` are three elements that stand in for them: an attribute for the one that
 //    counted as an attribute, a name for the two that counted as names.

@@ -7,6 +7,7 @@
 
 import { useLayoutEffect, useRef, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent } from "react";
 import { DRAWER_BELOW } from "@wedding-tools/host/widths.mjs";
+import { pointerRests } from "@/components/shell/pointer-rests";
 import { lightPage, shownPage } from "./shown-page";
 import styles from "./tools.module.css";
 
@@ -74,7 +75,10 @@ export function useSidebarLight(lit: string | null, collapsed: boolean) {
   useLayoutEffect(() => {
     const bar = document.querySelector('[data-shell="v3"] > aside'), from = row.current, to = bar?.querySelector(ROW) ?? null;
     row.current = to;
-    if (bar && from && to && from !== to) glide(bar, from, to);
+    if (from === to) return;
+    // Back and a key change the page under a pointer that lies on some other row. Only one row looks chosen.
+    if (from) pointerRests();
+    if (bar && from && to) glide(bar, from, to);
     else if (!to) moving?.end();
   }, [lit]);
   useLayoutEffect(() => () => moving?.end(), [collapsed]);

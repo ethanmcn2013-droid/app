@@ -6,7 +6,7 @@ import { CREATE_PROJECT_PAGE, CREATE_TASK_PAGE } from "@/lib/shell-create";
 import { FILES_APP_PATH, PRODUCT_APP_PATHS, PROJECT_APP_PATH } from "@/lib/product-urls";
 import { bigDayBesideWedding, type HomeBento, type StartFigure } from "@/lib/home/home-bento";
 import { ActivityCard } from "./activity-card";
-import { EnterOnce } from "./enter-once";
+import { HomeArrival } from "./home-arrival";
 import { LaunchCard } from "./launch-card";
 import { WeekCard } from "./week-card";
 import styles from "./home-bento.module.css";
@@ -21,10 +21,10 @@ import styles from "./home-bento.module.css";
  */
 export function HomeBentoView({ model, targetHref = PROJECT_APP_PATH, wedding = null }: { model: HomeBento; /** Where "Set a target date" goes, with its wedding. Null for whoever can't set it there. */ targetHref?: string | null; wedding?: HomeWedding | null }) {
   const newUser = !model.hasProjects;
-  const beside = bigDayBesideWedding(model, wedding?.projectId ?? null);
+  const beside = bigDayBesideWedding(model, wedding);
   return (
     <div className={`${styles.page} thin-scroll`}>
-      <EnterOnce className={styles.inner} enterClass={styles.enter}>
+      <HomeArrival className={styles.inner}>
         <header className={styles.head}>
           <h1 className={styles.h1}>{newUser ? "Welcome to Signal Studio" : model.greeting}</h1>
           {newUser ? (
@@ -33,10 +33,10 @@ export function HomeBentoView({ model, targetHref = PROJECT_APP_PATH, wedding = 
             <p className={styles.date}>{model.dateLabel}</p>
           )}
         </header>
-        {wedding ? <WeddingCard wedding={wedding} /> : null}
+        {wedding ? <WeddingCard wedding={wedding} counts={!beside.counts} /> : null}
         <div className={styles.bento}>
           {!beside.show ? null : (
-            <LaunchCard launches={model.launches} nextBigDay={beside.day} hasProjects={model.hasProjects} targetHref={targetHref} createProjectHref="/welcome" />
+            <LaunchCard launches={beside.launches} nextBigDay={beside.day} hasProjects={model.hasProjects} targetHref={targetHref} createProjectHref="/welcome" />
           )}
           <WeekCard week={model.week} historyKnown={model.historyKnown} hasProjects={model.hasProjects} dueThisWeek={model.dueThisWeekTotal} wide={!beside.show} />
           <section className={styles.cards} aria-label="Start something">
@@ -87,7 +87,7 @@ export function HomeBentoView({ model, targetHref = PROJECT_APP_PATH, wedding = 
           </section>
           <ActivityCard activity={model.activity} historyKnown={model.historyKnown} hasProjects={model.hasProjects} />
         </div>
-      </EnterOnce>
+      </HomeArrival>
     </div>
   );
 }

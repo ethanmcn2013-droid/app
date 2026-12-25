@@ -33,15 +33,19 @@ export function LaunchCard({ launches, nextBigDay = null, hasProjects, targetHre
   const [dir, setDir] = useState(0);
   const bodyRef = useRef<HTMLDivElement>(null);
   const bigRef = useRef<HTMLDivElement>(null);
-  const prevLeft = useRef<number | null>(null);
+  const shown = useRef<{ index: number; left: number | null }>({ index: 0, left: null });
   const focusTitle = useRef(false);
   const tipsRef = useHoverTips<HTMLElement>();
   const launch = launches[Math.min(index, launches.length - 1)];
 
-  // Slide the new body in from the arrow's side, then settle the countdown.
+  // All of it is true from the first picture on, also when Home is read again.
+  // Only an arrow moves it: the new body slides in from its side, and the days
+  // roll from the project they leave to the one they come to.
   useEffect(() => {
-    const body = bodyRef.current;
-    if (dir !== 0 && body && !prefersReducedMotion()) {
+    const body = bodyRef.current, from = shown.current;
+    shown.current = { index, left: launch?.daysLeft ?? null };
+    if (from.index === index) return;
+    if (body && !prefersReducedMotion()) {
       body.animate(
         [
           { opacity: 0, transform: `translateX(${14 * dir}px)` },
@@ -55,9 +59,7 @@ export function LaunchCard({ launches, nextBigDay = null, hasProjects, targetHre
       body?.querySelector<HTMLElement>("h2")?.focus({ preventScroll: true });
     }
     if (!launch || !bigRef.current) return;
-    const from = prevLeft.current ?? launch.daysLeft + 9;
-    prevLeft.current = launch.daysLeft;
-    return rollNumber(bigRef.current, launch.daysLeft, from, dir === 0 ? 120 : 0, dir === 0 ? 480 : 320);
+    return rollNumber(bigRef.current, launch.daysLeft, from.left ?? launch.daysLeft, 0, 320);
   }, [index, dir, launch]);
 
   const go = (to: number, step: number, moveFocus = false) => {
@@ -135,7 +137,6 @@ export function LaunchCard({ launches, nextBigDay = null, hasProjects, targetHre
   const tx = launch.todayX;
   const planY = 100 - tx;
   const status = launchStatus(launch);
-  const quick = dir !== 0;
 
   return (
     <section ref={tipsRef} className={`${styles.tile} ${styles.hero} ${styles.s7}`} aria-labelledby="home-launch-title">
@@ -157,7 +158,7 @@ export function LaunchCard({ launches, nextBigDay = null, hasProjects, targetHre
         ) : null}
       </div>
 
-      <div ref={bodyRef} className={styles.heroBody} key={launch.id}>
+      <div ref={bodyRef} className={styles.heroBody} key={launch.id} data-turned={dir === 0 ? undefined : ""}>
         <h2 id="home-launch-title" className={styles.launchName} tabIndex={-1}>
           {launch.name}
         </h2>
@@ -194,7 +195,7 @@ export function LaunchCard({ launches, nextBigDay = null, hasProjects, targetHre
               <line className={styles.gap} x1={tx} y1={end[1]} x2={tx} y2={planY} stroke="#ffd27a" strokeWidth="3" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
             ) : null}
           </svg>
-          <div className={`${styles.draw} ${styles.drawIn}`} style={quick ? { animationDuration: "420ms", animationDelay: "40ms" } : undefined}>
+          <div className={styles.draw}>
             <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden>
               <path d={`${line} L${end[0]} 100 L0 100 Z`} fill="rgba(255,255,255,.17)" />
               <path d={line} stroke="#fff" strokeWidth="2.5" fill="none" strokeLinejoin="round" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
@@ -203,12 +204,12 @@ export function LaunchCard({ launches, nextBigDay = null, hasProjects, targetHre
           <span className={styles.planLabel} aria-hidden>
             Plan
           </span>
-          <span className={styles.dot} style={{ left: `${end[0]}%`, top: `${end[1]}%`, animationDelay: quick ? "400ms" : undefined }} aria-hidden />
+          <span className={styles.dot} style={{ left: `${end[0]}%`, top: `${end[1]}%` }} aria-hidden />
           <span
             className={styles.doneLabel}
             // Under the line when it is behind, unless that is where the days stand.
             data-below={launch.diff < 0 && end[1] < 80 ? "" : undefined}
-            style={{ left: `${end[0]}%`, top: `${end[1]}%`, animationDelay: quick ? "450ms" : undefined }}
+            style={{ left: `${end[0]}%`, top: `${end[1]}%` }}
             aria-hidden
           >
             {launch.done} of {launch.total} tasks done
