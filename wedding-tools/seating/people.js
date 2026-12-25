@@ -44,12 +44,13 @@ const fullNames = (ids) => {
 const listSheet = () => {
   // who came together, at one table, is one line
   const wait = S.tables.flatMap((t) => { const l = t.seats.filter((id) => id && P[id].nr), seen = new Set(); return l.flatMap((id) => { if (seen.has(id)) return []; const ids = (groupOf(id) || [id]).filter((q) => l.includes(q)); ids.forEach((q) => seen.add(q)); return [{ ids, t }]; }); }), did = S.did.slice(0, 8);
-  const n = (h) => HH[h].people.length, whole = (h) => esc(fullNames(HH[h].people));
-  const h5 = (t, c, all) => `<h5 aria-level="3">${t}${c || all ? `<span class="num">${all ? atTables(all) : plural(c, "guest")}</span>` : ""}</h5>`, atTables = ({ seated: y, waiting: w }) => !w ? plural(y, "guest") : y ? `${plural(y, "guest")}, and ${w} with no reply` : `${w} with no reply`; // whoever hasn't replied stands under two headings, and is counted once
-  sheet("Whole list", `${h5("To seat", S.queue.reduce((a, h) => a + n(h), 0))}${S.queue.map((h, i) => row("first", `data-h="${h}"`, whole(h), i ? "Seat next" : "Next up", { go: !!i, now: !i, wrap: true })).join("") || `<p class="bs-none">${nobody() ? "Nobody to seat yet." : "Everybody has a seat."}</p>`}
+  const c = counts(), whole = (h) => esc(fullNames(HH[h].people));
+  /* y said yes and w haven't replied. Each heading counts its own people: whoever has no table under the first, whoever has one under the last */
+  const h5 = (t, y = 0, w = 0) => `<h5 aria-level="3">${t}${y || w ? `<span class="num">${!w ? plural(y, "guest") : y ? `${plural(y, "guest")}, and ${w} with no reply` : `${w} with no reply`}</span>` : ""}</h5>`;
+  sheet("Whole list", `${h5("To seat", c.left, c.open - c.left)}${S.queue.map((h, i) => row("first", `data-h="${h}"`, whole(h), i ? "Seat next" : "Next up", { go: !!i, now: !i, wrap: true, sub: esc(openText(h)) })).join("") || `<p class="bs-none">${nobody() ? "Nobody to seat yet." : "Everybody has a seat."}</p>`}
     ${did.length ? h5("Seated just now") + did.map((h) => { const t = tableOf(HH[h].people[0]); return row("change", `data-h="${h}"`, whole(h), "Change", { go: true, wrap: true, sub: t ? `At ${esc(inText(t))}` : "" }); }).join("") : ""}
     ${wait.length ? h5("Have a table, no reply yet", wait.reduce((a, w) => a + w.ids.length, 0)) + wait.map(({ ids, t }) => row("see", `data-id="${esc(t.id)}" data-pid="${ids.join()}"`, esc(fullNames(ids)), esc(t.name), { wrap: true })).join("") : ""}
-    ${placed().length ? h5("At the tables", 0, counts()) + S.tables.filter(taken).map((t) => row("seetable", `data-id="${esc(t.id)}"`, esc(t.name), `${taken(t)} of ${t.cap}`, { sub: esc(andList(names(t.seats.filter(Boolean)))), wrap: true })).join("") : ""}`);
+    ${c.placed ? h5("At the tables", c.seated, c.placed - c.seated) + S.tables.filter(taken).map((t) => row("seetable", `data-id="${esc(t.id)}"`, esc(t.name), `${taken(t)} of ${t.cap}`, { sub: esc(andList(names(t.seats.filter(Boolean)))), wrap: true })).join("") : ""}`);
 };
 /* bring a household to the front */
 const seatFirst = (h) => { if (S.queue[0] === h || !S.queue.includes(h)) return; S.queue = [h, ...S.queue.filter((q) => q !== h)]; S.look = S.hi = S.just = null; S.note = { text: `${cap1(HH[h].short)} next.`, same: true }; queueMicrotask(save); }; // looking at somebody is no step: Undo goes on saying what was done last
