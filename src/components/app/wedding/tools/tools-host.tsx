@@ -16,10 +16,10 @@
  * of the three pages has said so (ToolsPage).
  */
 
-import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { createContext, use, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { byPath } from "@wedding-tools/host/address.mjs";
-import { openTools, type ToolName, type Tools, type ToolsVenue, type WeddingTool } from "@wedding-tools/host/open.mjs";
+import { openTools, readAhead, type ToolName, type Tools, type ToolsVenue, type WeddingTool } from "@wedding-tools/host/open.mjs";
 import { inMemory } from "@wedding-tools/host/store.mjs";
 import { makeCore } from "@wedding-tools/made/core";
 import { frameCss, makeWhole } from "@wedding-tools/made/frame";
@@ -31,21 +31,15 @@ import { readThemeChoice, subscribeThemeChoice } from "@/lib/theme-mode";
 import { keptFor, tellUnsaved } from "./kept-here";
 import { LEAVES } from "./leaves";
 import { whenLettersAreIn } from "./letters";
-import { showPage, tellSettle, tellToolKeys, tellToolsUp, useIsComing, useToolsFit } from "./shown-page";
-import { glideLight, lightBack, pressLight } from "./sidebar-light";
+import { lightPage, showPage, tellSettle, tellToolKeys, tellToolsUp, useToolsFit, useToolsUp } from "./shown-page";
+import { plainPress } from "./sidebar-light";
 import { addressOf, LABELS, opensSettings, sameWedding, thingIn, titleOf, toolIn, waysFrom, wordIn } from "./tools-address";
+import { takeWish, wishedTool } from "./tools-ahead";
 import { ToolsBroken } from "./tools-broken";
-import { Before, Ground } from "./tools-wait";
+import { codeHere, fetchCode, forFirstPicture } from "./tools-code";
+import { Before, Ground, useEntering } from "./tools-wait";
 import { NEVER_OLD, OLD_SCREENS_COOKIE, sidebarWidth } from "./which";
 import styles from "./tools.module.css";
-
-/** Each is a chunk of its own. The one in the address comes with its page, the others when the page is quiet. */
-const TOOLS: Readonly<Record<ToolName, () => Promise<{ tool: WeddingTool }>>> = {
-  guests: () => import("@wedding-tools/made/guests"),
-  money: () => import("@wedding-tools/made/money"),
-  // Its signs and cards are set in letters the app has nowhere else.
-  seating: () => Promise.all([import("@wedding-tools/made/seating"), import("./print-letters")]).then(([made]) => made),
-};
 
 /** What a page of the three gives. */
 export type OpenedTools = Readonly<{
@@ -64,6 +58,9 @@ type Page = OpenedTools & Readonly<{ tool: WeddingTool }>;
 
 /** The demo's wedding is as they left it until the page is closed. */
 const untilClosed = inMemory();
+
+/** For whoever has this here before a page of the three is open (tools-ahead.ts). */
+export const readCore = () => readAhead(makeCore);
 
 /** A tool that couldn't be fetched, as from a device that has gone offline. */
 class Absent extends Error {
@@ -88,13 +85,16 @@ export function ToolsHost({ children }: { children: ReactNode }) {
   const fits = useToolsFit();
 
   // The page the router holds. When it takes another of the three, or the same
-  // one anew, that can be a while on its way: the tools stay up for as long.
-  const [given, setGiven] = useState<Readonly<{ page: Page; gone: boolean }> | null>(null);
-  const coming = useIsComing();
-  const page = given && (!given.gone || coming) ? given.page : null;
+  // one anew, it keeps this one until that is here, and the tools stay up.
+  const [page, setPage] = useState<Page | null>(null);
+  // They can have pressed another of the three than the page that came
+  // (tools-ahead.ts). It is taken in the frame in which the page comes: a wish
+  // that nobody has taken by the end of it is over.
+  const wished = useRef<string | null>(null);
   const give = useCallback((next: Page) => {
-    setGiven({ page: next, gone: false });
-    return () => setGiven((now) => (now?.page === next ? { page: next, gone: true } : now));
+    wished.current = takeWish() ?? wished.current;
+    setPage(next);
+    return () => setPage((now) => (now === next ? null : now));
   }, []);
   const host = useMemo<Host>(() => ({ give, fits }), [give, fits]);
 
@@ -139,10 +139,14 @@ export function ToolsHost({ children }: { children: ReactNode }) {
   useLayoutEffect(() => {
     const place = box.current, first = opened.current;
     if (!up || !place || !first) return;
-    let at = window.location.pathname, width = window.innerWidth, wanted = false;
+    if (wished.current) {
+      window.history.replaceState(null, "", wished.current);
+      wished.current = null;
+      showPage(window.location.pathname);
+    }
+    let at = window.location.pathname, width = window.innerWidth;
     const failed = (error: unknown) => {
-      wanted = false;
-      lightBack();
+      lightPage(null);
       if (!(error instanceof Absent)) { console.error("wedding tools:", error); setBroken(true); return; }
       // A new version of the app no longer has the old one's files: the page
       // itself still opens. Without a connection it wouldn't, so they stay.
@@ -155,8 +159,8 @@ export function ToolsHost({ children }: { children: ReactNode }) {
       tools = openTools({
         host: place,
         made: { makeWhole, makeCore, frameCss },
-        parts: [first.tool],
-        fetch: (name) => TOOLS[name]().then((made) => made.tool, (cause) => { throw new Absent(name, cause); }),
+        parts: [codeHere(toolIn(window.location) ?? first.tool.name) ?? first.tool],
+        fetch: (name) => fetchCode(name).catch((cause) => { throw new Absent(name, cause); }),
         address: byPath({ read: () => wordIn(window.location), url: addressOf, titled: (title) => { document.title = titleOf(title); } }),
         store: first.keep === null ? untilClosed : keptFor(first.keep),
         door: first.door,
@@ -170,10 +174,8 @@ export function ToolsHost({ children }: { children: ReactNode }) {
         changed: (name) => {
           const now = window.location.pathname;
           if (now === at) return;
-          wanted = false;
           waits.current = null;
           showPage(now);
-          glideLight(at, now, styles.light!);
           at = now;
           // The router says a new page aloud, and this isn't one to it.
           if (said.current) said.current.textContent = LABELS[name];
@@ -205,7 +207,7 @@ export function ToolsHost({ children }: { children: ReactNode }) {
     // link is. One in a tool that leads elsewhere in the app is a plain link:
     // without the router it would load everything again.
     const follow = (event: MouseEvent, link: HTMLAnchorElement | null, inside: boolean) => {
-      if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      if (event.defaultPrevented || !plainPress(event)) return;
       if (!link?.href || (link.target && link.target !== "_self") || link.hasAttribute("download")) return;
       const to = new URL(link.href);
       if (to.origin !== window.location.origin || to.protocol !== window.location.protocol) return;
@@ -223,37 +225,23 @@ export function ToolsHost({ children }: { children: ReactNode }) {
       }
       const keyboard = event.detail === 0;
       if (!keyboard) tools.focus();
-      wanted = name !== tools.up;
-      const thing = thingIn(to);
-      if (thing) tools.show(thing);
-      else if (name !== tools.up) tools.open(LABELS[name]);
-      else if (keyboard) tools.enter();
+      const thing = thingIn(to), there = name === tools.up;
+      if (thing) { tools.show(thing); return; }
+      // Also when it is up: then another one they have pressed doesn't come any more.
+      tools.open(LABELS[name]);
+      if (there && keyboard) tools.enter();
     };
     const linkAt = (at: EventTarget | null | undefined) => (at instanceof Element ? at.closest("a") : null);
     const outside = (event: MouseEvent) => follow(event, linkAt(event.target), false);
     // After the tool has had it. From out here its target is the box.
     const within = (event: MouseEvent) => follow(event, linkAt(event.composedPath()[0]), true);
-    // What is pressed answers first: the light in the sidebar sets off with the
-    // press, and the tool comes with the click. A finger may only be scrolling.
-    const press = (event: PointerEvent) => {
-      const row = linkAt(event.target);
-      if (!row?.closest("aside") || event.pointerType === "touch" || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-      const to = new URL(row.href), name = sameWedding(to, window.location) ? toolIn(to) : null;
-      if (!name || name === tools.up) return;
-      pressLight(at, to.pathname, styles.light!);
-      // The click follows at once when they let go. Without one it was no press.
-      const gone = new AbortController(), release = () => { gone.abort(); window.setTimeout(() => { if (!wanted) lightBack(); }); };
-      for (const end of ["pointerup", "pointercancel"]) window.addEventListener(end, release, { capture: true, signal: gone.signal });
-    };
     // Somebody has gone back before the router was there.
     const back = () => { waits.current = null; };
     window.addEventListener("popstate", back);
-    document.addEventListener("pointerdown", press, true);
     document.addEventListener("click", outside, true);
     place.addEventListener("click", within);
     return () => {
       window.removeEventListener("popstate", back);
-      document.removeEventListener("pointerdown", press, true);
       document.removeEventListener("click", outside, true);
       place.removeEventListener("click", within);
       theme();
@@ -266,7 +254,6 @@ export function ToolsHost({ children }: { children: ReactNode }) {
       // the same numbers then. The calendar keeps its own, and hears of it.
       tools.shut().then((saved) => { if (saved) { routes.current.refresh(); window.dispatchEvent(new Event("signal-wedding-saved")); } }, (error: unknown) => console.error("wedding tools:", error)).finally(settled);
       showPage(null);
-      lightBack();
       tellToolKeys("off");
     };
   }, [up, keep, toast, setMobileOpen, inStep, settle]);
@@ -306,6 +293,10 @@ export function ToolsHost({ children }: { children: ReactNode }) {
 export function ToolsPage({ tool, keep, door, setDate, sample, venue, children }: OpenedTools & { tool: WeddingTool; children?: ReactNode }) {
   const { give, fits } = useContext(HostContext)!;
   const router = useRouter(), pathname = usePathname();
+  // Whoever comes from another page sees this one when all of it is there. Of
+  // the three it is the one they pressed, and else the one in the address.
+  const entering = useEntering(), up = useToolsUp();
+  if (entering && !up && fits) use(forFirstPicture(wishedTool() ?? toolIn({ pathname }) ?? tool.name));
   useLayoutEffect(() => give({ tool, keep, door, setDate, sample, venue }), [give, tool, keep, door, setDate, sample, venue]);
   // They may have gone on to another of the three since, and that was no trip
   // to the server: the screen from before has to be the one in the address.

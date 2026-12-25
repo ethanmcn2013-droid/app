@@ -39,10 +39,15 @@
    knows before the first paint whether they are for it. */
 .old { display: contents; }
 
-/* The light on its way from one row to another. Lighter wins, so it never adds
-   up with a row under the pointer, and the words stay as they are. */
+/* The light on its way from one row to another (sidebar-light.ts). Lighter
+   wins, so it never adds up with a row under the pointer, and the words stay as
+   they are. It is as light as a row's own ground, which is there in the frame
+   in which it goes. */
 .light { position: fixed; z-index: 1; border-radius: 7px; background: #272727; mix-blend-mode: lighten; pointer-events: none; }
+:global([data-shell="v3"][data-collapsed]) .light { background: #303030; }
+:global([data-shell="v3"]) > aside nav a[aria-current="page"] { transition-property: color; }
 :global([data-shell="v3"]) > aside[data-light-moves] nav a[aria-current="page"] { background: transparent; }
+:global([data-shell="v3"]) > aside[data-light-moves] nav a[aria-current="page"]:hover { background: var(--v3-hover); }
 
 /* The key that leads to a tool, beside its name in the sidebar. */
 .key { display: none; margin-left: auto; font: 400 12px/20px var(--font-geist-mono), monospace; color: rgba(255, 255, 255, .55); }

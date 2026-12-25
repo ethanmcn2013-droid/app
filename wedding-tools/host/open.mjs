@@ -26,6 +26,9 @@ const FIRST = "wt-head{display:none}wt-page{display:block;position:absolute;inse
 /* last in order: the window they stand in is the app's, so theirs has no edge, no bars and no room around it. --menu is what lies beside the page: what is fixed to the window begins there */
 const LAST = "wt-body:focus-visible{outline:none}.app{display:block;padding:0}.panel{height:100%;border-radius:0;box-shadow:none}";
 
+/* made.makeCore or a tool's make, read through by the browser now, and not on the press that opens the tool. Called with nothing they return at once (build.mjs). A tool is one long function inside another */
+export const readAhead = (make) => { make(null)?.(); };
+
 export const openTools = ({ host, made, parts, fetch, address, store, door = null, sample = null, side, theme = "dark", changed, keys, ways = {}, leaves = null, venue = null, refused, failed }) => {
   const page = host.ownerDocument, real = page.defaultView, el = (name, more = {}) => Object.assign(page.createElement(name), more), sheet = (css) => el("style", { textContent: css });
   const root = host.shadowRoot || host.attachShadow({ mode: "open" }), head = el("wt-head"), html = el("wt-html"), body = el("wt-body", { tabIndex: -1 }), first = sheet(""), last = sheet(""); let beside = side(), shut = false; const paper = onPaper(page, root);
