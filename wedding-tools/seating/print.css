@@ -194,7 +194,7 @@
   .pz-in { padding: max(calc(var(--bar) + 12px), var(--top, 0px)) 16px max(16px, env(safe-area-inset-bottom), var(--low, 0px)); }
   .pz .doc { cursor: default; }
   .pz:has(.doc:focus-visible) { outline: none; } .ptip { display: none; }
-  .print.in .pz-b { position: fixed; inset: 0 0 auto; z-index: 5; display: flex; align-items: center; justify-content: space-between; gap: 16px; height: calc(60px + env(safe-area-inset-top)); padding: env(safe-area-inset-top) 8px 0 16px; background: var(--canvas); box-shadow: 0 1px var(--rule); transition: opacity 220ms var(--ease); }
+  .print.in .pz-b { position: fixed; inset: 0 0 auto; z-index: 5; display: flex; align-items: center; justify-content: space-between; gap: 16px; height: calc(60px + env(safe-area-inset-top)); padding: env(safe-area-inset-top) 8px 0 16px; background: var(--canvas); box-shadow: 0 1px var(--rule); }
   .print.out .pz-b { opacity: 0; }
   .pz-b h2 { font-size: 15px; font-weight: 600; line-height: 1.3; } .pz-b p { font-size: 13px; line-height: 1.4; color: var(--fg-3); }
   .pz-b .x { width: 44px; height: 44px; color: var(--fg); } #pzSum, .pz-b .link { display: none; }
