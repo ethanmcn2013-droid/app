@@ -38,7 +38,7 @@ export async function openWeddingTools(actorUserId: string, projectId: string): 
     door: { first, at: TOOLS_ADDRESS, project: projectId },
     venue: theirs,
     setDate,
-    head: headOf(first.W, { venue: theirs?.venue, shut: !first.can.edit }),
+    head: headOf(first.W, { venue: theirs?.venue }),
   };
 }
 

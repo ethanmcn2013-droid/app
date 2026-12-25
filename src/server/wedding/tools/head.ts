@@ -17,7 +17,7 @@ type Theirs = Readonly<{ chosen: unknown; changed: unknown; choices: readonly un
  * money/view.js, `asksFirst` in seating/venue.js. head.test.ts holds this
  * against what they draw.
  */
-export function headOf(W: WeddingDoc, { venue = null, shut = false }: { venue?: Theirs | null; shut?: boolean } = {}): ToolsHead {
+export function headOf(W: WeddingDoc, { venue = null }: { venue?: Theirs | null } = {}): ToolsHead {
   const { day, people, money, room } = W as unknown as Wedding;
   const asked = people.households.some((h) => h.sent || h.people.some((p) => p.reply)), costs = money.costs.length > 0;
   const choose = venue && !venue.chosen && !room.house && !room.passed && (venue.choices.length > 0 || venue.changed);
@@ -26,7 +26,6 @@ export function headOf(W: WeddingDoc, { venue = null, shut = false }: { venue?: 
     find: { guests: asked || people.households.length > 6, money: costs, seating: true },
     add: { guests: asked, money: costs, seating: true },
     seats: choose ? "rooms" : venue ? "line" : "card",
-    shut,
   };
 }
 

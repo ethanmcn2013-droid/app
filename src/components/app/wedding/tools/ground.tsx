@@ -31,8 +31,6 @@ export type ToolsHead = Readonly<{
   add: Readonly<Record<ToolName, boolean>>;
   /** Under Seating's tabs: their card, the same with room for a line about the venue over it, or the rooms of the venue to choose from. */
   seats: "card" | "line" | "rooms";
-  /** Nothing can be changed in this wedding, and on a phone the words for it have the foot of the page. */
-  shut: boolean;
 }>;
 
 const WORDS: Readonly<Record<ToolName, readonly [find: string, add: string]>> = {
@@ -57,7 +55,7 @@ export function GroundLine({ tool, head = null }: { tool: ToolName; head?: Tools
   const search = useSearchParams(), when = head?.when, seating = tool === "seating";
   const [find, add] = WORDS[tool], screen = seating ? wordIn({ pathname: "/seating", search: `?${search}` }) : "";
   return (
-    <div className={styles.page} data-tool={tool} data-seats={head?.seats} data-shut={head?.shut || undefined}>
+    <div className={styles.page} data-tool={tool} data-seats={head?.seats}>
       <div className={styles.head}>
         <button type="button" className={styles.menu} data-tools-menu="" aria-label="Menu"><Sign d="M3 5h10M3 8h10M3 11h10" /></button>
         <div className={styles.who}>

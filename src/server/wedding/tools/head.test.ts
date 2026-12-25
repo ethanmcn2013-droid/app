@@ -74,8 +74,3 @@ test("the card of whom they seat next is only promised where Seating opens with 
     assert.equal(headOfAll(W, { venue }).seats, asksFirst(venue, W.room) ? "rooms" : "line", JSON.stringify({ chosen, changed, choices, more }));
   }
 });
-
-test("on a phone the ground leaves the foot to the words that nothing can be changed", () => {
-  const [, mara] = samples[0]!;
-  assert.deepEqual([headOfAll(mara).shut, headOfAll(mara, { shut: true }).shut], [false, true]);
-});
