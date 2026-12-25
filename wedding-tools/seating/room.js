@@ -377,6 +377,7 @@ const roomAside = () => {
   if (S.arrange) return `${ph ? `<b class="arr-t">Arrange the room</b>` : ""}<span class="hint">${hint}</span>${ph ? S.going ? `<button class="btn" data-act="arrdone">Done</button>` : doneBtn() : ""}`;
   if (S.going && !ph) return `<span class="hint">${hint}</span>`;
   if (ph && P[S.carry] && tellsOf(P[S.carry]).length) return `<span class="ph-tells">${tellFoot(P[S.carry], "link")}</span>`; // somebody is in the hand, and the same two things can be told as beside their name at a computer
+  if (ph && S.note?.once) return `<span class="hint">${esc(S.note.text)}</span>`;
   return `${hint ? `<span class="hint first">${hint}</span>` : ""}${S.need ? needLine() : guestLine()}`;
 };
 const drawRoomChrome = () => { const f = $("#roomFoot"); if (!f) return; const typing = document.activeElement?.matches?.("#roomFoot [data-rename]") && T(S.sel); f.classList.toggle("arr", S.arrange); if (typing && f.contains(document.activeElement) && f._t === S.sel) { const st = $(".stepper", f); if (st) st.outerHTML = stepper(typing); f._h = null; return; } f._t = S.sel;

@@ -1,0 +1,10 @@
+/* ===== what has just happened, and Undo, on a phone =====
+   One sheet for all three tools, so the line stands on the same pixels in each of them: at the foot, where the thumb is, over a list, over a page and under the room alike. The words left, Undo right. Undo stays where it is, and Redo stands left of it.
+     --foot   what the phone's own bar at the foot needs   --keys   how high the keyboard on the screen is   --undo   how wide Undo is   --steps   how wide it is with Redo, when that stands beside it (phone.js, and drawNote in Seating) */
+@media (max-width: 900px) {
+  :root { --foot: env(safe-area-inset-bottom, 0px); } :root[data-my-kb] { --foot: 0px; }
+  .said { position: fixed; z-index: 30; left: 0; right: 0; bottom: var(--keys, 0px); height: auto; min-height: calc(56px + var(--foot)); padding: 8px calc(var(--steps, 80px) + 12px + env(safe-area-inset-right, 0px)) calc(8px + var(--foot)) calc(16px + env(safe-area-inset-left, 0px)); justify-content: flex-start; text-align: left; text-wrap: pretty; background: var(--over, var(--raise)); /* Seating's word for the same grey */ box-shadow: inset 0 1px 0 var(--rule-soft); } .said:not(:has(> :not(:empty))) { display: none; } .said:not(:has(> :not(.vh))) { min-height: 0; padding: 0; background: none; box-shadow: none; } /* only read aloud */ .said .bit { display: inline; }
+  .undo1 { position: fixed; z-index: 31; right: calc(4px + env(safe-area-inset-right, 0px)); bottom: calc(6px + var(--foot) + var(--keys, 0px)); height: 44px; margin: 0; padding: 0 12px; } .undo1:is([data-k^="redo"], [data-act="redo"]) { right: calc(4px + var(--undo, 80px) + env(safe-area-inset-right, 0px)); }
+  /* nothing more to take back: its place stays, and says so */ .undo1.undo1:is([data-k="undo0"], [disabled]) { visibility: visible !important; color: var(--faint); pointer-events: none; }
+}
+@media (max-width: 900px) and (max-height: 480px) { .said { min-height: calc(48px + var(--foot)); padding-top: 4px; padding-bottom: calc(4px + var(--foot)); } .undo1 { bottom: calc(2px + var(--foot) + var(--keys, 0px)); } }
