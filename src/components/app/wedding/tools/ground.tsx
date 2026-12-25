@@ -69,8 +69,8 @@ export function GroundLine({ tool, head = null }: { tool: ToolName; head?: Tools
         </div>
         {seating ? <div className={styles.tabs} aria-hidden="true">{TABS.map(([word, name]) => <span key={word} className={styles.tab} data-on={word === screen || undefined}><span data-name={name}>{name}</span></span>)}</div> : null}
         <div className={styles.side} aria-hidden="true">
-          {head?.find[tool] ? <span className={styles.find}><Sign d="m10 10 3 3"><circle cx="7" cy="7" r="4" /></Sign><span>{find}</span></span> : null}
-          {head?.add[tool] ? <span className={styles.add}><Sign d="M8 3.5v9M3.5 8h9" /><span>{add}</span></span> : null}
+          {(head ? head.find[tool] : seating) ? <span className={styles.find}><Sign d="m10 10 3 3"><circle cx="7" cy="7" r="4" /></Sign><span>{find}</span></span> : null}
+          {(head ? head.add[tool] : seating) ? <span className={styles.add}><Sign d="M8 3.5v9M3.5 8h9" /><span>{add}</span></span> : null}
         </div>
       </div>
       <div className={styles.under}>{!seating ? <i className={styles.line} /> : screen === "seat" && head && head.seats !== "rooms" ? <i className={styles.card} /> : null}</div>
