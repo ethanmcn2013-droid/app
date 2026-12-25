@@ -1057,7 +1057,7 @@ const showWho = (e) => {
   const far = q ? at.r * 1.35 + 3 : at.r * 1.35 + 5, sn = Math.sin(at.c.a), cs = Math.cos(at.c.a), here = [k, t.id, at.i, Math.round(at.c.x), Math.round(at.c.y), q ? Math.round(q.x) : ""].join(); if (w._at === here && w.classList.contains("on")) return; w._at = here;
   // on the outside of its chair, so it never covers the next one round, and never on the one it names: up to the walls and a little over
   // them, on two lines where one is too long, over or under the chair where neither fits. A name across the table from its chair is left where it is
-  const [lo, hi] = [pt(0, 0)[0], pt(RW, RH)[0]].sort((a, b) => a - b).map((v, i) => v + (i ? 12 : -12)), put = (two) => {
+  const [lo, hi] = (pose.V ? [pt(0, 0)[0], pt(RW, RH)[0]] : [pose.R.x, pose.R.x + pose.R.w]).sort((a, b) => a - b).map((v, i) => v + (i ? 12 : -12)), put = (two) => {
     w.classList.toggle("two", !!two); const h = w.offsetWidth / 2, H = w.offsetHeight / 2, m = q && q.y + q.h / 2, beside = Math.abs(cs) > .8, x = !q ? at.c.x + (beside ? Math.sign(cs) : cs) * (far + h) : q.side === "r" ? Math.max(q.x - 9, at.c.x + far) + h : q.side === "l" ? Math.min(q.x + q.w + 9, at.c.x - far) - h : q.x + q.w / 2;
     return { h, H, x, y: !q ? at.c.y + (beside ? sn : Math.sign(sn)) * (far + H) : q.side !== "m" || (m - at.c.y) * sn < 0 ? m : sn < 0 ? Math.min(m, at.c.y - far - H) : Math.max(m, at.c.y + far + H), fits: x - h >= lo && x + h <= hi };
   };
