@@ -36,8 +36,8 @@ export type ToolsRows = Readonly<{
   guests: Readonly<{ tabs: readonly ToolsTab[]; state: "empty" | "making" | "list"; /** How many marks stand in the ring, the two of them and the chairs that are still free included, and how many of them can't come. */ ring: Readonly<{ of: number; no: number }> }>;
   /** `over`: what stands over the row, and so how far down it is. Their first question, the sum, or the sum with the bar under it. */
   money: Readonly<{ tabs: readonly ToolsTab[]; over: "asks" | "sum" | "bar" }>;
-  /** `at`: which of them have room from this width of the page (100cqw) on, up to the next one. `print`: not before the day has an hour, which is what the sheet asks for first. */
-  run: Readonly<{ at: readonly Readonly<{ from: number; tabs: readonly ToolsTab[] }>[]; print: boolean }>;
+  /** `at`: which of them have room from this width of the page (100cqw) on, up to the next one. `print`: not before the day has an hour, which is what the sheet asks for first. `add`: until the day has been. */
+  run: Readonly<{ at: readonly Readonly<{ from: number; tabs: readonly ToolsTab[] }>[]; print: boolean; add: boolean }>;
 }>;
 
 /** What the server knows of the first line, long before a tool can be drawn (src/server/wedding/tools/head.ts). */
@@ -71,7 +71,7 @@ const TABS = [["seat", "Seat"], ["room", "Room"], ["print", "Print"]] as const;
 /** What is drawn of a ring before its pieces: the whole of it, as Money's unrolls from, or the line the day hangs on in Run sheet. In Guests it is the line on which their marks are going to stand, for as long as nobody has said how many. */
 const RINGS: Readonly<Partial<Record<ToolName, readonly [box: string, d: string, wide: number, inside?: number]>>> = {
   guests: ["-100 -100 200 200", "M0-90.75A90.75 90.75 0 0 1 0 90.75A90.75 90.75 0 0 1 0-90.75Z", .7],
-  money: ["-220 -220 440 440", "M0-206A206 206 0 0 1 0 206A206 206 0 0 1 0-206Z", 20, 17],
+  money: ["-220 -220 440 440", "M0-210A210 210 0 0 1 0 210A210 210 0 0 1 0-210Z", 20, 17],
   run: ["-240 -240 480 480", "M-113.31 188.58A220 220 0 1 1 113.31 188.58", 1.5],
 };
 
@@ -104,9 +104,9 @@ function Row({ tool, head }: { tool: Exclude<ToolName, "seating">; head: ToolsHe
   const four = tool === "guests" && tabs && tabs.length > 3 && { "--needs": `${(884.71 + 12.114 * tabs.reduce((all, { n = 0 }) => all + Math.max(2, String(n).length), 0)).toFixed(1)}px` };
   const ends = tool === "guests" ? rows && rows.guests.state !== "empty" : tool === "money" && head?.find.money;
   return (
-    <div className={styles.row} data-four={four ? "" : undefined} style={four ? (four as CSSProperties) : undefined} data-over={tool === "money" ? rows?.money.over : undefined} data-heading={tool === "guests" && rows && rows.guests.state !== "list" ? "" : undefined} aria-hidden="true">
+    <div className={styles.row} data-four={four ? "" : undefined} style={four ? (four as CSSProperties) : undefined} data-over={tool === "money" ? rows?.money.over : undefined} data-heading={tool === "guests" && rows && rows.guests.state !== "list" ? rows.guests.state : undefined} aria-hidden="true">
       {at && at.length > 1 ? <div className={styles.fits}>{at.map(({ from, tabs }, i) => <Tabs key={from} style={{ "--from": `${from - 0.5}px`, "--to": `${(at[i + 1]?.from ?? 1e5) - 0.5}px` } as CSSProperties}>{tabs}</Tabs>)}</div> : tabs ? <Tabs>{tabs}</Tabs> : <i />}
-      {tool === "run" ? <div className={styles.ends}>{rows?.run.print ? <span className={styles.print}>Print</span> : null}<span className={styles.field}><Sign d="M8 3.5v9M3.5 8h9" /><span><b>Add</b> “Granny&apos;s lift at 1, Rob”</span></span></div> : null}
+      {tool === "run" ? <div className={styles.ends}>{rows?.run.print ? <span className={styles.print}>Print</span> : null}{!rows || rows.run.add ? <span className={styles.field}><Sign d="M8 3.5v9M3.5 8h9" /><span><b>Add</b><span data-long=""> “Granny&apos;s lift at 1, Rob”</span><span data-short=""> “Cake at 11, Rob”</span></span></span> : null}</div> : null}
       {ends ? <div className={styles.ends}>{tool === "money" ? <span className={styles.print}>Print</span> : null}<Find>{find}</Find><Add>{tool === "guests" ? <>Add<span> guests</span></> : add}</Add></div> : null}
     </div>
   );
@@ -128,6 +128,8 @@ function Ring({ tool, head }: { tool: ToolName; head: ToolsHead | null }) {
 /** `head`: null while the server hasn't said. Then only what is the same in every wedding stands there. */
 export function GroundLine({ tool, head = null }: { tool: ToolName; head?: ToolsHead | null }) {
   const search = useSearchParams(), when = head?.when, seating = tool === "seating";
+  // Run sheet's is the field in its row, and on a phone the way to it: not while it asks for the hour, and not when the day has been.
+  const run = head?.rows?.run, adds = tool === "run" ? !!run?.print && run.add : head ? head.add[tool] : seating;
   const [find, add] = WORDS[tool], screen = seating ? wordIn({ pathname: "/seating", search: `?${search}` }) : "";
   return (
     <div className={styles.page} data-tool={tool} data-seats={head?.seats}>
@@ -142,7 +144,7 @@ export function GroundLine({ tool, head = null }: { tool: ToolName; head?: Tools
         </div>
         {seating ? <div className={styles.screens} aria-hidden="true"><Tabs>{TABS.map(([word, name]) => ({ name, on: word === screen || undefined }))}</Tabs></div> : null}
         {/* Of the other three only a phone has them up here. */}
-        <div className={styles.side} aria-hidden="true">{(head ? head.find[tool] : seating) ? <Find>{find}</Find> : null}{(head ? head.add[tool] : seating) ? <Add>{add}</Add> : null}</div>
+        <div className={styles.side} aria-hidden="true">{(head ? head.find[tool] : seating) ? <Find>{find}</Find> : null}{adds ? <Add>{add}</Add> : null}</div>
       </div>
       {seating
         ? <div className={styles.under}>{screen === "seat" && head && head.seats !== "rooms" ? <i className={styles.card} /> : null}</div>

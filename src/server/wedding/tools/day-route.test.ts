@@ -27,9 +27,10 @@ test("the page is one whole document that nobody on the way keeps, and it asks n
   assert.match(html, /<meta name="robots" content="noindex/);
   assert.match(html, /<meta name="referrer" content="no-referrer">/);
   for (const [, address] of html.matchAll(/<(?:script|link|img|iframe)[^>]*(?:src|href)="([^"]*)"/g)) assert.match(address!, /^(?:\/(?!\/)|data:)/, "only the app itself");
-  // Everything of the wedding that is in it is the sheet, whatever else the sample has.
+  // Everything of the wedding that is in it is the sheet, whatever else the sample has. What is empty in a line of the day is left out on the way, and so is `usual`, which only the couple's own page reads.
+  const slim = (s: RunSheet) => ({ ...s, list: s.list.map((x) => Object.fromEntries(Object.entries(x).filter(([k, v]) => v !== null && v !== "" && v !== false && k !== "usual"))) });
   const { sheet, rev } = JSON.parse(/<script type="application\/json" id="sheet">([\s\S]*?)<\/script>/.exec(html)![1]!) as { sheet: RunSheet; rev: number };
-  assert.deepEqual([sheet, rev], [((await (await get("aoife", "", "application/json")).json()) as { sheet: RunSheet }).sheet, 1]);
+  assert.deepEqual([sheet, rev], [slim(((await (await get("aoife", "", "application/json")).json()) as { sheet: RunSheet }).sheet), 1]);
   assert.doesNotMatch(html, /@(?:post|example|signal)\.|"group"|"ours"|"amount"|"budget"|"invited"/);
 });
 

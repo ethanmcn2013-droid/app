@@ -20,9 +20,8 @@
 :global(html[data-theme="light"]) .ground {
   --g-fg: #1c1743; --g-fg2: #57518a; --g-fg3: #706aa3; --g-rule: #d3cef5; --g-rule2: #a59de0; --g-soft: #e9e6fb; --g-edge: #c4bef0; --g-btn: #fff; --g-field: #fff; --g-on: #4f46e5;
   --g-yes: #4338d9; --g-waiting: #c9c4fa; --g-no: #a49dd2; --g-new: #b3adf0; --g-free: #d3cef5; --g-ring: #f8f7ff; --g-ring-edge: #c9c4f9; --g-thread: #e6e2fb;
-  --g-card: #eceafa;
+  --g-card: #e9e6fb;
 }
-:global(html[data-theme="light"]) .page[data-tool="seating"] { --g-rule: #d9d5f3; --g-soft: #eceafa; }
 
 /* The tool's own box is one pixel larger on every side (.box in tools.module.css). */
 .page {
@@ -38,23 +37,24 @@
 }
 .page[data-tool="money"] {
   padding-inline: var(--m); --all: calc(var(--w) - 296px - clamp(42px, 42px + (var(--w) - 1536px) * .0365, 61px)); --right: 0px; --down: clamp(4px, 4px + (100vh - 650px) * .0198, 10px);
-  --gap: min(62px + (var(--w) - 1366px) * .0706, 74px + (var(--w) - 1536px) * .0365, 88px + (var(--w) - 1920px) * .0188); --between: 26px; --in: 8px;
-  /* over the row: the large amounts, what they add at their first question, the bar and what is free under it */ --big: 48px; --first: 46px; --bar: 28px; --free: 16px;
+  --gap: min(62px + (var(--w) - 1366px) * .0706, 74px + (var(--w) - 1536px) * .0365, 88px + (var(--w) - 1920px) * .0188); --between: 30px; --in: 9px;
+  /* over the row: the large amounts, their first question, the bar and what is free under it */ --big: 48px; --first: 74px; --bar: 28px; --free: 16px;
 }
-.page[data-tool="run"] { --under: 16px; --ring: 480px; --gap: 88px; --down: 97px; --right: 48px; --between: 32px; --add: 296px; --ends: 16px; }
+.page[data-tool="run"] { --under: 16px; --ring: 480px; --gap: 88px; --down: 97px; --right: 48px; --between: 30px; --add: 296px; --ends: 16px; }
 @container (min-width: 1742px) { .page[data-tool="run"] { --ring: 500px; --gap: 97px; --right: 53px; } }
-@container (max-width: 1513px) { .page[data-tool="guests"] { --row: 48px; --t: 17px; --th: 24px; --between: 24px; --in: 8px; --find: 170px; --ends: 8px; } .page[data-tool="money"] { --row: 48px; --t: 17px; --th: 24px; --first: 42px; --bar: 20px; --free: 8px; } }
-@media (max-height: 859px) { .page[data-tool="money"] { --row: 48px; --t: 17px; --th: 24px; --bar: 20px; --free: 8px; } }
-@media (max-height: 780px) { .page { --top: 20px; --under: 12px; --down: 6px; --foot: 51px; } .page[data-tool="money"] { --first: 42px; } }
-@media (max-height: 759px) { .page[data-tool="guests"] { --row: 48px; --t: 17px; --th: 24px; --between: 24px; --in: 8px; --find: 170px; --ends: 8px; } }
-@container (max-width: 1442px) { .page[data-tool="run"] { --row: 48px; --t: 17px; --th: 24px; --ring: 364px; --gap: 60px; --down: 81px; --right: 34px; --between: 26px; --in: 9px; --add: 236px; --ends: 14px; } }
-@container (max-width: 1277px) { .page { --wide: calc(320px + (var(--w) - 1366px) * .2588); } .page[data-tool="money"] { --row: 44px; --t: 16px; --th: 24px; --between: 22px; --find: 170px; --big: 44px; } }
-@media (max-height: 700px) { .page[data-tool="money"] { --row: 44px; --t: 16px; --th: 24px; --between: 22px; --find: 170px; --big: 44px; } }
+@container (max-width: 1513px) { .page[data-tool="guests"] { --row: 48px; --t: 17px; --th: 24px; --between: 24px; --in: 8px; --find: 170px; --ends: 8px; } .page[data-tool="money"] { --row: 48px; --t: 17px; --th: 24px; --between: 24px; --bar: 20px; --free: 8px; } .page[data-tool="seating"] { --row: 48px; --t: 17px; --th: 24px; --between: 24px; } }
+@media (max-height: 859px) { .page[data-tool="money"] { --row: 48px; --t: 17px; --th: 24px; --between: 24px; --bar: 20px; --free: 8px; } }
+@media (max-height: 780px) { .page { --top: 20px; --under: 12px; --down: 6px; --foot: 51px; } }
+@media (max-height: 759px) { .page[data-tool="guests"] { --row: 48px; --t: 17px; --th: 24px; --between: 24px; --in: 8px; --find: 170px; --ends: 8px; } .page[data-tool="seating"] { --row: 48px; --t: 17px; --th: 24px; --between: 24px; } }
+@container (max-width: 1442px) { .page[data-tool="run"] { --under: 12px; --row: 48px; --t: 17px; --th: 24px; --ring: 364px; --gap: 60px; --down: 81px; --right: 34px; --between: 24px; --in: 9px; --add: 236px; --ends: 14px; } }
+@container (max-width: 1277px) { .page { --wide: calc(320px + (var(--w) - 1366px) * .2588); } .page[data-tool="money"] { --row: 44px; --t: 16px; --th: 24px; --between: 20px; --find: 170px; --big: 44px; } }
+@media (max-height: 700px) { .page[data-tool="money"] { --row: 44px; --t: 16px; --th: 24px; --between: 20px; --find: 170px; --big: 44px; } }
 @container (max-width: 1182px) {
   .page { --w: calc(100cqw + 218px); --m: 32px; --top: 20px; --under: 12px; --wide: calc(320px + (var(--w) - 1326px) * .2588); --down: 4px; }
   .page[data-tool="guests"] { --row: 44px; --t: 16px; --between: 20px; }
+  .page[data-tool="seating"] { --row: 44px; --t: 16px; --between: 20px; }
   .page[data-tool="money"] { --all: calc(var(--w) - 240px - clamp(28px, 40px + (var(--w) - 1326px) * .02, 42px)); --gap: calc(62px + (var(--w) - 1326px) * .0706); }
-  .page[data-tool="run"] { --row: 44px; --t: 16px; --ring: 320px; --gap: 62px; --down: 79px; --right: 32px; --between: 22px; --add: 176px; --ends: 12px; }
+  .page[data-tool="run"] { --row: 44px; --t: 16px; --ring: 320px; --gap: 62px; --down: 79px; --right: 32px; --between: 20px; --add: 200px; --ends: 12px; }
 }
 @media (max-height: 660px) { .page { --seat: max(420px, .34 * var(--w)); } }
 @container (max-width: 1061px) { .page { --w: calc(100cqw + 66px); --m: 20px; --wide: calc(236px + (var(--w) - 901px) * .16); --seat: max(340px, 42%); } .page[data-tool="guests"] { --gap: 28px; } .page[data-tool="money"] { --all: 100%; --gap: 28px; --between: 16px; --find: 190px; --ends: 6px; } .page[data-tool="run"] { --ring: 280px; --gap: 40px; --right: 24px; --between: 18px; --in: 7px; --add: 36px; } }
@@ -68,7 +68,7 @@
 .when { display: flex; min-width: 0; color: var(--g-fg2); font-variant-numeric: tabular-nums; }
 .long { min-width: 0; overflow: hidden; text-overflow: ellipsis; } .who b { font-weight: inherit; }
 @container (max-width: 1061px) { .when { display: none; } }
-/* a long name of a venue stays in Seating, and gets shorter */ @media (min-width: 900px) and (min-height: 781px) { .page[data-tool="seating"] .when:has(.long) { display: flex; } }
+/* a long name of a venue stays in Seating, and gets shorter. In a low window it stays whole */ @media (min-width: 900px) and (min-height: 781px) { .page[data-tool="seating"] .when:has(.long) { display: flex; } } @media (min-width: 900px) and (max-height: 780px) { .page[data-tool="seating"] .when { flex: none; } }
 
 /* Under it: the row of tabs, and the ring at its right. */
 .under { position: relative; flex: 1; min-height: 0; margin-top: var(--under); }
@@ -85,7 +85,7 @@
 .page[data-tool="run"] .ring { position: absolute; top: var(--down); right: var(--right); margin: 0; stroke: var(--g-thread); stroke-linecap: butt; }
 .row { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 20px; height: var(--row); } .page:not([data-tool="guests"]) .row { gap: 24px; }
 .row::after { content: ""; position: absolute; inset: auto 0 0; height: 1px; background: var(--g-soft); }
-.row[data-over="asks"] { margin-top: calc(var(--big) + var(--first) + var(--free)); } .row[data-over="sum"] { margin-top: calc(40px + var(--big) + var(--free)); } .row[data-over="bar"] { margin-top: calc(40px + var(--big) + var(--bar) + var(--free)); }
+.row[data-over="asks"] { margin-top: calc(var(--first) + var(--free)); } .row[data-over="sum"] { margin-top: calc(40px + var(--big) + var(--free)); } .row[data-over="bar"] { margin-top: calc(40px + var(--big) + var(--bar) + var(--free)); }
 
 /* The tabs. The one the tool opens with has the line. Run sheet has as many as there is room for: a list for each part of the widths (ground-rows.ts), of which one is there and the others are nothing wide. */
 .fits { align-self: stretch; display: grid; } .fits > .tabs { grid-area: 1 / 1; max-width: calc(min(100cqw - var(--from), var(--to) - 100cqw) * 9999); overflow: hidden; } .page[data-tool="run"] :is(.fits, .row > .tabs) { flex: none; }
@@ -97,20 +97,20 @@
 .tab > span { display: inline-grid; } .tab > span::after { content: attr(data-name); height: 0; overflow: hidden; visibility: hidden; font-weight: 600; }
 .tab > b { min-width: 1.18em; font-weight: 400; color: var(--g-fg2); font-variant-numeric: tabular-nums; letter-spacing: 0; }
 .tab > i { flex: none; width: 6px; height: 18px; border-radius: 3px; background: var(--g-yes); } .tab > i[data-mark="waiting"] { height: 11px; background: var(--g-waiting); } .tab > i[data-mark="no"] { width: 8px; height: 8px; margin-inline: -1px; border-radius: 50%; background: var(--g-no); } .tab > i[data-mark="notInvited"] { height: 11px; background: none; box-shadow: inset 0 0 0 1.5px var(--g-new); }
-.row[data-heading] .tab { color: var(--g-fg); font-weight: 600; }
-.page[data-tool="money"] .tab { letter-spacing: 0; } .page[data-tool="money"] .tab > b { min-width: 0; color: var(--g-fg3); } .page[data-tool="money"] .tab > span::after { content: none; } .page[data-tool="money"] .tab[data-on]::after { border-radius: 2px; }
-.page:is([data-tool="run"], [data-tool="seating"]) .tab { letter-spacing: -.015em; } .page[data-tool="run"] .tab > b { min-width: 0; letter-spacing: inherit; color: inherit; } .tab[data-more] { font-weight: 400; } .tab[data-more] > span::after { content: none; }
+.row[data-heading] .tab { color: var(--g-fg); font-weight: 600; } .row[data-heading="empty"] .tab { font-size: 28px; line-height: 36px; letter-spacing: -.02em; } .row[data-heading="empty"]::after { content: none; }
+.page[data-tool="money"] .tab > b { min-width: 0; } .page[data-tool="money"] .tab > span::after { content: none; } .page[data-tool="money"] .tab[data-on]::after { border-radius: 2px; }
+.page:is([data-tool="run"], [data-tool="seating"]) .tab { letter-spacing: -.015em; } .page[data-tool="run"] .tab > b { min-width: 0; letter-spacing: inherit; } .tab[data-more] { font-weight: 400; } .tab[data-more] > span::after { content: none; }
 
 /* What finds and what adds. Where the tool has no room for its field it is the magnifier alone. */
-.ends, .side { display: flex; align-items: center; gap: var(--ends); min-width: 0; } .ends { flex: none; } .page:not([data-tool="guests"]) .ends { flex: 0 1 auto; }
+.ends, .side { display: flex; align-items: center; gap: var(--ends); min-width: 0; } .ends { flex: none; } .page:not([data-tool="guests"]) .ends { flex: 0 1 auto; } .page[data-tool="run"] .ends { flex: 1 1 0; justify-content: flex-end; }
 .find, .add, .field { display: flex; align-items: center; height: 36px; border-radius: 8px; font-size: 14px; white-space: nowrap; }
 .find { flex: none; width: var(--find); padding-left: 10px; gap: 10px; background: var(--g-field); box-shadow: inset 0 0 0 1px var(--g-rule); color: var(--g-fg2); }
 .add { flex: none; gap: 7px; padding: 0 14px 0 11px; background: var(--g-btn); box-shadow: inset 0 0 0 1px var(--g-rule); font-weight: 600; }
 .find svg, .add svg, .field svg { flex: none; width: 16px; height: 16px; }
 .find > span { min-width: 0; overflow: hidden; color: var(--g-fg3); }
-.page[data-tool="money"] .find { flex: 0 1 var(--find); padding: 0 4px 0 12px; box-shadow: inset 0 0 0 1px var(--g-edge); } .page[data-tool="money"] .add { gap: 10px; } .print { margin-right: 6px; font-size: 14px; color: var(--g-fg2); } .page[data-tool="run"] .print { flex: none; margin: 0; color: inherit; text-decoration: underline var(--g-rule2); text-underline-offset: 3px; }
-.page[data-tool="seating"] .find { gap: 8px; box-shadow: inset 0 0 0 1px var(--g-edge); } .page[data-tool="seating"] .add { gap: 10px; padding-left: 12px; }
-.field { position: relative; flex: 0 1 auto; gap: 8px; width: var(--add); padding: 0 8px 0 11px; background: var(--g-field); box-shadow: inset 0 0 0 1px var(--g-rule2); color: var(--g-fg3); } .field svg, .field b { color: var(--g-on); } .field b { margin-right: 6px; font-weight: 500; } .field > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.page[data-tool="money"] .find { flex: 0 1 var(--find); padding-right: 4px; } .page[data-tool="money"] .add { gap: 10px; } .print { flex: none; margin-right: 6px; font-size: 14px; text-decoration: underline var(--g-rule2); text-underline-offset: 3px; } .page[data-tool="run"] .print { margin: 0; }
+.page[data-tool="seating"] .find { box-shadow: inset 0 0 0 1px var(--g-edge); } @media (min-width: 900px) { :global(html[data-theme="light"]) .page[data-tool="seating"] .find { box-shadow: inset 0 0 0 1px var(--g-rule); } } .page[data-tool="seating"] .add { gap: 10px; padding-left: 12px; }
+.field { position: relative; flex: 0 1 auto; gap: 8px; width: var(--add); padding: 0 8px 0 11px; background: var(--g-field); box-shadow: inset 0 0 0 1px var(--g-rule); color: var(--g-fg3); } .field svg, .field b { color: var(--g-on); } .field b { margin-right: 6px; font-weight: 500; } .field > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; } .field [data-short] { display: none; } @container (max-width: 1182px) { .field [data-long] { display: none; } .field [data-short] { display: inline; } }
 /* Beside four tabs the field is there when the row is as long as all of it (--needs) */ .row[data-four] .find { width: clamp(36px, (100cqw + 2px - 2 * var(--m) - var(--ring) - var(--right) - var(--gap) - var(--needs)) * 999, var(--find)); }
 @container (max-width: 1513px) { .row[data-four] .find { width: 36px; } .page[data-tool="guests"] .row[data-four] { gap: 12px; --between: 20px; --in: 7px; } }
 @media (max-height: 759px) { .row[data-four] .find { width: 36px; } .page[data-tool="guests"] .row[data-four] { gap: 12px; --between: 20px; --in: 7px; } }
@@ -124,14 +124,8 @@
 /* Seating: its three tabs, and the card of whom they seat next. */
 .card { position: absolute; top: 0; bottom: var(--foot); left: 0; width: var(--seat); max-height: 920px; border-radius: 12px; background: var(--v3-surface); box-shadow: inset 0 0 0 1px var(--g-card); }
 .screens { grid-area: tabs; align-self: stretch; display: flex; } .page[data-tool="seating"] .side { grid-area: side; gap: 12px; padding-left: 24px; }
-.page[data-tool="seating"] { --between: 36px; --t: 18px; --th: 26px; } .screens .tab { justify-content: center; text-align: center; }
-.page[data-tool="seating"] .head { grid-template: "who . ." 44px "tabs tabs side" 52px / auto minmax(0, 1fr) auto; row-gap: var(--under); box-shadow: inset 0 -1px var(--g-soft); } .page[data-tool="seating"] .head:has(.long) { grid-template-columns: fit-content(38%) minmax(0, 1fr) auto; }
-@media (max-height: 780px) {
-  .page[data-tool="seating"] { --between: 22px; --t: clamp(16px, 16px + (var(--w) - 1400px) * .0074, 17px); --th: 24px; }
-  .page[data-tool="seating"] .head.head { grid-template: "who tabs . side" 44px / auto auto minmax(0, 1fr) auto; box-shadow: none; }
-  .page[data-tool="seating"] .when, .page[data-seats="line"] .card { display: none; }
-  .screens { margin-left: 24px; } .screens .tab { padding-top: 3px; } .screens .tab[data-on]::after { bottom: 4px; }
-}
+.screens .tab { justify-content: center; text-align: center; }
+.page[data-tool="seating"] .head { grid-template: "who . ." 44px "tabs tabs side" var(--row) / auto minmax(0, 1fr) auto; row-gap: var(--under); box-shadow: inset 0 -1px var(--g-soft); } .page[data-tool="seating"] .head:has(.long) { grid-template-columns: fit-content(38%) minmax(0, 1fr) auto; }
 
 @media (max-width: 899px) {
   .page.page { inset: 0; padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) 0 env(safe-area-inset-left, 0px); }
@@ -147,9 +141,9 @@
   .page[data-tool="seating"] .under { margin: 48px 16px 0; } .card { bottom: calc(68px + env(safe-area-inset-bottom, 0px)); width: 100%; max-height: none; } /* under it the line with Undo has its place in every wedding (wedding-tools/frame/bar.css) */ .page[data-seats="line"] .card { display: none; }
   /* The ring stands in the middle, under the first line. Where there is room for more beside it, it comes with the tool. */
   .page.page:not([data-tool="seating"]) .under { display: block; width: auto; margin: 0; } .page.page .ring { position: static; margin: var(--down) auto 0; }
-  .page[data-tool="guests"] { --ring: 250px; --down: 12px; } .page[data-tool="money"] { --ring: 270px; --down: 10px; } .page[data-tool="run"] { --ring: min(320px, 100vw - 48px); --down: 30px; } .under[data-ring="asks"] .ring { display: none; }
+  .page:is([data-tool="guests"], [data-tool="money"]) { --ring: 260px; --down: 12px; } .page[data-tool="run"] { --ring: min(320px, 100vw - 48px); --down: 30px; } .under[data-ring="asks"] .ring { display: none; }
 }
-@media (max-width: 389px) { .page[data-tool="guests"] { --ring: 232px; } .page[data-tool="money"] { --ring: 246px; } }
+@media (max-width: 389px) { .page:is([data-tool="guests"], [data-tool="money"]) { --ring: 240px; } }
 @media (min-width: 701px) and (max-width: 899px) { .ring { display: none; } }
 /* On its side a phone has one line less, and Seating leaves its name out. */
 @media (max-width: 899px) and (max-height: 480px) {

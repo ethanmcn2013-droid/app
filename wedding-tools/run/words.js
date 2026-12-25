@@ -1,6 +1,6 @@
 /* ===== hours, and what somebody types =====
    Every hour in the run sheet is a whole number of minutes after midnight of the wedding day. The night after belongs to it: 1500 is 1 o'clock that night, and LAST is 6 in the morning.
-     clock(m)            "8:30", "2:00", "1:00".      clock(m, true): "8:30 am"      spoken(m): inside a sentence, "2 o'clock", "3:15", "noon", "midnight"
+     clock(m)            "8:30", "2:00", "1:00".      clock(m, true): "8:30 am"      spoken(m): inside a sentence, "2 o'clock", "3:15", "noon", "midnight".      spoken(m, true): with the half of the day, "10 at night", "8 in the evening", "9 in the morning"
      hourOf(text, when)  the hour in a field that is only for one: "2 o'clock", "14:00", "half two", "quarter to 1", "2.30pm", "2", "1.30 for 2". when: "day" or "evening", for an hour that doesn't say which half of the day it is, or the minute it stood at until now: then the nearer one. null: there is none in it
      spanOf(text)        { from, to } out of a supplier's note, "13:00 to 21:00, two photographers." or "8 hours from 1pm". null: it says none
      readLine(W, text)   one line in their own words: { id, at, other, sure, long, what, who }.
@@ -10,7 +10,7 @@
 const { clock, spoken, hourOf, spanOf, readLine, personOf, LAST } = (() => {
 const LAST = 1800, NOON = 720, NIGHT = 1440, H = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, eleven: 11, twelve: 12 }, PAST = { five: 5, ten: 10, quarter: 15, "a quarter": 15, twenty: 20, "twenty five": 25, "twenty-five": 25, half: 30, 5: 5, 10: 10, 15: 15, 20: 20, 25: 25 };
 const clock = (m, half = false) => { const h = Math.floor(m / 60) % 24; return `${h % 12 || 12}:${String(m % 60).padStart(2, "0")}${half ? (h < 12 ? " am" : " pm") : ""}`; };
-const spoken = (m) => (m % 60 ? clock(m) : m === NOON ? "noon" : m === NIGHT ? "midnight" : `${Math.floor(m / 60) % 12 || 12} o'clock`);
+const spoken = (m, half = false) => (half && m !== NOON && m !== NIGHT ? `${m % 60 ? clock(m) : Math.floor(m / 60) % 12 || 12} ${m >= 1260 || m < 240 ? "at night" : m >= 1080 ? "in the evening" : m >= NOON ? "in the afternoon" : "in the morning"}` : m % 60 ? clock(m) : m === NOON ? "noon" : m === NIGHT ? "midnight" : `${Math.floor(m / 60) % 12 || 12} o'clock`);
 
 /* ---------- finding the hours in some words ----------
    Each is { i, end, h, m, half, sure }. half: "am" or "pm", when it says so. sure: nobody would take it for anything else. A bare 6 can be six of something, so it only counts where an hour would stand */
@@ -83,7 +83,7 @@ const halfOf = (W, x, t, id) => {
 };
 
 /* "Cake at 7" is the cutting of it, and "Cake at 10" the one that arrives: whichever it is nearer to */
-const thingOf = (W, x, t, what) => { const id = usualBy(what); if (id !== "cake" || !x || !/^(?:the |wedding )*cake$/i.test(what)) return id; const D = dayOf(W), at = (id) => halfOf(W, x, t, id).at, off = (id) => Math.abs(at(id) - D.usual[id]); return at(id) > D.at || off("cut") < off(id) ? "cut" : id; };
+const thingOf = (W, x, t, what) => { /* its very name is what stands in the list today: "Mara gets dressed", "On to The Orchard", or what they have called it themselves */ const q = G.fold(what), id = usualBy(what) || (q && dayOf(W).list.find((x) => !x.own && G.fold(x.what) === q)?.id) || null; if (id !== "cake" || !x || !/^(?:the |wedding )*cake$/i.test(what)) return id; const D = dayOf(W), at = (id) => halfOf(W, x, t, id).at, off = (id) => Math.abs(at(id) - D.usual[id]); return at(id) > D.at || off("cut") < off(id) ? "cut" : id; };
 
 /* ---------- one line ---------- */
 const LONG = /[,(]?\s*(?:for |takes? |about )*(half an hour|(?:an|one) hour and a half|an? hour|(\d{1,3}(?:[.,]5)?) ?(minutes?|mins?|hours?|hrs?))\)?(?![\w-])/i, big = (t) => t && t[0].toUpperCase() + t.slice(1), tidy = (t) => G.clean(t.replace(/\u0002/g, " ").replace(/\(\s*\)/g, " ").replace(/\s+([,;:.])/g, "$1").replace(/^[\s,;:.\u2013\u2014-]+|[\s,;:\u2013\u2014-]+$/g, ""), 120);

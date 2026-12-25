@@ -4,19 +4,20 @@
    Nearly all of it is values: every name in here has its dark one in shell.css, and no place or size is different */
 :root[data-theme="light"] {
   color-scheme: light;
-  --canvas: #fbfaff; --panel: #fff; --card: #fff; --raise: #fff; --ink: #fff;
+  --canvas: #f6f5ff; --panel: #fff; --card: #fff; --raise: #fff; --ink: #fff;
   --fg: #1c1743; --fg-2: #57518a; --fg-3: #706aa3;
-  --rule: #d9d5f3; --rule-soft: #eceafa; --rule-2: #a59de0; --rule-no: #c9c4ec; --wash: #f9f8ff; --fill: #f3f1ff; --chosen: #e8e5fe; --point: #f6f5ff; --tile: #ece9ff;
+  --rule: #d3cef5; --rule-soft: #e9e6fb; --rule-2: #a59de0; --rule-no: #c9c4ec; --wash: #f7f6ff; --fill: #f0eeff; --chosen: #e5e1fe; --point: #f4f2ff; --tile: #ece9ff;
   --accent: #4f46e5; --accent-hi: #4338ca; --accent-text: #4f46e5; --accent-soft: #eceafe; --accent-half: #a7a2f2;
   --done: #2f9e6a; --wait: #b87d14; --need: #d6404a;
-  --key: rgba(255, 255, 255, .16); --sel: #dcdafa; --on-sel: #1c1743; --edge: #c4bef0; --rim: #d9d5f3; --drop: 0 14px 38px rgba(49, 40, 130, .13), 0 2px 8px rgba(49, 40, 130, .06); --drop-far: 0 22px 54px rgba(49, 40, 130, .14), 0 3px 12px rgba(49, 40, 130, .06); --scrim: rgba(255, 255, 255, .84);
-  --track: #f3f1ff; --picked: #fff; --picked-edge: 0 1px 2px rgba(49, 40, 130, .1), 0 0 0 1px #dcd8f8;
-  --card-edge: #eceafa; --floor: #fff; --floor-low: #fff; --table: #fff; --table-card: #fff; --table-card-point: #fff; --table-point: #fff; --table-hand: #fff; --table-aim: #f5f4ff; --table-edge: #d3e2d8; --table-loose: #b2cdb8; --seat: #96c4a6; --seat-in: #d1e7d8; --seat-none: #88ba99; --two: #96c4a6; --tie: #cae2d2;
+  --key: rgba(255, 255, 255, .16); --sel: rgba(79, 70, 229, .2); --on-sel: #1c1743; --edge: #c4bef0; --rim: #d3cef5; --drop: 0 14px 38px rgba(49, 40, 130, .13), 0 2px 8px rgba(49, 40, 130, .06); --drop-far: 0 22px 54px rgba(49, 40, 130, .14), 0 3px 12px rgba(49, 40, 130, .06); --scrim: rgba(255, 255, 255, .84);
+  --track: #f0eeff; --picked: #fff; --picked-edge: 0 1px 2px rgba(49, 40, 130, .1), 0 0 0 1px #dcd8f8;
+  --card-edge: #e9e6fb; --floor: #fff; --floor-low: #fff; --table: #fff; --table-card: #fff; --table-card-point: #fff; --table-point: #fff; --table-hand: #fff; --table-aim: #f5f4ff; --table-edge: #d3e2d8; --table-loose: #b2cdb8; --seat: #96c4a6; --seat-in: #d1e7d8; --seat-none: #88ba99; --two: #96c4a6; --tie: #cae2d2;
   --window: #99bea3; --board: #fff; --board-line: #dfeae2; --grid: #c4d9ca; --drop-in: #eceafe; --said: #57518a; --tip: #1c1743; --btn: #fff; --away: .42; --away-say: .74; --up: .48; --sheet: .6; --hand: 0 8px 20px rgba(49, 40, 130, .2); --hand-table: drop-shadow(0 14px 18px rgba(72, 116, 90, .2)); --on-tip: #fff;
   --key-seat: 1; --well: #fff; --faint: #a8a3cf; /* Undo when there is nothing to take back */
   --pencil: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23706aa3' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m3.2 12.8.6-2.6 6.9-6.9a1.1 1.1 0 0 1 1.6 0l.4.4a1.1 1.1 0 0 1 0 1.6l-6.9 6.9z'/%3E%3C/svg%3E");
   --written: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%231c1743' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m3.5 8.3 2.8 2.7 6.2-6.3'/%3E%3C/svg%3E");
 }
+/* the field that finds has the rim it has in Guests and in Money */ @media (min-width: 901px) { [data-theme="light"] :is(.find, .fg):not(:focus-within, .near) { box-shadow: inset 0 0 0 1px var(--rule); } [data-theme="light"] .find:hover:not(:focus-within, .near) { box-shadow: inset 0 0 0 1px var(--rule-2); } }
 /* people: a soft green, a free chair is only its line, and nothing of the floor or of a leaf shows through them */
 [data-theme="light"] .dot.k .o { opacity: 1; } [data-theme="light"] .dot.k:not(.me, .hit, .s, .peek) .o { fill: var(--seat-in); stroke: var(--seat); stroke-width: 1.2; } [data-theme="light"] .lg2 circle { fill: var(--seat-in); stroke: var(--seat); stroke-width: 1.2; }
 [data-theme="light"] :is(.dot.f, .dot.n):not(.peek, .s, .hit, .me) .o { fill: #fff; } [data-theme="light"] .dot.f:not(.peek, .s, .hit, .me) .o { stroke: #93c3a3; }

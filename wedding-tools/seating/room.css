@@ -11,7 +11,7 @@
 .room-foot > .rm { flex: none; margin: 0 24px 0 16px; color: var(--fg-3); text-decoration-color: var(--rule); } .room-foot > .rm:is(:hover, :focus-visible) { color: var(--fg); text-decoration-color: currentColor; }
 .room-foot > .rm.near::after { content: ""; position: absolute; left: -16px; top: 0; bottom: 0; width: 1px; background: var(--rule); }
 /* its last word is a switch, and always there */
-.room-foot .every { flex: none; margin-left: 4px; } .room-foot .every[hidden] { display: none; }
+.room-foot .every { flex: none; margin-left: 4px; } @media (min-width: 901px) { .room-foot > .btn.pri { height: 44px; min-height: 44px; padding: 0 18px; border-radius: 8px; font-size: 15px; line-height: 20px; } } .room-foot .every[hidden] { display: none; }
 .rf-t { min-width: 0; display: flex; align-items: center; gap: 12px; font-size: 15px; color: var(--fg-2); white-space: nowrap; }
 .rf-t b { color: var(--fg); overflow: hidden; text-overflow: ellipsis; } .rf-t > .link { flex: none; } .rf-t > .tell { margin-left: 4px; } .rf-t > .tell + .tell { margin-left: -4px; }
 .pic.lay svg { width: 54px; height: auto; }
@@ -78,7 +78,7 @@
 .lm:is(.flat, .atop, .beside) .lm-e { position: relative; left: 0; top: 0; margin: -4px -7px; }
 .lm-c { font-size: 13px; color: var(--fg-2); }
 .lm-q { margin-top: 2px; font-size: 15px; line-height: 20px; color: var(--accent-text); white-space: normal; text-align: center; text-wrap: balance; } .lm:is(.flat, .atop) .lm-q { margin: 0; white-space: nowrap; }
-.lm .leaf { margin-bottom: 4px; } .lm.flat .leaf { margin: 0 -2px 0 0; }
+.lm .leaf { margin-bottom: 4px; } .lm.wee .leaf { margin: -6px 0 2px; } .lm.wee .lm-s { margin-top: 3px; } .lm.wee .lm-s button { width: 28px; height: 26px; } .lm.flat .leaf { margin: 0 -2px 0 0; }
 .lm-s { display: flex; gap: 6px; margin-top: 8px; }
 .lm.flat .lm-s { margin: 0; }
 .lm-s button { position: relative; width: 32px; height: 32px; border-radius: 8px; background: var(--btn); box-shadow: var(--ring); display: grid; place-items: center; }
@@ -92,7 +92,11 @@
 .lm-f::before { inset: 50% -8px auto; height: 26px; margin-top: -13px; box-shadow: var(--ring-on); background: var(--panel); } /* low enough that the leaf over it and how many sit there stay free of it */ .lm-f:has(.bad)::before { box-shadow: 0 0 0 2px var(--wait); }
 .lm-f .nm-in { position: relative; } .lm-f[data-row] .nm-in { text-align: left; }
 
-@media (min-width: 901px) and (max-height: 780px) { .room-foot { min-height: 52px; } }
+@media (min-width: 901px) and (max-height: 780px) { .room-foot { min-height: 60px; } }
+.room-foot .btn.pri.sat, .room-foot .btn.pri.sat:hover { position: relative; color: transparent; background: var(--accent); } .btn.pri.sat kbd { opacity: 0; } .btn.pri .did { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; gap: 6px; font-style: normal; color: var(--ink); } .btn.pri .did svg { width: 16px; height: 16px; flex: none; } /* who has just been seated from it (didSeat) */
+.m-floor .dot.s .i { display: none; } .m-floor .dot.s .o { fill: var(--card); } #names.on .nm.s:not(.wait)::before { content: ""; position: absolute; z-index: -1; inset: 0 -3px; border: 1px dashed var(--accent-half); border-radius: 7px; } /* would sit here: the chair is empty, and the name has a broken line round it */
+[data-theme="light"] #stage.m-floor.open { --away-say: .86; } /* the others step back with their chairs and their ring (--away), and their words stay at 4.5 to 1. In dark they do already */
+.said .low { color: var(--fg-3); } /* what a swap means for the ones they came with */
 @media (max-width: 1500px) { .room-foot .legend { gap: 14px; } .room-foot .lg-s { display: none; } }
 /* "Done" stands beside this row in a window that is not very tall, so it is the row's own width that counts */
 .arr-w { flex: 1; min-width: 0; display: flex; align-items: center; justify-content: space-between; gap: 16px; container-type: inline-size; }

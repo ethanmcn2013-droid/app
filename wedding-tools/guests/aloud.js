@@ -15,7 +15,7 @@ const again1 = () => { twice1 = !twice1; sayAloud(true); }; AFTER.push(sayAloud)
 
 /* the names in Add guests, in one sentence */
 const typedSay = (S) => {
-  const rows = rowsNow(S), go = rows.filter(goesIn), held = rows.filter((r) => !asks(r) && heldBack(r)), open = rows.filter(asks), n = total(go, (r) => r.people.length); if (!rows.length) return "";
+  const rows = rowsNow(S), go = rows.filter(goesIn), held = rows.filter((r) => !asks(r) && heldBack(r)), open = rows.filter(asks), n = total(go, (r) => r.people.length); if (!rows.length) return UI.add?.trim() ? "It needs a name." : "";
   if (rows.length === 1) { const [r] = rows, who = asLine(S, r).who.join(""); return asks(r) ? `${r.typed}. ${r.ask === "kids" ? "How many children, or their names?" : "Who is that, by name?"} Enter goes there.` : r.us ? "You two are on it already." : held.length ? `${list(r.same)} ${areWord(r.same.length)} on the list already.` : `${who}${n > 1 ? `, ${n} people` : ""}. Enter adds them.`; }
   return [go.length && `${count(n, "person", "people")}. Enter adds them.`, held.length && `${held.length} ${areWord(held.length)} on the list already.`, open.length && `${open.length} without ${open.length > 1 ? "names" : "a name"} yet.`].filter(Boolean).join(" ");
 };

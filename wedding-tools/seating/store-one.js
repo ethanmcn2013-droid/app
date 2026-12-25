@@ -8,11 +8,13 @@ const { Couple, clean } = CORE; // how the two of them, the wedding and the day 
 const D = CORE.seating({ document, listen: addEventListener });
 const history = [], future = []; let known = 0; // known: how many of the steps in history are in the wedding already
 const MONTH = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"], WEEK = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
-const roomNow = () => ({ tables: S.tables.map(({ grew, ...t }) => t), queue: S.queue, offer: S.offer, mine: S.mine, did: S.did, dance: S.dance, layout: S.layout, print: S.print, every: S.every, w: RW, h: RH, freed: D.room.freed, ...(S.house && { house: S.house }), ...(S.passed && { passed: true }) });
+/* The day is over, as in Guests (isOver in guests/model.js). Then the room and the sign are a memory: nobody is next up and nothing asks for a chair or an answer. Whoever was still to seat stays in what is saved (S.kept), and is there again if the day is moved */
+const isPast = () => { const { day, today } = D.S.day; return !!day && today > day; };
+const roomNow = () => ({ tables: S.tables.map(({ grew, ...t }) => t), queue: [...(S.kept || []), ...S.queue], offer: S.offer, mine: S.mine, did: S.did, dance: S.dance, layout: S.layout, print: S.print, every: S.every, w: RW, h: RH, freed: D.room.freed, ...(S.house && { house: S.house }), ...(S.passed && { passed: true }) });
 const snap = () => JSON.stringify(roomNow());
 const restore = (s) => {
   const o = JSON.parse(s);
-  const up = S.offer; S.tables = o.tables; S.queue = o.queue; S.offer = o.offer; S.mine = o.mine; S.did = o.did; S.dance = o.dance; S.layout = o.layout; S.print = o.print;
+  const up = S.offer; S.tables = o.tables; S.kept = isPast() ? o.queue : []; S.queue = isPast() ? [] : o.queue; S.offer = o.offer; S.mine = o.mine; S.did = o.did; S.dance = o.dance; S.layout = o.layout; S.print = o.print;
   RW = o.w || RW0; RH = o.h || RH0; S.house = o.house || null; S.passed = !!o.passed;
   /* nextBest goes with it: a table on the card that they didn't go on to themselves is the one that was suggested to them. S.mine is true for one they have tried, false for one they have leafed to, and not there for this one */
   for (const h of [...nextBest.keys()]) if (S.offer[h] !== up[h]) nextBest.delete(h); for (const h in S.offer) if (!(h in S.mine)) nextBest.set(h, S.offer[h]);
@@ -82,9 +84,10 @@ const redo = () => step(true, "Done again:");
 /* the wedding that is open, from its beginning. In all three, and one Undo brings all of it back */
 const startAgain = () => { save(); D.load(D.name); };
 
-/* correct a spelling, or name somebody's guest, wherever the name is showing. That is the guest list, so it is right in all three. What is only for the card (Granny) is on every print, and the list keeps the name. A card has room for forty letters */
+/* correct a spelling, or name somebody's guest, wherever the name is showing. That is the guest list, so it is right in all three. What is only for the card (Granny) is on every print, and the list keeps the name. It has as many letters as Guests keeps: sixty in the list, forty for what is only on the card. The name of a table has sixty */
+const nameRoom = (p) => (p.guest || !p.last ? 60 : 40), TABLE_ROOM = 60;
 const setPersonName = (id, v) => {
-  v = clean(v, 40); save(); if (!v || !P[id] || v === P[id].n) return false; // save: what was begun here comes first, and so does what another window has done meanwhile
+  v = clean(v, 60); save(); if (P[id]) v = clean(v, nameRoom(P[id])); if (!v || !P[id] || v === P[id].n) return false; // save: what was begun here comes first, and so does what another window has done meanwhile
   const was = P[id].n, g = P[id].guest || !P[id].last; let text = ""; // without a surname it is a name that was missing, not a spelling
   if (!mine(() => D.rename(id, v, (n, card) => ({ text: `${was} to ${v}`, said: (text = g || card ? `${was} is ${n} now, on every print.` : `Now spelled ${n}, everywhere.`), at: S.view })))) { refused(); return false; }
   mirror(); sit(); S.just = null; S.note = { text }; return true;
@@ -94,9 +97,9 @@ const setPersonName = (id, v) => {
 const inGuests = (f) => { save(); const hi = S.hi, h = mine(f); if (!h) return refused(); mirror(); sit(); if (P[hi]) S.hi = hi; S.just = null; const l = NEXT.line().slice(1); /* what followed from it, such as that dinner costs less now */ S.note = l.length ? { text: [h.said, ...l.map((x) => x.text)].join(" "), first: h.said, l: [{ text: h.said }, ...l] } : { text: h.said }; return true; };
 const answered = (id, v) => inGuests(() => D.reply(id, v, S.view)), setNeeds = (id, v) => inGuests(() => D.needs(id, v, S.view)), setApart = (a, b, on) => inGuests(() => D.apart(a, b, on, S.view));
 /* a table's new name, or the reason it can't be used */
-const tableNameProblem = (t, v) => { v = clean(v, 24); if (!v) return "A table needs a name."; const o = S.tables.find((x) => x !== t && plain(x.name) === plain(v)); return o ? `There is already a table called ${o.name}.` : ""; };
+const tableNameProblem = (t, v) => { v = clean(v, TABLE_ROOM); if (!v) return "A table needs a name."; const o = S.tables.find((x) => x !== t && plain(x.name) === plain(v)); return o ? `There is already a table called ${o.name}.` : ""; };
 const setTableName = (t, v) => {
-  v = clean(v, 24); if (v === t.name) return true;
+  v = clean(v, TABLE_ROOM); if (v === t.name) return true;
   const bad = tableNameProblem(t, v); if (bad) { S.note = { text: bad }; return false; }
   remember(`${t.name} to ${v}`); const was = t.name; t.name = v; S.note = { text: `${was} is now ${v}.` }; return true;
 };

@@ -407,7 +407,7 @@
     "--test",
     "scripts/run-app-tests.test.mjs",
     "wedding-tools/build/build.test.mjs", "wedding-tools/build/head.test.mjs", "wedding-tools/build/ground.test.mjs", "wedding-tools/build/foot.test.mjs", "wedding-tools/build/food.test.mjs", "wedding-tools/build/letters.test.mjs", "wedding-tools/build/days.test.mjs", "wedding-tools/build/seating.test.mjs", "wedding-tools/build/presses.test.mjs",
-    "wedding-tools/build/run.test.mjs", "wedding-tools/build/run-core.test.mjs",
+    "wedding-tools/build/run.test.mjs", "wedding-tools/build/run-core.test.mjs", "wedding-tools/build/save.test.mjs",
     "wedding-tools/hers/hers.test.mjs",
     "wedding-tools/host/leaves.test.mjs",
     "wedding-tools/host/host.test.mjs"

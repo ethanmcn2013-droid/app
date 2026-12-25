@@ -427,15 +427,15 @@ test("only on the day, wherever the wedding is, and only what is in it", async (
 test("once the day has been, no guest's name, food or seat is on anybody's page any more, whatever it asks or presses", async () => {
   const { db, now, aoife, send } = await onTheDay(), hour = 3600, night = now + 13 * hour, after = now + 40 * hour;
   const get = async (at: number) => { const answer = await sheet.sheetByLink(db, aoife, null, false, at); assert.ok(answer.ok && answer.sheet); return answer; };
-  const names = (s: RunSheet) => [s.food, s.needs, s.tables].map((l) => l.length > 0), there = await get(night), gone = await get(after);
-  assert.deepEqual([names(there.sheet!), names(gone.sheet!)], [[true, true, true], [false, false, false]]);
-  assert.deepEqual({ ...gone.sheet, food: 0, needs: 0, tables: 0 }, { ...there.sheet, food: 0, needs: 0, tables: 0 }, "the hours, who does what and whom to ring stay");
+  const names = (s: RunSheet) => [s.food, s.needs, s.tables, s.loose ?? []].map((l) => l.length > 0), there = await get(night), gone = await get(after);
+  assert.deepEqual([names(there.sheet!), names(gone.sheet!)], [[true, true, true, true], [false, false, false, false]]);
+  assert.deepEqual({ ...gone.sheet, food: 0, needs: 0, tables: 0, loose: 0 }, { ...there.sheet, food: 0, needs: 0, tables: 0, loose: 0 }, "the hours, who does what and whom to ring stay");
   assert.deepEqual(await sheet.sheetByLink(db, aoife, gone.rev, true, after), { ok: true, rev: gone.rev }, "a page that has the newest still only hears so");
   // Refused because it is over, because it is nonsense, and one of the day itself that had no signal until now.
   for (const [press, why] of [[{ done: ["flowers", 604] }, "over"], [{ nonsense: true }, "invalid"], [{ done: ["flowers", 604], ago: 40 * hour }, null], [{ done: ["flowers", 600], ago: 41 * hour }, null]] as const) {
     const answer = await send(aoife, press, after);
     assert.ok("sheet" in answer && answer.sheet);
-    assert.deepEqual([answer.ok ? null : answer.why, names(answer.sheet)], [why, [false, false, false]], JSON.stringify(press));
+    assert.deepEqual([answer.ok ? null : answer.why, names(answer.sheet)], [why, [false, false, false, false]], JSON.stringify(press));
   }
 });
 

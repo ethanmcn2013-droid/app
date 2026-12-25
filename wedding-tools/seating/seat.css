@@ -9,7 +9,7 @@
 .hh { --sh: 88px; --st: 24px; --sr: 28px; }
 .sign-spot { position: absolute; top: var(--st); right: var(--sr); height: var(--sh); aspect-ratio: 594 / 841; visibility: hidden; pointer-events: none; }
 .tsign { position: absolute; z-index: 3; left: 0; top: 0; transform-origin: 0 0; transition: translate 120ms var(--ease), opacity 120ms var(--ease); }
-.tsign[hidden] { display: none; }
+.tsign[hidden] { display: none; } .tsign.soon, .tsign.soon + .sign-cap { visibility: hidden; }
 .hh:not(.fin) .tsign:not(:hover, :focus-visible, :has(+ .sign-cap:hover)) { opacity: .8; }
 .sign-cap { position: absolute; z-index: 3; top: calc(var(--st) + var(--sh)); right: var(--sr); width: calc(var(--sh) * .7063); height: 24px; padding-top: 4px; display: flex; justify-content: center; font-size: 13px; line-height: 18px; color: var(--fg-2); white-space: nowrap; cursor: pointer; } .tsign[hidden] + .sign-cap, .fin .sign-cap { display: none; }
 /* on its way between the card and Print it is in one place only, over everything */
@@ -89,7 +89,7 @@
 .right { container-type: inline-size; }
 .lk2 { display: flex; gap: 20px; }
 /* off: no fill. On: a tick and a fill nobody can take for the pointer's. One width, so nothing beside it moves */
-.every { min-width: 124px; } .every[aria-pressed="true"] { background: var(--chosen) !important; }
+.every { min-width: 112px; } @media (min-width: 901px) { .btn.every { height: 32px; min-height: 32px; padding: 0 12px; border-radius: 8px; font-size: 14px; line-height: 20px; font-weight: 500; } .legend + .every { flex: none; } } .every[aria-pressed="true"] { background: var(--chosen) !important; }
 /* what a press on a table does is said as a whole or not at all: where it finds no room beside the numbers it falls on a second line, which nobody sees */
 @media (min-width: 1280px) { .seat .r-head .hint:not(.need) { flex: 1 1 0; min-width: 0; height: 20px; overflow: hidden; display: flex; flex-wrap: wrap; justify-content: flex-end; } .seat .r-head .hint:not(.need)::before { content: ""; height: 20px; } }
 @container (max-width: 420px) { .r-head .gl-n .tail { display: none; } }
@@ -98,7 +98,7 @@
 .r-head { flex: none; display: flex; justify-content: space-between; align-items: center; gap: 20px; height: 20px; margin-top: 4px; font-size: var(--read); line-height: 20px; color: var(--fg-2); white-space: nowrap; }
 :is(.gl-n, .fin-cap) b { color: var(--fg); }
 .grid-area { flex: 1; min-height: 0; margin: 12px 0; }
-.seat .legend { justify-content: center; height: 32px; padding: 6px 0; margin: -6px 0 8px; flex-wrap: wrap; overflow: hidden; }
+.seat .legend { justify-content: center; height: 32px; padding: 6px 0; margin: -6px 0 8px; flex-wrap: wrap; overflow: hidden; } @media (min-width: 901px) { #seatLegend { display: flex; justify-content: center; gap: 24px; } #seatLegend > .legend { flex: 0 1 auto; min-width: 0; } #seatLegend > .every { margin: -6px 0 8px; } }
 .prog { display: flex; align-items: center; gap: 16px; min-width: 0; }
 .prog p { white-space: nowrap; }
 

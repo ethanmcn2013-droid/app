@@ -45,7 +45,7 @@ const typedRows = (S) => {
 };
 const fieldEl = (S) => {
   const rows = rowsNow(S), n = total(rows.filter(goesIn), (r) => r.people.length); // "Evening only" is there from the start: that nobody has said when the evening begins doesn't mean that nobody comes for it
-  return `<div class="fw" data-k="fw"${((t) => (t ? ` data-says="${esc(t)}"` : ""))(typedSay(S))}><textarea data-k="add"${rideOn("add")} data-grows="box" data-type="add" data-enter="add" data-esc="noadd" rows="1" aria-label="Who would you like there?" placeholder="Type their names" autocomplete="off" spellcheck="false">${esc(UI.add || "")}</textarea><p class="hint" data-k="how"${rideOn("how")}><span class="nobr">Like Tom Daly + guest + 2 children.</span> <span class="nobr">Or paste a list.</span></p>
+  return `<div class="fw" data-k="fw"${((t) => (t ? ` data-says="${esc(t)}"` : ""))(typedSay(S))}><textarea data-k="add"${rideOn("add")} data-grows="box" data-type="add" data-enter="add" data-esc="noadd" rows="1" aria-label="Who would you like there?" placeholder="Type their names" autocomplete="off" spellcheck="false">${esc(UI.add || "")}</textarea><p class="hint" data-k="how"${rideOn("how")}>${UI.add?.trim() && !rows.length ? "It needs a name." : `<span class="nobr">Like Tom Daly + guest + 2 children.</span> <span class="nobr">Or paste a list.</span>`}</p>
 <div class="ago" data-k="ago"${rideOn("ago")}><label class="tk ev" data-k="ev"><input type="checkbox" data-k="eve" data-type="eve"${UI.eve ? " checked" : ""}><span>Evening only</span></label>${btn(!n ? "Add" : `Add ${count(n, "person", "people")}`, "add", { k: "addb", cls: n ? "pri" : "", off: !n, key: n ? "Enter" : "" })}</div></div>`;
 };
 const addEl = (S) => {

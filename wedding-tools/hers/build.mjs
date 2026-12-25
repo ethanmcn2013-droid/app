@@ -12,7 +12,7 @@ export const server = () => ["draw.js", "gone.js", "server.js"].map(read).join("
 /* A phone from 2022 knows all of it. An older one gets the same page without the sizes that go by the box (hers.css has others for it) */
 const FOR = { target: ["safari14", "chrome90", "firefox90"], supported: { destructuring: true } }, inPage = (js) => js.replace(/<\/(script)/gi, "<\\/$1").replace(/<!--/g, "<\\!--").trim();
 const small = async (js, o = {}) => { const r = await esbuild.transform(js, { minify: true, treeShaking: true, format: "iife", legalComments: "none", charset: "utf8", ...FOR, ...o }); if (r.warnings.length) throw new Error(r.warnings.map((w) => `${w.text} (${w.location?.lineText?.slice(0, 80)})`).join("\n")); return inPage(r.code); };
-const styles = async (l) => (await esbuild.transform(l.map(read).join("\n"), { loader: "css", minify: true, ...FOR })).code.trim();
+const styles = async (l, o = (t) => t) => (await esbuild.transform(o(l.map(read).join("\n")), { loader: "css", minify: true, ...FOR })).code.trim(), byPhone = (t) => t.replace(/^\.hers\[data-look="dark"\] \{[^}]*\}/m, ""); // on her own page the look is the phone's, so what is only for the drawn phone in the tool stays at home
 /* Geist in the pieces that next/font makes of it: the same list as in reply/build.mjs */
 const PIECES = [
   ["latin", "U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD"],
@@ -24,7 +24,7 @@ const letters = () => PIECES.map(([name, range]) => ({ name, range, from: range.
 const hash = (js) => `sha256-${createHash("sha256").update(js).digest("base64")}`;
 /** Everything there is, and `text`: the file made/hers.js. */
 export const all = async () => {
-  const first = await small(read("first.js"), { format: undefined, target: "es2015" }), script = await small(phone()), css = await styles(["hers.css", "page.css"]), look = await styles(["hers.css"]), worker = await small(read("worker.js")), js = JSON.stringify;
+  const first = await small(read("first.js"), { format: undefined, target: "es2015" }), script = await small(phone()), css = await styles(["hers.css", "page.css"], byPhone), look = await styles(["hers.css"]), worker = await small(read("worker.js")), js = JSON.stringify;
   const text = `/* made by wedding-tools/hers/build.mjs out of the parts beside it. Change those */\nconst CSS = ${js(css)}, LOOK = ${js(look)}, FIRST = ${js(first)}, SCRIPT = ${js(script)}, WORKER = ${js(worker)}, HASHES = ${js([hash(first), hash(script)])}, LETTERS = ${js(letters())};\n/** The page of whoever has the sheet */\nexport const makeHers = () => {\n"use strict";\n${server()}\n};\n`;
   return { first, script, css, worker, text };
 };

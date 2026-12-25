@@ -57,6 +57,8 @@ export type RunSheet = {
   food: { name: string; eats: string; allergy: boolean; table: string | null }[];
   needs: { name: string; needs: string; table: string | null }[];
   tables: { name: string; who: string[] }[];
+  /** Who comes to dinner and has no table yet. Only an answer to a search on the page, and empty whenever `tables` is. */
+  loose?: string[];
   /** Everybody who is booked and has a number. `name`: "Flowers". `id`: which thing of the day is theirs. */
   calls: (RunCall & { name: string; id: string | null })[];
   list: RunSheetThing[];

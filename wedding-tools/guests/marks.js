@@ -114,7 +114,7 @@ let counting = false; const countNow = () => { if (counting) return; counting = 
 /* ---------- what stands in the middle ---------- */
 const midText = (S, f = facts(S)) => {
   const early = !f.yes, n = early ? f.dinnerMost : f.dinnerNow, eve = early ? f.eveningMost : f.eveningYes, place = S.place || "The venue"; if (!f.guests) return { n: 2, say: "Just you two, so far", more: "" };
-  return { n, say: early ? "for dinner, if everybody comes" : "coming to dinner", eve: !f.seatsShort && eve > 0, nEve: !early && !f.seatsShort && eve, more: f.seatsShort ? `${place} seats ${f.seats}, ${f.seatsShort} too few` : eve ? `and ${eve} more for the evening` : early ? (f.seats ? `${place} seats ${f.seats}` : "") : !(f.waiting + f.notInvited) ? "Everybody has replied" : !f.dayOpen && !isOver(S) ? "Everybody for dinner has replied" : "" };
+  return { n, say: early ? "for dinner, if everybody comes" : isOver(S) ? "were at dinner" : "coming to dinner", eve: !f.seatsShort && eve > 0, nEve: !early && !f.seatsShort && eve, more: f.seatsShort ? `${place} seats ${f.seats}, ${f.seatsShort} too few` : eve ? `and ${eve} more for the evening` : early ? (f.seats ? `${place} seats ${f.seats}` : "") : !(f.waiting + f.notInvited) ? "Everybody has replied" : !f.dayOpen && !isOver(S) ? "Everybody for dinner has replied" : "" };
 };
 /* how many it will be when nobody says no. It stands under No reply yet, and in the ring while that tab is pointed at */
 const mostText = (S, f = facts(S)) => (f.yes && f.dayOpen && !isOver(S) ? `${f.dinnerMost} if ${lastOnes(S).replace(/<[^>]*>/g, "") || "everybody says yes"}` : "");

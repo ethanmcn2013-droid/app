@@ -10,7 +10,7 @@
    9  Letters in a field are 16 or more, what is pressed is 44, and nothing waits for a pointer.
    10 The same words in the same order as at a computer, one thing at a time. */
 @media (max-width: 900px) {
-  :root { --cp: 0px; --lr: 16px; --hh: 48px; --row: 56px; --ht: 26px; --h2: 34px; --h3: 24px; --rg: 112px; --ra: 0px; --ru: 0px; --rl: 44px; --mid: 0px; --ring1: 250px; }
+  :root { --cp: 0px; --lr: 16px; --hh: 48px; --row: 56px; --ht: 26px; --h2: 34px; --h3: 24px; --rg: 112px; --ra: 0px; --ru: 0px; --rl: 44px; --mid: 0px; --ring1: 260px; /* as large as Money's */ }
   .content { padding-bottom: var(--bar, 0px); }
   .two-c { display: flex; margin: 0; max-width: none; } .left { flex: 1; min-width: 0; padding: 0; }
   .lst { margin: 0; padding: 0 16px calc(24px + var(--foot)); overflow: hidden auto; } :is(.lst, .col)::-webkit-scrollbar { display: none; }
@@ -79,7 +79,7 @@
 /* a narrow phone: the ring gives way, so that its words stand in one line, and so do the ones beside the answers */
 @media (max-width: 380px) { .ph-page .pr > .q { grid-template-columns: 92px 106px; } .ph-page .pr > .q > button { font-size: 14px; } }
 @media (max-width: 389px) {
-  :root { --rg: 96px; --ring1: 232px; } .stand, .stand:has(.rof.long) { column-gap: 12px; } .rof { padding-left: 18px; } .rof.long { letter-spacing: -.02em; } .hb { column-gap: 8px; } .hn { letter-spacing: -.01em; }
+  :root { --rg: 96px; --ring1: 240px; } .stand, .stand:has(.rof.long) { column-gap: 12px; } .rof { padding-left: 18px; } .rof.long { letter-spacing: -.02em; } .hb { column-gap: 8px; } .hn { letter-spacing: -.01em; }
   .pr > .q { grid-template-columns: 86px 110px; gap: 6px; width: 202px; } .ln { grid-template-columns: 72px minmax(0, 1fr) auto; column-gap: 8px; }
 }
 /* a phone on its side: the number and the ring keep the left, and the list moves beside them. A page is no wider than its lines can be read */

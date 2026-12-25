@@ -1,6 +1,6 @@
 /* ===== the run sheet: the wedding day, hour by hour. Nothing about the screen =====
    What is kept is W.run, and only what somebody typed, moved, took out or gave away here (CONTRACT.md says it field by field):
-     list    [{ id, at, long, what, where, who, note, gone }]   what isn't usual about the day, and their own things. at: minutes after midnight, or "ceremony-60", "evening+30": then it moves along with that
+     list    [{ id, at, long, what, where, who, note, gone }]   what isn't usual about the day, and their own things. at: a number, the minutes after midnight: somebody typed or turned this hour themselves, so it stays when the ceremony or the evening moves. Or "ceremony-60", "evening+30": nobody said it, it was only taken along or kept where it was, and it moves along with that
      given   [{ id, name, on }]                                 who has the sheet
      live    { on, done: { id: minute }, late: null | { from, by, who } }   the day itself. who: the id of whoever pressed it on their phone, and not there when nobody knows
      without ["tables", "food"], one of them, both or none: what doesn't go along to who has it. It is always there, so that each of the two can leave something out at the same time, and both are left out
@@ -14,16 +14,17 @@
      onDay(W, ask, who)  the wedding with what somebody ticked off, or how late they are. Only live is another one. null: that isn't allowed
    dayOf(W) gives
      { asks,                              the first thing to ask: "hour" when nobody has said when the ceremony is, in words one can read. Then all of it stands around 2 o'clock. null: nothing
+       been, open,                        the wedding is over: then nothing is open and nothing is asked any more. And the ids of what is still open, for the page and for the paper: nobody is booked, or somebody has no chair
        at, evening,                       the ceremony and the evening guests, in minutes
        list, out,                         the things of the day in their order, and those that were taken out
-       dinner: { n, children, waiting }, later: { n, waiting }, food, needs, tables, noChair,     how many eat and how many more come in the evening, who can't eat what, who needs what, who sits where, who said yes and has no chair
+       dinner: { n, children, waiting }, later: { n, waiting }, food, needs, tables, noChair,     how many eat and how many more come in the evening, who can't eat what, who needs what, who sits where, who said yes and has no chair (loose: their ids. On her page they are found by name)
        calls,                             everybody who has a number: [{ name, who, phone, id }], in words that may leave the house (bookOut). id: their thing in the list, or null
        given, without, late, usual, stands }   who has it, what they don't get, how late they are, the usual minute of each usual thing, and which of those are there without anybody saying so
    and each thing
      { id, own,                           own: one of theirs, and none of the usual ones
        at, plan, late,                    when it is. plan: when it was planned, and late: so many minutes later, on the day
        long, end,                         how long it takes
-       usual, by, on, fixed,              usual: nobody has said this time. by: who has: "run" here, "guests" the hour in the details of the day, "money" the supplier's note.  on: what it hangs on, "ceremony", "evening" or null.  fixed: others were told this hour, so it stays when the rest moves
+       usual, by, on, fixed, theirs,      usual: nobody has said this time, also when it was taken along by another one. theirs: they typed or turned it themselves, and then it only moves when they move it. by: who has: "run" here, "guests" the hour in the details of the day, "money" the supplier's note.  on: what it hangs on, "ceremony", "evening" or null.  fixed: others were told this hour, so it stays when the rest moves
        what, the, where, who, note,       the: what it is called inside a sentence, "the flowers", or as they wrote it. who: [{ id, name, out }]. out: they can't come
        book,                              null, or { name, who, phone, booked, cost }: the cost in Money it belongs to. booked: false when nobody is yet. cost: its id there, or null when there is none
        n, done } */
@@ -32,29 +33,29 @@ const NONE = { list: [], given: [], live: { on: null, done: {}, late: null }, wi
 
 /* ---------- a usual day ----------
    by: so many minutes from what it hangs on. Between the ceremony and the evening guests it gets closer together when there is less time than usual. first: never earlier than that
-   the: inside a sentence.   is: "is" or "are" before "at 3 o'clock", and nothing when there is a verb in it.   book: what the cost is called in Money.   names: what else somebody may call it */
+   the: inside a sentence.   is: "is" or "are" before "at 3 o'clock", and nothing when there is a verb in it.   book: what the cost is called in Money.   names: its plain short form, and nothing else. "Bouquets at 1, Lisa" and "Toasts at 5" are things of their own: whoever writes another word means another thing */
 const USUAL = [
   { id: "hair", what: "Hair and make-up", the: "hair and make-up", is: "is", on: "ceremony", by: -330, first: 390, long: 210, book: /hair|make.?up|beaut/i, names: "hair|make-up|makeup|hair and makeup" },
-  { id: "flowers", what: "Flowers arrive", the: "the flowers", on: "ceremony", by: -240, first: 480, long: 15, book: /flower|flor(?:ist|al)|bouquet/i, names: "flowers|florist|bouquets" },
-  { id: "cake", what: "Cake arrives", the: "the cake", on: "ceremony", by: -180, first: 510, long: 15, book: /cake/i, names: "cake|cake delivery" },
-  { id: "dress", what: "Getting dressed", the: "getting dressed", is: "is", on: "ceremony", by: -90, long: 30, names: "get dressed|dress|dress on" },
-  { id: "photographer", what: "Photographer arrives", the: "the photographer", on: "ceremony", by: -60, long: 0, book: /photo/i, names: "photographer" },
-  { id: "car", what: "The car", the: "the car", is: "is", on: "ceremony", by: -45, long: 15, book: /transport|\bcars?\b|limo|bus|coach|taxi/i, names: "car|cars|wedding car|transport" },
-  { id: "guests", what: "Guests arrive", the: "the guests", on: "ceremony", by: -30, long: 30, names: "guests|arrivals" },
-  { id: "ceremony", what: "Ceremony", the: "the ceremony", is: "is", on: "ceremony", by: 0, long: 40, book: /ceremony|celebrant|registrar|church|priest/i, names: "service|mass" },
-  { id: "photos", what: "Family photos", the: "the family photos", is: "are", on: "ceremony", by: 40, long: 30, names: "photos|group photos|photographs" },
+  { id: "flowers", what: "Flowers arrive", the: "the flowers", on: "ceremony", by: -240, first: 480, long: 15, book: /flower|flor(?:ist|al)|bouquet/i, names: "flowers|flower" },
+  { id: "cake", what: "Cake arrives", the: "the cake", on: "ceremony", by: -180, first: 510, long: 15, book: /cake/i, names: "cake" },
+  { id: "dress", what: "Getting dressed", the: "getting dressed", is: "is", on: "ceremony", by: -90, long: 30, names: "get dressed|dressing" },
+  { id: "photographer", what: "Photographer arrives", the: "the photographer", on: "ceremony", by: -60, long: 0, book: /photo/i, names: "photographer|photographers" },
+  { id: "car", what: "The car", the: "the car", is: "is", on: "ceremony", by: -45, long: 15, book: /transport|\bcars?\b|limo|bus|coach|taxi/i, names: "car|cars" },
+  { id: "guests", what: "Guests arrive", the: "the guests", on: "ceremony", by: -30, long: 30, names: "guests" },
+  { id: "ceremony", what: "Ceremony", the: "the ceremony", is: "is", on: "ceremony", by: 0, long: 40, book: /ceremony|celebrant|registrar|church|priest/i, names: "wedding ceremony" },
+  { id: "photos", what: "Family photos", the: "the family photos", is: "are", on: "ceremony", by: 40, long: 30, names: "photos|family photo" },
   { id: "onward", what: "On to the venue", the: "the way to the venue", is: "is", on: "ceremony", by: 70, long: 20, book: /transport|\bcars?\b|limo|bus|coach|taxi/i, names: "to the venue" },
-  { id: "drinks", what: "Drinks", the: "the drinks", is: "are", on: "ceremony", by: 60, long: 90, names: "drinks reception|reception|champagne reception|canapes" },
-  { id: "tables", what: "Everybody to their table", the: "getting everybody to their table", on: "ceremony", by: 150, long: 15, names: "to their tables|everybody to their tables|call to dinner|seated|guests seated" },
-  { id: "speeches", what: "Speeches", the: "the speeches", is: "are", on: "ceremony", by: 165, long: 30, names: "toasts" },
-  { id: "dinner", what: "Dinner", the: "dinner", is: "is", on: "ceremony", by: 195, long: 120, book: /dinner|cater|food|meal/i, names: "meal|wedding breakfast|dinner is served" },
+  { id: "drinks", what: "Drinks", the: "the drinks", is: "are", on: "ceremony", by: 60, long: 90, names: "drinks reception" },
+  { id: "tables", what: "Everybody to their table", the: "getting everybody to their table", on: "ceremony", by: 150, long: 15, names: "tables|to their tables|everybody to their tables" },
+  { id: "speeches", what: "Speeches", the: "the speeches", is: "are", on: "ceremony", by: 165, long: 30, names: "speech" },
+  { id: "dinner", what: "Dinner", the: "dinner", is: "is", on: "ceremony", by: 195, long: 120, book: /dinner|cater|food|meal/i, names: "wedding dinner" },
   { id: "cut", what: "The cake is cut", the: "cutting the cake", on: "evening", by: -30, long: 15, names: "cake is cut|cake cut|cut cake|cut the cake|cutting the cake|cake cutting" },
-  { id: "evening", what: "Evening guests", the: "the evening guests", is: "are", on: "evening", by: 0, long: 0, names: "evening guests arrive|evening reception|afters" },
+  { id: "evening", what: "Evening guests", the: "the evening guests", is: "are", on: "evening", by: 0, long: 0, names: "evening guests arrive" },
   { id: "dance", what: "First dance", the: "the first dance", is: "is", on: "evening", by: 30, long: 10, book: /music|\bband\b|\bdj\b|disco/i, names: "1st dance" },
-  { id: "leaves", what: "Photographer leaves", the: "the photographer leaving", on: "evening", by: 60, long: 0, names: "photographer goes|photographer finishes" },
-  { id: "last", what: "Last song", the: "the last song", is: "is", on: null, by: 1500, long: 0, names: "last dance|music ends|carriages" },
+  { id: "leaves", what: "Photographer leaves", the: "the photographer leaving", on: "evening", by: 60, long: 0, names: "photographer goes" },
+  { id: "last", what: "Last song", the: "the last song", is: "is", on: null, by: 1500, long: 0, names: "the last song" },
 ], OF = new Map(USUAL.map((u, i) => [u.id, { ...u, i }])), bareWords = (t) => G.fold(t).replace(/^(the|our) /, "");
-/* the usual thing these words mean. Written down at the first question: this part is read before there is anything to fold a name with */
+/* the usual thing these words mean: its very name, or the plain short form of it. Written down at the first question: this part is read before there is anything to fold a name with */
 const NAMED = new Map(), usualBy = (words) => { if (!NAMED.size) for (const u of USUAL) for (const n of [u.what, ...u.names.split("|")]) NAMED.set(bareWords(n), u.id); return NAMED.get(bareWords(words || "")) || null; };
 const five = (n) => Math.round(n / 5) * 5, between = (n, a, b) => Math.min(b, Math.max(a, n)), CHURCH = /church|chapel|cathedral|abbey|parish|regist(?:ry|er)|city hall|\bst\b\.?/i;
 
@@ -63,8 +64,9 @@ const hoursOf = (day) => {
   const said = hourOf(day.at, "day"), late = hourOf(day.eveningAt, "evening"), at = said ?? 840, usual = between(at + 360, 1140, Math.max(at + 150, 1290)), evening = late ?? usual;
   return { at, evening, told: said !== null, eveningTold: late !== null, k: between(evening - at, 150, 360) / 360, ends: Math.max(evening, at + 150) }; // ends: dinner needs its time, also when the evening guests come early
 };
+/* The ceremony and the evening guests stand exactly where somebody has said, however little time there is between them. Only what we put around them gets closer together */
 const usually = (u, h, photo) => {
-  if (u.id === "photographer" && photo) return photo.from; if (u.id === "leaves" && photo) return photo.to; if (u.id === "last") return h.ends + 120 < u.by ? u.by : Math.min(LAST, h.ends + 180);
+  if (u.id === "ceremony") return h.at; if (u.id === "photographer" && photo) return photo.from; if (u.id === "leaves" && photo) return photo.to; if (u.id === "last") return h.ends + 120 < u.by ? u.by : Math.min(LAST, h.ends + 180);
   if (u.id === "evening") return h.evening; if (u.on === "evening") return h.ends + (u.by < 0 && h.k < .7 ? -15 : u.by); return u.by < 0 ? Math.max(u.first && h.at > u.first + 60 ? u.first : 0, h.at + u.by) : h.at + after(u, h.k);
 };
 /* Less time than usual until the evening guests: that comes off the drinks, which have an hour and a half. Nothing begins before the ceremony is over, and the tables and the speeches keep their time before dinner. Only when it is very tight all of it gets closer together */
@@ -92,10 +94,10 @@ const bookOut = (c, id = null) => { const phone = numberOf(c?.phone), who = outw
 const finder = (W) => { const by = new Map(W.people.households.flatMap((h) => h.people.map((p) => [p.id, { id: p.id, name: fullOf(h, p), out: p.reply === "no" }]))); Couple.seats(W.day).forEach((n, i) => by.set(PAIR[i], { id: PAIR[i], name: n, out: false })); return (id) => by.get(id) || null; };
 const fullOf = (h, p) => (p.first ? `${p.first} ${p.last}`.trim() : G.called(h, p)), nameOfId = (W, id) => finder(W)(id)?.name || "";
 const folk = (W) => {
-  const at = new Map(W.room.tables.flatMap((t) => t.seats.flatMap((id) => (id ? [[id, t.name]] : [])))), all = [...W.people.us.map((p, i) => ({ id: PAIR[i], name: Couple.seats(W.day)[i], ...p, reply: "yes", needs: null })), ...[...mayCome(W.people).values()].map(({ h, p }) => ({ ...p, name: fullOf(h, p) }))], name = new Map(all.map((p) => [p.id, p.name])), table = (p) => at.get(p.id) || null, sure = new Set(all.filter((p) => p.reply === "yes").map((p) => p.id)); // on the sign stands who said yes, and so it is here: whoever hasn't answered may have a chair, but "dinner for 60" with 67 names beside it would make somebody count again
+  const at = new Map(W.room.tables.flatMap((t) => t.seats.flatMap((id) => (id ? [[id, t.name]] : [])))), all = [...W.people.us.map((p, i) => ({ id: PAIR[i], name: Couple.seats(W.day)[i], ...p, reply: "yes", needs: null })), ...[...mayCome(W.people).values()].map(({ h, p }) => ({ ...p, name: fullOf(h, p) }))], name = new Map(all.map((p) => [p.id, p.name])), table = (p) => at.get(p.id) || null, sure = new Set(all.filter((p) => p.reply === "yes").map((p) => p.id)), free = at.size > 2 ? all.filter((p) => p.reply === "yes" && !at.has(p.id)) : []; // on the sign stands who said yes, and so it is here: whoever hasn't answered may have a chair, but "dinner for 60" with 67 names beside it would make somebody count again
   return {
     food: all.filter((p) => p.diet || p.allergy).map((p) => ({ id: p.id, name: p.name, eats: [p.allergy, p.diet].filter(Boolean).join(", "), allergy: !!p.allergy, table: table(p) })), needs: all.filter((p) => p.needs).map((p) => ({ id: p.id, name: p.name, needs: p.needs, table: table(p) })),
-    tables: W.room.tables.filter((t) => t.seats.some((id) => sure.has(id))).map((t) => ({ id: t.id, name: t.name, ids: t.seats.filter((id) => sure.has(id)), who: t.seats.filter((id) => sure.has(id)).map((id) => name.get(id)) })), noChair: at.size > 2 ? all.filter((p) => p.reply === "yes" && !at.has(p.id)).map((p) => p.name) : [],
+    tables: W.room.tables.filter((t) => t.seats.some((id) => sure.has(id))).map((t) => ({ id: t.id, name: t.name, ids: t.seats.filter((id) => sure.has(id)), who: t.seats.filter((id) => sure.has(id)).map((id) => name.get(id)) })), noChair: free.map((p) => p.name), loose: free.map((p) => p.id),
   };
 };
 
@@ -109,20 +111,20 @@ const workOut = (W) => {
   const later = f.eveningYes || f.eveningWaiting || f.eveningNotInvited, some = (u) => (u.id === "onward" ? two : u.id === "evening" ? h.eveningTold && !!W.day.eveningAt || later : true);
   const one = (id) => {
     const u = OF.get(id), x = had.get(id) || { id }, own = !u, told = id === "ceremony" ? h.told && "guests" : id === "evening" ? h.eveningTold && "guests" : /^(photographer|leaves)$/.test(id) && photo ? "money" : null, moved = x.at !== undefined && id !== "ceremony" && id !== "evening", plan = moved ? minuteOf(x.at, h) : usual[id];
-    const by = moved ? "run" : told || null, fixed = id === "guests" || id === "evening" || !moved && by === "money", done = live.done[id] ?? null, late = live.late && done === null && !fixed && plan >= live.late.from ? live.late.by : 0, long = x.long ?? u?.long ?? 0, c = u?.book ? costOf(W, u.book) : null;
+    const theirs = moved && typeof x.at === "number", by = theirs ? "run" : moved ? null : told || null, fixed = id === "guests" || id === "evening" || !moved && by === "money", done = live.done[id] ?? null, late = live.late && done === null && !fixed && plan >= live.late.from ? live.late.by : 0, long = x.long ?? u?.long ?? 0, c = u?.book ? costOf(W, u.book) : null;
     return {
-      id, own, at: plan + late, plan, late, long, end: plan + late + long, usual: by === null, by, on: moved ? AT.exec(x.at)?.[1] || null : own || told === "money" ? null : u.on, fixed,
+      id, own, at: plan + late, plan, late, long, end: plan + late + long, usual: by === null, by, on: moved ? AT.exec(x.at)?.[1] || null : own || told === "money" ? null : u.on, fixed, theirs,
       what: x.what || (id === "dress" && Couple.known(W.day) ? `${W.day.couple[0]} gets dressed` : id === "onward" && place ? `On to ${place}` : u.what), the: x.what || u.the, where: x.where || (id === "ceremony" && two ? there : ""), who: (x.who || []).map(find).filter(Boolean), note: x.note || "", gone: !!x.gone,
       book: u?.book ? bookOf(c, KIND[id]) : null, n: id === "dinner" || id === "tables" ? n.adults + n.children : id === "evening" ? f.eveningYes : null, done,
     };
   };
   const all = [...USUAL.filter((u) => some(u) || had.has(u.id)).map((u) => one(u.id)), ...run.list.filter((x) => !OF.has(x.id) && x.what && x.at !== undefined).map((x) => one(x.id))], place1 = new Map(all.map((x, i) => [x.id, i])), list = all.filter((x) => !x.gone).sort((a, b) => a.at - b.at || place1.get(a.id) - place1.get(b.id));
   const calls = [], met = new Set(), call = (c, id) => { const o = bookOut(c, id); if (!o || met.has(o.who)) return; met.add(o.who); calls.push(o); }; for (const x of list) if (x.book?.who) call(x.book, x.id); for (const c of W.money.costs) if (c.state === "agreed" && !NOTTHERE.test(c.name)) call(c, null);
-  const { food, needs, tables, noChair } = folk(W);
-  return { asks: h.told ? null : "hour", at: h.at, evening: h.evening, list, out: all.filter((x) => x.gone), dinner: { n: n.adults + n.children, children: n.children, waiting: n.adultsWaiting + n.childrenWaiting }, later: { n: f.eveningYes, waiting: f.eveningWaiting + f.eveningNotInvited }, food, needs, tables, noChair, calls, given: run.given, without: run.without || [], late: live.late, usual, stands: USUAL.filter(some).map((u) => u.id) };
+  const { food, needs, tables, noChair, loose } = folk(W), been = !!W.day.day && !!W.day.today && W.day.today > W.day.day, open = been ? [] : list.filter((x) => (x.book ? !x.book.who : x.id === "tables" && noChair.length > 0)).map((x) => x.id);
+  return { asks: h.told || been ? null : "hour", been, open, at: h.at, evening: h.evening, list, out: all.filter((x) => x.gone), dinner: { n: n.adults + n.children, children: n.children, waiting: n.adultsWaiting + n.childrenWaiting }, later: { n: f.eveningYes, waiting: f.eveningWaiting + f.eveningNotInvited }, food, needs, tables, noChair, loose, calls, given: run.given, without: run.without || [], late: live.late, usual, stands: USUAL.filter(some).map((u) => u.id) };
 };
-/* What goes along when somebody moves this one and what comes after it: up to the next hour that others were told, which is the ceremony, the evening guests, or the end of the night. Those stay, and so does what hangs on the evening guests */
-const behind = (D, id) => { const i = D.list.findIndex((x) => x.id === id), l = D.list.slice(i + 1), end = l.findIndex((x) => ["ceremony", "evening", "last"].includes(x.id)); return i < 0 ? [] : l.slice(0, end < 0 ? l.length : end).filter((x) => !x.fixed && (x.on !== "evening" || D.list[i].on === "evening")).map((x) => x.id); };
+/* What goes along when somebody moves this one and what comes after it: up to the next hour that others were told, which is the ceremony, the evening guests, or the end of the night. Those stay, and so does what hangs on the evening guests, and every hour they typed themselves: that is a promise to somebody. typed: exactly those that stay for that reason */
+const behind = (D, id, typed = false) => { const i = D.list.findIndex((x) => x.id === id), l = D.list.slice(i + 1), end = l.findIndex((x) => ["ceremony", "evening", "last"].includes(x.id)); return i < 0 ? [] : l.slice(0, end < 0 ? l.length : end).filter((x) => !x.fixed && x.theirs === typed && (x.on !== "evening" || (D.list[i].on || OF.get(id)?.on) === "evening")).map((x) => x.id); };
 /* "Drinks are at 3:15", "Flowers arrive at 10 o'clock": the thing with its hour, as the start of a sentence. Their own words are taken as they are: "Granny's lift is at 1 o'clock", "Collect the rings at noon" */
 const DOING = /^(?:collect|pick|bring|set|put|call|take|get|light|meet|leave|go|check|give|ring|move|hand|tell|drop|open|close|start|serve|cut|turn|pack|feed|walk|drive|order|on to) | (?:gets?|arrives?|leaves?|goes|collects?|brings?|picks?|sets?|takes?|drives?|meets?|is|are|comes?|begins?|starts?|ends?|needs?|wants?|has|have|will|must|can|sings?|plays?|reads?|says?|speaks?|calls?|rings?|gives?|tells?|opens?|closes?|turns?|moves?|helps?|walks?|waits?|eats?|does|do|makes?|puts?|lights?|cuts?|serves?|drops?|hands?|checks?|sits?|stands?) /i, PLENTY = ["flowers", "guests", "photos", "drinks", "speeches", "evening"];
 const isMany = (x) => (x.own || x.the === x.what ? /[^su'’]s$/i.test(x.what) && !/^(?:the |a |an )?\S+['’]s /i.test(x.what) : PLENTY.includes(x.id)), isAt = (x, m = x.at) => { const verb = !x.own && x.the !== x.what || x.id === "dress" ? (x.what === OF.get(x.id).what ? OF.get(x.id).is || "" : "") : DOING.test(`${x.what} `) ? "" : isMany(x) ? "are" : "is"; return `${x.what}${verb && " " + verb} at ${spoken(m)}`; };
@@ -143,7 +145,7 @@ const saidBy = (D) => (D.late && D.late.who && D.given.find((g) => g.id === D.la
   const goes = (k) => !D.without.includes(k);
   return {
     v: 1, to: { name: first.get(id) || to.name }, title: Couple.guest(day), couple: Couple.known(day) ? [...day.couple] : null, day: day.day, place: day.place || "", where: day.where || "", late: D.late && { from: D.late.from, by: D.late.by, ...(saidBy(D) && { who: first.get(D.late.who) || saidBy(D) }) }, dinner: { n: D.dinner.n, children: D.dinner.children }, later: { n: D.later.n },
-    food: goes("food") ? D.food.map(({ id, eats, allergy, table }) => ({ name: cut.get(id), eats, allergy, table: goes("tables") ? table : null })) : [], needs: goes("food") ? D.needs.map(({ id, needs, table }) => ({ name: cut.get(id), needs, table: goes("tables") ? table : null })) : [], tables: goes("tables") ? D.tables.map((t) => ({ name: t.name, who: t.ids.map((id) => cut.get(id)) })) : [], calls: D.calls.map(({ name, who, phone, id }) => ({ name, who, phone, id })),
+    food: goes("food") ? D.food.map(({ id, eats, allergy, table }) => ({ name: cut.get(id), eats, allergy, table: goes("tables") ? table : null })) : [], needs: goes("food") ? D.needs.map(({ id, needs, table }) => ({ name: cut.get(id), needs, table: goes("tables") ? table : null })) : [], tables: goes("tables") ? D.tables.map((t) => ({ name: t.name, who: t.ids.map((id) => cut.get(id)) })) : [], loose: goes("tables") ? D.loose.map((id) => cut.get(id)) : [], calls: D.calls.map(({ name, who, phone, id }) => ({ name, who, phone, id })),
     list: D.list.map((x) => ({ id: x.id, at: x.at, plan: x.plan, late: x.late, long: x.long, end: x.end, usual: x.usual, fixed: x.fixed, what: x.what, where: x.where, who: x.who.filter((p) => !p.out).map((p) => first.get(p.id)), mine: x.who.some((p) => p.id === id), note: x.note, call: ((o) => o && { who: o.who, phone: o.phone })(bookOut(x.book, x.id)), n: x.n, done: x.done })),
   };
 };

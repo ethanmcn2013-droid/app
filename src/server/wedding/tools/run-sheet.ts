@@ -50,6 +50,7 @@ export function sheetFor(W: Wedding, id: string, over = false): RunSheet | null 
     food: over ? [] : s.food.map(({ name, eats, allergy, table }) => ({ name, eats, allergy, table })),
     needs: over ? [] : s.needs.map(({ name, needs, table }) => ({ name, needs, table })),
     tables: over ? [] : s.tables.map(({ name, who }) => ({ name, who: [...who] })),
+    loose: over ? [] : [...(s.loose ?? [])],
     calls: s.calls.map((c) => ({ ...callOf(c), name: c.name, id: c.id })),
     list: s.list.map((x) => ({
       id: x.id, at: x.at, plan: x.plan, late: x.late, long: x.long, end: x.end, usual: x.usual, fixed: x.fixed,

@@ -18,6 +18,11 @@ html:not([data-nav]) .m-floor:not(.arr) .rt:focus-visible:not(.sug, .aim) .rt-bo
 .inhand.al .hd-dot::after { content: ""; position: absolute; left: -4px; top: -4px; width: 8px; height: 8px; border-radius: 50%; background: var(--need); }
 .hd-sh::before { content: ""; position: absolute; left: -20px; top: -20px; width: 40px; height: 40px; border-radius: 50%; background: radial-gradient(closest-side, color-mix(in srgb, var(--tip) 62%, transparent), color-mix(in srgb, var(--tip) 26%, transparent) 55%, transparent); }
 .hd-tail::before { content: ""; position: absolute; left: 0; top: -11px; width: 64px; height: 22px; border-radius: 0 11px 11px 0; background: linear-gradient(90deg, var(--accent-half), transparent); clip-path: polygon(0 0, 100% 42%, 100% 58%, 0 100%); }
+/* They wait beside an open table until it is clear with whom they change places (waitBeside), and the hand is free. Whoever it points at keeps their name where it is: what a press does stands in front of it, on the ground every button here has */
+.handing.waits #views, .handing.waits #views #stage { cursor: default; } .handing.waits #views #lens :is(button.det-lab, .dot) { cursor: pointer; } .inhand.quiet .hd-nm::before { box-shadow: inset 0 0 0 1px var(--rule); }
+#lens .det-lab .sw { position: absolute; bottom: calc(100% - 2px); font-style: normal; font-size: 13px; line-height: 17px; white-space: nowrap; pointer-events: none; } #lens .det-lab.r .sw { left: 0; } #lens .det-lab.l .sw { right: 0; } #lens .det-lab.up .sw { left: 50%; translate: -50% 0; } #lens .det-lab.dn .sw { bottom: auto; top: 2px; right: calc(100% + 4px); } #lens .det-lab.dn .sw.low { right: auto; top: calc(100% - 1px); left: 50%; translate: -50% 0; }
+.waits #lens .det-lab.meant { z-index: 3; color: var(--accent-text); } .waits #lens button.det-lab.meant::before { background: var(--accent-soft) !important; inset: -20px auto -6px -10px; width: max(100% + 20px, 84px); clip-path: none; border-radius: 8px; } .waits #lens button.det-lab.l.meant::before { left: auto; right: -10px; } .waits #lens button.det-lab.up.meant::before { left: 50%; translate: -50% 0; } .waits #lens button.det-lab.dn.meant::before { inset: -5px -10px -6px -76px; width: auto; } .waits #lens button.det-lab.dn.meant:has(.low)::before { inset: -5px auto -21px 50%; width: max(100% + 20px, 150px); translate: -50% 0; }
+#tables .dot.meant .o { stroke: var(--accent); stroke-width: 2; }
 /* the line to the ones they came with lies on the floor, under the tables, and the names stand clear of it */
 #threads { pointer-events: none; } #threads line { stroke: var(--tie); stroke-width: 1.5; stroke-linecap: round; opacity: 0; } html:not(.handing) #threads { visibility: hidden; }
 .handing :is(.nm, .det-lab) { text-shadow: 0 0 3px var(--panel), 0 0 3px var(--panel), 0 0 3px var(--panel), 0 0 6px var(--panel); }
@@ -30,7 +35,8 @@ html:not([data-nav]) .m-floor:not(.arr) .rt:focus-visible:not(.sug, .aim) .rt-bo
 .handing #chip { display: none; }
 .handing #who { visibility: hidden; }
 .handing #views { cursor: grabbing; }
-#lens .lm-q { position: relative; } #lens .lm-q > span { transition: opacity 140ms var(--ease); } #lens .lm-q > .lm-c { position: absolute; left: 0; right: 0; top: 0; opacity: 0; } #lens .flat .lm-q > .lm-c { right: auto; } #stage.aloft ~ #lens .lm-q > :first-child { opacity: 0; } #lens .lm-q.later > :first-child { opacity: 0; } #lens .lm-q.later > .lm-c { opacity: 1; } #stage.aloft ~ #lens .lm-q > .lm-c { opacity: 1; } /* away from their table it asks nothing any more */
+#lens .lm-q:has(> .lm-c) > :first-child { transition: opacity 140ms var(--ease) 290ms; } #lens .lm-q:has(> .lm-c) > .lm-c { transition: opacity 80ms linear 220ms; } #stage.aloft ~ #lens .lm-q:has(> .lm-c) > :first-child { transition: opacity 70ms linear; } #stage.aloft ~ #lens .lm-q:has(> .lm-c) > .lm-c { transition: opacity 120ms linear 60ms; } /* at their own table it is asked only when the hand has rested there, and never over the count */
+#lens .lm-q { position: relative; } #lens .lm-q > span { transition: opacity 140ms var(--ease); } #lens .lm-q > .lm-c { position: absolute; left: 0; right: 0; top: 0; opacity: 0; } #lens .lm-q[style] > .lm-c { top: -2px; } #lens .flat .lm-q > .lm-c { right: auto; } #stage.aloft ~ #lens .lm-q > :first-child { opacity: 0; } #lens .lm-q.later > :first-child { opacity: 0; } #lens .lm-q.later > .lm-c { opacity: 1; } #stage.aloft ~ #lens .lm-q > .lm-c { opacity: 1; } /* away from their table it asks nothing any more */
 /* a press lifts them a little, in the first frame */
 :is(#tables, #hero) .dot.lift .o { fill: var(--accent); opacity: 1; stroke: none; scale: 1.3; transition: scale 90ms var(--ease); } #tables .rt.open .dot.lift .o { scale: 1.04; } /* at an open table the pointer has made them larger already */ #hero .dot.lift .o { transform-box: fill-box; transform-origin: center; }
 /* the chair they left, and one that somebody is on the way to: an empty ring */
@@ -49,6 +55,6 @@ html:not([data-nav]) .m-floor:not(.arr) .rt:focus-visible:not(.sug, .aim) .rt-bo
 .det-lab.yield, .nm.yield { opacity: 0; transition: opacity 120ms var(--ease); }
 .handing button.det-lab::before { background: none !important; } .handing .det-dot::after { opacity: 0 !important; }
 :is(.carrying, .holding) #tables .rt.wake:not(.open) .rt-leaf.on { opacity: 1; }
-.m-floor.aloft .rt-sub { opacity: 0; } .m-floor.aloft .rt.gone:not(.wake) { opacity: 0; } .m-floor.aloft .rt.wake { opacity: 1; }
+.m-floor.aloft :is(.rt-sub, .df-pl, .df-lab, .fl-cap:not(.ask)) { opacity: 0; } .m-floor.aloft .rt.gone:not(.wake) { opacity: 0; } .m-floor.aloft .rt.wake { opacity: 1; }
 /* they sit; only their name is still held there, until one leans over their table */
 .inhand.stay > :not(.hd-nm) { opacity: 0 !important; }

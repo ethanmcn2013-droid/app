@@ -1,11 +1,11 @@
 /* ===== a page on paper =====
-   Where the words of sheets.js stand on A4, black on white, drawn by the same lines for the screen and for the PDF.
+   Where the words of sheets.js stand on A4, ink on white, drawn by the same lines for the screen and for the PDF.
      sheetPages(S, id)               [{ words: [{ t, x, y, z, w, f, ink, even }], lines, paths }], in millimetres. As many pages as it takes
      sheetPicture(S, id, i, width)   a canvas of page i, that many dots wide
      sheetDrawing(S, id, i)          page i once more as live text (SVG), for a closer look: that is sharp at every size
      savePdf(S, id)                  makes the PDF and hands it over. Gives back what saveFile() says: true, "no", "wait" or "here" */
 const { sheetPages, sheetPicture, sheetDrawing, savePdf } = (() => {
-const A4 = [210, 297], EDGE = 18, WIDE = 174, FOOT = 275, INKS = { black: "#141416", grey: "#5f5f66", hair: "#d4d4d8" }, FACE = '"Geist", "Noto Sans", "Microsoft YaHei", "PingFang SC", "Segoe UI", "Geeza Pro", sans-serif';
+const A4 = [210, 297], EDGE = 18, WIDE = 174, FOOT = 275, INKS = { black: "#1c1743", grey: "#57518a", hair: "#d3cef5" } /* the ink of the light look, quieter words a lighter tone of it, and the violet of its lines: there is no gray on paper either */, FACE = '"Geist", "Noto Sans", "Microsoft YaHei", "PingFang SC", "Segoe UI", "Geeza Pro", sans-serif';
 let ruler = null; const context = () => (ruler ||= document.createElement("canvas").getContext("2d"));
 const set = (c, z, f, k) => { c.font = `${f} ${z * k}px ${FACE}`; if ("letterSpacing" in c) c.letterSpacing = z > 5 ? `${-.03 * z * k}px` : "0px"; }, widths = new Map();
 /* in a column of figures every digit is as wide as the 0, so that thousands stand under thousands. A canvas can't be asked for that, so there they are set one by one: [what, where, where it ends] */
