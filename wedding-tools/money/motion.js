@@ -366,7 +366,7 @@ const carry = (draw, { root = document, flat = false } = {}) => {
 };
 
 /* The graphics card builds a small program the first time it has to draw something new, such as a figure that fades while it moves. That takes it a twentieth of a second each time, and everything waits: the first payment somebody ever made was the one that waited.
-   So one of each kind is drawn as soon as the ring has drawn itself and nothing moves, in a corner, far too faint to see, and gone a third of a second later. Taken over from Guests, where it was found */
+   So one of each kind is drawn as soon as the page stands and nothing moves, in a corner, far too faint to see, and gone a third of a second later. Taken over from Guests, where it was found */
 const warm = () => {
   if (still()) return;
   const w = document.createElement("div"), box = (px, look, inside = "") => `<i style="position:absolute;left:0;top:0;width:${px}px;height:${px}px;${look}">${inside}</i>`, dot = "background:#888;", own = "will-change:transform;", fade = "background:linear-gradient(#888,transparent);";
