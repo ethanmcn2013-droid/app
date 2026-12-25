@@ -756,7 +756,7 @@ const drawStage = ({ still = false, how = "", hold = null, pop = null } = {}) =>
   still ||= lastMode === "none" || plain || back; svg.classList.toggle("still", still); svg.dataset.how = back ? "" : how || (turn && !plain ? "travel" : "");
   // the ground is only there when the tables stand in the room
   let grew = false;
-  const ground = $("#ground"), vk = next.V ? Object.values(next.V).map((v) => f2(+v)).join() + (S.house ? `|${S.house.id}.${S.house.version}` : "") : "";
+  const ground = $("#ground"), vk = next.V ? Object.values(next.V).map((v) => (+v).toFixed(4)).join() /* a hundredth of its scale is 16 px of wall, so the room stopped short of where it belongs after the left bar had folded */ + (S.house ? `|${S.house.id}.${S.house.version}` : "") : "";
   if (next.V && ground.dataset.v !== vk) {
     ground.innerHTML = groundHTML(next.V, next.mode); ground.dataset.v = vk; if (back && !plain) isBack(ground);
     // when the room grows its walls start where they were, and move out in step with the tables, never behind them
