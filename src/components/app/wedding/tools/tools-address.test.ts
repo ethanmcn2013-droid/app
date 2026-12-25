@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
-import { SETTINGS_APP_PATH, SETTINGS_CURRENCY_ANCHOR, WEDDING_DATE_PAGE, WEDDING_REPLY_PATH, WEDDING_SEATING_APP_PATH } from "@/lib/product-urls";
+import { SETTINGS_APP_PATH, SETTINGS_CURRENCY_ANCHOR, TASKS_VIEW_PATHS, WEDDING_DATE_PAGE, WEDDING_REPLY_PATH, WEDDING_SEATING_APP_PATH } from "@/lib/product-urls";
 import { waysFrom } from "./tools-address";
 
 const open = "/mara-and-finn-7acc01", here = { pathname: `${open}${WEDDING_SEATING_APP_PATH}`, origin: "https://app.example.com" };
@@ -23,6 +23,7 @@ test("nobody else is led there: the tools say that there is no date yet, and eve
   assert.deepEqual(others, {
     name: `${open}${SETTINGS_APP_PATH}`,
     money: `${open}${SETTINGS_APP_PATH}#${SETTINGS_CURRENCY_ANCHOR}`,
+    reopen: `${open}${TASKS_VIEW_PATHS.board}`,
     reply: `${here.origin}${WEDDING_REPLY_PATH}/`,
   });
 });

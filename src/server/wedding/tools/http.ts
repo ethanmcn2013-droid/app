@@ -6,7 +6,7 @@ import { opLog } from "@/server/operational-log";
 import { sameOriginJsonPost } from "@/server/sponsor-report/proxy";
 import { answer, readJson } from "@/server/venue-console/session";
 import { linkWith } from "./links";
-import { pullWith, saveWith } from "./save";
+import { pullWith, saveWith, whyNot } from "./save";
 import type { ToolsDatabase } from "./stored";
 
 /**
@@ -38,12 +38,12 @@ export async function answerTools(request: Request, { database, who, demo, now }
   try {
     const actor = await who();
     const id = typeof project === "string" ? project : "";
-    if (link !== undefined) {
-      const [household, to] = Array.isArray(link) ? link : [];
-      return answer((await linkWith(database, actor, id, household, to)) satisfies SaveResult);
-    }
-    const said: SaveResult | PullResult = steps === undefined ? await pullWith(database, actor, id, rev, now, day) : await saveWith(database, actor, id, steps, rev, now, day);
-    return answer(said);
+    if (link === undefined && steps === undefined) return answer((await pullWith(database, actor, id, rev, now, day)) satisfies PullResult);
+    const [household, to] = Array.isArray(link) ? link : [];
+    const said: SaveResult = link !== undefined ? await linkWith(database, actor, id, household, to) : await saveWith(database, actor, id, steps, rev, now, day);
+    // It was completed or archived since the page was opened. The page says so from now on, with a way out where there is one.
+    const can = !said.ok && said.why === "denied" ? await whyNot(database, actor, id) : null;
+    return answer((can ? { ...said, can } : said) as SaveResult);
   } catch (error) {
     // The words of the error can have an id in them.
     opLog("error", "wedding_tools", "A page could not be answered", { failureKind: error instanceof Error ? error.name : "unknown" });

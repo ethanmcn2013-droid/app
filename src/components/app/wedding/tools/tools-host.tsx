@@ -179,6 +179,8 @@ export function ToolsHost({ children }: { children: ReactNode }) {
           if (said.current) said.current.textContent = LABELS[name];
         },
         keys: (shown) => tellToolKeys(shown ? "shown" : "there"),
+        // The same words once more are read aloud when something is different.
+        refused: (words) => { if (said.current) said.current.textContent = said.current.textContent === words ? `${words}\u00a0` : words; },
         failed,
       });
     } catch (error) {

@@ -207,7 +207,7 @@ test("nobody else can read or change any of it, and nobody at all once it is arc
   const shut = await save.saveWith(db, "mara", kit.ONE, steps(W, N), rev, now);
   assert.deepEqual([shut.ok, !shut.ok && shut.why], [false, "denied"]);
   const seen = await save.openWith(db, "mara", kit.ONE, now);
-  assert.deepEqual([seen?.can.edit, seen?.links], [false, {}]);
+  assert.deepEqual([seen?.can, seen?.links], [{ edit: false, why: "archived" }, {}]);
   assert.deepEqual(await everything(db, kit.ONE, now), rows);
   // Somebody who was taken out of the planning can't either.
   await db.update(workspaces).set({ archivedAt: null }).where(eq(workspaces.id, kit.ONE));
@@ -222,7 +222,7 @@ test("a wedding that is being deleted can be looked at, and whoever changes some
   await db.insert(projectDriveOperations).values({ id: "op-1", workspaceId: kit.ONE, operationKind: "project_delete", status: "pending", dedupeKey: "a".repeat(64) });
   const rows = await everything(db, kit.ONE, now);
   const seen = await save.openWith(db, "mara", kit.ONE, now);
-  assert.deepEqual([seen?.can.edit, seen?.links, seen?.W.people], [false, {}, W.people]);
+  assert.deepEqual([seen?.can, seen?.links, seen?.W.people], [{ edit: false, why: "deleting" }, {}, W.people]);
   const done = await save.saveWith(db, "mara", kit.ONE, steps(W, N), rev, now);
   assert.ok(!done.ok && done.why === "denied");
   assert.match(done.message, /being deleted/);
@@ -231,6 +231,30 @@ test("a wedding that is being deleted can be looked at, and whoever changes some
   const broken = { transaction: (f: (tx: unknown) => Promise<unknown>) => db.transaction((tx) => f(new Proxy(tx, { get: (t, k) => (k === "select" ? (...a: unknown[]) => { const q = (t.select as (...x: unknown[]) => { from: (y: unknown) => unknown })(...a); const from = q.from.bind(q); q.from = (table) => { if (table === projectDriveOperations) throw new Error("the network"); return from(table); }; return q; } : Reflect.get(t, k)) })) ) } as unknown as ToolsDatabase;
   const away = await save.saveWith(broken, "mara", kit.ONE, steps(W, N), rev, now);
   assert.equal(!away.ok && away.why, "away");
+});
+
+test("a page knows from the start why nothing can be changed, and who can open a completed wedding again", async () => {
+  const { db, now } = await wedding();
+  const at = new Date((now - 4 * 86_400) * 1000);
+  const set = (values: Partial<typeof workspaces.$inferInsert>) => db.update(workspaces).set(values).where(eq(workspaces.id, kit.ONE));
+  const can = async (who: string) => (await save.openWith(db, who, kit.ONE, now))?.can;
+  assert.deepEqual([await can("mara"), await can("finn"), await save.whyNot(db, "mara", kit.ONE)], [{ edit: true }, { edit: true }, null]);
+  await set({ completedAt: at });
+  const done = { edit: false, why: "completed", on: at.toISOString() };
+  assert.deepEqual([await can("mara"), await can("finn")], [{ ...done, reopen: true }, { ...done, reopen: false }]);
+  assert.deepEqual([await save.whyNot(db, "mara", kit.ONE), await save.whyNot(db, "finn", kit.ONE)], [{ ...done, reopen: true }, { ...done, reopen: false }]);
+  // More than one can hold. Reopening wouldn't help then, so it isn't offered.
+  await set({ archivedAt: at });
+  assert.deepEqual(await can("mara"), { edit: false, why: "archived" });
+  await db.insert(projectDriveOperations).values({ id: "op-2", workspaceId: kit.ONE, operationKind: "project_delete", status: "pending", dedupeKey: "b".repeat(64) });
+  assert.deepEqual(await can("mara"), { edit: false, why: "deleting" });
+  // A stranger is told no reason, or it would say that there is such a wedding.
+  for (const id of [kit.ONE, "p-0000000000000000000099", ""]) assert.equal(await save.whyNot(db, "aoife", id), null);
+});
+
+test("somebody who may only look at a wedding is told that", () => {
+  const capabilities = { createOrEditTasks: false, manageProject: false } as Parameters<typeof save.canOf>[0]["capabilities"];
+  assert.deepEqual(save.canOf({ capabilities, archived: false }, false, null), { edit: false, why: "look" });
 });
 
 test("an id of another wedding is never written to, and never taken in", async () => {

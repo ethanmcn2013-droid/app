@@ -2,9 +2,10 @@ import assert from "node:assert/strict";
 import { randomBytes } from "node:crypto";
 import { before, test } from "node:test";
 import { eq } from "drizzle-orm";
+import { longDate } from "@/lib/projects/completion-metrics";
 import type { ToolsFirst } from "@/lib/wedding/tools/door";
 import type { Wedding } from "@/lib/wedding/tools/wedding";
-import { weddingHouseholds, workspaces } from "../../db/schema";
+import { projectDriveOperations, weddingHouseholds, workspaces } from "../../db/schema";
 import { generateShareSecret, hashShareToken } from "../../share-token";
 import type { Instead } from "./net.testkit";
 
@@ -133,19 +134,43 @@ test("when one of several presses can't be saved, only that one is taken back, w
   assert.deepEqual(rules.diff(net.bare(rows), net.bare(a.CORE.core.still)), []);
 });
 
-test("a wedding they may only look at: nothing can be changed, and it says so once", async () => {
+/** What stands beside Undo for as long as nothing can be changed, and where it leads. */
+type Shut = { shut(): { text: string; way?: string; then?: string }[]; core: { ways: { reopen?: string }; on(f: (why: { refused?: boolean }) => void): void } };
+const shutOf = (p: { CORE: unknown }) => (p.CORE as Shut).shut().map((x) => `${x.way ? `[${x.text}](${x.way})` : x.text}${x.then ?? ""}`).join(" ");
+
+test("when nothing can be changed the page says why from the first moment, with the day the board has, and the way out for whoever can take it", async () => {
+  const { db, now, w } = await net.start(43), at = new Date((now - 5 * 86_400) * 1000), BOARD = "/mara-and-finn/tasks";
+  const set = (values: Partial<typeof workspaces.$inferInsert>) => db.update(workspaces).set(values).where(eq(workspaces.id, kit.ONE));
+  const says = async (who: string, first: ToolsFirst | null = null) => { const p = await w.open(who, new Map(), first); (p.CORE as unknown as Shut).core.ways.reopen = BOARD; const said = shutOf(p); await w.run(100); assert.deepEqual(p.told, []); p.close(true); return said; };
+  assert.equal(await says("mara"), "");
+  await set({ completedAt: at });
+  assert.equal(await says("mara"), `Completed ${longDate(at.toISOString())}. [Reopen it](${BOARD}) to change anything.`);
+  assert.equal(await says("finn"), `Completed ${longDate(at.toISOString())}. It can only be looked at.`);
+  await set({ completedAt: null, archivedAt: at });
+  assert.equal(await says("mara"), "Archived. It can only be looked at.");
+  await set({ archivedAt: null });
+  const mara = await w.open("mara");
+  assert.equal(await says("mara", { ...mara.first, can: { edit: false, why: "look" } }), "You can look at this wedding, not change it.");
+  await db.insert(projectDriveOperations).values({ id: "op-3", workspaceId: kit.ONE, operationKind: "project_delete", status: "pending", dedupeKey: "c".repeat(64) });
+  assert.equal(await says("mara"), "This wedding is being deleted. It can only be looked at.");
+});
+
+test("a wedding they may only look at: nothing can be changed, and a press says nothing that isn't there already", async () => {
   const { db, now, w, is, families: [f, g] } = await net.start(42);
   const [open, seen] = [await w.open("mara"), await w.open("finn")];
   await db.update(workspaces).set({ archivedAt: new Date(now * 1000) }).where(eq(workspaces.id, kit.ONE));
   // The page was open before that. What was pressed is taken back.
   const was = net.noteOf(await is(), f!);
   net.write(open, f!, "one"); await w.run(3000);
-  assert.deepEqual([net.noteOf(open.CORE.core.W, f!), net.noteOf(await is(), f!), open.told], [was, was, ["That wasn’t saved. This wedding can only be looked at."]]);
+  assert.deepEqual([net.noteOf(open.CORE.core.W, f!), net.noteOf(await is(), f!), open.told], [was, was, ["That wasn’t saved."]]);
+  assert.equal(shutOf(open), "Archived. It can only be looked at.");
   // And a page that is opened now knows it from the start.
   const later = await w.open("mara");
+  let refused = 0;
+  (later.CORE as unknown as Shut).core.on((why) => { if (why.refused) refused++; });
   for (const text of ["two", "three"]) { later.wake("guests"); assert.equal(later.G.Store.change("editHousehold", g, { ours: text }), null); await w.run(100); }
-  assert.deepEqual([later.told, net.noteOf(later.CORE.core.W, g!)], [["This wedding can only be looked at."], net.noteOf(await is(), g!)]);
-  assert.deepEqual(seen.told, []);
+  assert.deepEqual([later.told, refused, net.noteOf(later.CORE.core.W, g!)], [[], 2, net.noteOf(await is(), g!)], "each press is told, so that the words can answer it");
+  assert.deepEqual([shutOf(later), seen.told, shutOf(seen)], ["Archived. It can only be looked at.", [], ""]);
 });
 
 test("Undo takes back what was done here, and never what the other one did", async () => {

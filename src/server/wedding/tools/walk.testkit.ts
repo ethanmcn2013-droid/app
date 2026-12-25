@@ -49,7 +49,7 @@ export async function walk(walks: number, presses: number, seed: number, see: Se
 
 /** The same in one wedding, opened as the app opens it. Nothing that is sent from there gets an answer. */
 export function walkIn(W: Wedding, name: string, presses: number, seed: number, see: See): Promise<number> {
-  const first = { W: docOf(W), rev: 1, has: {}, day: "", name: "Mara & Finn", me: null, links: {}, can: { edit: true } };
+  const first = { W: docOf(W), rev: 1, has: {}, day: "", name: "Mara & Finn", me: null, links: {}, can: { edit: true } as const };
   const door = { first, at: TOOLS_ADDRESS, project: "p-0000000000000000000041" };
   return pressing(window1({ crypto: ids(seed), door, fetch: () => new Promise(() => {}) }).start(null), name, presses, seed, see);
 }

@@ -29,7 +29,7 @@ NARROW.home = (was) => {
 /* ---------- Back ---------- */
 let added1 = []; // who had just been added when one of them was opened from there
 const stepBack = () => {
-  if (UI.pop) return shutPop(false); if (inFind()) return noFinding(); const top = lies(Store.S).at(-1), to = UI.over; if (!top) return; if (top === "more") return ACT.more(); UI.over = null;
+  if (UI.pop) return leavePop(); if (inFind()) return noFinding(); const top = lies(Store.S).at(-1), to = UI.over; if (!top) return; if (top === "more") return ACT.more(); UI.over = null;
   if (!to) return ACT.shut(); ACT.side(to); if (to === "add") { UI.added = added1; draw({ plain: true }); }
 };
 {
