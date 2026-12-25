@@ -7,6 +7,8 @@
      onto(W, steps, was)   the steps as this wedding needs them. Whoever is moved, put back or taken off the list comes as a whole, and somebody else may have typed something about them in the meantime: so only what was changed
                        by whoever moved them goes into the one that is here now. And what is new, but here already, stays as it is
                        was(part, id): what they knew of this one when they did it, or undefined. knownIn(W) says that for a whole wedding, and knownOf(steps, was) are the few of them these steps are about. Under "budget" stands what they did to the budget (budgeted)
+     ready(W, steps, was)   this wedding, with a place for what comes: a list that wasn't there until now, for one
+     listed(W, steps, was)   the steps, where they take a whole list away: only what they knew of goes from it
      apply(…, elsewhere)   the steps (steps.js)
      nothingLost(old, is, steps, was, told)   nobody got lost by it, and no payment. old: the wedding before the steps, is: with them. told: a list that is given gets what came of it that neither of them pressed, { part, at, text }.
                        That is said to both, in place of whatever they did to the same thing
@@ -23,7 +25,7 @@ const elsewhere = (W, [part, list, id, ...on]) => {
   const { households, off } = W.people, pid = on[0] === "people" && on.length > 2 ? on[1] : null, h = pid && households.find((h) => h.people.some((p) => p.id === pid)); if (h) return h.id === id ? null : ["people", "households", h.id, ...on];
   const i = last(off, ({ h }) => (pid ? h.people.some((p) => p.id === pid) : h.id === id)); return i < 0 || !pid && households.some((h) => h.id === id) ? null : ["people", "off", i, "h", ...on];
 };
-const { onto, meeting, nothingLost, upon, knownIn, knownOf, budgeted } = (() => {
+const { onto, meeting, ready, listed, nothingLost, upon, knownIn, knownOf, budgeted } = (() => {
   const box = (x) => x !== null && typeof x === "object", named = (x) => box(x) && !Array.isArray(x) && typeof x.id === "string", kept = (o, n) => (Object.keys(o).every((k) => n[k] === o[k]) ? o : n);
   /* everything in a quarter that has an id. In the room that can be a table, or somebody whose chair came free: so only in the other two */
   /* whoever is on the list is meant, and not who was taken off it before under the same invitation. Of several times it is the last one, as in elsewhere() */
@@ -32,7 +34,7 @@ const { onto, meeting, nothingLost, upon, knownIn, knownOf, budgeted } = (() => 
   /* whatever comes as a whole, and whoever has paid something in it. Each invitation that goes, or that somebody comes onto or leaves: whoever else is on it by then was not known. And each cost: neither was any other payment */
   const knownOf = (steps, was) => {
     const out = new Map(), add = (part, id) => { const x = was(part, id); if (x) out.set(id, x); return x; }, go = (part, v) => { if (!box(v)) return; if (typeof v.from === "string") add(part, v.from); if (!(named(v) && add(part, v.id))) for (const k in v) go(part, v[k]); };
-    for (const [path, v] of steps) { if (path[0] === "people" && path[1] === "households" && (path.length === 3 || path.length === 5 && path[3] === "people") || path[0] === "money" && ["costs", "people"].includes(path[1])) add(path[0], path[2]); go(path[0], v); } return [...out.values()];
+    for (const [path, v] of steps) { if (path[0] === "people" && path[1] === "households" && (path.length === 3 || path.length === 5 && path[3] === "people" || path[3] === "newIn" || path[3] === "invited") || path[0] === "money" && ["costs", "people"].includes(path[1])) add(path[0], path[2]); go(path[0], v); } return [...out.values()];
   };
   /* ---------- the same thing, made twice ----------
      Both can make the same thing at the same moment: a usual cost of Money, their own money, or somebody who gives something and has the same name. It has the same id on both pages (bothId, in money/model.js), so it is one thing. A page from before
@@ -79,6 +81,28 @@ const { onto, meeting, nothingLost, upon, knownIn, knownOf, budgeted } = (() => 
   const beside = (W, steps, now) => {
     const l = W.room ? made(W, steps, () => undefined).map(([, v]) => v) : [], is = new Set(now.room.tables.map((t) => t.id)); if (!l.length || l.length > 50) return W; const put = places(W.room, first1(now)); let { tables } = W.room, n = 0;
     for (const t of tables) if (!is.has(t.id) && n++ < 50) { const q = put(t, l, [...tables.filter((x) => x.id !== t.id), ...l]); if (q !== t) tables = tables.map((x) => (x.id === t.id ? q : x)); } return tables === W.room.tables ? W : { ...W, room: { ...W.room, tables } };
+  };
+  /* ---------- what is only there once something is in it ----------
+     The costs that were taken off the list, whoever is new on an invitation, what the venue was told, its room, a price for each person: a wedding says nothing about them until there is one. So a version that is kept for Undo, or the wedding as the
+     other one has left it, can be without it when something comes that belongs in there. And whoever had none before takes the whole of it away with Undo
+       ready    makes the place for it: a list is empty to begin with, and what only means something as a whole is as it is now, or as they knew it
+       listed   a list that goes as a whole: only those costs that the same steps put back on the list leave it, and only whom that page knew is no longer new. What the other one has put in there stays */
+  const PLACES = new Set(["gone", "newIn", "backTo", "told", "house", "head", "each", "headWas", "before"]);
+  const ready = (W, steps, was, now) => {
+    const place = (x, y, path, i) => {
+      if (!box(x) || i > path.length - 2) return x; const k = path[i];
+      if (Array.isArray(x)) { const a = typeof k === "string" ? x.findIndex((z) => z?.id === k) : -1; counts(x.length); if (a < 0) return x; const n = place(x[a], Array.isArray(y) ? y.find((z) => z?.id === k) : was(path[0], k), path, i + 1); return n === x[a] ? x : x.map((z, j) => (j === a ? n : z)); }
+      if (PLACES.has(k) && (x[k] ?? null) === null) return path[i + 1] === "+" ? { ...x, [k]: [] } : box(y?.[k]) && !Array.isArray(y[k]) ? { ...x, [k]: y[k] } : x;
+      const n = Object.hasOwn(x, k) ? place(x[k], y?.[k], path, i + 1) : x[k]; return n === x[k] ? x : { ...x, [k]: n };
+    };
+    let N = W; for (const [path] of steps) if (path.some((k, i) => i < path.length - 1 && PLACES.has(k))) N = place(N, now, path, 0); return N;
+  };
+  const listed = (W, steps, was = () => undefined) => {
+    let back = null; return steps.flatMap((step) => {
+      const [path, v] = step, cost = path.length === 2 && path[0] === "money" && path[1] === "gone"; if (v !== undefined || !cost && !(path.length === 4 && path[0] === "people" && path[1] === "households" && path[3] === "newIn")) return [step];
+      const k = cost ? null : was("people", path[2]), l = cost ? W.money?.gone : W.people?.households.find((h) => h.id === path[2])?.newIn; counts(W.people?.households.length || 0); if (!Array.isArray(l) || !cost && !k) return [step];
+      const knew = cost ? back ||= new Set(steps.flatMap(([p, x]) => (p[0] === "money" && p[1] === "costs" && p.length === 3 && named(x) ? [p[2]] : []))) : new Set(ids(k)), go = l.filter((x) => knew.has(cost ? x?.c?.id : x)); counts(go.length * l.length / 8); return go.length === l.length ? [step] : go.map((x) => [[...path, "-", 0], x]);
+    });
   };
   /* a usual cost that has only just got something: before that it was an empty line on both screens. What was filled in on the page goes onto the one that is here, and nothing goes over it that was left empty */
   const blank = (v, day) => ({ id: v.id, name: v.usual, group: v.group, state: "guess", amount: null, guess: null, head: null, who: v.who && v.who === day?.place ? v.who : null, phone: null, email: null, note: null, pays: [], quotes: [], split: null, usual: v.usual, ...("typed" in v && { typed: v.typed }) });
@@ -214,7 +238,7 @@ const { onto, meeting, nothingLost, upon, knownIn, knownOf, budgeted } = (() => 
     const here = new Set(l.map((x) => x.id)), after = new Map([[null, []]]); let last = null, n = 0; for (const { id } of there) if (here.has(id)) last = id; else if (some.has(id)) { n++; if (!after.has(last)) after.set(last, []); after.get(last).push(some.get(id)); } return n ? [...after.get(null), ...l.flatMap((x) => [x, ...(after.get(x.id) || [])])] : l;
   };
   /* a page from before says nothing about the costs it knew. A payment that it takes off, and that is paid here, was a bill there: nothing else takes off one that is paid, but for one that was only there because it was paid */
-  const supposed = (o, l) => { const off = new Set(l.flatMap(([p, v]) => (p.length === 5 && p[3] === "pays" && v === undefined ? [p[4]] : []))); return { ...o, pays: o.pays.map((p) => (p.paid && !p.typed && off.has(p.id) ? { ...p, paid: null, parts: [], how: null } : p)) }; };
+  const supposed = (o, l) => { if (l.some(([p]) => p.length === 4 && p[3] === "who")) return o; const off = new Set(l.flatMap(([p, v]) => (p.length === 5 && p[3] === "pays" && v === undefined ? [p[4]] : []))); return { ...o, pays: o.pays.map((p) => (p.paid && !p.typed && off.has(p.id) ? { ...p, paid: null, parts: [], how: null } : p)) }; };
   const payments = (old, is, steps, was, told) => {
     const about = new Map(), one = (id) => { if (!about.has(id)) about.set(id, { l: [], copy: null }); return about.get(id); };
     for (const x of steps) { const [[part, list, id], v] = x; if (part !== "money") continue; if (list === "costs" && typeof id === "string" && id !== ">") one(id).l.push(x); if (list === "gone") for (const g of Array.isArray(v) ? v : [v]) if (named(g?.c)) { const o = one(g.c.id); if (id !== "-") o.copy = g.c; } }
@@ -308,10 +332,24 @@ const { onto, meeting, nothingLost, upon, knownIn, knownOf, budgeted } = (() => 
     const had = new Set(old.people.off), off = is.people.off.map((x) => { if (had.has(x)) return x; const h = mend.answers(JSON.parse(JSON.stringify(x.h)), is.day.today, true); return alike(h, x.h) ? x : { ...x, h }; });
     return off.every((x, i) => x === is.people.off[i]) ? is : { ...is, people: { ...is.people, off } };
   };
-  const nothingLost = (old, is, steps, was = () => undefined, told = null) => { let N = is; if (is.people) N = copies(old, everybody(old, N, steps, was)); if (is.money) N = budget(old, payments(old, N, steps, was, told), was); return N; };
+  /* A family is asked for the evening instead: a yes to the whole day is put aside, and it is there again when they are asked for the day after all (moveOver, in guests/changes.js). Whoever pressed that did it with the answers they knew of. With the
+     others it comes out as if they had known: a no stays a no, and a yes is put aside, or comes back. So too in a version that is kept for Undo, when it is from before the family was moved */
+  const moved = (old, is, steps, was, now) => {
+    const l = new Set(steps.flatMap(([p]) => (p[0] === "people" && p[1] === "households" && p.length > 3 && (now || p[3] === "invited") ? [p[2]] : []))); if (!l.size) return is;
+    const from = byIds((now || old).people.households), one = (h, id) => h?.people.find((p) => p.id === id), same = (p, q) => ANSWER.every((k) => alike(p?.[k] ?? null, q?.[k] ?? null)), so = (h, to) => { const x = JSON.parse(JSON.stringify(h)); G.CHANGE.move({ households: [x] }, x.id, to); return x; };
+    const households = is.people.households.map((h) => {
+      const H = l.has(h.id) ? from.get(h.id) : null, k = H && H.invited !== h.invited ? was("people", h.id) : null; if (!k) return h; counts(h.people.length * 4); const A = so(H, h.invited), B = so(k, h.invited);
+      const news = new Set(h.people.filter((p) => { const a = one(H, p.id), b = one(k, p.id); return a && !(b && same(a, b) && same(one(A, p.id), one(B, p.id))) && (!p.reply || same(p, a) || same(p, k.was?.said?.[p.id])); }).map((p) => p.id)); if (!news.size) return h;
+      const said = Object.fromEntries(h.people.flatMap((p) => { const x = (news.has(p.id) ? A : h).was?.said?.[p.id]; return x ? [[p.id, x]] : []; })), aside = Object.keys(said).length ? { ...(A.was || h.was), said } : null;
+      const came = A.came.length === h.came.length ? A.came.map((c, i) => ({ ...c, said: [...c.said.filter((id) => news.has(id)), ...h.came[i].said.filter((id) => !news.has(id))] })) : A.came;
+      return { ...h, people: h.people.map((p) => (news.has(p.id) ? { ...p, ...Object.fromEntries(ANSWER.map((k) => [k, one(A, p.id)[k] ?? null])) } : p)), ...(!alike(aside, h.was ?? null) && { was: aside }), ...(!alike(came, h.came) && { came, answers: came.length }) };
+    });
+    return households.every((h, i) => h === is.people.households[i]) ? is : { ...is, people: { ...is.people, households } };
+  };
+  const nothingLost = (old, is, steps, was = () => undefined, told = null, now = null) => { let N = is; if (is.people) N = moved(old, copies(old, everybody(old, N, steps, was)), steps, was, now); if (is.money) N = budget(old, payments(old, N, steps, was, told), was); return N; };
   /* now: it is a version that is kept for Undo, and what the other one did has been put together with the rest already */
-  const upon = (W, steps, was = () => undefined, now, told) => { const V = now ? beside(W, steps, now) : W, l = now ? steps : meeting(W, steps, was); return nothingLost(V, apply(V, onto(V, l, was, now), elsewhere), l, was, told); };
-  return { onto, meeting, nothingLost, upon, knownIn, knownOf, budgeted };
+  const upon = (W, steps, was = () => undefined, now, told) => { const R = ready(W, steps, was, now), V = now ? beside(R, steps, now) : R, l = listed(V, now ? steps : meeting(V, steps, was), was); return nothingLost(V, apply(V, onto(V, l, was, now), elsewhere), l, was, told, now); };
+  return { onto, meeting, ready, listed, nothingLost, upon, knownIn, knownOf, budgeted };
 })();
 const take = (W, steps, was, told) => { const old = asTyped(W), is = upon(old, steps, was, undefined, told); try { const N = settle(is); if (!wrong(N).length) return N; } catch { /* then it needs mending as well */ } return settle(mend(is, old)); };
 

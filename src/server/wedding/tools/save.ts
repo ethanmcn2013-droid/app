@@ -13,7 +13,7 @@ import { docOf, type Household, type Wedding } from "@/lib/wedding/tools/wedding
 import { faults, remembered, stepsOf, strangers, type Sent } from "./check";
 import { firstLinks, keptLinks, linksWanted, withLinks } from "./links";
 import { toRows, toWedding, type WeddingRows } from "./rows";
-import { alike, asTyped, digest, meeting, mended, MOST, nothingLost, onto, settle, stepped, within, wrong, type Told } from "./rules";
+import { alike, asTyped, digest, listed, meeting, mended, MOST, nothingLost, onto, ready, settle, stepped, within, wrong, type Told } from "./rules";
 import { lastSaves, newestAnswers, pageSays, type PageSays } from "./says";
 import { doneBy, placeOf, toldTo, type Did } from "./told";
 import { isAway, projectSum, readLatest, readStored, readStoredWith, sameRows, writeHouseholdsWith, writeStoredWith, type Stored, type ToolsDatabase } from "./stored";
@@ -77,8 +77,10 @@ export function changedWedding(W: Wedding, steps: Sent["steps"], merged: boolean
   const known = says?.known ?? (() => undefined), both: Told[] = [];
   // Everything that is done with what a page sent. The rest depends on how large the wedding is, and that has its own limits.
   const sent = within(MOST, () => {
-    const l = merged ? meeting(was, steps, known) : steps;
-    const given = merged ? peopled(stepped(W, onto(W, l, known))) : stepped(W, l);
+    const here = merged ? ready(W, steps, known) : W;
+    // Also when nobody was in between: an open page from the release before takes a whole list away, and doesn't know that somebody else has put something in it.
+    const l = listed(here, merged ? meeting(was, steps, known) : steps, known);
+    const given = merged ? peopled(stepped(here, onto(here, l, known))) : stepped(W, l);
     if (!merged && alike(given, was)) return W;
     refuse("shape", faults(given, true), () => faults(was, true));
     return merged ? nothingLost(was, given, l, known, both) : given;
