@@ -1,12 +1,14 @@
 import "server-only";
 
-import { proveProjectCapability } from "@/server/actions/project-authz";
+import { eq } from "drizzle-orm";
+import { proveProjectCapability, type ProjectGrant } from "@/server/actions/project-authz";
+import { workspaces } from "@/server/db/schema";
 import { opLog } from "@/server/operational-log";
 import { projectsBeingDeleted } from "@/server/projects/project-deletion-fence";
 import { GuestListError } from "@/server/wedding/guests";
 import { provenWrite } from "@/server/wedding/write-guard";
 import { parseProjectId } from "@/lib/projects/project-ref";
-import type { PullResult, SaveResult, ToolsDid, ToolsFirst, ToolsHas } from "@/lib/wedding/tools/door";
+import type { PullResult, SaveResult, ToolsCan, ToolsDid, ToolsFirst, ToolsHas } from "@/lib/wedding/tools/door";
 import { docOf, type Household, type Wedding } from "@/lib/wedding/tools/wedding";
 import { faults, remembered, stepsOf, strangers, type Sent } from "./check";
 import { firstLinks, keptLinks, linksWanted, withLinks } from "./links";
@@ -183,13 +185,35 @@ export async function pullWith(database: Pick<ToolsDatabase, "select" | "batch">
   return { W: docOf(toWedding(stored.rows, stored.context)), rev: stored.rev, has: hasOf(stored.rows), ...(did.length && { did }), day: projectSum(stored.context), ...(grant.capabilities.createOrEditTasks && { links: linksOf(stored.rows.households) }) };
 }
 
+/** Whether they can change it, and if not, why. More than one can hold, and then it is the first of these: what is being deleted can't be reopened, and nor can what is archived. */
+export function canOf({ capabilities, archived }: Pick<ProjectGrant, "capabilities" | "archived">, deleting: boolean, completedAt: Date | null): ToolsCan {
+  if (capabilities.createOrEditTasks && !deleting) return { edit: true };
+  if (deleting) return { edit: false, why: "deleting" };
+  if (archived) return { edit: false, why: "archived" };
+  if (completedAt) return { edit: false, why: "completed", on: completedAt.toISOString(), reopen: capabilities.manageProject };
+  return { edit: false, why: "look" };
+}
+
+/** Why a page that was open already can't change anything any more. Null when it can, and for a stranger: nothing says whether there is such a wedding. */
+export async function whyNot(database: Pick<ToolsDatabase, "select">, actor: string, projectId: string): Promise<ToolsCan | null> {
+  const id = parseProjectId(projectId);
+  if (id === null) return null;
+  const [grant, [project], going] = await Promise.all([
+    proveProjectCapability(actor, id, "open", "defer", database as never),
+    database.select({ completedAt: workspaces.completedAt }).from(workspaces).where(eq(workspaces.id, id)).limit(1),
+    projectsBeingDeleted(database as never, [id]),
+  ]);
+  const can = grant.ok && project ? canOf(grant, going.has(id), project.completedAt) : null;
+  return can?.edit ? null : can;
+}
+
 /** The wedding a page opens with, or null when this person may not see it or it is no wedding. One that is being deleted can still be looked at. */
 export async function openWith(database: Pick<ToolsDatabase, "select" | "batch" | "transaction">, actor: string, projectId: string, now = seconds()): Promise<ToolsFirst | null> {
   const id = parseProjectId(projectId);
   if (id === null) return null;
   const [grant, first, going] = await Promise.all([proveProjectCapability(actor, id, "open", "defer", database as never), readStored(database, id, actor, now), projectsBeingDeleted(database as never, [id])]);
   if (!grant.ok || !first?.isWedding) return null;
-  const edit = grant.capabilities.createOrEditTasks && !going.has(id);
+  const can = canOf(grant, going.has(id), first.completedAt), { edit } = can;
   let stored = first;
   let links: Record<string, string> | null = null;
   if (edit && linksWanted(first.rows.households)) {
@@ -203,7 +227,7 @@ export async function openWith(database: Pick<ToolsDatabase, "select" | "batch" 
     if (made.ok && made.value) ({ stored, links } = made.value);
   }
   return {
-    W: docOf(toWedding(stored.rows, stored.context)), rev: stored.rev, has: hasOf(stored.rows), day: projectSum(stored.context), name: stored.name ?? "", me: placeOf(stored.context, actor), can: { edit },
+    W: docOf(toWedding(stored.rows, stored.context)), rev: stored.rev, has: hasOf(stored.rows), day: projectSum(stored.context), name: stored.name ?? "", me: placeOf(stored.context, actor), can,
     links: edit ? { ...linksOf(stored.rows.households), ...links } : {},
   };
 }
