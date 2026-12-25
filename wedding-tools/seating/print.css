@@ -56,8 +56,8 @@
 /* a window with room for it: the rows have air, taken a little at a time from the space between the parts of the card */
 @media (min-width: 901px) and (min-height: 781px) {
   .rd:not(.snug) .rd-r { min-height: 57px; padding: 10px 0 11px; }
-  #pCard { padding-bottom: 24px; } #pCard .acts { margin-top: 14px; }
-  .print .ways { margin-top: 12px; } .print .rd { margin-top: 10px; } .print .rd-g { padding-bottom: 2px; } .print .nt { margin-top: 12px; } .print .nt .rd-h { padding-bottom: 11px; } .print .nt p { padding-top: 6px; }
+  #pCard { padding-bottom: 24px; } #pCard .acts { margin-top: 14px; } @media (max-height: 940px) { #pCard { padding-bottom: 20px; } }
+  .print .ways { margin-top: 12px; } .print .rd { margin-top: 10px; } .print .ways + .rd { margin-top: 16px; } .print .rd-g { padding-bottom: 2px; } .print .nt { margin-top: 12px; } .print .nt .rd-h { padding-bottom: 11px; } .print .nt p { padding-top: 6px; }
 }
 /* what it says about those who have not replied is not said twice */
 .rd:has(.nt:not([hidden])) .rd-w { display: none; }
@@ -140,7 +140,7 @@
   .print:is(.on, .bye) { padding-bottom: 8px; }
   .print .foot .tall { display: none; }
   .rd:not(.snug) .rd-r { min-height: 52px; padding: 7px 0 8px; }
-  .print .ways { margin-top: 10px; } .rd { margin-top: 12px; } .rd-r { min-height: 44px; padding: 3px 0; } .rd-g { padding: 8px 0 6px; } .rd-f { margin-top: 6px; }
+  .print .ways { margin-top: 10px; } .rd { margin-top: 12px; } .print .ways + .rd { margin-top: 16px; } .rd-r { min-height: 44px; padding: 3px 0; } .rd-g { padding: 8px 0 6px; } .rd-f { margin-top: 6px; }
 }
 /* the two buttons share one line unless there is plenty of room, so that every name still to type is in sight */
 @media (min-width: 901px) and (max-height: 880px) {
@@ -154,7 +154,7 @@
 @media (min-width: 901px) and (max-height: 660px) {
   .print:is(.on, .bye) { grid-template-columns: minmax(420px, 34vw) minmax(0, 1fr); gap: 32px; }
   .print .hh-top { position: absolute; z-index: 1; top: 18px; right: 24px; } .print .hh-top .num { display: none; } #pCard .hh-name { margin-top: 0; padding-right: 180px; }
-  .rd { margin-top: 6px; } .rd-h { padding-bottom: 6px; } .rd-r { min-height: 43px; padding: 3px 0; } .rd-r .btn { min-height: 32px; padding-block: 4px; } .rd-r p span { line-height: 16px; } .rd-g { padding: 4px 0 0; } .rd-f { gap: 6px; margin-top: 4px; }
+  .rd { margin-top: 6px; } .print .ways + .rd { margin-top: 10px; } .rd-h { padding-bottom: 6px; } .rd-r { min-height: 40px; padding: 3px 0; } .rd-r .btn { min-height: 32px; padding-block: 4px; } .rd-r p span { line-height: 16px; } .rd-g { padding: 4px 0 0; } .rd-f { gap: 6px; margin-top: 4px; }
 }
 @media (min-width: 901px) and (max-width: 1279px) { .print:is(.on, .bye) { grid-template-columns: minmax(340px, 42%) minmax(0, 1fr); gap: 28px; } .print .r-head .hint { display: block; } }
 @media (min-width: 901px) and (pointer: coarse) { .rd-i { height: 44px; font-size: 16px; } }
