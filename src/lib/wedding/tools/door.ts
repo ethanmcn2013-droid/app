@@ -39,7 +39,7 @@ export type ToolsFirst = Readonly<{
   W: WeddingDoc;
   rev: number;
   has: ToolsHas;
-  /** A short sum of what the project says and the wedding doesn't: the names, the day, the currency, and which day it is today. */
+  /** A short sum of what the project says and the wedding doesn't: the names, the day, the currency, and which day it is today. Empty while some of the links are still to come: then everything comes with the next look. */
   day: string;
   /** What the couple call their wedding. */
   name: string;
@@ -87,8 +87,13 @@ export type ToolsLinkAsk = Readonly<{ project: string; link: readonly [household
  *
  * The rest only matters when somebody else has changed the wedding since:
  * `was` is how the page knew what it sends as a whole, somebody who was moved
- * for example. `said` has each answer it changed by the person's id: when that
- * was done, and what stood there before. `now` is the same clock as it is sent.
+ * for example, every invitation somebody comes onto or leaves, or that goes,
+ * every cost, and whoever gives something. `{ id: "budget", l }` among them is no
+ * thing of the wedding: it says how much more or less each press made the budget
+ * (`budgeted` in `wedding-tools/core/mend.js`). A page from before 25 December
+ * 2026 leaves all of that out: then what the steps name is taken as all it knew
+ * of, and of two budgets the last one counts. `said` has each answer it changed
+ * by the person's id: when that was done, and what stood there before. `now` is the same clock as it is sent.
  * `did` says in words what was done, for the other one of the two: at most the
  * last five, and 160 letters each.
  */
@@ -98,7 +103,7 @@ export type SaveMark = readonly [path: readonly ["mark"], value: readonly [page:
   after?: readonly [page: string, nr: number];
   was: readonly object[];
   said: Readonly<Record<string, readonly [when: number, reply: string | null, how: string | null, on: string | null]>>;
-  did?: readonly Readonly<{ part: string; text: string; at: string | null; n?: number }>[];
+  did?: readonly Readonly<{ part: string; text: string; at: string | null; n?: number; both?: true }>[];
   now: number;
 }>]];
 

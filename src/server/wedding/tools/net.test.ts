@@ -48,6 +48,19 @@ test("two people press at the same time while the network loses, doubles and del
   assert.ok(presses > 40, String(presses));
 });
 
+test("a page that opened while the links couldn't be written has them a moment later", async () => {
+  const { db, w, families, now } = await net.start(77);
+  const busy = new Proxy(db, { get: (of, key) => (key === "transaction" ? () => Promise.reject(new Error("SQLITE_BUSY: database is locked")) : Reflect.get(of, key, of)) });
+  const first = await (await import("./save")).openWith(busy, "mara", kit.ONE, now);
+  assert.deepEqual(first!.links, {});
+  const page = await w.open("mara", new Map(), structuredClone(first));
+  await w.run(5000);
+  assert.deepEqual(Object.keys((page.CORE.core as unknown as { links: object }).links).sort(), [...families].sort());
+  const asked = w.asked.length;
+  await w.run(300_000);
+  assert.ok(w.asked.slice(asked).every(({ ask }) => ask.day), "and it doesn't go on asking for them");
+});
+
 test("what isn't saved yet goes out when the page is closed, also behind a save that is on its way", async () => {
   let behind = 0;
   for (let i = 0; i < 12; i++) {

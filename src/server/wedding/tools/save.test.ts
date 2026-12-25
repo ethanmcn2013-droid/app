@@ -294,6 +294,28 @@ test("opening an older wedding makes its links once, and opening it again writes
   assert.deepEqual([two?.rev, two?.can.edit, rules.alike(two?.W, one.W)], [one.rev, true, true]);
 });
 
+test("an older wedding gets its links also when somebody else is writing just as it is opened", async () => {
+  let writing = 0; // so many of the next times
+  const busy = (db: ToolsDatabase): ToolsDatabase => new Proxy(db, { get: (of, key) => (key !== "transaction" ? Reflect.get(of, key, of) : (...a: Parameters<ToolsDatabase["transaction"]>) => (writing-- > 0 ? Promise.reject(new Error("SQLITE_BUSY: database is locked")) : of.transaction(...a))) });
+  const has = (x: Readonly<{ links?: object }> | null) => Object.keys(x?.links ?? {}).length;
+  const short = await wedding();
+  const all = short.W.people.households.length;
+  writing = 1;
+  assert.equal(has(await save.openWith(busy(short.db), "mara", kit.ONE, short.now)), all, "it is tried once more");
+
+  const { db, now } = await wedding();
+  writing = 99;
+  const opened = (await save.openWith(busy(db), "mara", kit.ONE, now))!;
+  assert.deepEqual([has(opened), (opened.W as unknown as Wedding).people.households.length], [0, all], "it opens all the same");
+  const look = (at: Readonly<{ rev: number; day: string }>) => save.pullWith(busy(db), "mara", kit.ONE, at.rev, now, at.day);
+  assert.equal(await look(opened), null, "nothing new, and still no links");
+  writing = 0;
+  const next = await look(opened);
+  assert.deepEqual([has(next), next?.rev], [all, opened.rev], "they come as soon as they can");
+  assert.equal(await look(next!), null, "and then there is nothing more to ask for");
+  assert.equal((await save.openWith(db, "finn", kit.ONE, now))!.day, next!.day);
+});
+
 test("what it costs: one trip to open, one to ask, four to save", async () => {
   const { client, db, now, W } = await wedding();
   await save.openWith(db, "mara", kit.ONE, now);

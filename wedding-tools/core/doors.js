@@ -82,9 +82,11 @@ const door = (part, T, make, sees) => {
 const guests = (T) => {
   const D = door("guests", T, guestsOf, (W) => [W.day, W.people]), S = D.view, own = { all: T.WEDDINGS, part: "guests" }, say = (h) => D.words(h, (h) => h.text);
   const change = (op, ...a) => {
-    const newer = Core.fresh("guests"), was = S(), next = JSON.parse(JSON.stringify(was)); let said = null; next.ids = { ...Core.top }; // a number is never used twice, not even one of somebody who was taken back
+    const newer = Core.fresh("guests"), was = S(); let said = null, next = JSON.parse(JSON.stringify(was)); next.ids = { ...Core.top }; // a number is never used twice, not even one of somebody who was taken back
     try { said = T.CHANGE[op](next, ...a); } catch (e) { if (!newer) throw e; return null; } // what they pressed may be gone from the newer list
-    if (said === null) return null; if (next.ids.h === Core.top.h && next.ids.p === Core.top.p) next.ids = was.ids; const bad = T.faults(next); if (bad.length) { console.error("refused a change that breaks a rule:", op, bad); return null; }
+    if (said === null) return null; if (next.ids.h === Core.top.h && next.ids.p === Core.top.p) next.ids = was.ids; let bad = T.faults(next);
+    /* somebody who comes back can have been kept with an answer that doesn't go together, from before that was put right in time (mend.js) */
+    if (bad.length && op === "putBack") { next = guestsOf(mend({ ...Core.W, people: peopleIn(next) }, Core.W)); bad = T.faults(next); } if (bad.length) return Core.refused(false, "refused a change that breaks a rule:", op, bad);
     /* A guest answers in parts: who is coming, then the food, then a few words. On one day, with nothing in between, that is one step */
     const join = op === "send" && `${a[0]} ${was.today}`;
     return Core.put("guests", { ...Core.W, day: dayIn(next, Core.W.day.cur), people: peopleIn(next) }, { text: said, ...far(said, () => G.CHANGE[op](JSON.parse(JSON.stringify(was)), ...a)), op, a, join, joined: (W) => T.cameIn(T.houseBy(guestsOf(W), a[0]), T.houseBy(next, a[0])) }) ? said : null;
@@ -126,7 +128,7 @@ const money = (T) => {
     const newer = Core.fresh("money"), q = back().at(-1)?.quiet ? back().at(-1) : null, only = q && moneyOf({ ...Core.W, ...q.keep }), had = only && S().costs.find((c) => !only.costs.some((x) => x.id === c.id)), at = (P) => t(P.costs.find((c) => c.id === had.id)), copyOf = (P) => ({ ...JSON.parse(t(P)), rev: Core.W.rev }); let next = copyOf(S()), said = null, was = null, redo; // rev: a price says after which change it was typed, and that is one of all three tools
     /* what they pressed may be gone from the newer plan. And what they are only looking at stays out of a change that is about something else: it came along, and then it stood on the list for good */
     try { said = T.CHANGE[op](next, ...a); if (said != null && had && at(S()) === at(next)) said = T.CHANGE[op](next = copyOf(only), ...a); } catch (e) { if (!newer) throw e; return null; }
-    if (said == null) return null; [said, was, redo] = said.split("\u0001"); const bad = T.faults(next, true); if (bad.length) { console.error("refused a change that breaks the sums:", op, bad); return null; }
+    if (said == null) return null; [said, was, redo] = said.split("\u0001"); const bad = T.faults(next, true); if (bad.length) return Core.refused(quiet, "refused a change that breaks the sums:", op, bad);
     return Core.put("money", { ...Core.W, money: quarter(next) }, { text: said, was, again: redo, op, a, quiet }) ? said : null;
   };
   return D.tools({
@@ -176,7 +178,7 @@ const seating = (T) => {
   /* A change in the list that is made here. f(S) makes it in a copy and gives the words for the step, or null when nothing is another one */
   const inList = (f) => {
     Core.fresh("seating"); const W = Core.W, S = JSON.parse(JSON.stringify(guestsOf(W))), how = f(S); if (!how) return null;
-    const bad = G.faults(S); if (bad.length) { console.error("refused a change in the list:", bad); return null; } return Core.put("seating", { ...W, day: dayIn(S, W.day.cur), people: peopleIn(S) }, how);
+    const bad = G.faults(S); if (bad.length) return Core.refused(false, "refused a change in the list:", bad); return Core.put("seating", { ...W, day: dayIn(S, W.day.cur), people: peopleIn(S) }, how);
   };
   /* A name put right on a card goes into the list, wherever it is made: a first name that is spelled another way, somebody's guest who has one now, and a surname for whoever had none. Anything else, such as Granny or Big Kev, is
      only for the card, and the list keeps the name they are invited by. how(name, card) gives the words for it: what the card says now, and whether it is only the card */

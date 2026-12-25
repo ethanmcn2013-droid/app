@@ -13,9 +13,9 @@ import { docOf, type Household, type Wedding } from "@/lib/wedding/tools/wedding
 import { faults, remembered, stepsOf, strangers, type Sent } from "./check";
 import { firstLinks, keptLinks, linksWanted, withLinks } from "./links";
 import { toRows, toWedding, type WeddingRows } from "./rows";
-import { alike, asTyped, digest, mended, onto, paidUp, settle, stepped, wrong } from "./rules";
+import { alike, asTyped, digest, meeting, mended, MOST, nothingLost, onto, settle, stepped, within, wrong, type Told } from "./rules";
 import { lastSaves, newestAnswers, pageSays, type PageSays } from "./says";
-import { doneBy, placeOf, toldTo } from "./told";
+import { doneBy, placeOf, toldTo, type Did } from "./told";
 import { isAway, projectSum, readLatest, readStored, readStoredWith, sameRows, writeHouseholdsWith, writeStoredWith, type Stored, type ToolsDatabase } from "./stored";
 import { LOOK, unsaved } from "./unsaved";
 
@@ -58,25 +58,36 @@ function refuse(kind: "shape" | "rules" | "ids", found: readonly string[], befor
   throw new GuestListError("invalid", REFUSED);
 }
 
-/** Each of the two let go of somebody else in it, and now nobody is left: then it goes with the last of them, as on a page. It can be anything that was sent, so nothing is taken for granted. */
+/** Each of the two let go of somebody else in it, and now nobody is left: then it goes with the last of them, as on a page. The same for a family that was taken off the list. It can be anything that was sent, so nothing is taken for granted. */
 function peopled(W: Wedding): Wedding {
-  const households: unknown = W.people?.households;
-  if (!Array.isArray(households)) return W;
-  const left = households.filter((h: Household | null) => !Array.isArray(h?.people) || h.people.length);
-  return left.length === households.length ? W : { ...W, people: { ...W.people, households: left } };
+  const some = <T>(list: T, of: (x: never) => Household | null | undefined): T => (Array.isArray(list) ? (list.filter((x) => { const h = x === null ? null : of(x as never); return !Array.isArray(h?.people) || h.people.length; }) as T) : list);
+  if (!W.people) return W;
+  const { households, off } = W.people;
+  return { ...W, people: { ...W.people, households: some(households, (h: Household) => h), off: some(off, (x: Wedding["people"]["off"][number]) => x.h) } };
 }
 
 /**
  * The wedding with these steps in it, settled and whole, or a refusal. `merged`:
  * somebody else has changed it since the page saw it. Then it matters how the
  * page knew what it sends, and which of two answers is the newer one (`says.ts`).
+ * `told` gets what came of it that neither of them pressed.
  */
-export function changedWedding(W: Wedding, steps: Sent["steps"], merged: boolean, says: PageSays | null = null, newest: (is: Wedding) => Wedding = (is) => is): Wedding {
+export function changedWedding(W: Wedding, steps: Sent["steps"], merged: boolean, says: PageSays | null = null, newest: (is: Wedding) => Wedding = (is) => is, told: Did[] = []): Wedding {
   const was = asTyped(W);
-  const sent = merged ? peopled(stepped(W, onto(W, steps, says?.known))) : stepped(W, steps);
-  if (alike(sent, was)) return W;
-  refuse("shape", faults(sent, true), () => faults(was, true));
-  const is = remembered(merged ? newest(paidUp(sent, steps)) : sent, W);
+  const known = says?.known ?? (() => undefined), both: Told[] = [];
+  // Everything that is done with what a page sent. The rest depends on how large the wedding is, and that has its own limits.
+  const sent = within(MOST, () => {
+    const l = merged ? meeting(was, steps, known) : steps;
+    const given = merged ? peopled(stepped(W, onto(W, l, known))) : stepped(W, l);
+    if (!merged && alike(given, was)) return W;
+    refuse("shape", faults(given, true), () => faults(was, true));
+    return merged ? nothingLost(was, given, l, known, both) : given;
+  });
+  if (sent === W) return W;
+  told.push(...both.map((x) => ({ ...x, both: true as const })));
+  if (merged && alike(sent, was)) return W;
+  const own = newest(sent);
+  const is = remembered(own, W);
   if (!merged) refuse("ids", strangers(is, W), () => []);
   let N: Wedding | null = null;
   try {
@@ -85,7 +96,7 @@ export function changedWedding(W: Wedding, steps: Sent["steps"], merged: boolean
     // Its sums can't even be done. Two changes that don't go together can come to that, one alone can't.
     if (!merged) throw error;
   }
-  if (!N || (merged && wrong(N).length)) N = mended(is, was);
+  if (!N || ((merged || own !== sent) && wrong(N).length)) N = mended(is, was);
   refuse("rules", wrong(N), () => wrong(W));
   // One of them can mean somebody the other has let go of. Then only what is new in it has to be theirs.
   if (merged) refuse("ids", strangers(N, W, true), () => []);
@@ -114,8 +125,9 @@ async function keep(tx: Parameters<typeof writeStoredWith>[0], stored: Stored, a
   const W = toWedding(stored.rows, stored.context);
   const today = projectSum(stored.context);
   const saves = lastSaves(stored.rows.settings?.recentSaves);
+  const told: Did[] = [];
   const everything = (N: Wedding, rows: WeddingRows): Omit<Kept, "rev"> =>
-    ({ W: N, has: { ...saves.all(), ...(sent.mark !== null && { [sent.mark.slice(0, 13)]: Math.max(says.nr, saves.of(sent.mark)?.nr ?? 0) }) }, did: toldTo(actor, rev, stored.done, stored.context), day: today, links: linksOf(rows.households) });
+    ({ W: N, has: { ...saves.all(), ...(sent.mark !== null && { [sent.mark.slice(0, 13)]: Math.max(says.nr, saves.of(sent.mark)?.nr ?? 0) }) }, did: toldTo(actor, rev, [...stored.done, ...doneBy(actor, stored.rev + 1, now, told)], stored.context), day: linksWanted(rows.households) ? LINKS_TO_COME : today, links: linksOf(rows.households) });
   const turned = typeof day === "string" && day !== today;
   const had = sent.mark === null ? null : saves.of(sent.mark);
   if (had && had.nr >= says.nr) {
@@ -129,7 +141,12 @@ async function keep(tx: Parameters<typeof writeStoredWith>[0], stored: Stored, a
   if (says.after && !((saves.of(says.after[0])?.nr ?? 0) >= says.after[1])) return { part: says.from - 1 };
 
   const merged = stored.rev !== rev;
-  const N = changedWedding(W, sent.steps, merged, says, newestAnswers(stored, W, says.pressed));
+  const stayed = new Set<string>();
+  const newest = newestAnswers(stored, W, says.pressed, stayed);
+  let answered = false;
+  const N = changedWedding(W, sent.steps, merged, says, (is) => { const now = newest(is); answered ||= now !== is; return now; }, told);
+  // An answer that didn't count, because a newer one was here, is nothing to tell.
+  const did = says.did.filter((d) => d.part !== "guests" || d.at === null || !stayed.has(d.at));
   const next = N === W && stored.rows.settings ? stored.rows : toRows(N, stored.rows, stored.context, { at: now, by: actor });
   const other = (sum: string) => merged || turned || (sent.sum !== null && sum !== sent.sum);
   // What was done and taken back again is written down all the same: another window may still send only the first half of it.
@@ -142,9 +159,9 @@ async function keep(tx: Parameters<typeof writeStoredWith>[0], stored: Stored, a
   const back = toWedding(rows, stored.context);
   const sum = sumOf(back);
   if (sum !== sumOf(N)) opLog("error", "wedding_tools", "The rows say something else than what was saved", {});
-  const is = await writeStoredWith(tx, stored, rows, actor, { now, recentSaves: sent.mark === null ? undefined : saves.with(sent.mark, says.nr, stored.rev + 1), done: doneBy(actor, stored.rev + 1, now, says.did) });
+  const is = await writeStoredWith(tx, stored, rows, actor, { now, recentSaves: sent.mark === null ? undefined : saves.with(sent.mark, says.nr, stored.rev + 1), done: doneBy(actor, stored.rev + 1, now, [...did, ...told]) });
   if (!other(sum)) return { rev: is, ...(Object.keys(links).length && { links }) };
-  if (!merged && !turned) opLog("warn", "wedding_tools", "A page had another wedding than its rows", {});
+  if (!merged && !turned && !answered) opLog("warn", "wedding_tools", "A page had another wedding than its rows", {});
   const all = everything(back, rows);
   return { rev: is, ...all, links: { ...all.links, ...links } };
 }
@@ -173,16 +190,44 @@ export async function saveWith(database: Pick<ToolsDatabase, "transaction">, act
   return { ok: true, rev: is, ...(W && { W: docOf(W), has, day: today, ...(did?.length && { did }) }), ...(links && { links }) };
 }
 
+/** A page that has this for its day has some links still to come. No day is it, so with its next look it gets everything. */
+const LINKS_TO_COME = "";
+/** So long until the links are tried once more. Whoever else is writing is done by then. */
+const SHORTLY = 300;
+
+/**
+ * A link for every household that has none: once for a wedding from before, and
+ * never again. `later`: that couldn't be written now. Then the wedding is there
+ * all the same, and the page asks again.
+ */
+async function allLinks(database: Pick<ToolsDatabase, "transaction">, actor: string, id: string, now: number): Promise<Readonly<{ stored?: Stored; links?: Record<string, string>; later: boolean }>> {
+  const write = () => provenWrite(database, actor, id, (ws, tx) => readStoredWith(tx, ws, actor, now), async (_ws, tx, is) => {
+    if (!is) return null;
+    const linked = withLinks(is.rows.households, now);
+    if (linked.fresh.length) await writeHouseholdsWith(tx, is.rows.households, linked.rows);
+    return { stored: { ...is, rows: { ...is.rows, households: linked.rows } }, links: linked.links };
+  });
+  let made = await write();
+  if (!made.ok && made.reason === "unavailable") {
+    await new Promise((done) => setTimeout(done, SHORTLY));
+    made = await write();
+  }
+  return made.ok ? { ...made.value, later: false } : { later: made.reason === "unavailable" };
+}
+
 /** What is newer than `rev`, or null. Also null for somebody who may not see it: a page that is open learns that from its next save. */
-export async function pullWith(database: Pick<ToolsDatabase, "select" | "batch">, actor: string, projectId: string, rev: unknown, now = seconds(), day: unknown = null): Promise<PullResult> {
+export async function pullWith(database: Pick<ToolsDatabase, "select" | "batch" | "transaction">, actor: string, projectId: string, rev: unknown, now = seconds(), day: unknown = null): Promise<PullResult> {
   const id = parseProjectId(projectId);
   if (id === null || !Number.isInteger(rev)) return null;
   const [grant, at] = await Promise.all([proveProjectCapability(actor, id, "open", "defer", database as never), readLatest(database, id, actor, now)]);
   if (!grant.ok || !at || (at.rev === rev && (typeof day !== "string" || day === at.day))) return null;
-  const stored = await readStored(database, id, actor, now);
-  if (!stored?.isWedding) return null;
+  const first = await readStored(database, id, actor, now);
+  if (!first?.isWedding) return null;
+  const edit = grant.capabilities.createOrEditTasks;
+  const { stored = first, links, later } = edit && day === LINKS_TO_COME && linksWanted(first.rows.households) ? await allLinks(database, actor, id, now) : { later: false };
+  if (later && stored.rev === rev) return null;
   const did = toldTo(actor, rev as number, stored.done, stored.context);
-  return { W: docOf(toWedding(stored.rows, stored.context)), rev: stored.rev, has: hasOf(stored.rows), ...(did.length && { did }), day: projectSum(stored.context), ...(grant.capabilities.createOrEditTasks && { links: linksOf(stored.rows.households) }) };
+  return { W: docOf(toWedding(stored.rows, stored.context)), rev: stored.rev, has: hasOf(stored.rows), ...(did.length && { did }), day: later ? LINKS_TO_COME : projectSum(stored.context), ...(edit && { links: { ...linksOf(stored.rows.households), ...links } }) };
 }
 
 /** Whether they can change it, and if not, why. More than one can hold, and then it is the first of these: what is being deleted can't be reopened, and nor can what is archived. */
@@ -214,20 +259,9 @@ export async function openWith(database: Pick<ToolsDatabase, "select" | "batch" 
   const [grant, first, going] = await Promise.all([proveProjectCapability(actor, id, "open", "defer", database as never), readStored(database, id, actor, now), projectsBeingDeleted(database as never, [id])]);
   if (!grant.ok || !first?.isWedding) return null;
   const can = canOf(grant, going.has(id), first.completedAt), { edit } = can;
-  let stored = first;
-  let links: Record<string, string> | null = null;
-  if (edit && linksWanted(first.rows.households)) {
-    // Once for a wedding from before, and never again. Should it not go through, the wedding opens all the same.
-    const made = await provenWrite(database, actor, id, (ws, tx) => readStoredWith(tx, ws, actor, now), async (_ws, tx, is) => {
-      if (!is) return null;
-      const linked = withLinks(is.rows.households, now);
-      if (linked.fresh.length) await writeHouseholdsWith(tx, is.rows.households, linked.rows);
-      return { stored: { ...is, rows: { ...is.rows, households: linked.rows } }, links: linked.links };
-    });
-    if (made.ok && made.value) ({ stored, links } = made.value);
-  }
+  const { stored = first, links, later } = edit && linksWanted(first.rows.households) ? await allLinks(database, actor, id, now) : { later: false };
   return {
-    W: docOf(toWedding(stored.rows, stored.context)), rev: stored.rev, has: hasOf(stored.rows), day: projectSum(stored.context), name: stored.name ?? "", me: placeOf(stored.context, actor), can,
+    W: docOf(toWedding(stored.rows, stored.context)), rev: stored.rev, has: hasOf(stored.rows), day: later ? LINKS_TO_COME : projectSum(stored.context), name: stored.name ?? "", me: placeOf(stored.context, actor), can,
     links: edit ? { ...linksOf(stored.rows.households), ...links } : {},
   };
 }

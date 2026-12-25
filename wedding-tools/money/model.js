@@ -17,6 +17,12 @@
 const GROUPS = ["Venue and food", "Photos and music", "Look and feel", "Ceremony and extras", "Just in case"];
 let uidN = 0;
 const newId = (k) => k + (++uidN).toString(36) + Math.floor(Math.random() * 1e9).toString(36);
+/* What both of them can make at the same moment, each on their own screen, has one id in the app, made from the wedding and the word: a usual cost, their own money, and whoever gives something, by their name. Then it is one thing, and not two. Has the id been used
+   already, it gets a new one */
+const bothId = (S, k, word) => {
+  if (typeof DOOR === "undefined" || !DOOR) return newId(k); const t = `${DOOR.project} ${word}`, n = [1, 2, 3, 4].map((s) => { let h = Math.imul(s, 0x9e3779b1); for (let i = 0; i < t.length; i++) { h = Math.imul(h ^ t.charCodeAt(i), 0x5bd1e995); h ^= h >>> (12 + s); } return (h >>> 0).toString(16).padStart(8, "0"); }).join("");
+  const id = `${{ c: "wc-", w: "ws-" }[k]}${n.slice(0, 8)}-${n.slice(8, 12)}-4${n.slice(13, 16)}-8${n.slice(17, 20)}-${n.slice(20)}`; return [...S.costs, ...(S.gone || []).map((g) => g.c), ...S.people].some((x) => x.id === id) ? newId(k) : id;
+};
 const total = (a, f = (x) => x) => a.reduce((n, x) => n + f(x), 0);
 const clone = (x) => JSON.parse(JSON.stringify(x));
 
@@ -284,7 +290,7 @@ const evenly = (n, k) => { const one = Math.ceil(n / k / 100) * 100, out = []; f
 /* the savings they said would come in are only ever "the rest", so they move when the budget does or when somebody else gives, and the note says so */
 const refill = (S) => { const a = S.people.flatMap((p) => p.gifts.filter((g) => g.fill && !g.on)); if (!a.length || S.budget == null) return ""; const was = total(a, (g) => g.amount), n = Math.max(0, S.budget - total(S.people, promisedOf) + was); if (n === was) return ""; evenly(n, a.length).forEach((x, i) => { a[i].amount = x; }); S.people.forEach((p) => { p.gifts = p.gifts.filter((g) => !g.fill || g.on || g.amount > 0); }); return n ? ` You have ${fmt(n, S.cur)} still to save, not ${fmt(was, S.cur)}.` : " You have nothing more to save."; };
 const andRest = (S, t) => { const more = refill(S); if (!more || !t) return t; const [a, b] = t.split("\u0001"); return note2(a + more, b || a.charAt(0).toLowerCase() + a.slice(1).replace(/\.$/, "")); };
-const ensurePeople = (S) => { if (!S.people.length) S.people.push({ id: newId("w"), name: "Our savings", promised: null, for: null, gifts: [] }); };
+const ensurePeople = (S) => { if (!S.people.length) S.people.push({ id: bothId(S, "w", "Our savings"), name: "Our savings", promised: null, for: null, gifts: [] }); };
 
 const CHANGE = {
   budget: (S, amount) => { S.budget = amount; return amount == null ? "You took the budget away." : andRest(S, `You set the budget to ${fmt(amount, S.cur)}.`); },
@@ -374,7 +380,7 @@ const CHANGE = {
   },
   uncancel: (S, id) => { const c = costBy(S, id); c.state = "agreed"; c.kept = null; c.refunded = null; c.backTo = []; inStep(S, c); return `You put ${whom(S, c)} back on.`; },
   refunded: (S, id, on = S.today) => { const c = costBy(S, id); c.refunded = on; return `You got ${fmt(backOf(c), S.cur)} back from ${whom(S, c)}.`; },
-  addPerson: (S, { name, promised = null, forCost = null, due = null, arrived = false }) => { if (!ownName(S, name)) ensurePeople(S); /* somebody helping is never taken for their own money, even when they are the first to be added */ S.people.push({ id: newId("w"), name, promised, for: forCost, gifts: promised ? [{ id: newId("g"), amount: promised, due, on: arrived ? S.today : null }] : [] }); return andRest(S, `You added ${whoseName(S, { name })}.`); },
+  addPerson: (S, { name, promised = null, forCost = null, due = null, arrived = false }) => { if (!ownName(S, name)) ensurePeople(S); /* somebody helping is never taken for their own money, even when they are the first to be added */ S.people.push({ id: bothId(S, "w", name.trim().toLowerCase()), name, promised, for: forCost, gifts: promised ? [{ id: newId("g"), amount: promised, due, on: arrived ? S.today : null }] : [] }); return andRest(S, `You added ${whoseName(S, { name })}.`); },
   editPerson: (S, id, patch) => {
     const p = personBy(S, id); Object.assign(p, patch);
     if ("promised" in patch && p.promised != null) { // the part that has not arrived yet stretches or shrinks to match
