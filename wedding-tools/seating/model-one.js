@@ -132,6 +132,8 @@ const lookedAt = () => !S.hi ? [] : S.two?.length > 1 && S.two[0] === S.hi && S.
 /* a finger taps, a mouse clicks */
 const press1 = () => isPhone() || matchMedia("(pointer: coarse)").matches ? "Tap" : "Click";
 /* What they said: "Said yes.", "Both said yes.", "All said yes." Their names stand right over it, so they are only said again where one has answered and another hasn't */
+/* the same for a row in a list, where nobody stands beside whom it could be about: only what is still open */
+const openText = (h) => { const ids = HH[h].people, no = ids.filter((id) => P[id].nr); return !no.length ? "" : no.length < ids.length ? `${andList(names(no))} ${no.length > 1 ? "haven't" : "hasn't"} replied yet` : no.every((id) => P[id].un) ? "Not invited yet" : "No reply yet"; };
 const subText = (h, room = Infinity) => {
   const kin = kinOf(h), ids = HH[h].people, yes = ids.filter((id) => !P[id].nr), no = ids.filter((id) => P[id].nr);
   const open = `${andList(names(no))} ${no.length > 1 ? "haven't" : "hasn't"} replied yet.`, said = !no.length ? `${{ 1: "Said", 2: "Both said" }[ids.length] || "All said"} yes.` : yes.length ? `${andList(names(yes))} said yes. ${open}` : no.every((id) => P[id].un) ? "Not invited yet." : "No reply yet.";
