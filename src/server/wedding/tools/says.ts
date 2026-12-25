@@ -110,7 +110,8 @@ export function newestAnswers({ rows, context }: Stored, W: Wedding, pressed: Pa
     const o = is?.p;
     if (!press || !o?.reply || !o.on || alike({ reply: o.reply, how: o.how, on: o.on }, press.was)) return p;
     // Asked for something else now, so an answer to the old invitation is none to the new one.
-    if (!p.reply && invited !== is!.h.invited) return p;
+    // Only a page from the release before still asks that here, the others have it settled already (`moved` in mend.js). Whoever can't come at all can't in the evening either.
+    if (!p.reply && invited !== is!.h.invited) return o.reply === "no" ? { ...p, reply: o.reply, how: o.how, on: o.on, before: o.before } : p;
     const on = press.at === null ? p.on ?? o.on : context.dayOf(press.at);
     const later = o.on === on ? press.at !== null && written.get(p.id)! > press.at : o.on > on;
     if (later || !p.reply || p.reply === o.reply) return { ...p, reply: o.reply, how: o.how, on: o.on, before: o.before };
@@ -120,12 +121,13 @@ export function newestAnswers({ rows, context }: Stored, W: Wedding, pressed: Pa
     const people = h.people.map((p) => newest(p, h.invited));
     if (people.every((p, i) => p === h.people[i])) return h;
     const other = (k: "reply" | "how") => people.filter((p, i) => p[k] !== h.people[i]![k]).map((p) => stored.get(p.id)!);
-    for (const x of other("reply")) stayed.add(h.id).add(x.h.id);
+    for (const x of other("reply")) if (x.h.id !== h.id || x.h.invited === h.invited) stayed.add(h.id).add(x.h.id);
+    const aside = h.was && people.some((p, i) => p.reply && !h.people[i]!.reply && h.was!.said[p.id]) ? Object.fromEntries(Object.entries(h.was.said).filter(([id]) => !people.some((p) => p.id === id && p.reply))) : null;
     // The page has taken it out of what came from their page. It is in there again.
     const kept = new Set(other("how").map((x) => x.p.id));
     const was = other("how").find((x) => x.h.id === h.id)?.h.came;
     const came = !was ? h.came : was.length !== h.came.length ? was : h.came.map((c, i) => ({ ...c, said: [...was[i]!.said.filter((id) => kept.has(id) || c.said.includes(id)), ...c.said.filter((id) => !was[i]!.said.includes(id))] }));
-    return { ...h, people, came, answers: came.length };
+    return { ...h, people, came, answers: came.length, ...(aside && { was: Object.keys(aside).length ? { ...h.was!, said: aside } : null }) };
   };
   return (is) => {
     const { households: on, off } = is.people;
