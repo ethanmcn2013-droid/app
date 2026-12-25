@@ -9,7 +9,8 @@ const WHEN = [["place", "Venue", "The name of the venue", "a venue"], ["where", 
 
 /* where and when, beside the word Guests. It can be pressed */
 const whenEl = (S) => {
-  const ph = innerWidth <= 900 /* a phone has room for the days alone. The venue, and the way to the date, stand in the panel */, link = !ph && !S.day && CORE.core.ways.date, at = ph ? "" : Couple.placeEl(S.place, esc), says = S.day ? Couple.headEl(ph ? { ...S, place: "" } : S, toGo(S), esc) : link ? at || "Add the venue" : at ? `${at}, no date yet` : "No date yet";
+  const ph = innerWidth <= 900 /* a phone has room for the days alone, and before there is a day for the way to it, as in Money and Seating. The venue stands in the panel */, link = !S.day && CORE.core.ways.date; if (ph && link) return `<span class="meta">${Couple.undated()}</span>`;
+  const at = ph ? "" : Couple.placeEl(S.place, esc), says = S.day ? Couple.headEl(ph ? { ...S, place: "" } : S, toGo(S), esc) : link ? at || "Add the venue" : at ? `${at}, no date yet` : "No date yet";
   return `<button type="button" class="meta" data-k="meta"${act("open", "day")} aria-expanded="${UI.open === "day"}" aria-label="Where and when. ${says.replace(/<[^>]*>/g, "")}">${says}</button>${link ? Couple.undated() : ""}`;
 };
 /* under the example of what they send, while they are making the list */
@@ -25,7 +26,7 @@ const dayEl = (S) => {
   have.push(fixed("day", "Date", S.day ? esc(`${weekday(S.day)} ${dayText(S.day)}\u00a0${S.day.slice(0, 4)}`) : "No date yet", way(ways.date, S.day ? "Change" : "Set it", `${S.day ? "Change" : "Set it"}: the date`)));
   for (const [k, label, hint, w] of WHEN) if (S[k] || UI.fix === k) have.push(lineEl(k, label, S[k], "dayIs:" + k, hint).replace("<input ", '<input maxlength="80" ')); else miss.push(`<button type="button" class="lnk" data-k="m-${k}"${act("fix", k)} aria-label="Add ${w}">${w}</button>`);
   /* the day to reply by has its own month to pick it from, the one that hangs from the list */
-  const cal = (l, label) => `<button type="button" class="lnk" data-k="dl-replyBy"${act("date", "replyBy")} aria-haspopup="dialog" aria-expanded="${UI.date === "replyBy"}" aria-label="${label}">${l}</button>`; if (S.replyBy) have.push(fixed("reply", "Reply by", esc(dayText(S.replyBy, yearOf(S))), cal("Change", "Change: Reply by"))); else miss.push(cal("a day to reply by", "Add a day to reply by"));
+  const cal = (l, label) => `<button type="button" class="lnk" data-k="dl-replyBy"${act("date", "replyBy")} aria-haspopup="dialog" aria-expanded="${UI.date === "replyBy"}" aria-label="${label}">${l}</button>`; if (S.replyBy) have.push(fixed("reply", "Reply by", esc(dayText(S.replyBy, S)), cal("Change", "Change: Reply by"))); else miss.push(cal("a day to reply by", "Add a day to reply by"));
   return `<div class="card" data-k="card-day" data-fly="card-day" data-turn="card"><header data-k="head"><div>${h ? `<button type="button" class="lnk bk" data-k="bk"${act("open", h.id)}>${ico("back")}Back to ${esc(nameLine(h, h.people))}</button>` : ""}<h2 tabindex="-1">Where and when</h2><p class="sub">Your invitations and your guests' pages say exactly this.</p></div><button type="button" class="x" data-k="shut" data-do="shut" aria-label="Close Where and when">${ico("cross")}</button></header>
 <div class="lines" data-k="lines">${have.join("")}${miss.length ? `<p class="miss" data-k="miss" data-fly="c-miss" data-lead>Add ${miss.map((b, i) => `${i ? (i === miss.length - 1 ? " or " : ", ") : ""}${b}`).join("")}</p>` : ""}</div></div>`;
 };

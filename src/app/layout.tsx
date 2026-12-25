@@ -6,9 +6,11 @@ import { SuiteChromeGate } from "@/components/app/suite-chrome-gate";
 import { DevBanner } from "@/components/dev-banner";
 import { MotionProvider } from "@/components/motion-provider";
 import { isDemoMode } from "@/lib/access-mode";
+import { APP_THEME_RESOLVER } from "@/lib/app-theme-bootstrap";
+import { APP_FRAME_HEADER } from "@/lib/auth/gate-header";
 import { BARE_CHROME_HEADER } from "@/lib/bare-artifact-path";
 import { APP_ORIGIN } from "@/lib/product-urls";
-import { PAPER_LIGHT, PAPER_DARK } from "@/lib/document-paper";
+import { APP_FRAME_ID, PAPER_GUARD, PAPER_LIGHT } from "@/lib/document-paper";
 import "./globals.css";
 
 // latin-ext included deliberately: on a shared wedding timeline the couple's
@@ -94,14 +96,19 @@ export default async function RootLayout({
   // It governs the <head> only — the analytics tag and the suite preconnect
   // hints, which are decided once when the document is built and cannot be
   // taken back on a client navigation anyway.
-  const bareArtifact = (await headers()).get(BARE_CHROME_HEADER) === "1";
+  const asked = await headers();
+  const bareArtifact = asked.get(BARE_CHROME_HEADER) === "1";
+  // Only a page that stands in the app's frame has it, once the gate has
+  // checked it. Those are the ones with two looks. A wedding's setup and its
+  // print pages have no frame, and are light as everything else is.
+  const inFrame = asked.has(APP_FRAME_HEADER);
   const demoMode = isDemoMode();
 
   return (
     <html
       lang="en"
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
-      /* The app's pre-paint script writes data-theme onto this element
+      /* The app's script in the head writes data-theme onto this element
          before hydration, so the server HTML and the client render
          legitimately differ by that one attribute. Nothing else on
          <html> is suppressed — lang and className are still diffed. */
@@ -111,17 +118,17 @@ export default async function RootLayout({
         {!bareArtifact ? (
           <GoogleTag enabled={process.env.VERCEL_ENV === "production"} />
         ) : null}
-        {/* Pre-stylesheet paint guard (RW-5). Two literals on purpose:
-            this rule has to be correct in the window before globals.css
-            has loaded, when var(--paper) does not yet resolve. The
-            attribute only ever appears on an app document. */}
-        <style
-          dangerouslySetInnerHTML={{
-            __html:
-              `html{background:${PAPER_LIGHT}}` +
-              `html[data-theme="dark"]{background:${PAPER_DARK}}`,
-          }}
-        />
+        {/* The look, before anything can be painted: nothing is while there is
+            no body yet. It stood in the body once, and for one picture a dark
+            page was white. */}
+        {inFrame ? <script dangerouslySetInnerHTML={{ __html: APP_THEME_RESOLVER }} /> : null}
+        {/* Pre-stylesheet paint guard (RW-5). Literals on purpose: this rule
+            has to be correct in the window before globals.css has loaded,
+            when var(--paper) does not yet resolve. */}
+        <style dangerouslySetInnerHTML={{ __html: PAPER_GUARD }} />
+        {/* The first picture has the whole frame in it. A browser that doesn't
+            know this shows what it has read so far. */}
+        {inFrame ? <link rel="expect" href={`#${APP_FRAME_ID}`} blocking="render" /> : null}
         {!bareArtifact ? (
           <>
             <link rel="preconnect" href="https://signalstudio.ie" />
@@ -130,9 +137,8 @@ export default async function RootLayout({
         ) : null}
       </head>
       {/* No background style prop: globals.css paints html and body with
-          var(--bg), which resolves to var(--paper) — white on every light
-          document, the dark canvas under data-theme="dark". The literal
-          that used to sit here made the second case unreachable. */}
+          var(--bg), which is white on every light document. On the app's own
+          pages the body has none: the grounds in the guard lie under them. */}
       <body className="min-h-full flex flex-col">
         <ProductRuntime demoMode={demoMode}>{children}</ProductRuntime>
       </body>

@@ -148,8 +148,14 @@ export type StatusLine = {
 /**
  * The one line at the top of the page. Offline outranks a wait, a reconnect
  * outranks both, and a short wait says nothing: the lockup does that.
+ *
+ * tools: the page is Guests, Money or Seating. They say themselves what is
+ * saved and what waits for a connection, and on a phone this line pushes them
+ * down and up again. So there it only speaks of another page that was asked
+ * for and doesn't come, which they know nothing about.
  */
-export function statusLine(s: ConnectionSnapshot, now: number): StatusLine {
+export function statusLine(s: ConnectionSnapshot, now: number, { tools = false }: { tools?: boolean } = {}): StatusLine {
+  if (tools && s.wait !== "stalled") return null;
   if (!s.online) {
     return s.kept
       ? { title: "Offline", detail: `${changes(s.kept)} kept here until this tab closes` }

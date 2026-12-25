@@ -76,6 +76,15 @@ test("a short wait says nothing; a held one names its cause and offers one verb"
   assert.equal(announce(null), "");
 });
 
+test("over the wedding tools the line leaves the connection to them, and still speaks of a page that doesn't come", () => {
+  const over = (part: Parameters<typeof snap>[0]) => statusLine(snap(part), NOW, { tools: true });
+  for (const part of [{ online: false }, { online: false, savedAt: at(19, 10, 41) }, { online: false, kept: 2 }, { backAt: NOW - 1000 }, { sending: 2 }, { sent: { count: 2, at: at(19, 10, 44) } }, { wait: "still" as const }])
+    assert.equal(over(part), null, JSON.stringify(part));
+  assert.deepEqual(over({ wait: "stalled" }), statusLine(snap({ wait: "stalled" }), NOW));
+  assert.equal(over({ wait: "stalled" })?.retry, true);
+  assert.equal(over({ wait: "stalled", online: false })?.title, "Offline");
+});
+
 test("the mark is whole only when the page is", () => {
   assert.equal(markFor(snap({})), "whole");
   assert.equal(markFor(snap({ wait: "waiting" })), "waiting");

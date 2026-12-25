@@ -1,11 +1,12 @@
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import test from "node:test";
+import vm from "node:vm";
 import ts from "typescript";
 import { all } from "../build.mjs";
 import { rules } from "../engine.mjs";
 import { forApp } from "../for-app.mjs";
-import { DRAWER_BELOW, lookAt, OPEN_FROM, withSide } from "../host/widths.mjs";
+import { DRAWER_BELOW, lookAt, OPEN_FROM, saysTheSame, turnsAt, withSide } from "../host/widths.mjs";
 import { selector, turned } from "./css.mjs";
 import { CORE } from "./parts.mjs";
 
@@ -20,6 +21,12 @@ test("the parts fit together, for the app and for the page of the checks", () =>
     for (const t of made.tools) assert.equal(/window\.__t\b/.test(t.make), hooks, `${t.name}: the door for the checks`);
     assert.equal(made.tools.some((t) => /UklGR[\w+/]{200}/.test(t.make)), false, "a picture is a file, and not text in a script");
   }
+});
+
+test("a script that is only read ahead of time runs nothing", () => {
+  const read = (make) => vm.runInNewContext(`(${make})`, { ART: [] })(null);
+  for (const { name, make } of APP.tools) assert.equal(read(make)(), undefined, name);
+  assert.equal(read(APP.core), null);
 });
 
 test("what Guests and Money take from the wedding under them asks for nothing of a page", () => {
@@ -49,7 +56,7 @@ test("the demo's weddings are in the page of the checks, and none is in the app'
 
 test("a rule by width is on in the app exactly when it is on in the demo's window with as much room", () => {
   const menu = (w) => (w > 1400 ? 248 : w > 1279 ? 208 : w > 1095 ? 56 : 48);
-  for (const side of [248, 60]) {
+  for (const side of [248, 56]) {
     const at = Object.fromEntries([900, 1095, 1279, 1400, 1771].flatMap((n) => [[`u${n}`, +withSide(`§u${n}§`, side)], [`f${n + 1}`, +withSide(`§f${n + 1}§`, side)]]));
     for (let w = 853 + side; w < 2600; w += 1) {
       const look = lookAt(w, side);
@@ -60,6 +67,18 @@ test("a rule by width is on in the app exactly when it is on in the demo's windo
   }
   assert.equal(OPEN_FROM, 853 + 248, "from here on there is room beside an open sidebar, and the app folds it before");
   assert.equal(withSide("(max-width:§u900§px)", 0), "(max-width:900px)", "beside a drawer a width is the window's own");
+});
+
+test("while the sidebar folds, a sheet is written anew exactly when a rule in it turns on or off", () => {
+  const css = "@media (max-width:§u900§px){a}@media (max-width:§u1400§px){b}@media (min-width:§f1401§px) and (max-width:§u1771§px){c}", turns = turnsAt(css);
+  const on = (side, w) => withSide(css, side).split("{").map((s) => [...s.matchAll(/(min|max)-width:([\d.]+)px/g)].every(([, way, n]) => (way === "min" ? w >= +n : w <= +n))).join();
+  let same = 0, other = 0;
+  for (const w of [1101, 1280, 1366, 1448, 1700, 1920, 2560]) for (let was = 56; was <= 248; was += 8) for (let now = 56; now <= 248; now += 1) {
+    if (now >= was ? was + 853 > w : now + 853 > w) continue; // no room for this look
+    assert.equal(saysTheSame(turns, was, now, w), on(was, w) === on(now, w), `${was} to ${now} in ${w}`); if (saysTheSame(turns, was, now, w)) same += 1; else other += 1;
+  }
+  assert.ok(same > other && other > 100, `${same} the same, ${other} not`);
+  assert.equal(saysTheSame(turns, 56, 0, 890), false, "beside a drawer every width is the window's own");
 });
 
 test("a sheet is turned for the shadow root, and no rule weighs more or less than before", () => {

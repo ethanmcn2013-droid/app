@@ -6,6 +6,7 @@
 
 import { preload } from "react-dom";
 import type { ToolName } from "@wedding-tools/host/open.mjs";
+import { askForLeaves, fetchLeaves, whenLeavesAreIn } from "./leaves";
 
 /** The same files as in the style sheet, so each is fetched once. */
 const FILE = new URL("../../../../../wedding-tools/fonts/Geist-Variable.woff2", import.meta.url).href;
@@ -15,17 +16,27 @@ const HAS_KEYS = "(min-width: 900px)";
 
 export function askForLetters(tool: ToolName) {
   preload(FILE, { as: "font", type: "font/woff2", crossOrigin: "anonymous" });
-  if (tool === "seating") preload(MONO, { as: "font", type: "font/woff2", crossOrigin: "anonymous", media: HAS_KEYS });
+  if (tool !== "seating") return;
+  preload(MONO, { as: "font", type: "font/woff2", crossOrigin: "anonymous", media: HAS_KEYS });
+  askForLeaves();
 }
 
+export const FIRST_FACE = '20px "Wedding Geist"';
 /** The second is the same file once more, cut closer above and below for Money's large fields. */
-const FACES = ['20px "Wedding Geist"', '20px "Wedding Geist Field"'], KEYS = '12px "Wedding Geist Mono"';
+const FACES = [FIRST_FACE, '20px "Wedding Geist Field"'], KEYS = '12px "Wedding Geist Mono"';
 /** Nobody waits longer than this for them. The words come when they can then. */
 const AT_MOST = 400;
 
-/** Calls back once they are there, at once where they are already. Returns the way to stop waiting. */
+/** Calls back once they are there, at once where they are already. For Seating that is its tables' leaves as well. Returns the way to stop waiting. */
 export function whenLettersAreIn(then: () => void, tool: ToolName = "guests"): () => void {
-  const faces = tool === "seating" && window.matchMedia(HAS_KEYS).matches ? [...FACES, KEYS] : FACES;
+  if (tool !== "seating") return whenFacesAreIn(then, FACES);
+  void fetchLeaves();
+  let leaves = () => {};
+  const letters = whenFacesAreIn(() => { leaves = whenLeavesAreIn(then); }, window.matchMedia(HAS_KEYS).matches ? [...FACES, KEYS] : FACES);
+  return () => { letters(); leaves(); };
+}
+
+function whenFacesAreIn(then: () => void, faces: readonly string[]): () => void {
   if (faces.every((face) => document.fonts.check(face))) {
     then();
     return () => {};

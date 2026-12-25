@@ -1,4 +1,5 @@
 import { ProjectPageSkeleton } from "@/components/app/project/project-page-skeleton";
+import { ToolStays } from "@/components/app/tool-stays";
 
 /** Loading skeleton for one Project's page. Mirrors its settled shape. */
 export default function ProjectPageLoading() {
@@ -9,6 +10,7 @@ export default function ProjectPageLoading() {
       aria-busy="true"
       aria-label="Loading project"
     >
+      <ToolStays />
       <div className="mx-auto w-full max-w-[var(--v3-page-w)] px-4 pb-16 pt-5 md:px-8 md:pt-[28px]">
         <ProjectPageSkeleton />
       </div>

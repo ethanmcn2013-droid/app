@@ -19,9 +19,10 @@ import { Suspense, use, useCallback, useEffect, useRef, useState, useSyncExterna
 import { SidebarIntentLink } from "./sidebar-intent-link";
 import { useActiveProject } from "@/components/app/active-project-provider";
 import { useOpenWedding, useWeddingUrl } from "@/components/app/use-wedding-url";
-import { useShownPathname } from "@/components/app/wedding/tools/shown-page";
+import { useLitPathname, useShownPathname } from "@/components/app/wedding/tools/shown-page";
+import { rowPress, useSidebarLight } from "@/components/app/wedding/tools/sidebar-light";
 import { useToolKey } from "@/components/app/wedding/tools/tool-key";
-import { fetchTool, useToolsAhead } from "@/components/app/wedding/tools/tools-ahead";
+import { useToolsAhead } from "@/components/app/wedding/tools/tools-ahead";
 import { toolIn } from "@/components/app/wedding/tools/tools-address";
 import { TOOLS_ON } from "@/components/app/wedding/tools/which";
 import { useToast } from "@/components/primitives/toast";
@@ -203,18 +204,24 @@ function useRouteWedding(segment: string | null, skip: boolean): SidebarWedding 
   return read && read.key === segment ? read.wedding : null;
 }
 
+/** With the first picture, or behind it where the database was slow to answer. */
+type First = { now: SidebarFirst | null } | { later: Promise<SidebarFirst | null> } | null;
+
 /**
  * What the server says of the wedding in the address (`sidebar-first.ts`). The
  * page and the list say the same later, one after the other, and count for more
  * once they do. Until this is there the children draw as they do without it.
  */
-function Said({ by, segment, children }: { by: Promise<SidebarFirst | null> | null; segment: string | null; children: (said: SidebarFirst | null) => ReactNode }) {
-  return <Suspense fallback={children(null)}><Heard by={by} segment={segment}>{children}</Heard></Suspense>;
+function Said({ by, segment, children }: { by: First; segment: string | null; children: (said: SidebarFirst | null) => ReactNode }) {
+  const as = (said: SidebarFirst | null) => children(said && said.segment === segment ? said : null);
+  // Without a boundary: the server may send what is in one behind the first
+  // picture, even when it is ready.
+  if (!by || "now" in by) return as(by && by.now);
+  return <Suspense fallback={children(null)}><Heard later={by.later}>{as}</Heard></Suspense>;
 }
 
-function Heard({ by, segment, children }: Parameters<typeof Said>[0]) {
-  const said = by && use(by);
-  return children(said && said.segment === segment ? said : null);
+function Heard({ later, children }: { later: Promise<SidebarFirst | null>; children: (said: SidebarFirst | null) => ReactNode }) {
+  return children(use(later));
 }
 
 export function AppSidebar({
@@ -222,17 +229,22 @@ export function AppSidebar({
   first = null,
 }: {
   waitingCount?: number;
-  first?: Promise<SidebarFirst | null> | null;
+  first?: First;
 } = {}) {
   useFaviconBadge(waitingCount);
+  // The layout answers anew at every refresh, and quicker or slower than before.
+  // `Said` would throw its rows away and make them again, with the keyboard on
+  // one of them. By then the page and the list have said the same.
+  const [by] = useState(first);
   const pathname = useShownPathname();
-  const activeId = activeDestinationId(pathname);
+  const activeId = activeDestinationId(useLitPathname(pathname));
   const toolKey = useToolKey();
   const activeProject = useActiveProject();
   const to = useWeddingUrl();
   const segment = useOpenWedding();
   const { toast } = useToast();
   const { collapsed, toggleCollapsed, setMobileOpen } = useShell();
+  useSidebarLight(activeId, collapsed);
   const { rows, marks, weddingIds, failed, colors } = useProjectRows(Boolean(activeProject));
   const foldedSections = useFolded();
   const chrome = activeProject?.chrome;
@@ -325,14 +337,13 @@ export function AppSidebar({
       <SidebarIntentLink
         key={destination.id}
         href={href}
-        here={Boolean(key)}
-        whole={tool}
-        onPointerEnter={tool ? () => void fetchTool(destination.id) : undefined}
+        here={Boolean(key) || tool}
+        onPointerDown={rowPress.onPointerDown}
         className={styles.item}
         aria-current={current ? "page" : undefined}
         aria-keyshortcuts={key?.shortcut}
         title={collapsed ? destination.label : undefined}
-        onClick={() => setMobileOpen(false)}
+        onClick={(event) => { rowPress.onClick(event); setMobileOpen(false); }}
       >
         {sidebarIcon ? <SidebarIcon name={sidebarIcon} selected={current} /> : <Icon />}
         <span className={styles.itemLabel}>{destination.label}</span>
@@ -421,8 +432,8 @@ export function AppSidebar({
   const listedWedding = openProject && weddingIds.has(openProject.id) ? openProject : rows?.find((row) => weddingIds.has(row.id));
   const addressed = toolIn({ pathname }) && (!openProject || !rows) ? segment : null;
   const hubWedding = addressed ?? listedWedding ?? routeWedding;
-  useToolsAhead(Boolean(hubWedding && segment) && !toolIn({ pathname }));
   const hubSegment = !hubWedding ? null : typeof hubWedding === "string" ? hubWedding : weddingSegment(hubWedding);
+  useToolsAhead(segment && !toolIn({ pathname }) ? hubSegment : null);
   // The search lists what the hub does, once it is known which wedding that is.
   const hubKnown = Boolean(hubSegment) || !activeProject || rows !== null || failed;
   useEffect(() => {
@@ -453,7 +464,7 @@ export function AppSidebar({
         </button>
       </div>
 
-      {activeProject ? <Said by={first} segment={segment}>{(said) => {
+      {activeProject ? <Said by={by} segment={segment}>{(said) => {
         const id = shownId ?? said?.project.id;
         return <ProjectSwitcher
           label={switcherLabel ?? (said && labelOf(said.project))}
@@ -509,7 +520,7 @@ export function AppSidebar({
           {PRIMARY_DESTINATIONS.map((destination) => link(destination))}
         </nav>
 
-        <Said by={first} segment={segment}>{(said) => {
+        <Said by={by} segment={segment}>{(said) => {
           const wedding = hubWedding ?? (said?.wedding ? said.project : null);
           return group(groupById("wedding-hub"), weddingHubRows({
             demo: isDemoMode(),

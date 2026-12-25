@@ -23,19 +23,30 @@ export type WeddingDoc = Readonly<{
  */
 export type Step = readonly [path: readonly (string | number)[], value?: unknown];
 
+/**
+ * Whether this person can change the wedding, and if not, why: it is marked as
+ * completed, it is archived, it is being deleted, or they may only look at it.
+ * `on`: the moment it was completed. Which day that was, the page says in the
+ * reader's own time, as the board does. `reopen`: they can open it again.
+ */
+export type ToolsCan =
+  | Readonly<{ edit: true }>
+  | Readonly<{ edit: false; why: "completed"; on: string; reopen: boolean }>
+  | Readonly<{ edit: false; why: "archived" | "deleting" | "look" }>;
+
 /** What a page opens with. `links` has the reply link of each household by its id. "" is one that the couple turned off. */
 export type ToolsFirst = Readonly<{
   W: WeddingDoc;
   rev: number;
   has: ToolsHas;
-  /** A short sum of what the project says and the wedding doesn't: the names, the day, the currency, and which day it is today. */
+  /** A short sum of what the project says and the wedding doesn't: the names, the day, the currency, and which day it is today. Empty while some of the links are still to come: then everything comes with the next look. */
   day: string;
   /** What the couple call their wedding. */
   name: string;
   /** Which of `W.day.couple` is looking, by the first name of their account. Null when nobody can say for sure. */
   me: 0 | 1 | null;
   links: Readonly<Record<string, string>>;
-  can: Readonly<{ edit: boolean }>;
+  can: ToolsCan;
 }>;
 
 /**
@@ -50,9 +61,9 @@ export type ToolsHas = Readonly<Record<string, number>>;
  * it. `text` is the sentence that stood beside Undo on their page, without a
  * name of who did it and without an amount: "Fiona can't come.", "You paid for
  * Photography." It is text and nothing else. `at` is what it was about, and
- * `n` how many it stands for, when there were more than are kept.
+ * `n` how many it stands for, when there were more than are kept. `typed`: the sums that were typed for all of it (`Did` in `told.ts`). They are the last word, also when something else is taken back.
  */
-export type ToolsDid = Readonly<{ rev: number; name: string | null; part: "guests" | "money" | "seating"; text: string; at: string | null; n?: number }>;
+export type ToolsDid = Readonly<{ rev: number; name: string | null; part: "guests" | "money" | "seating"; text: string; at: string | null; n?: number; typed?: readonly string[] }>;
 
 /** Where a page sends what was changed there, and asks for what is new: JSON, by POST. */
 export const TOOLS_ADDRESS = "/api/wedding-tools";
@@ -76,8 +87,13 @@ export type ToolsLinkAsk = Readonly<{ project: string; link: readonly [household
  *
  * The rest only matters when somebody else has changed the wedding since:
  * `was` is how the page knew what it sends as a whole, somebody who was moved
- * for example. `said` has each answer it changed by the person's id: when that
- * was done, and what stood there before. `now` is the same clock as it is sent.
+ * for example, every invitation somebody comes onto or leaves, or that goes,
+ * every cost, and whoever gives something. `{ id: "budget", l }` among them is no
+ * thing of the wedding: it says how much more or less each press made the budget
+ * (`budgeted` in `wedding-tools/core/mend.js`). A page from before 25 December
+ * 2026 leaves all of that out: then what the steps name is taken as all it knew
+ * of, and of two budgets the last one counts. `said` has each answer it changed
+ * by the person's id: when that was done, and what stood there before. `now` is the same clock as it is sent.
  * `did` says in words what was done, for the other one of the two: at most the
  * last five, and 160 letters each.
  */
@@ -87,7 +103,7 @@ export type SaveMark = readonly [path: readonly ["mark"], value: readonly [page:
   after?: readonly [page: string, nr: number];
   was: readonly object[];
   said: Readonly<Record<string, readonly [when: number, reply: string | null, how: string | null, on: string | null]>>;
-  did?: readonly Readonly<{ part: string; text: string; at: string | null; n?: number }>[];
+  did?: readonly Readonly<{ part: string; text: string; at: string | null; n?: number; both?: true }>[];
   now: number;
 }>]];
 
@@ -95,11 +111,12 @@ export type SaveMark = readonly [path: readonly ["mark"], value: readonly [page:
  * The server's answer to a change. It sends `W` only when the page has another
  * wedding than the server now, because somebody else has changed it. "part": the
  * presses up to `nr` are here already, so nothing was changed, and the page
- * sends the others by themselves.
+ * sends the others by themselves. `can`: nothing can be changed here any more,
+ * which the page didn't know yet, and why.
  */
 export type SaveResult =
   | Readonly<{ ok: true; rev: number; W?: WeddingDoc; has?: ToolsHas; did?: readonly ToolsDid[]; day?: string; links?: Readonly<Record<string, string>> }>
-  | Readonly<{ ok: false; why: "away" | "denied" | "refused"; message: string }>
+  | Readonly<{ ok: false; why: "away" | "denied" | "refused"; message: string; can?: ToolsCan }>
   | Readonly<{ ok: false; why: "part"; nr: number }>;
 
 /** Null when nothing is newer. */

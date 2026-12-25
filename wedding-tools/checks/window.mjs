@@ -6,11 +6,11 @@ import { part } from "../engine.mjs"; import { CORE as WHOLE, TOOLS as BUILT } f
 const upTo = (tool, last) => BUILT[tool].js.slice(0, BUILT[tool].js.indexOf(last) + 1); // of a tool only what doesn't need a page
 const read = (dir, l) => l.map((n) => part(`${dir}/${n}.js`)).join("\n");
 /* A page element is a thing that is there and does nothing */
-const thing = () => { const f = function () {}; return new Proxy(f, { has: () => true, apply: () => thing(), set: (t, k, v) => { t[k] = v; return true; }, get: (t, k) => {
+export const thing = () => { const f = function () {}; return new Proxy(f, { has: () => true, apply: () => thing(), set: (t, k, v) => { t[k] = v; return true; }, get: (t, k) => {
   if (Object.hasOwn(t, k) && !["name", "length", "prototype", "arguments", "caller"].includes(k)) return t[k]; if (k === Symbol.toPrimitive) return (h) => (h === "number" ? 0 : ""); if (k === Symbol.iterator) return function* () {}; if (k === "then") return undefined;
   if (["length", "offsetWidth", "clientWidth", "clientHeight", "offsetHeight", "scrollTop"].includes(k)) return 0; if (["matches", "contains", "closest", "querySelector"].includes(k)) return () => null; if (["querySelectorAll", "getAnimations"].includes(k)) return () => []; if (["children", "childNodes"].includes(k)) return [];
   if (k === "getBoundingClientRect") return () => ({ x: 0, y: 0, width: 0, height: 0, left: 0, top: 0, right: 0, bottom: 0 }); if (k === "getContext") return () => { const c = thing(); c.measureText = (s) => ({ width: String(s).length * 7 }); return c; }; if (k === "getAttribute") return () => ""; return thing(); } }); };
-const PRESS = "keep, commitKeep, unseat, seatFirst, later, split, another, tryAt, seatHere, moveTo, bringThem, fillChair, setCap, setShape, setLayout, turnTable, add, addFor, removeTable, moveOut, toggleDance, setPersonName, setTableName, answered, setNeeds";
+const PRESS = "keep, commitKeep, unseat, seatFirst, later, split, another, untry, tryAt, seatHere, moveTo, bringThem, fillChair, setCap, setShape, setLayout, turnTable, add, addFor, removeTable, moveOut, toggleDance, setPersonName, setTableName, answered, setNeeds";
 export const TOOLS = ["guests", "money", "seating"], PAIR = ["couple:0", "couple:1"], flush = () => new Promise((ok) => setImmediate(ok));
 /* as in build/parts.mjs, and all of the core's own names to look at */
 const CORE_JS = `const CORE = (() => {
@@ -19,7 +19,7 @@ ${read("core", WHOLE.first)}
 const G = (() => {\n${read("guests", ["model", "names", "changes", "weddings"])}\nreturn { VERSION, WEDDINGS, CHANGE, faults, facts, houseBy, personBy, cameIn, called, typed, list, shortName, nameOf, find, fold, brief, isWedding, partnerOf, householdName, clean, isDate };\n})();
 const M = (() => {\n${read("money", ["model", "plain", "weddings"])}\nreturn { WEDDINGS, CHANGE, faults, facts, priceOf, costOf, paidOut, openPays, payAmount, keptOf, backOf, ownName, fmt, duePays, renew };\n})();
 ${read("core", WHOLE.js)}
-return { guests, money, seating, last, newFor, since, line, heard, waiting, beyond, on, get W() { return Core.W; }, get name() { return Core.name; }, heads: () => heads(Core.W), core: Core, Couple, clean: G.clean, show: { settle, heads, wrong, text, guestsOf, moneyOf, seats, bills, chairs, PARTS, diff, apply, alike, asTyped, take, mend, roomOf } };
+return { guests, money, seating, last, newFor, since, line, heard, shut, waiting, beyond, on, get W() { return Core.W; }, get name() { return Core.name; }, heads: () => heads(Core.W), core: Core, Couple, clean: G.clean, show: { settle, heads, wrong, text, guestsOf, moneyOf, seats, bills, chairs, PARTS, diff, apply, alike, asTyped, take, mend, roomOf } };
 })();`;
 const NAMES = ["localStorage", "addEventListener", "document", "window", "location", "console", "ears", "innerWidth", "innerHeight", "matchMedia", "requestAnimationFrame", "cancelAnimationFrame", "getComputedStyle", "CSS", "visualViewport", "navigator", "setTimeout", "clearTimeout", "removeEventListener", "MutationObserver", "crypto", "fetch", "DOOR", "Date"];
 const make = new Function(...NAMES, `"use strict";\n${CORE_JS}
@@ -27,7 +27,7 @@ const G = ((addEventListener, document) => {\n${read("guests", upTo("guests", "s
 const M = ((addEventListener, document) => {\n${read("money", upTo("money", "store"))}\nreturn { Store, CHANGE, faults, facts, rowOf, WEDDINGS };\n})(ears.money.on, ears.money.doc);
 const X = ((addEventListener, document) => {\n${read("seating", upTo("seating", "venue")).replace("const picture = (", 'const picture = () => "", picture0 = (')}
 const drawAll = () => {}, drawView = drawAll, go = (v) => { S.view = v; }, drawHead = () => 0, minded = () => 0, pointAt = () => 0, NEXT = { line: () => [], heard: (why) => CORE.heard?.("seating", why) ?? null, find: () => [], to: () => 0 }; pose.V = { up: false, kx: 1, ky: 1, ox: 0, oy: 0, w: RW, h: RH }; pose.s = 1; pose.at = { get: (id) => T(id) && { x: T(id).x, y: T(id).y, s: 1, turns: 0, lab: {} } }; wireStage();
-return { S, P, HH, GROUP, COUPLE, D, T, history, future, sit, snap, save, remember, undo, redo, undoIn, startAgain, counts, offerTable, upTable, choicesFor, clashAt, ${PRESS} };\n})(ears.seating.on, ears.seating.doc);
+return { S, P, HH, GROUP, COUPLE, D, T, history, future, sit, snap, save, remember, undo, redo, undoIn, startAgain, counts, offerTable, upTable, firstUp, passedBy, penText, choicesFor, clashAt, ${PRESS} };\n})(ears.seating.on, ears.seating.doc);
 return { CORE, G, M, X };`);
 let SEEN;
 /** A window. disk: what is kept in this browser. door: where the server is, or null, and fetch: the way there. timers: { set, clear, now }, for a test that has its own clock. crypto: for ids that are the same every time. */

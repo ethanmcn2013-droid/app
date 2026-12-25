@@ -16,12 +16,12 @@
 const plain = (t) => t, words = (t) => esc(t);
 const $ = (q, r = document) => r.querySelector(q), $$ = (q, r = document) => [...r.querySelectorAll(q)];
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
-const yearOf = (S) => +S.today.slice(0, 4); // a day in another year says so
+const yearOf = (S) => +S.today.slice(0, 4); // over the payments of a month in another year its year stands too. A day has its own rule (isFar)
 const list = (a) => a.length < 2 ? a.join("") : a.slice(0, -1).join(", ") + " and " + a.at(-1);
 const toGo = (S) => !S.day ? "" : S.today > S.day ? "Married" : S.today === S.day ? "Today" : daysTo(S.today, S.day) === 1 ? "Tomorrow" : `${daysTo(S.today, S.day)} days to go`;
 /* "Fri 24 July", "24 July", "24 Jul" */
-const SHORT = (iso, S) => { const [y, m, d] = iso.split("-").map(Number); return `${d}\u00a0${MONTHS[m - 1].slice(0, 3)}${S && y !== yearOf(S) ? "\u00a0" + y : ""}`; };
-const onDate = (S, iso) => dayText(iso, yearOf(S));
+const SHORT = (iso, S) => { const [y, m, d] = iso.split("-").map(Number); return `${d}\u00a0${MONTHS[m - 1].slice(0, 3)}${S && isFar(S, iso) ? "\u00a0" + y : ""}`; };
+const onDate = (S, iso) => dayText(iso, S);
 const withDay = (S, iso) => `${weekday(iso).slice(0, 3)}\u00a0${onDate(S, iso)}`;
 
 /* ---------- figures ---------- */
@@ -199,9 +199,9 @@ const passOn = (S, c, p, n) => {
 const comeBack = (S, c, p, n = Infinity) => { const q = p.gave && c.pays.find((x) => x.id === p.gave.to && !x.paid && !x.rest), k = q ? Math.min(n, p.gave.n, q.amount) : 0; if (k) { q.amount -= k; p.gave.n -= k; } if (p.gave && (!q || !p.gave.n || n === Infinity)) delete p.gave; return k; };
 const afterPay = (S, c, by) => c.open ? ". It has no price yet" : paidInFull(S, c) ? ". That is all of it" : `${by}${isAbout(c) ? by === ". " ? "About " : "about " : ""}${eur(S, leftOf(S, c))} still to pay`;
 Object.assign(CHANGE, {
-  put: (S, { name, amount = null, about = false, who = "", paid = 0, each = false }, id = newId("c"), there = false) => {
+  put: (S, { name, amount = null, about = false, who = "", paid = 0, each = false }, id = null, there = false) => {
     if (!name?.trim()) return null; // a cost is called something
-    if (S.usual && !there) { const n = asUsual(name); if (n && !S.costs.some((c) => usualAt(c) === USUAL.indexOf(n))) return CHANGE.fillIn(S, n, { amount, about, who, paid, each }, id); } /* it was waiting for its price */
+    if (S.usual && !there) { const n = asUsual(name); if (n && !S.costs.some((c) => usualAt(c) === USUAL.indexOf(n))) return CHANGE.fillIn(S, n, { amount, about, who, paid, each }, id ?? undefined); } /* it was waiting for its price */ id ??= newId("c");
     const per = each && amount ? { adult: amount, child: amount } : null; if (per) amount = null;
     CHANGE.addCost(S, { id, name, amount }); const c = costBy(S, id); c.who = who || null; if (amount != null) planned(S, c, amount, !about); if (amount != null && !about) firm(S, c, true); if (per) { c.each = per; multiply(S, c); } if (paid) CHANGE.paidIn(S, id, { amount: paid });
     const all = amount != null && paid >= amount; /* what is paid is the price, if it is more */
@@ -315,7 +315,7 @@ Object.assign(CHANGE, {
     inStep(S, c); for (const p of paidPays(c)) for (const x of p.parts) { const q = personBy(S, x.from), had = q.gifts.some((g) => g.direct === p.id); /* its money is there from the first time. Has something else used that since, then what comes in now is for that, and not for this payment a second time */ if (topUp(S, q.id, p.paid, p.id) && had) { const g = q.gifts.at(-1); delete g.direct; delete g.took; } } return say2(`${brief(c.name)}: back on the list${costOf(S, c) ? `, for ${isAbout(c) ? "about " : ""}${eur(S, costOf(S, c))}` : ""}.`, `putting ${brief(c.name)} back`, `${brief(c.name)}: off the list again.`);
   },
   putMany: (S, rows) => { const had = S.costs.length; for (const r of rows) CHANGE.put(S, r); const n = S.costs.length - had, sum = total(S.costs.slice(had), (c) => costOf(S, c)); if (!n) return null; return say2(`Added ${n} costs${sum ? `, ${eur(S, sum)} together` : ""}.`, `adding ${n} costs`); },
-  fillIn: (S, name, o, id = newId("c")) => { CHANGE.put(S, { ...o, name }, id, true); const c = S.costs.pop(); c.usual = name; if (name === USUAL[0] && S.place && !c.who) c.who = S.place; /* where they get married is known already */ const i = USUAL.indexOf(name), at = S.costs.findIndex((x) => { const k = usualAt(x); return k < 0 || k > i; }); S.costs.splice(at < 0 ? S.costs.length : at, 0, c); return say2(`${brief(name)}: ${c.each ? `${eur(S, c.each.adult)} for each person. How many are coming?` : c.head ? `${perOne(S, c.head)}. That makes ${eur(S, priceOf(S, c))}` : noPrice(c) ? "no price yet" : (isAbout(c) ? "about " : "") + eur(S, priceOf(S, c))}${o.paid ? `, ${eur(S, o.paid)} of it paid` : ""}${c.each ? "" : "."}`, `the price for ${brief(name)}`, `${brief(name)}: no price again.`); },
+  fillIn: (S, name, o, id = bothId(S, "c", name)) => { CHANGE.put(S, { ...o, name }, id, true); const c = S.costs.pop(); c.usual = name; if (name === USUAL[0] && S.place && !c.who) c.who = S.place; /* where they get married is known already */ const i = USUAL.indexOf(name), at = S.costs.findIndex((x) => { const k = usualAt(x); return k < 0 || k > i; }); S.costs.splice(at < 0 ? S.costs.length : at, 0, c); return say2(`${brief(name)}: ${c.each ? `${eur(S, c.each.adult)} for each person. How many are coming?` : c.head ? `${perOne(S, c.head)}. That makes ${eur(S, priceOf(S, c))}` : noPrice(c) ? "no price yet" : (isAbout(c) ? "about " : "") + eur(S, priceOf(S, c))}${o.paid ? `, ${eur(S, o.paid)} of it paid` : ""}${c.each ? "" : "."}`, `the price for ${brief(name)}`, `${brief(name)}: no price again.`); },
   noUsual: (S) => { if (!S.usual) return null; delete S.usual; return say2("The empty ones are gone.", "taking the empty ones away", "The empty ones are back."); },
   /* how to reach them, and what they want to remember */
   detail: (S, id, key, text) => { const c = costBy(S, id), was = c[key] || "", it = { phone: "phone number", email: "email address", note: "note" }[key]; text = text.trim(); if (text === was) return null; c[key] = text || null; return say2(`${brief(c.name)}: the ${it} is ${!text ? "gone" : key === "note" ? was ? "changed" : "saved" : `${brief(text)}${was ? " now" : ""}`}.`, `changing the ${it} for ${brief(c.name)}`); },
@@ -379,7 +379,7 @@ Object.assign(CHANGE, {
    others: would they still give something if there were no budget? */
 const othersSay = (S) => S.people.slice(1).some((p) => (p.promised || 0) > paidBy(S, p.id));
 /* a change starts from what stands in the column: what they said is still to come becomes what really is */
-const asShown = (S) => { const now = coming(S); for (const p of S.people) p.gifts = [...p.gifts.filter((g) => g.on), ...now.filter((x) => x.who === p.id).map(({ id, amount, due }) => ({ id, amount, due, on: null }))]; };
+const asShown = (S, paid) => { const now = coming(S, paid); for (const p of S.people) p.gifts = [...p.gifts.filter((g) => g.on), ...now.filter((x) => x.who === p.id).map(({ id, amount, due }) => ({ id, amount, due, on: null }))]; };
 /* more that is still to come goes to the last of it, and to the nearest when it is about what has come (near). With nothing there yet it has no day. Less comes off in the same order */
 const moreCome = (p, n, near = false) => { const l = openOf(p), g = near ? l[0] : l.at(-1); if (g) g.amount += n; else if (n > 0) p.gifts.push({ id: newId("g"), amount: n, due: null, on: null }); }, lessCome = (p, n, near = false) => { const l = openOf(p); eat(near ? l : l.reverse(), n); p.gifts = p.gifts.filter((g) => g.on || g.amount > 0); };
 const addCome = (p, n, due) => { const g = openOf(p).find((x) => (x.due || null) === (due || null)); if (g) g.amount += n; else p.gifts.push({ id: newId("g"), amount: n, due: due || null, on: null }); };
@@ -394,8 +394,8 @@ const level = (S) => {
   S.m = 2; S.people.forEach((p, i) => { const come = []; for (const g of openOf(p)) { const same = come.find((x) => x.due === (g.due || null)); if (same) same.amount += g.amount; else come.push({ id: g.id, amount: g.amount, due: g.due || null, on: null }); }
     const here = Math.max((i ? givesOf(S, p) : ownOf(S) || 0) - total(come, (g) => g.amount), usedOf(S, p.id)); p.for = null; p.gifts = [...(here > 0 ? [{ id: p.id + "-here", amount: here, due: null, on: S.today, whole: true }] : []), ...come]; }); return S;
 };
-/* a plan from before money had a day. Nobody spoke of days then, so all of it is here, and what they planned is the price as it stands */
-const renew = (S) => { if (S.m === 2) return S; S.people.forEach((p, i) => { p.promised = i ? promisedOf(p) || null : null; p.gifts = []; }); for (const c of [...S.costs, ...(S.gone || []).map((g) => g.c)]) { c.guess = noPrice(c) ? null : priceOf(S, c); delete c.by; for (const p of c.pays) { delete p.plan; delete p.idle; } } return level(S); };
+/* a plan from before money had a day. Nobody spoke of days then, so all of it is here, and what they planned is the price as it stands. again: what is here is made anew all the same, because two of them have changed the budget (mend.js). "shown": only what is still to come, as it is shown */
+const renew = (S, again = false) => { if (again === "shown") { asShown(S, total(S.costs, (c) => (c.state === "agreed" ? paidOut(c) : keptOf(c)))); return S; } if (S.m === 2) return again ? level(S) : S; S.people.forEach((p, i) => { p.promised = i ? promisedOf(p) || null : null; p.gifts = []; }); for (const c of [...S.costs, ...(S.gone || []).map((g) => g.c)]) { c.guess = noPrice(c) ? null : priceOf(S, c); delete c.by; for (const p of c.pays) { delete p.plan; delete p.idle; } } return level(S); };
 /* after every change, and only once for each. What else came of it is said behind it: money that must have come, and a cost that is done for less than they planned */
 { let inside = false; const MONEY = ["setBudget", "gives", "weGive", "moneyIn", "moneyOut", "hereIs", "came", "comesOn", "unhelp"], sum = (S) => total(coming(S), (x) => x.amount);
   for (const [op, f] of Object.entries(CHANGE)) CHANGE[op] = (S, ...a) => {

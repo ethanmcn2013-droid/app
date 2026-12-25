@@ -21,9 +21,13 @@ const KEPT = 30;
 const EACH = 5;
 const LETTERS = 160;
 
-export type Did = Readonly<{ part: ToolsDid["part"]; text: string; at: string | null; n?: number }>;
+/**
+ * `both`: nobody pressed it, it came of two changes at once. So both of them are told, and no name stands before it.
+ * `typed`: the sums that were typed for all of it in this save, in the order they were typed: "budget", "own", the id of somebody who gives something, and "here " with an id for how much of it is here.
+ */
+export type Did = Readonly<{ part: ToolsDid["part"]; text: string; at: string | null; n?: number; both?: true; typed?: readonly string[] }>;
 /** `who`: a short sum of the account's id. It says which of the people in the wedding it was, and nothing about anybody who has left it. */
-export type Done = readonly [rev: number, who: string, when: number, part: Did["part"], text: string, at: string | null, n?: number];
+export type Done = readonly [rev: number, who: string, when: number, part: Did["part"], text: string, at: string | null, n?: number, typed?: readonly string[]];
 
 const isMap = (x: unknown): x is Record<string, unknown> => x !== null && typeof x === "object" && !Array.isArray(x);
 /** Signs nobody sees: they could break the line, or turn the words behind them around. */
@@ -38,7 +42,7 @@ export function didOf(sent: unknown): Did[] {
   return (Array.isArray(sent) ? sent : []).slice(-EACH).flatMap((x: unknown) => {
     if (!isMap(x) || !isPart(x.part) || typeof x.text !== "string") return [];
     const text = lineOf(x.text.slice(0, 4 * LETTERS));
-    return text ? [{ part: x.part, text, at: idOf(x.at), ...some(x.n) }] : [];
+    return text ? [{ part: x.part, text, at: idOf(x.at), ...some(x.n), ...(x.both === true && { both: true as const }) }] : [];
   });
 }
 
@@ -85,7 +89,11 @@ export function placeOf({ couple, accounts }: Pick<RowContext, "couple" | "accou
 const who = (id: string): string => digest(id);
 
 /** What one save did, to stand beside the wedding. */
-export const doneBy = (id: string, rev: number, now: number, did: readonly Did[]): Done[] => did.map(({ part, text, at, n }): Done => (n ? [rev, who(id), now, part, text, at, n] : [rev, who(id), now, part, text, at]));
+export const doneBy = (id: string, rev: number, now: number, did: readonly Did[]): Done[] => did.map(({ part, text, at, n, both, typed }): Done => {
+  const by = both ? "" : who(id);
+  if (typed?.length) return [rev, by, now, part, text, at, n ?? 1, typed];
+  return n ? [rev, by, now, part, text, at, n] : [rev, by, now, part, text, at];
+});
 
 /** The first name of whoever did it, and null when they have left the wedding, or never said it. */
 export function whoDid(them: string, context: Pick<RowContext, "couple" | "accounts">): string | null {
@@ -95,8 +103,13 @@ export function whoDid(them: string, context: Pick<RowContext, "couple" | "accou
   return ((place === null ? account.name : context.couple.names![place]) ?? "").trim().split(/\s+/)[0] || null;
 }
 
-/** What the others have done since a revision, for one of them. Nobody is told of what they did themselves on their phone. */
+/**
+ * What the others have done since a revision, for one of them. Nobody is told of
+ * what they did themselves on their phone. What came of two changes at once says
+ * all there is to say about that thing: one of the two can be undone by it.
+ */
 export function toldTo(id: string, since: number, done: readonly Done[], context: Pick<RowContext, "couple" | "accounts">): ToolsDid[] {
   const me = who(id);
-  return done.filter(([rev, them]) => rev > since && them !== me).map(([rev, them, , part, text, at, n]) => ({ rev, name: whoDid(them, context), part, text, at: at ?? null, ...some(n) }));
+  const last = new Map(done.flatMap(([, them, , part, , at], i) => (them === "" ? [[`${part} ${at}`, i] as const] : [])));
+  return done.filter(([rev, them, , part, , at], i) => rev > since && them !== me && !(i < (last.get(`${part} ${at}`) ?? -1))).map(([rev, them, , part, text, at, n, typed]) => ({ rev, name: whoDid(them, context), part, text, at: at ?? null, ...some(n), ...(Array.isArray(typed) && { typed }) }));
 }

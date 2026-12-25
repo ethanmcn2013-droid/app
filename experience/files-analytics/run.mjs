@@ -16,6 +16,7 @@ import { mkdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
+import { toolsDefine, toolsLoader } from "../wedding-tools-in-a-bundle.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const require = createRequire(import.meta.url);
@@ -60,7 +61,7 @@ const stubs = new Map([
      window.fixtureGo=(href)=>go({defaultPrevented:false,button:0,preventDefault(){}},href);
      export default function Link({href,prefetch,scroll,replace,onClick,...rest}){return createElement("a",{href,onClick:e=>{onClick&&onClick(e);go(e,href)},...rest})}`,
   ],
-  ["next/navigation", `export const useRouter=()=>({push:(href)=>window.fixtureGo(href),replace:(href)=>window.fixtureGo(href),refresh(){}});export const usePathname=()=>window.location.pathname;`],
+  ["next/navigation", `export const useRouter=()=>({push:(href)=>window.fixtureGo(href),replace:(href)=>window.fixtureGo(href),refresh(){}});export const usePathname=()=>window.location.pathname;export const useSearchParams=()=>new URLSearchParams(window.location.search);`],
   ["@/components/system/arrival-settle", `export const ArrivalSettle=()=>null;`],
 ]);
 const plugin = {
@@ -80,11 +81,11 @@ const bundle = await esbuild.build({
   format: "iife",
   jsx: "automatic",
   alias: { "@": path.join(root, "src") },
-  loader: { ".module.css": "local-css", ".css": "css" },
+  loader: { ".module.css": "local-css", ".css": "css", ...toolsLoader },
   external: ["/fonts/*"],
   plugins: [plugin],
   logLevel: "silent",
-  define: { "process.env.NODE_ENV": '"production"', "process.env": "{}" },
+  define: { "process.env.NODE_ENV": '"production"', "process.env": "{}", ...toolsDefine },
 });
 const js = bundle.outputFiles.find((file) => file.path.endsWith(".js")).text;
 const css = bundle.outputFiles.find((file) => file.path.endsWith(".css")).text;

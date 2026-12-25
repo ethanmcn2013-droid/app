@@ -5,6 +5,7 @@
  * shimmer and no invented figures; static blocks satisfy reduced motion
  * without a query.
  */
+import { ToolStays } from "@/components/app/tool-stays";
 import { ArrivalSettle } from "@/components/system/arrival-settle";
 import styles from "@/components/app/analytics/analytics.module.css";
 
@@ -15,6 +16,7 @@ function Bar({ width, height = 12 }: { width: string; height?: number }) {
 export default function AnalyticsLoading() {
   return (
     <>
+      <ToolStays />
       <ArrivalSettle />
       <div className={`${styles.page} thin-scroll`}>
         <div className={styles.inner} role="status" aria-label="Opening Analytics">

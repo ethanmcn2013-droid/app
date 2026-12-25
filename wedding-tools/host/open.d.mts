@@ -1,5 +1,6 @@
 import type { ToolsDoor, WeddingDoc } from "@/lib/wedding/tools/door";
 import type { ToolsAddress } from "./address.mjs";
+import type { Leaves } from "./leaves.mjs";
 import type { ToolsStore } from "./store.mjs";
 
 export type ToolName = "guests" | "money" | "seating";
@@ -14,10 +15,11 @@ export type MakeCore = { readonly makes: "the wedding" };
 
 /**
  * Where things are in the app that the tools only speak of. The first three are
- * where the couple set the wedding's date, its name and its currency. `reply`
- * stands in front of the word in a family's own link, while the server gives none.
+ * where the couple set the wedding's date, its name and its currency, and
+ * `reopen` is where a completed one is opened again. `reply` stands in front of
+ * the word in a family's own link, while the server gives none.
  */
-export type ToolWays = Readonly<{ date?: string; name?: string; money?: string; reply?: string; menu?: () => void }>;
+export type ToolWays = Readonly<{ date?: string; name?: string; money?: string; reopen?: string; reply?: string; menu?: () => void }>;
 
 /** What Seating shows of the couple's venue, and the three things they can tell it. */
 export type ToolsVenue = Readonly<{ venue: object; door: object }>;
@@ -42,7 +44,10 @@ export type OpenTools = Readonly<{
   /** Whether the keys that lead to the tools stand beside their names. */
   keys?: (shown: boolean) => void;
   ways?: ToolWays;
+  leaves?: Leaves;
   venue?: ToolsVenue | null;
+  /** Something was pressed that can't be done in this wedding. `words`: why, as the page says it all the time. */
+  refused?: (words: string) => void;
   /** A tool can't come up. */
   failed: (error: unknown) => void;
 }>;
@@ -60,8 +65,11 @@ export type Tools = Readonly<{
   tell: (type: string) => void;
   /** What isn't saved yet goes to the server now. Whether all of it is there, before so many milliseconds are over. */
   saved: (within: number) => Promise<boolean>;
-  /** Whether the server has kept anything they did, once nothing is on its way there any more. */
+  /** Whether the app's pages are old now, once nothing is on its way to the server any more: it has kept something they did, or they have told their venue something. */
   shut: () => Promise<boolean>;
 }>;
 
 export function openTools(options: OpenTools): Tools;
+
+/** What the browser has to read before a tool can open, read now, as in a quiet moment. Nothing runs. */
+export function readAhead(make: MakeCore | WeddingTool["make"]): void;

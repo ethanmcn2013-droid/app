@@ -1,19 +1,19 @@
 /* ===== Seat ===== */
 .seat.on, .seat.bye { display: grid; grid-template-columns: clamp(400px, 31vw, 500px) minmax(0, 1fr); gap: 48px; padding: var(--under) 0 20px; }
 .seat .left { min-height: 0; display: flex; flex-direction: column; }
-.hh { position: relative; flex: 1 1 720px; max-height: 920px; min-height: 0; display: flex; flex-direction: column; border-radius: 12px; background: var(--card); box-shadow: inset 0 0 0 1px var(--rule); padding: 24px 28px 28px; overflow: hidden; }
+.hh { position: relative; flex: 1 1 720px; max-height: 920px; min-height: 0; display: flex; flex-direction: column; border-radius: 12px; background: var(--card); box-shadow: inset 0 0 0 1px var(--card-edge); padding: 24px 28px 28px; overflow: hidden; }
 .hh:focus-visible { outline-offset: -2px; }
 .page { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 .page.ghost { position: absolute; inset: 24px 28px auto; pointer-events: none; }
-/* the sign: the size of a stamp on the corner of the card, and the whole of its middle at the end. --sh how high it is, --st and --sr where. While it is small it is in the background, until the pointer or the keyboard is on it, and it says under itself what it is */
+/* the sign: the size of a stamp on the corner of the card, and the whole of its middle at the end. --sh how high it is, --st and --sr where. While it is small it is a little quieter, until the pointer or the keyboard is on it, and it says under itself what it is */
 .hh { --sh: 88px; --st: 24px; --sr: 28px; }
 .sign-spot { position: absolute; top: var(--st); right: var(--sr); height: var(--sh); aspect-ratio: 594 / 841; visibility: hidden; pointer-events: none; }
 .tsign { position: absolute; z-index: 3; left: 0; top: 0; transform-origin: 0 0; transition: translate 120ms var(--ease), opacity 120ms var(--ease); }
 .tsign[hidden] { display: none; }
-.hh:not(.fin) .tsign:not(:hover, :focus-visible, :has(+ .sign-cap:hover)) { opacity: .45; }
-.sign-cap { position: absolute; z-index: 3; top: calc(var(--st) + var(--sh)); right: var(--sr); width: calc(var(--sh) * .7063); height: 24px; padding-top: 4px; display: flex; justify-content: center; font-size: 13px; line-height: 18px; color: var(--fg-2); white-space: nowrap; cursor: pointer; } .tsign:is([hidden], :empty) + .sign-cap, .fin .sign-cap { display: none; }
+.hh:not(.fin) .tsign:not(:hover, :focus-visible, :has(+ .sign-cap:hover)) { opacity: .8; }
+.sign-cap { position: absolute; z-index: 3; top: calc(var(--st) + var(--sh)); right: var(--sr); width: calc(var(--sh) * .7063); height: 24px; padding-top: 4px; display: flex; justify-content: center; font-size: 13px; line-height: 18px; color: var(--fg-2); white-space: nowrap; cursor: pointer; } .tsign[hidden] + .sign-cap, .fin .sign-cap { display: none; }
 /* on its way between the card and Print it is in one place only, over everything */
-.view:is(.gave, .sent) :is(.tsign, .sign-cap, .deck .doc.cur) { visibility: hidden; }
+.view:is(.gave, .sent) :is(.tsign, .deck .doc.cur), .view.gave .sign-cap { visibility: hidden; } /* where it is going its words are there already */
 .fly-sign { position: absolute; left: 0; top: 0; transform-origin: 0 0; } .fly-sign .paper + .paper { position: absolute; inset: 0 auto auto 0; }
 .tsign:hover { translate: 0 -2px; }
 :is(.head.finding ~ .views, [data-at] .views) :is(.btn, .btn-keep, .btn-2) > kbd { opacity: .35; } /* Enter and Escape are the box's while the cursor is in it: the signs on the buttons are faint then, and the words never move */
@@ -28,7 +28,8 @@
 /* names are picked up here, so a drag never paints the words blue */
 .hh { user-select: none; -webkit-user-select: none; }
 .of { margin: 0 auto 0 10px; padding-left: 11px; box-shadow: inset 1px 0 var(--rule-2); color: var(--fg-2); white-space: nowrap; }
-@media (min-width: 901px) { .hh-name.long { font-size: 20px; line-height: 36px; } } @media (min-width: 901px) and (max-height: 780px) { .hh-name.long { font-size: 17px; line-height: 26px; } }
+@media (min-width: 901px) { .hh-name.long { font-size: 20px; line-height: 36px; } .hh-name.two { margin-top: 6px; line-height: 24px; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; } .two + .hh-sub { margin-top: 2px; } .two ~ .hero-box { margin-top: 8px; } } /* two lines are 12 px higher than one, and the gaps give them */
+@media (min-width: 901px) and (max-height: 780px) { .hh-name.long { font-size: 17px; line-height: 26px; } .hh-name.two { margin-top: 1px; line-height: 20px; } .two + .hh-sub { margin-top: 0; } .two ~ .hero-box { margin-top: 0; } } /* and 14 there */
 .hh-sub { position: relative; z-index: 2; flex: none; margin-top: 4px; font-size: 15px; color: var(--fg-2); text-wrap: pretty; }
 .link > svg { display: inline-block; vertical-align: -3px; margin-right: 5px; }
 .hh-sub:has(> :is(.link, .tell)) { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; } .hh-sub:has(> .tell) > span { margin-right: 8px; } .hh-sub > .tell + .link { margin-left: 4px; }
@@ -77,7 +78,7 @@
 .foot b { font-weight: 400; color: var(--fg); }
 /* who comes after them is a button. A name that is too long ends inside it, so the ring round it is whole, and it keeps off the comma */
 #seatFoot p:has(> .link) { display: flex; gap: 4px; overflow: visible; } #seatFoot p > .link { min-width: 0; outline-offset: 2px; } #seatFoot p > .link > span { display: block; overflow: hidden; text-overflow: ellipsis; }
-.inked { position: absolute; z-index: 1; border-radius: 24px; background: var(--mark); pointer-events: none; } /* it lies on the sign at .45, so what is seen of it is .4 */
+.inked { position: absolute; z-index: 1; border-radius: 24px; background: var(--mark); pointer-events: none; } /* it lies on the sign at .8, so what is seen of it is .4, and the names show through */
 /* room to spare: a wider card, and a bigger table on it */
 @media (min-width: 1700px) and (min-height: 980px) { .seat:is(.on, .bye) { grid-template-columns: 560px minmax(0, 1fr); } .hh { --sh: 112px; } }
 
@@ -127,7 +128,7 @@
 @media (min-width: 901px) and (max-width: 1279px) { .seat:is(.on, .bye) { grid-template-columns: minmax(340px, 42%) minmax(0, 1fr); gap: 28px; } .btn-keep kbd { display: none; } .r-head .hint { display: none; } }
 
 @media (max-width: 900px) {
-  .seat:is(.on, .bye) { display: flex; padding: 4px 0 max(12px, env(safe-area-inset-bottom)); }
+  .seat:is(.on, .bye) { display: flex; padding: 4px 0 12px; }
   .seat .left { flex: 1; min-width: 0; }
   .seat .right, .seat .foot { display: none; }
   .hh { --sh: 74px; --st: 14px; --sr: 16px; flex: 1; padding: 14px 16px 16px; } .page.ghost { inset: 14px 16px auto; } .sign-cap { display: none; }

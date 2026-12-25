@@ -33,6 +33,11 @@ const closeSheet = (back = true) => {
   anim($(".scrim", s), [{ opacity: 1 }, { opacity: 0 }], { duration: MS.new, fill: "forwards" });
   a ? a.finished.then(() => s.remove(), () => s.remove()) : s.remove(); end?.();
 };
+/* What a sheet is about can go while it is open, when the other one of the two takes a guest or a table away. Nothing in it can be pressed any more then, so it goes too. What was being typed about somebody who has gone goes with them */
+const sheetOver = () => {
+  const s = $("#sheet"), d = s?.dataset; if (!s) return; const who = d.one || $("[data-needs]", s)?.dataset.needs;
+  if (d.pid && !tableOf(d.pid) || who && !P[who] || d.table && !T(d.table) || d.next && S.queue[0] !== d.next || d.going && !S.going) { sheetEnd = null; closeSheet(false); }
+};
 const row = (act, data, main, right, o = {}) => `<button class="bs-row${o.now ? " now" : ""}${o.wrap ? " wrap" : ""}" data-act="${act}" ${data} ${o.off ? "disabled" : ""}>${o.pic || ""}<span class="tx"><b>${main}</b>${o.sub ? `<span>${o.sub}</span>` : ""}</span>${right ? `<span class="rt-tx${o.go ? " go" : ""}">${right}</span>` : ""}</button>`;
 
 /* everybody by their whole name, one they share only once, as in Guests: Ronan, Nessa and Oisín Gallagher. Somebody without a name yet is a guest of the others */
@@ -44,12 +49,13 @@ const fullNames = (ids) => {
 const listSheet = () => {
   // who came together, at one table, is one line
   const wait = S.tables.flatMap((t) => { const l = t.seats.filter((id) => id && P[id].nr), seen = new Set(); return l.flatMap((id) => { if (seen.has(id)) return []; const ids = (groupOf(id) || [id]).filter((q) => l.includes(q)); ids.forEach((q) => seen.add(q)); return [{ ids, t }]; }); }), did = S.did.slice(0, 8);
-  const n = (h) => HH[h].people.length, whole = (h) => esc(fullNames(HH[h].people));
-  const h5 = (t, c, all) => `<h5 aria-level="3">${t}${c || all ? `<span class="num">${all ? atTables(all) : plural(c, "guest")}</span>` : ""}</h5>`, atTables = ({ seated: y, waiting: w }) => !w ? plural(y, "guest") : y ? `${plural(y, "guest")}, and ${w} with no reply` : `${w} with no reply`; // whoever hasn't replied stands under two headings, and is counted once
-  sheet("Whole list", `${h5("To seat", S.queue.reduce((a, h) => a + n(h), 0))}${S.queue.map((h, i) => row("first", `data-h="${h}"`, whole(h), i ? "Seat next" : "Next up", { go: !!i, now: !i, wrap: true })).join("") || `<p class="bs-none">${nobody() ? "Nobody to seat yet." : "Everybody has a seat."}</p>`}
+  const c = counts(), whole = (h) => esc(fullNames(HH[h].people));
+  /* y said yes and w haven't replied. Each heading counts its own people: whoever has no table under the first, whoever has one under the last */
+  const h5 = (t, y = 0, w = 0) => `<h5 aria-level="3">${t}${y || w ? `<span class="num">${!w ? plural(y, "guest") : y ? `${plural(y, "guest")}, and ${w} with no reply` : `${w} with no reply`}</span>` : ""}</h5>`;
+  sheet("Whole list", `${h5("To seat", c.left, c.open - c.left)}${S.queue.map((h, i) => row("first", `data-h="${h}"`, whole(h), i ? "Seat next" : "Next up", { go: !!i, now: !i, wrap: true, sub: esc(openText(h)) })).join("") || `<p class="bs-none">${nobody() ? "Nobody to seat yet." : "Everybody has a seat."}</p>`}
     ${did.length ? h5("Seated just now") + did.map((h) => { const t = tableOf(HH[h].people[0]); return row("change", `data-h="${h}"`, whole(h), "Change", { go: true, wrap: true, sub: t ? `At ${esc(inText(t))}` : "" }); }).join("") : ""}
     ${wait.length ? h5("Have a table, no reply yet", wait.reduce((a, w) => a + w.ids.length, 0)) + wait.map(({ ids, t }) => row("see", `data-id="${esc(t.id)}" data-pid="${ids.join()}"`, esc(fullNames(ids)), esc(t.name), { wrap: true })).join("") : ""}
-    ${placed().length ? h5("At the tables", 0, counts()) + S.tables.filter(taken).map((t) => row("seetable", `data-id="${esc(t.id)}"`, esc(t.name), `${taken(t)} of ${t.cap}`, { sub: esc(andList(names(t.seats.filter(Boolean)))), wrap: true })).join("") : ""}`);
+    ${c.placed ? h5("At the tables", c.seated, c.placed - c.seated) + S.tables.filter(taken).map((t) => row("seetable", `data-id="${esc(t.id)}"`, esc(t.name), `${taken(t)} of ${t.cap}`, { sub: esc(andList(names(t.seats.filter(Boolean)))), wrap: true })).join("") : ""}`);
 };
 /* bring a household to the front */
 const seatFirst = (h) => { if (S.queue[0] === h || !S.queue.includes(h)) return; S.queue = [h, ...S.queue.filter((q) => q !== h)]; S.look = S.hi = S.just = null; S.note = { text: `${cap1(HH[h].short)} next.`, same: true }; queueMicrotask(save); }; // looking at somebody is no step: Undo goes on saying what was done last
@@ -59,7 +65,7 @@ const unseat = (h) => {
   remember(`Changing ${HH[h].short}`); const was = new Set(ids.map(tableOf)), t0 = was.size === 1 && tableOf(ids[0]), seats = t0 && ids.map((id) => t0.seats.indexOf(id)); /* the chairs they had, see backAt */ S.had = t0 ? { h, id: t0.id, seats, together: seats.flatMap((i, k) => seats.slice(k + 1).filter((j) => beside(t0, i, j))).length >= seats.length - 1 } : null;
   for (const t of S.tables) t.seats = t.seats.map((s) => ids.includes(s) ? null : s);
   S.queue.unshift(h); S.did = S.did.filter((x) => x !== h);
-  const l = choicesFor(h); if (l[1] && was.has(l[0])) { S.offer[h] = l[1].id; S.mine[h] = false; } // they are being moved, so it isn't the table they have just left that is suggested, but the next best
+  const l = choicesFor(h); nextBest.delete(h); delete S.mine[h]; if (l[1] && was.has(l[0])) { S.offer[h] = l[1].id; nextBest.set(h, l[1].id); } else if (S.offer[h]) S.mine[h] = false; // they are being moved, so it isn't the table they have just left that is suggested, but the next best. Was it another one they left, then the best one is suggested, and theirs stays on the card
   S.look = S.hi = null; S.note = { text: `${cap1(HH[h].short)} ${ids.length > 1 ? "have" : "has"} no table now.` };
 };
 
@@ -178,6 +184,8 @@ const onGuest = (pid) => {
 };
 /* what is said in the guest list while somebody is in the hand. They stay there: now the couple can go on and find them a chair */
 const inHand = (f) => { const { carry, from, seen, look, open, rest } = S, done = f(); if (P[carry] && tableOf(carry)) Object.assign(S, { carry, from, seen, look, open, rest }); return done; };
+/* nobody stays in the hand who isn't there any more, or has no chair to be moved from */
+const stillHeld = () => { if (!S.carry || tableOf(S.carry)) return; S.carry = aimed = null; S.rest = false; chip().classList.remove("on"); };
 const handDown = () => { if (!S.carry) return; S.carry = aimed = null; S.rest = false; chipGo(); chip().classList.remove("on"); };
 const keepOff = (a, b) => { S.carry = a; if (!inHand(() => setApart(a, b, !keptFrom(a).includes(b)))) S.note = { text: `${P[a].n} and ${P[b].m} are a couple.` }; drawAll(); };
 const goToGuest = (pid) => {
@@ -313,7 +321,7 @@ const dropCarry = () => { const f = S.from, rest = S.rest, pid = S.seen ? S.carr
 const goHome = (drop) => { const pid = S.carry, t = pid && tableOf(pid), up = t && !calm && (drop || chip().classList.contains("on")); dropCarry(); if (!up) return; here([[t, t.seats.indexOf(pid)]]); };
 /* drop: it was dragged there. Whatever is in the hand goes to its chair from the hand, not from the old chair */
 const moveTo = (toId, i, drop = false) => {
-  const pid = S.carry, to = T(toId), from = tableOf(pid); if (!pid || !to || !from) return;
+  const pid = S.carry, to = T(toId), from = tableOf(pid); if (!pid) return; if (!to || !from) return dropCarry();
   const a = from.seats.indexOf(pid), hand = !calm && (drop || chip().classList.contains("on")), card = S.view === "seat" && hero?.t === from;
   const rest = S.rest && S.view === "room"; if (rest && drop && to === from && (i == null || i === a)) return goHome(drop);
   // the table they sit at already: in Seat they stay there. In the room it opens, for another chair at it

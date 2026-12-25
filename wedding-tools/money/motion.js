@@ -159,7 +159,8 @@ const onPage = (b) => (isPhone() ? b.shell : null); // on a phone half of the ru
 const inPlace = (a, b) => isPhone() && Math.abs(a.width - b.width) > 1 && (a.left <= b.left + 1 && a.right >= b.right - 1 || b.left <= a.left + 1 && b.right >= a.right - 1);
 const clip = (top, bottom) => `inset(${top}px -16px ${bottom}px -16px)`, beyond = (r, q) => (q ? [Math.max(0, q.top - r.top), Math.max(0, r.bottom - q.bottom)] : [0, 0]);
 /* what can be seen of a part that scrolls. The heading that stays in sight lies over the rest of it */
-const seenPart = (s) => { const q = s.getBoundingClientRect(), h = [...s.children].find((x) => x.matches("header, .heads")); return h ? { left: q.left, right: q.right, top: Math.max(q.top, h.getBoundingClientRect().bottom), bottom: q.bottom } : q; };
+/* on a phone the bill to pay next stands over that heading, and it is in sight until the heading has come to the top */
+const seenPart = (s) => { const q = s.getBoundingClientRect(), h = [...s.children].find((x) => x.matches("header, .heads"))?.getBoundingClientRect(); return h && (!isPhone() || h.top < q.top + 2) ? { left: q.left, right: q.right, top: Math.max(q.top, h.bottom), bottom: q.bottom } : q; };
 const NAMES = ["id", "data-k", "data-fly", "data-swap", "data-n", "data-do", "data-pay", "data-cost"];
 const ghost = (g, r, look, frames, ms, delay = 0, q, ease, shell) => {
   for (const x of [g, ...g.querySelectorAll("[id], [data-k], [data-fly], [data-swap], [data-do]")]) { if (x.dataset.fly) x.dataset.was = x.dataset.fly; for (const n of NAMES) x.removeAttribute(n); }
@@ -366,7 +367,7 @@ const carry = (draw, { root = document, flat = false } = {}) => {
 };
 
 /* The graphics card builds a small program the first time it has to draw something new, such as a figure that fades while it moves. That takes it a twentieth of a second each time, and everything waits: the first payment somebody ever made was the one that waited.
-   So one of each kind is drawn as soon as the ring has drawn itself and nothing moves, in a corner, far too faint to see, and gone a third of a second later. Taken over from Guests, where it was found */
+   So one of each kind is drawn as soon as the page stands and nothing moves, in a corner, far too faint to see, and gone a third of a second later. Taken over from Guests, where it was found */
 const warm = () => {
   if (still()) return;
   const w = document.createElement("div"), box = (px, look, inside = "") => `<i style="position:absolute;left:0;top:0;width:${px}px;height:${px}px;${look}">${inside}</i>`, dot = "background:#888;", own = "will-change:transform;", fade = "background:linear-gradient(#888,transparent);";

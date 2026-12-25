@@ -103,6 +103,7 @@ window.sidebarFixture = {
 // Chat was removed on 9 December 2026; the sidebar has no Chat group.
 createRoot(document.getElementById("root")!).render(
   <AppShell
+    mac={false}
     sidebar={
       <AppSidebar />
     }

@@ -1,55 +1,85 @@
 /**
- * From one wedding tool to another the light in the sidebar glides to the row
- * that was pressed. It sets off with the press, and the tool is there with the
- * click. While it is on its way the two rows have no ground of their own.
+ * There is one light in the sidebar, and it says where they are. What is
+ * pressed answers first: the light sets off for a row with the press, and the
+ * page comes with the click. It glides there once. In the frame in which it
+ * lands the row has its own ground, so nothing goes out or comes on.
  */
 
-const TIME = { duration: 180, easing: "cubic-bezier(.2, 0, 0, 1)" };
-/** On the sidebar while the light is on its way (tools.module.css). */
+import { useLayoutEffect, useRef, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent } from "react";
+import { DRAWER_BELOW } from "@wedding-tools/host/widths.mjs";
+import { pointerRests } from "@/components/shell/pointer-rests";
+import { lightPage, shownPage } from "./shown-page";
+import styles from "./tools.module.css";
+
+type Press = Readonly<Pick<MouseEvent, "button" | "metaKey" | "ctrlKey" | "shiftKey" | "altKey">>;
+/** One that opens a link here, and not in another tab. */
+export const plainPress = (event: Press) => event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey;
+
+let goes = false;
+const light = (to: string) => lightPage(to === shownPage() ? null : to);
+
+/** With a finger only the click counts: it may just be scrolling. */
+function press(event: ReactPointerEvent<HTMLAnchorElement>) {
+  if (event.pointerType === "touch" || !plainPress(event)) return;
+  goes = false;
+  light(event.currentTarget.pathname);
+  // The click follows at once when they let go. Without one it was no press.
+  const gone = new AbortController(), release = () => { gone.abort(); window.setTimeout(() => { if (!goes) lightPage(null); }); };
+  for (const end of ["pointerup", "pointercancel"]) window.addEventListener(end, release, { capture: true, signal: gone.signal });
+}
+
+function click(event: ReactMouseEvent<HTMLAnchorElement>) {
+  if (!plainPress(event)) return;
+  goes = true;
+  light(event.currentTarget.pathname);
+}
+
+/** What a row of the sidebar listens to. */
+export const rowPress = { onPointerDown: press, onClick: click };
+
+const ROW = 'nav a[aria-current="page"]';
+/** On the sidebar while the light is on its way: the lit row has no ground of its own then (tools.module.css). */
 const MOVING = "data-light-moves";
+/** MOTION.md of the tools: one thing that moves, and a little longer for a long way. */
+const time = (way: number) => ({ duration: 240 + Math.min(80, Math.max(0, way - 200) * 0.4), easing: "cubic-bezier(.32, .72, 0, 1)" });
 
-type Light = Readonly<{ to: string; /** The row is the lit one now. */ lands: () => void; /** It isn't going to be. */ turns: () => void }>;
-/** Set off with a press, and the tool isn't there yet. */
-let ahead: Light | null = null;
+let moving: Readonly<{ at: HTMLElement; end: () => void }> | null = null;
 
-const rowOf = (sidebar: Element, path: string) =>
-  [...sidebar.querySelectorAll<HTMLAnchorElement>("nav a[href]")].find((row) => new URL(row.href).pathname === path) ?? null;
-
-function send(from: string, to: string, className: string): Light | null {
-  const sidebar = document.querySelector('[data-shell="v3"] > aside');
-  const [old, row] = [from, to].map((path) => (sidebar ? rowOf(sidebar, path) : null));
-  if (!sidebar || !old || !row || old === row || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return null;
-  const [a, b] = [old.getBoundingClientRect(), row.getBoundingClientRect()];
-  if (!a.height || !b.height || a.width !== b.width) return null;
-  const light = document.createElement("i");
-  light.className = className;
-  light.setAttribute("aria-hidden", "true");
-  Object.assign(light.style, { left: `${b.x}px`, top: `${b.y}px`, width: `${b.width}px`, height: `${b.height}px` });
-  sidebar.append(light);
-  sidebar.setAttribute(MOVING, "");
-  const glide = light.animate([{ transform: `translateY(${a.y - b.y}px)` }, { transform: "none" }], TIME);
+function glide(bar: Element, from: Element, to: Element) {
+  // From where it is, when it is still on its way to another row.
+  const a = (moving?.at ?? from).getBoundingClientRect(), b = to.getBoundingClientRect();
+  moving?.end();
+  if (!a.height || !b.height || a.width !== b.width || a.y === b.y || window.innerWidth < DRAWER_BELOW) return;
+  if (bar.getAnimations().length || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const at = document.createElement("i");
+  at.className = styles.light!;
+  at.setAttribute("aria-hidden", "true");
+  Object.assign(at.style, { left: `${b.x}px`, top: `${b.y}px`, width: `${b.width}px`, height: `${b.height}px` });
   const end = () => {
-    light.remove();
-    if (!sidebar.querySelector(`.${CSS.escape(className)}`)) sidebar.removeAttribute(MOVING);
+    if (moving?.at !== at) return;
+    moving = null;
+    at.remove();
+    bar.removeAttribute(MOVING);
+    bar.removeEventListener("scroll", end, true);
   };
-  return { to, lands: () => void glide.finished.then(end, end), turns: () => { glide.reverse(); glide.finished.then(end, end); } };
+  moving = { at, end };
+  bar.append(at);
+  bar.setAttribute(MOVING, "");
+  bar.addEventListener("scroll", end, true);
+  at.animate([{ transform: `translateY(${a.y - b.y}px)` }, { transform: "none" }], time(Math.abs(a.y - b.y))).finished.then(end, end);
 }
 
-/** A row is pressed. */
-export function pressLight(from: string, to: string, className: string) {
-  lightBack();
-  ahead = send(from, to, className);
-}
-
-/** They let go beside the row, or its tool can't come. */
-export function lightBack() {
-  ahead?.turns();
-  ahead = null;
-}
-
-/** Another tool is up. The light is on its way there, or sets off now: a key led there, or Back. */
-export function glideLight(from: string, to: string, className: string) {
-  if (ahead?.to !== to) pressLight(from, to, className);
-  ahead?.lands();
-  ahead = null;
+/** `lit`: which row is the lit one. When the sidebar folds the rows go their own way, each with its ground. */
+export function useSidebarLight(lit: string | null, collapsed: boolean) {
+  const row = useRef<Element | null>(null);
+  useLayoutEffect(() => {
+    const bar = document.querySelector('[data-shell="v3"] > aside'), from = row.current, to = bar?.querySelector(ROW) ?? null;
+    row.current = to;
+    if (from === to) return;
+    // Back and a key change the page under a pointer that lies on some other row. Only one row looks chosen.
+    if (from) pointerRests();
+    if (bar && from && to) glide(bar, from, to);
+    else if (!to) moving?.end();
+  }, [lit]);
+  useLayoutEffect(() => () => moving?.end(), [collapsed]);
 }

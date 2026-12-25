@@ -31,8 +31,8 @@ const midXY = (e) => { const r = e?.getBoundingClientRect(); return r?.width ? [
 let keys = false;
 /* a mouse leaves the keyboard on whatever it pressed, and nobody can see that. True until somebody moves it with the keyboard */
 let handed = true;
-addEventListener("keydown", () => { keys = true; }, true); addEventListener("pointerdown", () => { keys = false; handed = true; }, true); addEventListener("focusin", () => { handed = !keys; }, true);
-const focusOn = (e, hand = !keys) => { e?.focus({ preventScroll: true, focusVisible: !hand }); if (e) handed = hand; };
+addEventListener("keydown", (e) => { if (e.key !== "Escape") keys = true; }, true); /* Escape alone is no going about with the keys: whoever has a mouse in the hand presses it too */ addEventListener("pointerdown", () => { keys = false; handed = true; }, true); addEventListener("focusin", () => { handed = !keys; }, true);
+const focusOn = (e, hand = !keys) => { if (hand && e && e === document.activeElement && !e.matches("input, textarea")) e.blur(); /* it has the keyboard already, and a key was pressed: only anew is it without the ring */ e?.focus({ preventScroll: true, focusVisible: !hand }); if (e) handed = hand; };
 /* whatever is redrawn, the keyboard stays where it was: on the same thing, or on the one named */
 const holdFocus = (root) => {
   const a = document.activeElement; if (!root || a === root || !root.contains(a)) return () => 0;
@@ -103,7 +103,7 @@ const full = (id) => P[id].full;
 const others = (h) => HH[h].whole ? HH[HH[h].whole].people.filter((id) => id !== HH[h].people[0]) : [];
 /* what somebody needs on the day, as it is written in the guest list. And the same in as few words as go under a name: "A seat near the door" is "Near the door" there, "Room for a walking frame" is "Walking frame" */
 const low1 = (s) => /^([A-Z][a-z]|A )/.test(s) ? s.charAt(0).toLowerCase() + s.slice(1) : s, needWords = (p) => (p.needs || "").trim().replace(/[.,;]+$/, "");
-const shortNeed = (p) => farOff(p) ? "Not near the door yet" : cap1(needWords(p).replace(/^((a|the) (seat|place)|room for|space for)\s+(?=\S)/i, "").replace(/^(a|an|the)\s+(?=\S)/i, ""));
+const shortNeed = (p) => farOff(p) ? needSaid(p) : cap1(needWords(p).replace(/^((a|the) (seat|place)|room for|space for)\s+(?=\S)/i, "").replace(/^(a|an|the)\s+(?=\S)/i, ""));
 /* A wish for the door is kept at the two tables nearest to it. Anywhere else it is said as a wish, or it would read as if it were done. Only when the door is all they ask for: anything more stays as it was written */
 const ONLYDOOR = /^(?:an? |the )?(?:(?:seat|place|chair|table) )?(?:near|nearer|close|closer|next|by|beside)(?: to)? the door$/i, doorOrder = () => [...S.tables].sort((a, b) => toDoor(a) - toDoor(b));
 const farOff = (p) => { const t = p.needs && ONLYDOOR.test(needWords(p)) && tableOf(p.id); return !!t && !(S.house && !S.house.doors.length) && !doorOrder().slice(0, 2).includes(t); };
@@ -111,24 +111,36 @@ const needSaid = (p) => farOff(p) ? "Wants to be near the door" : cap1(needWords
 /* the table nearest to the door that has a chair, when it is nearer than theirs, and what to say about it */
 const doorTable = (id) => { const at = tableOf(id), t = doorOrder().find((x) => x.id !== "top" && x !== at && free(x)); return at && t && toDoor(t) < toDoor(at) ? t : null; };
 const doorText = (t) => doorOrder().find((x) => x.id !== "top") === t ? `${cap1(inText(t))} is nearest and has ${plural(free(t), "free chair")}.` : `${cap1(inText(t))} is the nearest with a free chair.`;
-/* the one line under a name at a table: an allergy, what they need, what they eat, or that they haven't replied. What has no room is left out whole, and the pointer shows all there is */
-const underName = (p, most = 130, half = 0) => { /* half: it may take two lines, each no wider than this */ const n = p.needs && !p.al ? shortNeed(p) : "", l = n ? [p.veg && `Vegetarian, ${low1(n)}`, n] : []; return p.al ? ALLERGY[p.al] : l.find((s) => s && (textW(s, subSize()) <= most || half && halves(s, subSize()).every((x) => textW(x, subSize()) <= half))) || (p.veg ? "Vegetarian" : p.nr ? "No reply yet" : ""); };
+/* The words under a name at a table: an allergy, what they need, what they eat, or that they haven't replied. What has no room is left out whole, and the pointer shows all there is. They are at most 130 wide. A wish that isn't kept yet has the same words wherever it stands, and on one line it gets the width they take
+   most: how much room there is. half: it may take two lines, each no wider than this */
+const WISH = 156, underName = (p, most = WISH, half = 0) => {
+  if (p.al) return ALLERGY[p.al]; const n = p.needs ? shortNeed(p) : "", px = subSize(), fits = (s, wide) => textW(s, px) <= Math.min(most, wide) || half && halves(s, px).every((x) => textW(x, px) <= half), both = n && p.veg && `Vegetarian, ${low1(n)}`;
+  return both && fits(both, 130) ? both : n && fits(n, farOff(p) ? WISH : 130) ? n : p.veg ? "Vegetarian" : p.nr ? "No reply yet" : "";
+};
 const allOf = (p) => [p.al && ALLERGY[p.al], p.veg ? "Vegetarian" : p.diet && cap1(p.diet), p.needs && needSaid(p)].filter(Boolean).map((s, i) => i ? low1(s) : s).join(", ");
-const needs = (ids) => {
+const needList = (ids) => {
   const l = ids.filter((id) => P[id].al).map((id) => ids.length === 1 ? ALLERGY[P[id].al] : `${P[id].n} ${HAS[P[id].al]}`);
   const v = ids.filter((id) => P[id].veg), other = ids.filter((id) => P[id].diet && !P[id].veg);
   if (v.length) l.push(ids.length === 1 ? "Vegetarian" : v.length === ids.length ? "All vegetarian" : `${andList(names(v))} ${v.length > 1 ? "are" : "is"} vegetarian`);
   for (const d of new Set(other.map((id) => P[id].diet))) { const q = other.filter((id) => P[id].diet === d); l.push(ids.length === 1 ? cap1(d) : `${andList(names(q))} ${q.length > 1 ? "are" : "is"} ${d}`); }
   for (const id of ids) if (P[id].needs) l.push(ids.length === 1 ? needSaid(P[id]) : needOf(P[id]));
-  return l.length ? l.join(". ") + "." : "";
+  return l.map((s) => s + ".");
 };
+const needs = (ids) => needList(ids).join(" ");
 /* whoever is looked at: one guest, or the ones of a family who were asked for together. S.two counts as long as S.hi is the first of them */
 const lookedAt = () => !S.hi ? [] : S.two?.length > 1 && S.two[0] === S.hi && S.two.every((id) => P[id] && tableOf(id) && tableOf(id) === tableOf(S.hi)) ? S.two : [S.hi], houseOf = (pid) => Object.keys(HH).find((h) => !HH[h].whole && HH[h].people.includes(pid));
 /* a finger taps, a mouse clicks */
 const press1 = () => isPhone() || matchMedia("(pointer: coarse)").matches ? "Tap" : "Click";
-const subText = (h) => {
-  const kin = kinOf(h), ids = HH[h].people, yes = ids.filter((id) => !P[id].nr), no = ids.filter((id) => P[id].nr), said = (l, one, more) => ids.length === 1 ? cap1(one) : `${andList(names(l))} ${l.length === 1 ? one : more(l)}`;
-  return (kin.length ? `With ${kin.length > 3 ? `${P[kin[0]].n} and ${kin.length - 1} others` : andList(names(kin))}. ` : "") + [yes.length && said(yes, "has said yes", (l) => `${l.length === 2 ? "both" : "all"} said yes`), no.length && (yes.length ? said(no, "hasn't replied yet", () => "haven't replied yet") : no.every((id) => P[id].un) ? "Not invited yet" : "No reply yet")].filter(Boolean).join(". ") + ". " + needs(ids);
+/* What they said: "Said yes.", "Both said yes.", "All said yes." Their names stand right over it, so they are only said again where one has answered and another hasn't */
+/* the same for a row in a list, where nobody stands beside whom it could be about: only what is still open */
+const openText = (h) => { const ids = HH[h].people, no = ids.filter((id) => P[id].nr); return !no.length ? "" : no.length < ids.length ? `${andList(names(no))} ${no.length > 1 ? "haven't" : "hasn't"} replied yet` : no.every((id) => P[id].un) ? "Not invited yet" : "No reply yet"; };
+const subText = (h, room = Infinity) => {
+  const kin = kinOf(h), ids = HH[h].people, yes = ids.filter((id) => !P[id].nr), no = ids.filter((id) => P[id].nr);
+  const open = `${andList(names(no))} ${no.length > 1 ? "haven't" : "hasn't"} replied yet.`, said = !no.length ? `${{ 1: "Said", 2: "Both said" }[ids.length] || "All said"} yes.` : yes.length ? `${andList(names(yes))} said yes. ${open}` : no.every((id) => P[id].un) ? "Not invited yet." : "No reply yet.";
+  // on the card it is one line, or the table under it would move. What somebody needs goes before that all of them have said yes, and what has no room stands at their chair
+  const l = needList(ids), all = [said, ...l], of = kin.length ? [`With ${kin.length > 3 ? `${P[kin[0]].n} and ${kin.length - 1} others` : andList(names(kin))}.`] : [];
+  const ways = [[...of, ...all], all, ...(no.length ? [[said], ...(yes.length ? [[open], [`${yes.length} of ${ids.length} said yes.`]] : [])] : [...l.map((_, i) => l.slice(0, l.length - i)), [said]])].map((w) => w.join(" "));
+  return ways.find((s) => textW(s, 15) <= room) || ways.at(-1);
 };
 
 /* ===== the room, in its own units ===== */
@@ -280,6 +292,10 @@ const morePlus = (t) => t.plus > 1 ? plural(t.plus, "more chair") : `${[8, 11, 1
 /* the table with room that is suggested for them now. None while it is the one that gets a chair more */
 const offerTable = (h = S.queue[0]) => { if (!h || moreTable(h)) return null; const t = T(S.offer[h]); return t && fits(t, h) ? t : choicesFor(h)[0] || null; };
 const upTable = (h) => moreTable(h) || offerTable(h), isUp = (t) => upTable()?.id === t.id;
+/* The table that is suggested for them, whichever one is on the card: that of the ones they came with, or the best with room. nextBest: whoever has just been taken up from the best, or is seated apart from the others of their family who sit there, had the one after it suggested */
+const nextBest = new Map(), firstUp = (h = S.queue[0]) => !h ? null : kinTable(h) || [T(nextBest.get(h))].find((t) => fits(t, h)) || choicesFor(h)[0] || null;
+/* the same one while another is being tried. It is marked in the room, so nobody has to remember which it was. Null as long as it is the one on the card */
+const passedBy = () => { const t = S.carry || S.look ? null : firstUp(); return t && !isUp(t) ? t : null; };
 /* the free chairs side by side that take in the one somebody pressed */
 const runWith = (t, n, i) => {
   for (let k = 0; k < n; k++) { let a = i; for (let m = 0; m < k && a != null; m++) a = nextSeat(t, a, -1); const run = []; for (let j = a; j != null && run.length < n && !t.seats[j] && !run.includes(j); j = nextSeat(t, j)) run.push(j); if (run.length === n) return run; }

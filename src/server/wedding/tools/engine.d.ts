@@ -33,6 +33,8 @@ export function apply<T extends object>(W: T, steps: readonly Step[], lost?: ((W
 export function alike(a: unknown, b: unknown): boolean;
 /** A short sum of all of it, whatever order the keys are in. */
 export function digest(x: unknown): string;
+/** `f()`, with a limit on how much is gone through and compared in it. More than that throws a RangeError. */
+export function within<T>(most: number, f: () => T): T;
 export function asTyped(W: Wedding): Wedding;
 /** Where a step goes whose place somebody else has taken off the list, or null. */
 export function elsewhere(W: Wedding, path: Step[0]): Step[0] | null;
@@ -40,9 +42,18 @@ export function elsewhere(W: Wedding, path: Step[0]): Step[0] | null;
 export type Known = (part: string, id: string) => object | undefined;
 /** The steps for a wedding that has moved on: what comes as a whole takes along what was typed in it since. */
 export function onto(W: Wedding, steps: readonly Step[], was?: Known): Step[];
-/** No price below what was paid. */
-export function paidUp(W: Wedding, steps: readonly Step[]): Wedding;
-export function take(W: Wedding, steps: readonly Step[], was?: Known): Wedding;
+/** The same steps, when both have made the same thing at the same moment: then it is one, and the steps are about the one that is here. */
+export function meeting(W: Wedding, steps: readonly Step[], was: Known): Step[];
+export function ready(W: Wedding, steps: readonly Step[], was: Known): Wedding;
+export function listed(W: Wedding, steps: readonly Step[], was: Known): Step[];
+/** What came of a merge that neither of the two pressed. Both are told, in place of whatever they did to the same thing. */
+export type Told = Readonly<{ part: "guests" | "money"; at: string; text: string }>;
+/** Nobody got lost by these steps, and no payment. `old`: the wedding before them, `is`: with them. `told` gets what both have to hear of. */
+export function nothingLost(old: Wedding, is: Wedding, steps: readonly Step[], was?: Known, told?: Told[] | null): Wedding;
+export function knownIn(W: Wedding): Known;
+/** What a page says it knew of the things its steps are about. */
+export function knownOf(steps: readonly Step[], was: Known): object[];
+export function take(W: Wedding, steps: readonly Step[], was?: Known, told?: Told[] | null): Wedding;
 export function mend(W: Wedding, was?: Wedding | null): Wedding;
 
 export const G: {
@@ -68,6 +79,15 @@ export const M: {
   payAmount(S: MoneyPlan, c: Cost, p: Pay): number;
   /** What one of them gives: what they said, and never less than they have paid. */
   givesOf(S: MoneyPlan, p: Giver): number;
+  /** "79 days to go", "Tomorrow", "Married". Empty before there is a day. */
+  toGo(S: Pick<WeddingDayPart, "today" | "day">): string;
   /** "Joint account", "Ourselves": a name that can only be the couple's own money. Never "Our parents" or "Dad's savings". */
   ownName(S: Readonly<{ couple: readonly [string, string] }>, name: string): boolean;
+};
+/** How the tools speak of the day and the place (wedding-tools/core/couple.js). */
+export const Couple: {
+  /** Beside the name of each tool: "The Orchard, 79 days to go", "Married at The Orchard". `go` is what `M.toGo` says. */
+  head(D: Pick<WeddingDayPart, "place" | "day">, go: string): string;
+  /** A long name: it gets shorter where there is no room, and the days behind it stay. */
+  far(place: string): boolean;
 };

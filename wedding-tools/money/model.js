@@ -17,6 +17,12 @@
 const GROUPS = ["Venue and food", "Photos and music", "Look and feel", "Ceremony and extras", "Just in case"];
 let uidN = 0;
 const newId = (k) => k + (++uidN).toString(36) + Math.floor(Math.random() * 1e9).toString(36);
+/* What both of them can make at the same moment, each on their own screen, has one id in the app, made from the wedding and the word: a usual cost, their own money, and whoever gives something, by their name. Then it is one thing, and not two. Has the id been used
+   already, it gets a new one */
+const bothId = (S, k, word) => {
+  if (typeof DOOR === "undefined" || !DOOR) return newId(k); const t = `${DOOR.project} ${word}`, n = [1, 2, 3, 4].map((s) => { let h = Math.imul(s, 0x9e3779b1); for (let i = 0; i < t.length; i++) { h = Math.imul(h ^ t.charCodeAt(i), 0x5bd1e995); h ^= h >>> (12 + s); } return (h >>> 0).toString(16).padStart(8, "0"); }).join("");
+  const id = `${{ c: "wc-", w: "ws-" }[k]}${n.slice(0, 8)}-${n.slice(8, 12)}-4${n.slice(13, 16)}-8${n.slice(17, 20)}-${n.slice(20)}`; return [...S.costs, ...(S.gone || []).map((g) => g.c), ...S.people].some((x) => x.id === id) ? newId(k) : id;
+};
 const total = (a, f = (x) => x) => a.reduce((n, x) => n + f(x), 0);
 const clone = (x) => JSON.parse(JSON.stringify(x));
 
@@ -28,8 +34,9 @@ const isoOf = (ms) => new Date(ms).toISOString().slice(0, 10);
 const addDays = (iso, n) => isoOf(utc(iso) + n * 864e5);
 const daysTo = (from, to) => Math.round((utc(to) - utc(from)) / 864e5);
 const isDate = (s) => typeof s === "string" && /^\d{4}-\d{2}-\d{2}$/.test(s) && isoOf(utc(s)) === s;
-/* "24 July", with the year only when it is not the wedding's year */
-const dayText = (iso, year) => { const [y, m, d] = iso.split("-").map(Number); return `${d}\u00a0${MONTHS[m - 1]}${year && y !== year ? "\u00a0" + y : ""}`; };
+/* "24 July". The year only when that day is more than eleven months from today, before it or after it: any nearer, and nobody takes it for another one. S: for its today */
+const isFar = (S, iso) => Math.abs(daysTo(S.today, iso)) > 335;
+const dayText = (iso, S) => { const [y, m, d] = iso.split("-").map(Number); return `${d}\u00a0${MONTHS[m - 1]}${S && isFar(S, iso) ? "\u00a0" + y : ""}`; };
 const weekday = (iso) => DAYS[new Date(utc(iso)).getUTCDay()];
 const inDays = (n) => n === 0 ? "today" : n === 1 ? "tomorrow" : n === -1 ? "yesterday" : n > 0 ? `in ${n}\u00a0days` : `${-n}\u00a0days ago`;
 
@@ -283,7 +290,7 @@ const evenly = (n, k) => { const one = Math.ceil(n / k / 100) * 100, out = []; f
 /* the savings they said would come in are only ever "the rest", so they move when the budget does or when somebody else gives, and the note says so */
 const refill = (S) => { const a = S.people.flatMap((p) => p.gifts.filter((g) => g.fill && !g.on)); if (!a.length || S.budget == null) return ""; const was = total(a, (g) => g.amount), n = Math.max(0, S.budget - total(S.people, promisedOf) + was); if (n === was) return ""; evenly(n, a.length).forEach((x, i) => { a[i].amount = x; }); S.people.forEach((p) => { p.gifts = p.gifts.filter((g) => !g.fill || g.on || g.amount > 0); }); return n ? ` You have ${fmt(n, S.cur)} still to save, not ${fmt(was, S.cur)}.` : " You have nothing more to save."; };
 const andRest = (S, t) => { const more = refill(S); if (!more || !t) return t; const [a, b] = t.split("\u0001"); return note2(a + more, b || a.charAt(0).toLowerCase() + a.slice(1).replace(/\.$/, "")); };
-const ensurePeople = (S) => { if (!S.people.length) S.people.push({ id: newId("w"), name: "Our savings", promised: null, for: null, gifts: [] }); };
+const ensurePeople = (S) => { if (!S.people.length) S.people.push({ id: bothId(S, "w", "Our savings"), name: "Our savings", promised: null, for: null, gifts: [] }); };
 
 const CHANGE = {
   budget: (S, amount) => { S.budget = amount; return amount == null ? "You took the budget away." : andRest(S, `You set the budget to ${fmt(amount, S.cur)}.`); },
@@ -330,7 +337,7 @@ const CHANGE = {
     return `You set the dates for ${whom(S, c)}.`;
   },
   addPay: (S, id, { label = "Part payment", amount, due }) => { const c = costBy(S, id); amount = Math.min(amount, leftOf(S, c) - total(openPays(c).filter((p) => !p.rest), (p) => p.amount)); if (amount > 0) c.pays.splice(Math.max(0, c.pays.findIndex((p) => p.rest && !p.paid)), 0, { id: newId("p"), label, amount, due, paid: null, parts: [], rest: false }); inStep(S, c); return `You added a payment to ${whom(S, c)}.`; },
-  editPay: (S, pid, patch) => { const { c, p } = payBy(S, pid); if ("amount" in patch && p.rest && patch.amount !== payAmount(S, c, p)) p.rest = false; Object.assign(p, patch); if ("due" in patch) S.people.forEach((q) => q.gifts.forEach((g) => { if (g.plan === pid && !g.on) g.due = p.due; })); inStep(S, c); return "due" in patch && Object.keys(patch).length === 1 ? (p.due ? `You moved ${whom(S, c)} to ${dayText(p.due)}.` : `You took the date off ${whom(S, c)}.`) : `You changed a payment to ${whom(S, c)}.`; },
+  editPay: (S, pid, patch) => { const { c, p } = payBy(S, pid); if ("amount" in patch && p.rest && patch.amount !== payAmount(S, c, p)) p.rest = false; Object.assign(p, patch); if ("due" in patch) S.people.forEach((q) => q.gifts.forEach((g) => { if (g.plan === pid && !g.on) g.due = p.due; })); inStep(S, c); return "due" in patch && Object.keys(patch).length === 1 ? (p.due ? `You moved ${whom(S, c)} to ${dayText(p.due, S)}.` : `You took the date off ${whom(S, c)}.`) : `You changed a payment to ${whom(S, c)}.`; },
   dropPay: (S, pid) => { const { c, p } = payBy(S, pid); unplan(S, p); c.pays = c.pays.filter((p) => p.id !== pid); inStep(S, c); return `You removed a payment to ${whom(S, c)}.`; },
   /* they paid it, with their bank or in cash, and are telling us. Less than was due leaves the rest due on the same day */
   pay: (S, pid, { amount, on = S.today, from = null, how = null, part = false } = {}) => {
@@ -360,7 +367,7 @@ const CHANGE = {
     p.parts.forEach((x) => topUp(S, x.from, p.paid, pid)); idle(S, p);
     if (p.amount < was && !hasRest(c)) c.pays.push({ id: newId("p"), label: "The rest", amount: 0, due: p.due > S.today ? p.due : null, paid: null, parts: [], rest: true });
     inStep(S, c);
-    const it = whom(S, c); return andRest(S, p.amount !== was ? `You said ${it} was paid ${fmt(p.amount, S.cur)}.` : who !== JSON.stringify(p.parts) ? `You said ${p.parts.map((x) => personBy(S, x.from).name.replace(/^Our /, "your ")).join(" and ")} paid ${it}.` : p.paid !== day ? `You said ${it} was paid on ${dayText(p.paid, +S.today.slice(0, 4))}.` : null);
+    const it = whom(S, c); return andRest(S, p.amount !== was ? `You said ${it} was paid ${fmt(p.amount, S.cur)}.` : who !== JSON.stringify(p.parts) ? `You said ${p.parts.map((x) => personBy(S, x.from).name.replace(/^Our /, "your ")).join(" and ")} paid ${it}.` : p.paid !== day ? `You said ${it} was paid on ${dayText(p.paid, S)}.` : null);
   },
   unpay: (S, pid) => { const { c, p } = payBy(S, pid); p.paid = null; p.parts = []; p.how = null; untop(S, pid); wake(S, p); if (!hasRest(c)) p.rest = true; inStep(S, c); return andRest(S, `You said ${whom(S, c)} is not paid after all.`); },
   from: (S, pid, from) => { const { c, p } = payBy(S, pid); p.parts = []; untop(S, pid); p.parts = [{ from, amount: p.amount }]; topUp(S, from, p.paid, pid); idle(S, p); return andRest(S, `You said ${personBy(S, from).name.replace(/^Our /, "your ")} paid ${whom(S, c)}.`); },
@@ -373,7 +380,7 @@ const CHANGE = {
   },
   uncancel: (S, id) => { const c = costBy(S, id); c.state = "agreed"; c.kept = null; c.refunded = null; c.backTo = []; inStep(S, c); return `You put ${whom(S, c)} back on.`; },
   refunded: (S, id, on = S.today) => { const c = costBy(S, id); c.refunded = on; return `You got ${fmt(backOf(c), S.cur)} back from ${whom(S, c)}.`; },
-  addPerson: (S, { name, promised = null, forCost = null, due = null, arrived = false }) => { if (!ownName(S, name)) ensurePeople(S); /* somebody helping is never taken for their own money, even when they are the first to be added */ S.people.push({ id: newId("w"), name, promised, for: forCost, gifts: promised ? [{ id: newId("g"), amount: promised, due, on: arrived ? S.today : null }] : [] }); return andRest(S, `You added ${whoseName(S, { name })}.`); },
+  addPerson: (S, { name, promised = null, forCost = null, due = null, arrived = false }) => { if (!ownName(S, name)) ensurePeople(S); /* somebody helping is never taken for their own money, even when they are the first to be added */ S.people.push({ id: bothId(S, "w", name.trim().toLowerCase()), name, promised, for: forCost, gifts: promised ? [{ id: newId("g"), amount: promised, due, on: arrived ? S.today : null }] : [] }); return andRest(S, `You added ${whoseName(S, { name })}.`); },
   editPerson: (S, id, patch) => {
     const p = personBy(S, id); Object.assign(p, patch);
     if ("promised" in patch && p.promised != null) { // the part that has not arrived yet stretches or shrinks to match
