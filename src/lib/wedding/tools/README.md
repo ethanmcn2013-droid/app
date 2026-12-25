@@ -43,7 +43,7 @@ A household:
 | `again` | the last one in `last_reminder`, the ones before in `more.again` |
 | `care` | `looking_after` is the account. `more.care` when that one of the two has none |
 | `came`, `answers` | `more.came`, and how many there are. `reply_via` and `replied_at` have the newest |
-| `was`, `newIn` | `more.was` (their answers to the other invitation), `more.newIn` |
+| `was`, `newIn`, `fed` | `more.was` (their answers to the other invitation), `more.newIn`, `more.fed` (the last day they were asked what they eat) |
 | its reply link | `reply_token_hash`, `reply_token_sealed`, `reply_token_hash_before`, `reply_link_at`, `reply_link_off_at` (`links.ts`). Not part of `W`. For a household that is off the list it waits in `wedding_settings.more.links` |
 
 A person:
