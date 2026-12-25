@@ -79,7 +79,7 @@ const gapOf = (S) => {
 };
 const venueLines = (S) => {
   const f = facts(S), all = allIn(f), out = [], put = (t, k) => out.push({ t: spaced(t), k }), gap = () => { if (out.at(-1)?.t) out.push({ t: "", k: "" }); }, eat = [...S.us.map((p, i) => ({ us: oneOfUs(S, i), p })), ...eaters(S)], name = (x) => x.us || nameIn(x), new1 = S.told?.final ? gapOf(S) : [];
-  put(`${Couple.title(S)}${S.day ? `, ${longDayOf(S)} ${S.day.slice(0, 4)}` : ""}`); if (new1.length) { gap(); put(`What has changed since ${shortDay(S, S.told.on)}:`); for (const x of new1) put(x.long); gap(); }
+  put(`${Couple.title(S)}${S.day ? `, ${weekday(S.day)} ${dayText(S.day)} ${S.day.slice(0, 4)}` : ""}`); if (new1.length) { gap(); put(`What has changed since ${shortDay(S, S.told.on)}:`); for (const x of new1) put(x.long); gap(); }
   put(`${f.dinnerNow} for dinner${new1.length ? (f.told === f.dinnerNow ? ", as before" : " now") : all ? ". This is our final number." : ` so far, ${f.dinnerMost} if everybody says yes`}`); put(`${count(f.dinnerAdults, "adult")}${f.dinnerChildren ? ` and ${count(f.dinnerChildren, "child", "children")}` : ""}, counting the two of us`);
   if (f.eveningMost) put(f.eveningYes ? `${f.eveningYes} more for the evening${f.eveningMost > f.eveningYes ? `, ${f.eveningMost} if everybody says yes` : ""}` : `${f.eveningMost} more for the evening, if everybody says yes`); gap();
   const by = new Map(); for (const x of eat) if (x.p.allergy) { const long = x.p.allergy.length > 28, k = long ? `${cap(name(x))}: ${x.p.allergy}` : allergyOf(x.p.allergy); by.set(k, [...(by.get(k) || []), ...(long ? [] : [name(x)])]); }

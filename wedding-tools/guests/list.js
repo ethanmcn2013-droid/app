@@ -314,7 +314,7 @@ Object.assign(ACT, {
   open: (id, part, el) => { if (UI.open === id && (UI.add === null || making(Store.S)) && !UI.code) { if (UI.found !== id) return ACT.shut(); UI.found = null; return; } goTo(id, part || partOf(el), el?.closest?.(".r")); },
   shut: () => { const back = UI.viaFind && byKeys && !!document.activeElement?.closest?.(".col"); follows = UI.kept?.id || null; UI.open = UI.run = UI.code = null; UI.words = false; reset(); draw(); if (back) focusOn("find"); },
   /* the way on that stands in a heading. Their card is open already: then it shows its first page again, with the message. The keyboard goes on from the button that sends it */
-  askFed: () => { const h = nextFed(Store.S); if (!h) return; ACT.notYet(); askFed1(h.id); onTo(".msg .go .btn", ".card h2"); }, fedTo: (id) => askFed1(id, true),
+  askFed: () => { const h = nextFed(Store.S); if (!h) return; ACT.notYet(); askFed1(h.id); onTo(".msg .go .btn", ".card h2"); }, fedTo: (id) => askFed1(id, true), fedSkip: (id) => { askFed1(id, !!UI.code); onTo('[data-k="sk"]', ".msg .go .btn"); },
   askOn: (k) => { const x = nextIn(Store.S, k); if (!x) return; if (UI.open === x.h.id) { UI.code = null; reset(); } goTo(x.h.id, k, undefined, true); onTo(".msg .go .btn", ".card h2"); },
   /* Enter in the search field opens the one that is light */
   first: () => { if (!UI.find.trim()) return; const there = $(".lst .els .hit .nb"); if (there) return ACT.to(...there.dataset.do.slice(3).split("|"), there); const x = hitOf(foundIn(Store.S)); if (!x) return ACT.addThis(true); const [who] = whoFound(x.h.id); goTo(x.h.id, x.k, $(".lst .r.hit")); UI.viaFind = true; toCard(who); },

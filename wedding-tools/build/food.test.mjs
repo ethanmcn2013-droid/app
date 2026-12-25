@@ -21,6 +21,16 @@ test("Ask them leads through every family who hasn't said what they eat, one aft
   assert.equal(way({ open, over: true })(), null, "nobody once the day has been");
 });
 
+test("one family can be left out on that way, and the place in the list is counted on", () => {
+  const CARD = part("guests/card.js"), one = (name, end) => { const i = CARD.indexOf(`const ${name} = `); return CARD.slice(i, CARD.indexOf(end, i) + end.length); }, homes = ["byrne", "colm", "una", "clodagh"].map((id) => ({ id })), S = { today: TODAY, households: [] };
+  const { roundOf, skipFed, UI } = new Function("fedHomes", "unasked", "nextFed", "btn", `"use strict"; const UI = { about: "food" }; ${one("roundOf", "\n};")}\n${one("skipFed", " };")}\nreturn { roundOf, skipFed, UI };`)(
+    () => homes, (S, h) => !(h.fed && daysTo(h.fed, S.today) < 7), (S, after) => { const i = homes.findIndex((h) => h.id === after), due = (h) => h.id !== after && !h.fed; return homes.slice(i + 1).find(due) || homes.find(due) || null; }, (label, does) => `${label} ${does}`);
+  const at = (id) => { const h = homes.find((h) => h.id === id); UI.round = id; return [roundOf(S, h), skipFed(S, h)]; };
+  homes[0].fed = TODAY; assert.deepEqual(at("colm"), ["2 of 4", "Skip fedSkip:una"]); assert.deepEqual(at("una"), ["3 of 4", "Skip fedSkip:clodagh"]);
+  assert.deepEqual(at("clodagh"), ["4 of 4", "Skip fedSkip:colm"], "from the end back to who was left out"); homes[2].fed = homes[3].fed = TODAY; assert.deepEqual(at("colm"), ["2 of 4", ""], "and the last one can't be left out");
+  UI.round = null; assert.equal(skipFed(S, homes[1]), "", "whoever presses a name is with that family alone");
+});
+
 test("whom they asked what they eat is in the plan, so the other one of the couple knows it too", () => {
   const { G, guestsOf, WEDDINGS, diff } = rules({ samples: true }), S = guestsOf(WEDDINGS.mara()), was = structuredClone(S);
   const open = S.households.find((h) => h.invited === "day" && h.people.length > 1 && h.people.every((p) => p.reply === "yes" && !p.ate && p.first && !p.child)), silent = S.households.find((h) => !h.people.some((p) => p.reply === "yes")), fed = S.households.find((h) => h.invited === "day" && h.people.every((p) => p.reply === "yes" && p.ate));

@@ -208,7 +208,7 @@ async function checkReader({ viewport, theme, state }) {
     const fits = await risk.evaluate((el) => {
       const name = [...el.children].find((child) => child.textContent);
       const dot = el.querySelector("[data-tone]").getBoundingClientRect();
-      return { oneLine: name.getBoundingClientRect().height < 24, dotInside: dot.right <= el.getBoundingClientRect().right + 0.5 };
+      return { oneLine: name.getBoundingClientRect().height < 2 * parseFloat(getComputedStyle(name).fontSize), dotInside: dot.right <= el.getBoundingClientRect().right + 0.5 };
     });
     assert.deepEqual(fits, { oneLine: true, dotInside: true }, `${label}: long name`);
     run.checks += 6;
