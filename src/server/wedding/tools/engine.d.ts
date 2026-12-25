@@ -33,6 +33,8 @@ export function apply<T extends object>(W: T, steps: readonly Step[], lost?: ((W
 export function alike(a: unknown, b: unknown): boolean;
 /** A short sum of all of it, whatever order the keys are in. */
 export function digest(x: unknown): string;
+/** `f()`, with a limit on how much is gone through and compared in it. More than that throws a RangeError. */
+export function within<T>(most: number, f: () => T): T;
 export function asTyped(W: Wedding): Wedding;
 /** Where a step goes whose place somebody else has taken off the list, or null. */
 export function elsewhere(W: Wedding, path: Step[0]): Step[0] | null;

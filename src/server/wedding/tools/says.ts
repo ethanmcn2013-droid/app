@@ -2,7 +2,7 @@ import "server-only";
 
 import type { SaveMark, Step } from "@/lib/wedding/tools/door";
 import type { Household, Person, Wedding } from "@/lib/wedding/tools/wedding";
-import type { Sent } from "./check";
+import { isKnown, type Sent } from "./check";
 import { alike, type Known } from "./rules";
 import type { Stored } from "./stored";
 import { didOf, type Did } from "./told";
@@ -27,7 +27,7 @@ export function pageSays(steps: unknown, now: number): PageSays {
   const more = ((steps as readonly [SaveMark, ...Step[]] | null)?.[0]?.[1] as SaveMark[1] | undefined)?.[2] as unknown;
   const { nr: last, from, after, was, said, did, now: sent } = isMap(more) ? more : {};
   const nr = isCount(last) ? last : 1;
-  const things = new Map((Array.isArray(was) ? was : []).filter(isMap).map((x) => [x.id, x]));
+  const things = new Map((Array.isArray(was) ? was : []).filter(isMap).filter((x) => x.id === "budget" || isKnown(x)).map((x) => [x.id, x]));
   // Whoever is on one of these invitations was known with it.
   const inside = (x: unknown): void => {
     if (isMap(x) && !things.has(x.id)) things.set(x.id, x);

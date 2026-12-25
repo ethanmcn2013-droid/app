@@ -11,8 +11,15 @@ import type { Quarter } from "./engine";
  * year from now. Nobody ever sees it: what comes back has its own day again.
  */
 
-export const { alike, apply, asTyped, diff, digest, heads, meeting, nothingLost, onto, roomOf, G, M, PAIR, PARTS } = engine;
+export const { alike, apply, asTyped, diff, digest, heads, meeting, nothingLost, onto, roomOf, within, G, M, PAIR, PARTS } = engine;
 export type { Known, MoneyPlan, Quarter, Told } from "./engine";
+
+/**
+ * All that one save may compare, field by field. The largest wedding there can
+ * be, sent in one go, comes to a fraction of it. What somebody wrote by hand to
+ * keep the server busy is refused after a second or two.
+ */
+export const MOST = 2e7;
 
 const YEAR = 366;
 export const addDays = (iso: string, days: number): string => new Date(Date.parse(`${iso}T00:00:00Z`) + days * 864e5).toISOString().slice(0, 10);

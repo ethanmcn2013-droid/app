@@ -114,20 +114,20 @@ const price = thing({ adult: cents, child: cents });
 const shares = list(thing({ from: id, amount: cents }), 200);
 const LINE = 1000;
 const NOTE = 20_000;
+const payment = thing({
+  id, label: text(LINE), amount: cents, due: none(day), paid: none(day), parts: shares, rest: yes,
+}, { how: none(text(LINE)), typed: yes, off: id, asked: cents, gave: thing({ to: id, n: cents }) });
+const quote = thing({ id, who: text(LINE), amount: cents, note: none(text(NOTE)) });
 const cost = thing({
   id, name: text(LINE, 1), group: text(LINE), state: one("guess", "agreed", "aside", "cancelled"), amount: none(cents), guess: none(cents), head: none(price),
   who: words(LINE), phone: words(LINE), email: words(LINE), note: words(NOTE), split: one(null),
-  pays: list(thing({
-    id, label: text(LINE), amount: cents, due: none(day), paid: none(day), parts: shares, rest: yes,
-  }, { how: none(text(LINE)), typed: yes, off: id, asked: cents, gave: thing({ to: id, n: cents }) }), 500),
-  quotes: list(thing({ id, who: text(LINE), amount: cents, note: none(text(NOTE)) }), 200),
+  pays: list(payment, 500), quotes: list(quote, 200),
 }, { about: yes, open: yes, each: price, usual: text(LINE), kept: none(cents), refunded: none(day), backTo: shares, typed: cents, headWas: price });
+const gift = thing({ id, amount: cents, due: none(day), on: none(day) }, { whole: yes });
+const giver = thing({ id, name: text(LINE, 1), promised: none(cents), for: one(null), gifts: list(gift, 500) });
 const MONEY_PART = {
   budget: none(cents), guests: thing({}, { about: count }), later: list(text(400), 5000), m: one(2), costs: list(cost, 1000),
-  people: list(thing({
-    id, name: text(LINE, 1), promised: none(cents), for: one(null),
-    gifts: list(thing({ id, amount: cents, due: none(day), on: none(day) }, { whole: yes }), 500),
-  }), 200),
+  people: list(giver, 200),
 };
 const MONEY_MORE = { usual: yes, aside: cents, gone: list(thing({ at: whole(-1, 5000), c: cost }), 2000) };
 
@@ -165,6 +165,20 @@ export function faults(W: Wedding, sent = false): string[] {
   const bad: string[] = [];
   (sent ? asSent : asKept)(W, "", bad);
   return bad.map((x) => x.slice(1));
+}
+
+/** Everything that has an id and can be known to a page, by a field that only this one has. */
+const KINDS: readonly (readonly [field: string, Check])[] = [["people", household], ["pays", cost], ["gifts", giver], ["first", person], ["label", payment], ["who", quote], ["amount", gift]];
+
+/**
+ * Can this stand in a wedding? A page says what it knew of the things it
+ * changes, and that is looked at again for every step. So it is as small as they are.
+ */
+export function isKnown(x: Readonly<Record<string, unknown>>): boolean {
+  const bad: string[] = [];
+  const kind = KINDS.find(([field]) => Object.hasOwn(x, field));
+  kind?.[1](x, "", bad);
+  return kind !== undefined && !bad.length;
 }
 
 /* ---------- whose ids they are ---------- */

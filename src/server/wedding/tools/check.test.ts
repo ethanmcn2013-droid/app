@@ -14,9 +14,10 @@ import type { Wedding } from "@/lib/wedding/tools/wedding";
 let check: typeof import("./check");
 let rules: typeof import("./rules");
 let save: typeof import("./save");
+let says: typeof import("./says");
 let walk: typeof import("./walk.testkit");
 let ids: typeof import("./example.testkit");
-before(async () => { [check, rules, save, walk, ids] = await Promise.all([import("./check"), import("./rules"), import("./save"), import("./walk.testkit"), import("./example.testkit")]); });
+before(async () => { [check, rules, save, says, walk, ids] = await Promise.all([import("./check"), import("./rules"), import("./save"), import("./says"), import("./walk.testkit"), import("./example.testkit")]); });
 
 const quiet = <T>(f: () => T): T => { const { warn } = console; console.warn = () => {}; try { return f(); } finally { console.warn = warn; } };
 const asApp = (W: Wedding): Wedding => ({ ...W, day: { ...W.day, called: null, host: null, place: W.day.place ?? "", where: W.day.where ?? "", at: W.day.at ?? "", eveningAt: W.day.eveningAt ?? "" }, people: { ...W.people, ids: { h: 0, p: 0 } } });
@@ -146,12 +147,27 @@ test("a chair, a table and a price that would keep the rules busy for good are r
 });
 
 test("steps that would keep the server busy for good are refused, and the largest wedding there can be is not", () => {
-  const { alike, diff, stepped } = rules;
+  const { alike, diff, MOST, stepped, within } = rules;
   const W = asApp(ids.example("mara"));
   const flip = Array.from({ length: 19_999 }, (_, i): Step => [["room", "queue", "#"], i % 2 ? 0 : 5000]);
   const look = Array.from({ length: 19_999 }, (): Step => [["room", "queue", "-", 0], "nobody"]);
   const queue = Array.from({ length: 5000 }, (_, i) => `x${i}`);
-  for (const steps of [flip, [[["room", "queue"], queue], ...look] as Step[]]) assert.throws(() => stepped(W, steps), /too much/);
+  // Things that are only different in the last of their fields, and one of them is looked for again and again.
+  const thing = (last: number) => ({ ...Object.fromEntries(Array.from({ length: 19 }, (_, i) => [`f${i}`, 1])), last });
+  const deep = [[["room", "queue"], queue.map(() => thing(0))], ...look.slice(0, 800).map(([path]) => [path, thing(1)])] as Step[];
+  const start = performance.now();
+  for (const merged of [false, true]) {
+    for (const steps of [[[["room", "queue"], queue], ...look] as Step[], deep]) assert.throws(() => save.changedWedding(W, steps, merged), /too much/);
+    quiet(() => assert.throws(() => save.changedWedding(W, flip, merged)));
+  }
+  // What a page says it knew is looked at for every step, so it can't be larger than anything in a wedding is.
+  const h0 = W.people.households[0]!;
+  const large = { ...h0, people: Array.from({ length: 100_000 }, (_, i) => ({ id: `wg-${i}` })) };
+  const sent = [[["mark"], ["", "", { nr: 1, was: [large, h0.people[0]] }]], ...look.map(() => [["people", "households", h0.id]])] as Step[];
+  const said = says.pageSays(sent, 0);
+  assert.deepEqual([said.known("people", h0.id), said.known("people", h0.people[0]!.id)], [undefined, h0.people[0]]);
+  save.changedWedding(W, sent.slice(1), true, said);
+  assert.ok(performance.now() - start < 30_000);
   assert.equal(stepped(W, [[["room", "queue", "#"], 5001]]).room.queue.length, W.room.queue.length, "no list gets longer than one may be");
   // All two thousand families there can be go, and two thousand others come in, with as many waiting for a chair as a list can hold.
   const h = W.people.households[0]!;
@@ -160,7 +176,8 @@ test("steps that would keep the server busy for good are refused, and the larges
     return { ...W, people: { ...W.people, households }, room: { ...W.room, queue: waiting } };
   };
   const [was, is] = [full("a", []), full("b", queue)];
-  assert.ok(alike(stepped(was, diff(was, is)), is));
+  const steps = diff(was, is);
+  assert.ok(alike(within(MOST / 2, () => stepped(was, steps)), is));
 });
 
 test("only a list of steps is one, and nobody writes what the project says", () => {

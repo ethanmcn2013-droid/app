@@ -11,7 +11,7 @@ const join = (dir, l) => l.map((n) => `/* --- ${dir}/${n}.js --- */\n${part(`${d
 const GIVES = {
   guests: "VERSION, CHANGE, faults, facts, houseBy, personBy, cameIn, called, typed, list, shortName, nameOf, find, fold, brief, partnerOf, householdName, clean, isDate",
   money: "CHANGE, faults, facts, priceOf, costOf, paidOut, openPays, payAmount, keptOf, backOf, givesOf, ownName, fmt, duePays, rowOf, renew",
-  core: "PARTS, DAY, PAIR, guestsOf, moneyOf, peopleIn, dayIn, moneyIn, heads, settle, wrong, roomOf, diff, apply, alike, digest, asTyped, elsewhere, onto, meeting, nothingLost, knownIn, knownOf, take, mend, G, M",
+  core: "PARTS, DAY, PAIR, guestsOf, moneyOf, peopleIn, dayIn, moneyIn, heads, settle, wrong, roomOf, diff, apply, alike, digest, within, asTyped, elsewhere, onto, meeting, nothingLost, knownIn, knownOf, take, mend, G, M",
 };
 export const text = ({ samples = false } = {}) => {
   const more = samples ? ["weddings"] : [], all = samples ? ", WEDDINGS" : "", scope = (dir, l, gives) => `(() => {\n${join(dir, [...l, ...more])}\nreturn { ${gives}${all} };\n})()`;
