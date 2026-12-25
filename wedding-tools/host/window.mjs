@@ -79,7 +79,15 @@ export const makeWindow = ({ host, root, html, body, head, address, store, side,
   }, real);
   D.defaultView = W; if (real.top === real) Object.defineProperty(W, "top", { value: W });
 
+  /** The same as tell(), before the browser draws: what they put off to the next frame when they hear it is done in this one. */
+  const tellNow = (type) => {
+    const asked = new Map(), { requestAnimationFrame: ask, cancelAnimationFrame: drop } = W; let last = 0;
+    W.requestAnimationFrame = (f) => { asked.set((last -= 1), f); return last; }; W.cancelAnimationFrame = (id) => { if (!asked.delete(id)) drop(id); };
+    try { tell(type); } finally { W.requestAnimationFrame = ask; }
+    try { for (const [id, f] of asked) { asked.delete(id); f(real.performance.now()); } } finally { W.cancelAnimationFrame = drop; }
+  };
+
   /** Nothing of theirs hears anything any more, and nothing goes on. */
   const shut = () => { for (const level of ["window", "document"]) for (const l of [...heard[level]]) drop(level, l); for (const f of ends) f(); ends.clear(); for (const type of ["focusin", "focusout"]) root.removeEventListener(type, nowhere, true); for (const [kind, clear] of [["Timeout", "clearTimeout"], ["AnimationFrame", "cancelAnimationFrame"], ["IdleCallback", "cancelIdleCallback"]]) { for (const id of clocks[kind]) real[clear](id); clocks[kind].clear(); } };
-  return { W, D, tell, shut };
+  return { W, D, tell, tellNow, shut };
 };

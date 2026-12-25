@@ -47,9 +47,7 @@
   --v3-on-accent: #0e0e12;
   --v3-shadow-1: 0 1px 2px rgba(0, 0, 0, 0.4);
   color: var(--v3-text);
-  transition: width 180ms var(--v3-ease);
 }
-.shell[data-collapsed] .sidebar { width: 60px; }
 
 .brandRow {
   display: flex;
@@ -97,7 +95,7 @@
   cursor: pointer;
   transition: background-color 120ms var(--v3-ease), color 120ms var(--v3-ease);
 }
-.iconButton:hover { background: var(--v3-hover); color: var(--v3-text); }
+:where([data-lights]) .iconButton:hover { background: var(--v3-hover); color: var(--v3-text); }
 
 .kbd {
   font-family: var(--font-mono, ui-monospace, monospace);
@@ -126,7 +124,6 @@
 }
 
 .section { display: flex; flex-direction: column; gap: 1px; }
-.section + .section { margin-top: 14px; }
 
 .label {
   display: flex;
@@ -162,8 +159,6 @@
   transition: background-color 120ms var(--v3-ease), color 120ms var(--v3-ease);
 }
 .item svg { flex: none; color: var(--v3-text-3); transition: color 120ms var(--v3-ease); }
-.item:hover { background: var(--v3-hover); color: var(--v3-text); }
-.item:hover svg { color: var(--v3-text-2); }
 .item[aria-current="page"],
 .item[data-active] {
   background: var(--v3-selected);
@@ -227,17 +222,6 @@
 }
 .accountLabel { font-size: 13px; font-weight: 500; color: var(--v3-text-2); flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
-/* collapsed rail: icons only */
-.shell[data-collapsed] .brandName,
-.shell[data-collapsed] .itemLabel,
-.shell[data-collapsed] .count,
-.shell[data-collapsed] .label,
-.shell[data-collapsed] .accountLabel { display: none; }
-.shell[data-collapsed] .item { justify-content: center; padding: 0; }
-.shell[data-collapsed] .brandRow { flex-direction: column; height: auto; gap: 6px; }
-.shell[data-collapsed] .badge { position: absolute; transform: translate(9px, -8px); min-width: 14px; height: 14px; font-size: 9px; }
-.shell[data-collapsed] .item { position: relative; }
-
 /* ── main column ─────────────────────────────────────────────────── */
 
 .main {
@@ -279,7 +263,7 @@
 /* The trail's own links only: a page's crumb (the Tasks project pill) keeps
    its own shape. */
 .crumbItem > a { color: inherit; text-decoration: none; border-radius: 6px; padding: 2px 4px; margin: 0 -4px; }
-.crumbItem > a:hover { color: var(--v3-text); background: var(--v3-hover); }
+:where([data-lights]) .crumbItem > a:hover { color: var(--v3-text); background: var(--v3-hover); }
 .crumbCurrent { color: var(--v3-text); font-weight: 500; overflow: hidden; text-overflow: ellipsis; }
 .crumbSep { color: var(--v3-border-strong); }
 .crumbItem { display: contents; }
@@ -323,7 +307,7 @@
 .topSearch span { flex: 1; min-width: 0; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .topSearch svg { flex: none; }
 .topSearch:focus-visible { outline: 2px solid var(--v3-accent); outline-offset: 2px; }
-.topSearch:hover { border-color: var(--v3-border-strong); color: var(--v3-text-2); }
+:where([data-lights]) .topSearch:hover { border-color: var(--v3-border-strong); color: var(--v3-text-2); }
 
 .newButton {
   display: inline-flex;
@@ -341,7 +325,7 @@
   cursor: pointer;
   transition: background-color 120ms var(--v3-ease);
 }
-.newButton:hover { background: var(--v3-accent-hover); }
+:where([data-lights]) .newButton:hover { background: var(--v3-accent-hover); }
 
 .menu {
   position: absolute;
@@ -442,7 +426,6 @@
     box-shadow: none;
   }
   .shell[data-mobile-open] .sidebar { transform: none; box-shadow: var(--v3-shadow-pop); transition-delay: 0s; }
-  .shell[data-collapsed] .sidebar { width: min(300px, 86vw); }
   .scrim {
     display: block;
     position: fixed;
@@ -561,13 +544,13 @@
   padding-bottom: 12px;
 }
 
-.section { gap: 1px; }
-.section + .section { margin-top: 18px; }
 
+/* Every sign stands 28 from the window's edge and every word begins at 44,
+   open or folded, so folding the sidebar only cuts the words off. */
 .item {
   height: 30px;
-  gap: 10px;
-  padding: 0 8px;
+  gap: 8px;
+  padding: 0 8px 0 10px;
   border: 0;
   border-radius: 7px;
   color: color-mix(in srgb, var(--v3-text) 78%, transparent);
@@ -576,12 +559,17 @@
   letter-spacing: -0.003em;
 }
 .item svg { color: color-mix(in srgb, var(--v3-text) 58%, transparent); }
-.item:hover { background: var(--v3-hover); color: var(--v3-text); }
-.item:hover svg { color: color-mix(in srgb, var(--v3-text) 80%, transparent); }
+/* A third as strong as the row of the page you are on, so nobody takes the one
+   for the other. */
+:where([data-lights]) .item:hover { background-color: color-mix(in srgb, var(--v3-text) 3%, transparent); color: var(--v3-text); }
+:where([data-lights]) .item:hover svg { color: color-mix(in srgb, var(--v3-text) 80%, transparent); }
 .item:focus-visible { outline: 2px solid var(--v3-accent); outline-offset: -2px; }
+/* Its ground is an image, which has no transition: it leaves one row and is on
+   the other in the same picture. */
 .item[aria-current="page"],
 .item[data-active] {
-  background: color-mix(in srgb, var(--v3-text) 9%, transparent);
+  --ground: color-mix(in srgb, var(--v3-text) 9%, transparent);
+  background: linear-gradient(var(--ground), var(--ground));
   border: 0;
   box-shadow: none;
   color: var(--v3-text);
@@ -612,7 +600,7 @@
   align-items: center;
   gap: 4px;
   height: 24px;
-  padding: 0 6px 0 8px;
+  padding: 0 6px 0 10px;
   border: 0;
   border-radius: 6px;
   background: transparent;
@@ -629,10 +617,10 @@
 .sidebar .section[aria-label="Direct messages"] .labelToggle:not(:hover) > span {
   color: #7e7e7e;
 }
-.labelToggle:hover { color: var(--v3-text); background: var(--v3-hover); }
+:where([data-lights]) .labelToggle:hover { color: var(--v3-text); background: var(--v3-hover); }
 .labelToggle:focus-visible { outline: 2px solid var(--v3-accent); outline-offset: -2px; }
 .labelChevron { opacity: 0; transition: transform 160ms var(--v3-ease), opacity 120ms var(--v3-ease); }
-.section:hover .labelChevron,
+:where([data-lights]) .section:hover .labelChevron,
 .labelToggle:focus-visible .labelChevron,
 .section[data-folded] .labelChevron { opacity: 1; }
 .section[data-folded] .labelChevron { transform: rotate(-90deg); }
@@ -653,16 +641,7 @@
 .footer > .item { flex: 1; min-width: 0; }
 .footerTools { display: flex; align-items: center; gap: 2px; flex: none; }
 .footerTools .iconButton { width: 30px; height: 30px; color: color-mix(in srgb, var(--v3-text) 58%, transparent); }
-.footerTools .iconButton:hover { color: var(--v3-text); }
-
-/* Collapsed rail: icons only, sections without headers, footer stacked. */
-.shell[data-collapsed] .label,
-.shell[data-collapsed] .currentDot,
-.shell[data-collapsed] .chatTag { display: none; }
-.shell[data-collapsed] .section + .section { margin-top: 10px; padding-top: 10px; border-top: 1px solid color-mix(in srgb, var(--v3-text) 8%, transparent); }
-.shell[data-collapsed] .footer { flex-direction: column; }
-.shell[data-collapsed] .footer > .item { flex: none; width: 100%; }
-.shell[data-collapsed] .footerTools { flex-direction: column; }
+:where([data-lights]) .footerTools .iconButton:hover { color: var(--v3-text); }
 
 .item[data-chat-row]:not([data-unread]):not([aria-current="page"]) { color: color-mix(in srgb, var(--v3-text) 62%, transparent); }
 
@@ -775,7 +754,8 @@
 .item:hover svg [data-bar] { fill-opacity: 0.9; }
 .item[aria-current="page"] svg [data-bar] { fill: var(--v3-accent); fill-opacity: 1; }
 
-.item:active { background: color-mix(in srgb, var(--v3-text) 12%, transparent); }
+.item:active { background-color: color-mix(in srgb, var(--v3-text) 12%, transparent); }
+.item[aria-current="page"]:active { background-color: color-mix(in srgb, var(--v3-text) 3%, transparent); }
 
 
 /* ── Review fixes (5 Oct 2026) ───────────────────────────────────────
@@ -786,35 +766,70 @@
 .iconButton:active { background: var(--v3-selected); }
 .newButton:focus-visible { outline: 2px solid var(--v3-accent); outline-offset: 2px; }
 
-/* Collapsed rail. The icon is the whole row here, so it carries more weight
-   than beside a label: 82% of the rail's text colour is 10.6:1 on the ink
-   (was 58%, 5.8:1). Rows are 36px squares on one centre line, with the same
-   hover, pressed, current and focus states as the open sidebar. */
-.shell[data-collapsed] .sidebar { width: 60px; padding-left: 10px; padding-right: 10px; }
-.shell[data-collapsed] .item { width: 40px; height: 36px; margin-left: auto; margin-right: auto; }
-.shell[data-collapsed] .item svg,
-.shell[data-collapsed] .footerTools .iconButton,
-.shell[data-collapsed] .collapseButton { color: color-mix(in srgb, var(--v3-text) 82%, transparent); }
-.shell[data-collapsed] .item:hover svg,
-.shell[data-collapsed] .footerTools .iconButton:hover,
-.shell[data-collapsed] .collapseButton:hover { color: var(--v3-text); }
-.shell[data-collapsed] .item:hover,
-.shell[data-collapsed] .footerTools .iconButton:hover,
-.shell[data-collapsed] .collapseButton:hover { background: color-mix(in srgb, var(--v3-text) 10%, transparent); }
-.shell[data-collapsed] .item[aria-current="page"],
-.shell[data-collapsed] .item[data-active] { background: color-mix(in srgb, var(--v3-text) 13%, transparent); }
-.shell[data-collapsed] .footerTools .iconButton { width: 40px; height: 36px; }
+/* ── The sidebar open and folded ──────────────────────────────────────
+   Under 900 it is a drawer and never folds, so this is for wider windows.
+   Folded it is 56 wide, with a square of 36 for each sign, and every sign
+   stands where it stands in the open one: 28 from the window's edge. The logo
+   and Settings keep their place altogether. The control that folds it has no
+   room beside the logo then and comes under it; help and the look have none
+   beside Settings and come over it. */
+@media (min-width: 900px) {
+  .brandRow { position: relative; padding-right: 38px; }
+  .brand { align-self: flex-start; height: 34px; }
+  .collapseButton { position: absolute; top: 3px; left: 198px; }
+  .footer { position: relative; display: block; height: 39px; }
+  .footer > .item { position: absolute; bottom: 0; left: 0; max-width: 164px; }
+  .footerTools { position: absolute; bottom: 0; left: 166px; }
 
-/* Collapsed brand row: the mark, then the control that opens the sidebar,
-   on the rail's centre line with the rows below (the mark sat 2px right of
-   it, and the two read as a stray stack). */
-.shell[data-collapsed] .brandRow { align-items: center; gap: 8px; padding: 0; margin-bottom: 12px; }
-.shell[data-collapsed] .brand { flex: none; width: 40px; height: 32px; justify-content: center; gap: 0; }
-.shell[data-collapsed] .collapseButton { width: 40px; height: 32px; }
+  .shell[data-collapsed] .sidebar { width: 56px; }
+  .shell[data-collapsed] .brandRow { height: 72px; margin-bottom: 12px; padding-right: 0; }
+  .shell[data-collapsed] .brand { flex: none; width: 30px; }
+  .shell[data-collapsed] .collapseButton { top: 40px; left: 0; width: 36px; height: 32px; }
+  .shell[data-collapsed] .item { height: 36px; }
+  .shell[data-collapsed] .label { height: 0; margin: 0; }
+  .shell[data-collapsed] .footer { height: 121px; }
+  .shell[data-collapsed] .footerTools { bottom: 38px; left: 0; flex-direction: column-reverse; }
+  .shell[data-collapsed] .footerTools .iconButton { width: 36px; height: 36px; }
 
-/* Guests, Money and Seating need the sidebar's room in a small window, and
-   have folded it (app-shell.tsx). */
-.shell[data-tight] .collapseButton { display: none; }
+  /* The sign is the whole row here, so it carries more weight than beside a
+     word: 82% of the sidebar's text colour is 10.6:1 on the ink. */
+  .shell[data-collapsed] .item svg,
+  .shell[data-collapsed] .footerTools .iconButton,
+  .shell[data-collapsed] .collapseButton { color: color-mix(in srgb, var(--v3-text) 82%, transparent); }
+  .shell[data-collapsed][data-lights] .item:hover svg,
+  .shell[data-collapsed][data-lights] .footerTools .iconButton:hover,
+  .shell[data-collapsed][data-lights] .collapseButton:hover { color: var(--v3-text); }
+  .shell[data-collapsed][data-lights] .item:hover,
+  .shell[data-collapsed][data-lights] .footerTools .iconButton:hover,
+  .shell[data-collapsed][data-lights] .collapseButton:hover { background-color: color-mix(in srgb, var(--v3-text) 5%, transparent); }
+
+  /* Guests, Money and Seating need the sidebar's room in a small window, and
+     have folded it (app-shell.tsx). It has no control then, and what is under
+     the logo stays as high as it was. */
+  .shell[data-tight] .collapseButton { display: none; }
+  .shell[data-tight] .brandRow { height: 34px; margin-bottom: 10px; }
+
+  /* Once it stands there are no words. */
+  .shell[data-collapsed]:not([data-moving]) :is(.brandName, .itemLabel, .label > *) { visibility: hidden; }
+
+  /* On its way (data-moving, app-shell.tsx) it is one movement of 240 ms. The
+     edge cuts the words off, or uncovers them: they lie there as wide as they
+     are in the open sidebar, so nothing in them moves. What goes up or down
+     goes in the same time. */
+  .shell[data-moving] .sidebar { transition: width 240ms var(--v3-ease); }
+  .shell[data-moving] :is(.brandRow, .section ~ .section, .label, .footer) { transition: height 240ms var(--v3-ease), margin 240ms var(--v3-ease), padding 240ms var(--v3-ease), border-color 240ms var(--v3-ease); }
+  .shell[data-moving] .brandRow { overflow: hidden; }
+  .shell[data-moving] .brand { flex: none; width: 184px; }
+  .shell[data-moving] .item { overflow: hidden; transition: height 240ms var(--v3-ease), color 120ms var(--v3-ease); }
+  .shell[data-moving] .itemLabel { flex: none; width: 186px; }
+  /* Folded, the edge stops 2 into the first letter. */
+  .shell[data-moving][data-collapsed] :is(.brandName, .itemLabel) { opacity: 0; transition: opacity 70ms linear 70ms; }
+  /* These stand somewhere else now, or not at all. They are gone at once, and
+     come when there is room for them. */
+  .shell[data-moving][data-collapsed] .label > * { visibility: hidden; }
+  .shell[data-moving] :is(.collapseButton, .footerTools, .label > *) { animation: comes 120ms linear 110ms backwards; }
+}
+@keyframes comes { from { opacity: 0; } }
 
 /* On a phone the three have their own line on top, with the button for this
    drawer in it: one bar, not two. That holds from the first picture on, while
@@ -841,14 +856,23 @@
   --v3-danger: #f0646a;
   --v3-warning: #e8b64c;
 }
-.section + .section { margin-top: 20px; }
-.section[data-folded] + .section { margin-top: 12px; }
+/* ~ and not +: while a group is on its way from the server something lies
+   between the two, and the group would stand 20px too high until it is there. */
+.section ~ .section { margin-top: 19px; border-top: 1px solid transparent; }
+.section[data-folded] ~ .section { margin-top: 11px; }
+@media (min-width: 900px) {
+  .shell[data-collapsed] .section ~ .section {
+    margin-top: 10px;
+    padding-top: 10px;
+    border-top-color: color-mix(in srgb, var(--v3-text) 8%, transparent);
+  }
+}
 .groupBody { display: flex; flex-direction: column; gap: 1px; }
 .labelText {
   display: inline-flex;
   align-items: center;
   height: 24px;
-  padding: 0 6px 0 8px;
+  padding: 0 6px 0 10px;
   /* 56%: AA (5.4:1) on the sidebar's ink at this small size. */
   color: color-mix(in srgb, var(--v3-text) 56%, transparent);
   font-size: 11.5px;
@@ -866,13 +890,24 @@
 }
 .comingRow svg,
 .comingRow:hover svg { color: color-mix(in srgb, var(--v3-text) 42%, transparent); }
-.shell[data-collapsed] .comingRow { display: none; }
-.shell[data-collapsed] .section + .section,
-.shell[data-collapsed] .section[data-folded] + .section { margin-top: 10px; }
-/* The drawer is the full sidebar with a little more room for a thumb. */
+/* The drawer is the full sidebar with room for a thumb: whatever can be
+   pressed is 44 high, the wedding's three tools 48, and the words are as large
+   as the page's own on a phone. Every sign stands 28 from the edge here too,
+   and every word begins at 48. */
 @media (max-width: 899px) {
-  .item { height: 36px; }
-  .section + .section { margin-top: 18px; }
+  .brandRow { height: 44px; margin-bottom: 8px; padding: 0 0 0 6px; }
+  .brand { height: 44px; }
+  .brandName { font-size: 16px; }
+  .item { height: 44px; gap: 11px; padding-left: 9px; font-size: 16px; }
+  .item svg,
+  .footerTools svg { width: 18px; height: 18px; }
+  .section[data-group="wedding-hub"] .item { height: 48px; }
+  .section ~ .section,
+  .section[data-folded] ~ .section { margin-top: 7px; }
+  .label { height: 44px; margin-bottom: 0; }
+  .labelToggle { height: 44px; padding: 0 10px 0 9px; font-size: 13px; }
+  .footer { padding-top: 6px; }
+  .footerTools .iconButton { width: 44px; height: 44px; }
 }
 
 /* ── One create button (6 Oct 2026) ──────────────────────────────────
@@ -893,10 +928,18 @@
   cursor: pointer;
   transition: background-color 120ms var(--v3-ease);
 }
-.newMore:hover, .newMore[aria-expanded="true"] { background: var(--v3-accent-hover); }
+:where([data-lights]) .newMore:hover, .newMore[aria-expanded="true"] { background: var(--v3-accent-hover); }
 .newMore:focus-visible { outline: 2px solid var(--v3-accent); outline-offset: 2px; }
 .newSplit .newButton:focus-visible { position: relative; z-index: 1; }
 @media (prefers-reduced-motion: reduce) { .newMore { transition: none; } }
+/* While Guests, Money or Seating is open the purple button is the tool's own,
+   so this one steps back: no fill, an edge, its words in the colour of the
+   text. It keeps its place and its size, for the edge lies inside it. */
+.shell[data-tools] .newSplit { --quiet: rgba(255, 255, 255, 0.16); border-radius: var(--v3-radius); box-shadow: inset 0 0 0 1px var(--quiet); }
+:global(html[data-theme="light"]) .shell[data-tools] .newSplit { --quiet: rgba(0, 0, 0, 0.2); }
+.shell[data-tools] :is(.newButton, .newMore) { background: transparent; color: var(--v3-text); }
+.shell[data-tools] .newMore { border-left-color: var(--quiet); }
+.shell[data-tools][data-lights] :is(.newButton, .newMore):hover, .shell[data-tools] .newMore[aria-expanded="true"] { background: color-mix(in srgb, var(--v3-text) 8%, transparent); }
 
 /* ── Account menu (item 10) ───────────────────────────────────────── */
 .account { position: relative; flex: none; }

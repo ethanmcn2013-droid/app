@@ -21,8 +21,8 @@ export const PHONE_LOOK_READY = true;
 /** Nobody can need the old screens. */
 export const NEVER_OLD = LIGHT_LOOK_READY && PHONE_LOOK_READY;
 
-/** How wide the app's sidebar is in this window: 248, 60 folded, 0 when it is a drawer. */
-export const sidebarWidth = (collapsed: boolean) => (window.innerWidth < DRAWER_BELOW ? 0 : collapsed ? 60 : 248);
+/** How wide the app's sidebar is in this frame, also while it folds. 0 when it is a drawer. */
+export const sidebarWidth = () => (window.innerWidth < DRAWER_BELOW ? 0 : document.querySelector('[data-shell="v3"] > aside')?.getBoundingClientRect().width ?? 0);
 
 export function showsTools({ width, theme }: Readonly<{ width: number; theme: ThemeChoice }>): boolean {
   return TOOLS_ON && (PHONE_LOOK_READY || width >= DRAWER_BELOW) && (LIGHT_LOOK_READY || theme === "dark");

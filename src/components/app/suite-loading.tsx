@@ -1,3 +1,4 @@
+import { HomeOnItsWay } from "@/components/app/home/bento/home-wait";
 import { ToolsWait } from "@/components/app/wedding/tools/tools-wait";
 import { PendingWait } from "@/components/system/pending-wait";
 import { GhostRows } from "@/components/tasks/skeletons";
@@ -7,7 +8,7 @@ import { GhostRows } from "@/components/tasks/skeletons";
  * boundaries may provide richer loaders; this one must never identify a
  * sibling product incorrectly while the common access check resolves. Guests,
  * Money and Seating are told by their address, and wait on their own ground
- * from this first picture on.
+ * from this first picture on, and so is Home, in Home's own shape.
  */
 export function SuiteLoading() {
   // Loading-error v2: ghost rows in the page's geometry, while the sidebar's
@@ -21,7 +22,7 @@ export function SuiteLoading() {
     >
       <ToolsWait>
         <PendingWait label="Opening Signal Studio" />
-        <GhostRows heading />
+        <HomeOnItsWay><GhostRows heading /></HomeOnItsWay>
       </ToolsWait>
     </main>
   );

@@ -11,9 +11,16 @@
  * hydration); until then this boundary stays script-free.
  */
 import { useSearchParams } from "next/navigation";
+import { ToolStays } from "@/components/app/tool-stays";
 import AllTimelinesLoading from "@/modules/timeline/app/loading";
 import PlanLoading from "@/modules/timeline/app/plan/[projectSlug]/loading";
 
 export default function TimelineLoading() {
-  return useSearchParams().get("scope") === "all" ? <AllTimelinesLoading /> : <PlanLoading />;
+  const all = useSearchParams().get("scope") === "all";
+  return (
+    <>
+      <ToolStays />
+      {all ? <AllTimelinesLoading /> : <PlanLoading />}
+    </>
+  );
 }

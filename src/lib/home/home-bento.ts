@@ -464,10 +464,14 @@ export { WEEKDAY_LONG, WEEKDAY_SHORT, weekdayOfOrdinal as weekdayIndexOf };
  * Next big day beside the Home wedding card. There is one countdown on Home:
  * with no chart to draw, the wedding card already counts down to the
  * wedding, so the tile names the next other dated Project, or is hidden
- * when the wedding is the only one.
+ * when the wedding is the only one. `counts`: a chart leads with the wedding
+ * itself, so the tile counts down to it and the card doesn't. Of Projects with
+ * the same day the wedding goes first, or its days would stand there twice.
  */
-export function bigDayBesideWedding(model: Pick<HomeBento, "launches" | "nextBigDay" | "bigDays">, weddingProjectId: string | null): Readonly<{ show: boolean; day: NextBigDay | null }> {
-  if (!weddingProjectId) return { show: true, day: model.nextBigDay };
+export function bigDayBesideWedding(model: Pick<HomeBento, "launches" | "nextBigDay" | "bigDays">, weddingProjectId: string | null): Readonly<{ show: boolean; day: NextBigDay | null; counts: boolean; launches: HomeBento["launches"] }> {
+  if (!weddingProjectId) return { show: true, day: model.nextBigDay, counts: false, launches: model.launches };
   const day = model.bigDays.find((d) => d.id !== weddingProjectId) ?? null;
-  return { show: model.launches.length > 0 || day !== null || model.nextBigDay === null, day };
+  const first = model.launches.find((l) => l.id === weddingProjectId && l.target === model.launches[0]!.target);
+  const launches = first ? [first, ...model.launches.filter((l) => l !== first)] : model.launches;
+  return { show: launches.length > 0 || day !== null || model.nextBigDay === null, day, counts: Boolean(first), launches };
 }
