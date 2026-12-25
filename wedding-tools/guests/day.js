@@ -9,7 +9,8 @@ const WHEN = [["place", "Venue", "The name of the venue", "a venue"], ["where", 
 
 /* where and when, beside the word Guests. It can be pressed */
 const whenEl = (S) => {
-  const ph = innerWidth <= 900 /* a phone has room for the days alone. The venue, and the way to the date, stand in the panel */, link = !ph && !S.day && CORE.core.ways.date, at = ph ? "" : Couple.placeEl(S.place, esc), says = S.day ? Couple.headEl(ph ? { ...S, place: "" } : S, toGo(S), esc) : link ? at || "Add the venue" : at ? `${at}, no date yet` : "No date yet";
+  const ph = innerWidth <= 900 /* a phone has room for the days alone, and before there is a day for the way to it, as in Money and Seating. The venue stands in the panel */, link = !S.day && CORE.core.ways.date; if (ph && link) return `<span class="meta">${Couple.undated()}</span>`;
+  const at = ph ? "" : Couple.placeEl(S.place, esc), says = S.day ? Couple.headEl(ph ? { ...S, place: "" } : S, toGo(S), esc) : link ? at || "Add the venue" : at ? `${at}, no date yet` : "No date yet";
   return `<button type="button" class="meta" data-k="meta"${act("open", "day")} aria-expanded="${UI.open === "day"}" aria-label="Where and when. ${says.replace(/<[^>]*>/g, "")}">${says}</button>${link ? Couple.undated() : ""}`;
 };
 /* under the example of what they send, while they are making the list */
