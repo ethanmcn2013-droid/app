@@ -40,3 +40,14 @@ test("the way to bring others along gets shorter before anybody's name does", ()
   assert.deepEqual([1200, 1030, 970].map((bar) => at(bar).bring), bring);
   for (const bar of [1200, 1030, 970]) { const f = at(bar); assert.equal(f.words, "Seat them at Oak"); assert.equal(f.name, "min-width:128px"); }
 });
+
+test("two sentences beside Undo that lead to the same table have names of their own, or the second takes the place of the first when the page is drawn again", () => {
+  const to = { part: "seating", id: "hazel" }, l = [{ text: "Kathleen can't come after all.", to }, { text: "A chair at Hazel is free.", to }];
+  for (const [file, name] of [["guests/kit.js", "noteEl"], ["money/kit.js", "saidEl"]]) {
+    const html = new Function("l", `const UI = {}, byUndo = () => l, act = () => "", plain = String, words = String, esc = String, inBits = String, CORE = { shut: () => [] }, NEXT = { newFor: () => 0 }, noteN = 0; let newT = 0;
+      ${part(file).match(new RegExp(`^const ${name} = .*$`, "m"))[0]}
+      return ${name}();`)(l);
+    const names = [...html.matchAll(/<button [^>]*data-k="([^"]+)"/g)].map((m) => m[1]);
+    assert.equal(names.length, 2, file); assert.notEqual(names[0], names[1], file);
+  }
+});
