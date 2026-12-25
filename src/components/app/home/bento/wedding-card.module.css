@@ -1,59 +1,79 @@
-/* One small wedding card on Home: a countdown, and at most three things to do next. */
+/* One small wedding card on Home: at most three things to do next, and a
+   countdown where nothing else on the page has it.
+
+   Its places are Home's own while it loads as well (home-wait.tsx): one line of
+   74 beside each other, and under each other below 1280. */
 .card {
-  display: grid;
-  grid-template-columns: minmax(0, 220px) minmax(0, 1fr);
-  gap: 24px;
-  align-items: center;
+  display: flex;
+  min-height: 74px;
   margin: 0 0 16px;
-  padding: 20px 24px;
   border: 1px solid var(--v3-border);
   border-radius: 12px;
   background: var(--v3-surface);
   color: var(--v3-text);
 }
 
+.day {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  justify-content: center;
+  width: 220px;
+  padding: 10px 20px;
+  border-right: 1px solid var(--v3-border);
+}
+
 .label {
   margin: 0;
-  font-size: 11px;
-  line-height: 16px;
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  font-size: 13px;
+  line-height: 18px;
   color: var(--v3-text-2);
-  overflow-wrap: anywhere;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .figure {
-  margin: 4px 0 0;
-  font-size: 28px;
-  line-height: 36px;
+  margin: 0;
+  font-size: 20px;
+  line-height: 28px;
   font-weight: 600;
-  letter-spacing: -0.02em;
+  letter-spacing: -0.015em;
   font-variant-numeric: tabular-nums;
 }
 
+/* Each has the room its words need, and none less than a short one looks well in. */
 .steps {
   display: flex;
-  flex-direction: column;
+  flex: 1;
+  min-width: 0;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
+.steps li {
+  display: flex;
+  flex: 1 1 auto;
+  min-width: 150px;
+}
+
 .steps li + li {
-  border-top: 1px solid var(--v3-border);
+  border-left: 1px solid var(--v3-border);
 }
 
 .step {
   display: flex;
+  flex: 1;
   align-items: center;
   gap: 16px;
-  min-height: 44px;
-  padding: 10px 2px 10px 0;
+  min-width: 0;
+  padding: 15px 20px;
   font-size: 15px;
-  line-height: 20px;
+  line-height: 21px;
   color: var(--v3-text);
   text-decoration: none;
+  text-wrap: pretty;
   transition: color 140ms cubic-bezier(0.23, 1, 0.32, 1);
 }
 
@@ -75,7 +95,6 @@
 
 /* Its day, behind it as in a sentence. */
 .when {
-  margin-left: 6px;
   color: var(--v3-text-2);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
@@ -87,7 +106,7 @@
   display: inline-block;
   width: 6px;
   height: 6px;
-  margin-right: 6px;
+  margin: 0 6px 0 2px;
   border-radius: 50%;
   background: var(--v3-danger);
   vertical-align: 2px;
@@ -95,22 +114,33 @@
 
 .step:focus-visible {
   outline: 2px solid var(--v3-text);
-  outline-offset: 3px;
+  outline-offset: -4px;
+  border-radius: 12px;
 }
 
 .calm {
+  align-self: center;
   margin: 0;
+  padding: 15px 20px;
   font-size: 15px;
-  line-height: 20px;
+  line-height: 21px;
   color: var(--v3-text-2);
 }
 
+@media (max-width: 1279px) {
+  .card { min-height: 0; padding: 16px 20px; }
+  .day { padding: 0 24px 0 0; margin-right: 24px; }
+  .steps { flex-direction: column; }
+  .steps li { min-width: 0; }
+  .steps li + li { border-left: 0; border-top: 1px solid var(--v3-border); }
+  .step { min-height: 44px; padding: 11px 0; }
+  .step:focus-visible { outline-offset: 3px; border-radius: 6px; }
+  .calm { padding: 11px 0; }
+}
+
 @media (max-width: 640px) {
-  .card {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 12px;
-    padding: 16px;
-  }
+  .card { flex-direction: column; padding: 8px 16px; }
+  .day { width: auto; margin: 0; padding: 8px 0 12px; border-right: 0; border-bottom: 1px solid var(--v3-border); }
 }
 
 @media (prefers-reduced-motion: reduce) {

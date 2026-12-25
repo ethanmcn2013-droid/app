@@ -33,7 +33,7 @@ export function HomeBentoView({ model, targetHref = PROJECT_APP_PATH, wedding = 
             <p className={styles.date}>{model.dateLabel}</p>
           )}
         </header>
-        {wedding ? <WeddingCard wedding={wedding} /> : null}
+        {wedding ? <WeddingCard wedding={wedding} counts={!beside.counts} /> : null}
         <div className={styles.bento}>
           {!beside.show ? null : (
             <LaunchCard launches={model.launches} nextBigDay={beside.day} hasProjects={model.hasProjects} targetHref={targetHref} createProjectHref="/welcome" />
