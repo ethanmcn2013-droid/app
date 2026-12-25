@@ -255,8 +255,10 @@ export function ToolsHost({ children }: { children: ReactNode }) {
       tellSettle(null);
       // Saving a change draws no page again. So the one that comes now, or
       // comes back, is asked for anew once the last change is saved: Home has
-      // the same numbers then. The calendar keeps its own, and hears of it.
-      tools.shut().then((saved) => { if (saved) { routes.current.refresh(); window.dispatchEvent(new Event("signal-wedding-saved")); } }, (error: unknown) => console.error("wedding tools:", error)).finally(settled);
+      // the same numbers then. The calendar keeps its own, and hears of it. The
+      // page that came ahead goes with it (tools-ahead.ts): it still has what
+      // the venue asked, also when they have only answered that.
+      tools.shut().then((old) => { if (old) { routes.current.refresh(); window.dispatchEvent(new Event("signal-wedding-saved")); } }, (error: unknown) => console.error("wedding tools:", error)).finally(settled);
       showPage(null);
       tellToolKeys("off");
     };

@@ -6,7 +6,7 @@ import { part } from "../engine.mjs"; import { CORE as WHOLE, TOOLS as BUILT } f
 const upTo = (tool, last) => BUILT[tool].js.slice(0, BUILT[tool].js.indexOf(last) + 1); // of a tool only what doesn't need a page
 const read = (dir, l) => l.map((n) => part(`${dir}/${n}.js`)).join("\n");
 /* A page element is a thing that is there and does nothing */
-const thing = () => { const f = function () {}; return new Proxy(f, { has: () => true, apply: () => thing(), set: (t, k, v) => { t[k] = v; return true; }, get: (t, k) => {
+export const thing = () => { const f = function () {}; return new Proxy(f, { has: () => true, apply: () => thing(), set: (t, k, v) => { t[k] = v; return true; }, get: (t, k) => {
   if (Object.hasOwn(t, k) && !["name", "length", "prototype", "arguments", "caller"].includes(k)) return t[k]; if (k === Symbol.toPrimitive) return (h) => (h === "number" ? 0 : ""); if (k === Symbol.iterator) return function* () {}; if (k === "then") return undefined;
   if (["length", "offsetWidth", "clientWidth", "clientHeight", "offsetHeight", "scrollTop"].includes(k)) return 0; if (["matches", "contains", "closest", "querySelector"].includes(k)) return () => null; if (["querySelectorAll", "getAnimations"].includes(k)) return () => []; if (["children", "childNodes"].includes(k)) return [];
   if (k === "getBoundingClientRect") return () => ({ x: 0, y: 0, width: 0, height: 0, left: 0, top: 0, right: 0, bottom: 0 }); if (k === "getContext") return () => { const c = thing(); c.measureText = (s) => ({ width: String(s).length * 7 }); return c; }; if (k === "getAttribute") return () => ""; return thing(); } }); };

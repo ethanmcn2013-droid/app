@@ -48,7 +48,8 @@ export const openTools = ({ host, made, parts, fetch, address, store, door = nul
 
   const CORE = made.makeCore(W, D, store, door, sample), WHOLE = made.makeWhole(W, D, address.location, { fetch: (name) => fetch(name).then(add), failed });
   CORE.core.leaves = leaves;
-  CORE.core.ways = Object.assign(CORE.core.ways || {}, ways); const hears = (v) => CORE.core.venue?.set?.(v?.venue ?? null, v?.door ?? null); hears(venue);
+  CORE.core.ways = Object.assign(CORE.core.ways || {}, ways); /* What the venue has told them came with the page. Once something has gone through its door that page is an old one, and shut() says so. The look for news sees it too (core/net.js), but only up to 20 seconds later */
+  let asked = null; const through = ([name, f]) => [name, (...a) => { const said = f(...a); asked = Promise.allSettled([asked, said]); return said; }], hears = (v) => CORE.core.venue?.set?.(v?.venue ?? null, v?.door ? Object.fromEntries(Object.entries(v.door).map(through)) : null); hears(venue);
   /* Nothing can be changed in this wedding (Core.can). The words that say why stay, and data-my-shut makes room for them. It is told here before the tools are, so they find it when they draw. A press that can't be makes the words blink once, after the tool has drawn */
   const shuts = () => { const on = CORE.core.can?.edit === false; if (on !== html.hasAttribute("data-my-shut")) { html.toggleAttribute("data-my-shut", on); return true; } }; shuts(); let blink = null;
   CORE.core.on((why) => {
@@ -86,7 +87,7 @@ export const openTools = ({ host, made, parts, fetch, address, store, door = nul
     tell,
     /** What isn't saved yet goes to the server now. A promise: is all of it there, before so many milliseconds are over? */
     saved: (within) => CORE.core.net?.all?.(within) ?? Promise.resolve(true),
-    /** Takes everything away again. What a tool keeps when its page is closed is kept first. A promise: whether the server has kept anything they did, once nothing is on its way there any more (core/net.js). */
-    shut: async () => { if (shut) return false; tell("pagehide"); const sent = CORE.core.net?.left?.(); shut = true; paper.afterprint(); seen.disconnect(); deaf(); root.removeEventListener("focusin", hold, true); delete host.focus; for (const type of KEYS) host.removeEventListener(type, hush); root.replaceChildren(); if (leaves) leaves.late = null; /* they stay with the app, and would hold on to this wedding */ return (await sent) === true; },
+    /** Takes everything away again. What a tool keeps when its page is closed is kept first. A promise: whether the app's pages are old now, once nothing is on its way to the server any more (core/net.js). They are when it has kept anything they did, or when they have told the venue something. */
+    shut: async () => { if (shut) return false; tell("pagehide"); const sent = CORE.core.net?.left?.(); shut = true; paper.afterprint(); seen.disconnect(); deaf(); root.removeEventListener("focusin", hold, true); delete host.focus; for (const type of KEYS) host.removeEventListener(type, hush); root.replaceChildren(); if (leaves) leaves.late = null; /* they stay with the app, and would hold on to this wedding */ const told = await asked; return (await sent) === true || !!told; },
   };
 };
