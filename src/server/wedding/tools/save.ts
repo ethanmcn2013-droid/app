@@ -125,7 +125,7 @@ async function keep(tx: Parameters<typeof writeStoredWith>[0], stored: Stored, a
   const saves = lastSaves(stored.rows.settings?.recentSaves);
   const told: Did[] = [];
   const everything = (N: Wedding, rows: WeddingRows): Omit<Kept, "rev"> =>
-    ({ W: N, has: { ...saves.all(), ...(sent.mark !== null && { [sent.mark.slice(0, 13)]: Math.max(says.nr, saves.of(sent.mark)?.nr ?? 0) }) }, did: toldTo(actor, rev, [...stored.done, ...doneBy(actor, stored.rev + 1, now, told)], stored.context), day: today, links: linksOf(rows.households) });
+    ({ W: N, has: { ...saves.all(), ...(sent.mark !== null && { [sent.mark.slice(0, 13)]: Math.max(says.nr, saves.of(sent.mark)?.nr ?? 0) }) }, did: toldTo(actor, rev, [...stored.done, ...doneBy(actor, stored.rev + 1, now, told)], stored.context), day: linksWanted(rows.households) ? LINKS_TO_COME : today, links: linksOf(rows.households) });
   const turned = typeof day === "string" && day !== today;
   const had = sent.mark === null ? null : saves.of(sent.mark);
   if (had && had.nr >= says.nr) {
@@ -188,16 +188,44 @@ export async function saveWith(database: Pick<ToolsDatabase, "transaction">, act
   return { ok: true, rev: is, ...(W && { W: docOf(W), has, day: today, ...(did?.length && { did }) }), ...(links && { links }) };
 }
 
+/** A page that has this for its day has some links still to come. No day is it, so with its next look it gets everything. */
+const LINKS_TO_COME = "";
+/** So long until the links are tried once more. Whoever else is writing is done by then. */
+const SHORTLY = 300;
+
+/**
+ * A link for every household that has none: once for a wedding from before, and
+ * never again. `later`: that couldn't be written now. Then the wedding is there
+ * all the same, and the page asks again.
+ */
+async function allLinks(database: Pick<ToolsDatabase, "transaction">, actor: string, id: string, now: number): Promise<Readonly<{ stored?: Stored; links?: Record<string, string>; later: boolean }>> {
+  const write = () => provenWrite(database, actor, id, (ws, tx) => readStoredWith(tx, ws, actor, now), async (_ws, tx, is) => {
+    if (!is) return null;
+    const linked = withLinks(is.rows.households, now);
+    if (linked.fresh.length) await writeHouseholdsWith(tx, is.rows.households, linked.rows);
+    return { stored: { ...is, rows: { ...is.rows, households: linked.rows } }, links: linked.links };
+  });
+  let made = await write();
+  if (!made.ok && made.reason === "unavailable") {
+    await new Promise((done) => setTimeout(done, SHORTLY));
+    made = await write();
+  }
+  return made.ok ? { ...made.value, later: false } : { later: made.reason === "unavailable" };
+}
+
 /** What is newer than `rev`, or null. Also null for somebody who may not see it: a page that is open learns that from its next save. */
-export async function pullWith(database: Pick<ToolsDatabase, "select" | "batch">, actor: string, projectId: string, rev: unknown, now = seconds(), day: unknown = null): Promise<PullResult> {
+export async function pullWith(database: Pick<ToolsDatabase, "select" | "batch" | "transaction">, actor: string, projectId: string, rev: unknown, now = seconds(), day: unknown = null): Promise<PullResult> {
   const id = parseProjectId(projectId);
   if (id === null || !Number.isInteger(rev)) return null;
   const [grant, at] = await Promise.all([proveProjectCapability(actor, id, "open", "defer", database as never), readLatest(database, id, actor, now)]);
   if (!grant.ok || !at || (at.rev === rev && (typeof day !== "string" || day === at.day))) return null;
-  const stored = await readStored(database, id, actor, now);
-  if (!stored?.isWedding) return null;
+  const first = await readStored(database, id, actor, now);
+  if (!first?.isWedding) return null;
+  const edit = grant.capabilities.createOrEditTasks;
+  const { stored = first, links, later } = edit && linksWanted(first.rows.households) ? await allLinks(database, actor, id, now) : { later: false };
+  if (later && stored.rev === rev && day === LINKS_TO_COME) return null;
   const did = toldTo(actor, rev as number, stored.done, stored.context);
-  return { W: docOf(toWedding(stored.rows, stored.context)), rev: stored.rev, has: hasOf(stored.rows), ...(did.length && { did }), day: projectSum(stored.context), ...(grant.capabilities.createOrEditTasks && { links: linksOf(stored.rows.households) }) };
+  return { W: docOf(toWedding(stored.rows, stored.context)), rev: stored.rev, has: hasOf(stored.rows), ...(did.length && { did }), day: later ? LINKS_TO_COME : projectSum(stored.context), ...(edit && { links: { ...linksOf(stored.rows.households), ...links } }) };
 }
 
 /** The wedding a page opens with, or null when this person may not see it or it is no wedding. One that is being deleted can still be looked at. */
@@ -207,20 +235,9 @@ export async function openWith(database: Pick<ToolsDatabase, "select" | "batch" 
   const [grant, first, going] = await Promise.all([proveProjectCapability(actor, id, "open", "defer", database as never), readStored(database, id, actor, now), projectsBeingDeleted(database as never, [id])]);
   if (!grant.ok || !first?.isWedding) return null;
   const edit = grant.capabilities.createOrEditTasks && !going.has(id);
-  let stored = first;
-  let links: Record<string, string> | null = null;
-  if (edit && linksWanted(first.rows.households)) {
-    // Once for a wedding from before, and never again. Should it not go through, the wedding opens all the same.
-    const made = await provenWrite(database, actor, id, (ws, tx) => readStoredWith(tx, ws, actor, now), async (_ws, tx, is) => {
-      if (!is) return null;
-      const linked = withLinks(is.rows.households, now);
-      if (linked.fresh.length) await writeHouseholdsWith(tx, is.rows.households, linked.rows);
-      return { stored: { ...is, rows: { ...is.rows, households: linked.rows } }, links: linked.links };
-    });
-    if (made.ok && made.value) ({ stored, links } = made.value);
-  }
+  const { stored = first, links, later } = edit && linksWanted(first.rows.households) ? await allLinks(database, actor, id, now) : { later: false };
   return {
-    W: docOf(toWedding(stored.rows, stored.context)), rev: stored.rev, has: hasOf(stored.rows), day: projectSum(stored.context), name: stored.name ?? "", me: placeOf(stored.context, actor), can: { edit },
+    W: docOf(toWedding(stored.rows, stored.context)), rev: stored.rev, has: hasOf(stored.rows), day: later ? LINKS_TO_COME : projectSum(stored.context), name: stored.name ?? "", me: placeOf(stored.context, actor), can: { edit },
     links: edit ? { ...linksOf(stored.rows.households), ...links } : {},
   };
 }

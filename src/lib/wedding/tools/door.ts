@@ -28,7 +28,7 @@ export type ToolsFirst = Readonly<{
   W: WeddingDoc;
   rev: number;
   has: ToolsHas;
-  /** A short sum of what the project says and the wedding doesn't: the names, the day, the currency, and which day it is today. */
+  /** A short sum of what the project says and the wedding doesn't: the names, the day, the currency, and which day it is today. Empty while some of the links are still to come: then everything comes with the next look. */
   day: string;
   /** What the couple call their wedding. */
   name: string;
