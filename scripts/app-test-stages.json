@@ -402,7 +402,7 @@
     "node",
     "--test",
     "scripts/run-app-tests.test.mjs",
-    "wedding-tools/build/build.test.mjs", "wedding-tools/build/head.test.mjs", "wedding-tools/build/foot.test.mjs", "wedding-tools/build/food.test.mjs",
+    "wedding-tools/build/build.test.mjs", "wedding-tools/build/head.test.mjs", "wedding-tools/build/foot.test.mjs", "wedding-tools/build/food.test.mjs", "wedding-tools/build/letters.test.mjs",
     "wedding-tools/host/host.test.mjs"
   ],
   [
