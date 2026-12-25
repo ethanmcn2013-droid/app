@@ -1,9 +1,12 @@
 // One page without the app: the tools in their shadow root, beside a bar as wide as the app's sidebar and under a bar as high as the app's. For the checks, and to try a change without a server.
+//   ?leaves=300  the leaves on Seating's tables come that much later, as on a slow line
 //   ?side=60     the sidebar folded     ?late=500   the two other tools come that much later, as from the network     ?theme=light
 // In a window below 900 the bar is a drawer, as the app's is.
 // window.__ways, set by a check before the page's own scripts run: where the date, the names and the currency are set, { date, name, money }. Without it the words stand there and no link.
 // window.__door, set the same way: the way to a server (src/lib/wedding/tools/door.ts), and the wedding it opens with. Without it the sample opens.
 // The demo's own checks run in it as they are: document.querySelector and its like also find what stands in the shadow root, and window.__t, WHOLE and CORE are there.
+import fs from "node:fs";
+
 const inline = (s) => s.replace(/^import [^\n]*\n/gm, "").replace(/^export /gm, ""), safe = (s) => s.replace(/<\/(script|style)/gi, "<\\/$1"), js = JSON.stringify;
 
 const SHELL = `*{box-sizing:border-box}html,body{margin:0;height:100%}body{overflow:hidden;font:400 14px/20px system-ui,sans-serif}
@@ -30,7 +33,7 @@ ${SHELL}
 <script>
 {
 "use strict";
-${["widths", "window", "address", "store", "print", "open"].map((f) => inline(read(`host/${f}.mjs`))).join("\n")}
+${["widths", "window", "address", "store", "print", "leaves", "open"].map((f) => inline(read(`host/${f}.mjs`))).join("\n")}
 const PARTS = {
 ${o.tools.map((t) => `${t.name}: { name: ${js(t.name)}, title: ${js(t.title)}, pictures: [], css: ${safe(js(t.css))}, make: ((ART) => ${safe(t.make)})(${js(t.art.map((a) => `data:image/webp;base64,${a.toString("base64")}`))}) }`).join(",\n")}
 };
@@ -38,7 +41,8 @@ const made = { frameCss: ${safe(js(o.frameCss))}, makeWhole: ${safe(o.frame)}, m
 const Q = new URLSearchParams(location.search), $1 = (q) => document.querySelector(q), late = Q.has("late") ? +Q.get("late") : null, bar = $1(".sb"), host = $1("#tools"), rows = [...document.querySelectorAll(".nv")]; if (Q.get("side") === "60") $1(".shell").dataset.folded = "";
 const lit = (name) => { for (const b of rows) { if (b.textContent.toLowerCase() === name) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current"); } $1("#crumb").textContent = PARTS[name].title; };
 const WORD = { "#money": "money", "#seat": "seating", "#room": "seating", "#print": "seating" }[location.hash.toLowerCase()] || (!location.hash && localStorage.getItem("signal-wedding-part")) || "guests";
-const tools = openTools({ host, made, parts: late === null ? Object.values(PARTS) : [PARTS[WORD]], fetch: (name) => new Promise((ok) => setTimeout(() => ok(PARTS[name]), late || 0)), address: byHash(), store: localStorage, door: window.__door ?? null, side: () => (innerWidth < 900 ? 0 : "folded" in $1(".shell").dataset ? 60 : 248), theme: Q.get("theme") || "dark", changed: lit, ways: { menu: () => $1(".shell").toggleAttribute("data-drawer"), ...window.__ways }, failed: (e) => { console.error(e); location.reload(); } });
+const leaves = Uint8Array.from(atob("${fs.readFileSync(new URL("../seating/leaves.webp", import.meta.url)).toString("base64")}"), (c) => c.charCodeAt(0)).buffer, unfold = () => openLeaves(leaves).catch((e) => console.error(e)); if (Q.has("leaves")) setTimeout(unfold, +Q.get("leaves")); else unfold();
+const tools = openTools({ host, made, parts: late === null ? Object.values(PARTS) : [PARTS[WORD]], leaves: LEAVES, fetch: (name) => new Promise((ok) => setTimeout(() => ok(PARTS[name]), late || 0)), address: byHash(), store: localStorage, door: window.__door ?? null, side: () => (innerWidth < 900 ? 0 : "folded" in $1(".shell").dataset ? 60 : 248), theme: Q.get("theme") || "dark", changed: lit, ways: { menu: () => $1(".shell").toggleAttribute("data-drawer"), ...window.__ways }, failed: (e) => { console.error(e); location.reload(); } });
 lit(tools.up || WORD); bar.addEventListener("click", (e) => { const b = e.target.closest(".nv"); if (!b) return; $1(".shell").removeAttribute("data-drawer"); if (b.hasAttribute("aria-current")) { if (!e.detail) tools.enter(); } else tools.open(b.textContent); });
 
 /* ---------- for the checks ---------- */

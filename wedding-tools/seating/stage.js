@@ -19,7 +19,7 @@ const [TRAIL_R, TRAIL_L] = [1, 0].map((right) => inBoth((day) => picture(260, 40
 document.documentElement.style.setProperty("--fade", `url(${picture(1, 100, [0, 0, 0], (x, y) => 255 * clamp((98 - y) / 14, 0, 1))})`);
 /* anything else a graphics card has to work out the first time, the edge of a sheet or the boards of the dance floor, is asked of
    it here, too faint to see, while nobody is pressing anything */
-const warmUp = () => { if (document.hidden) return void setTimeout(warmUp, 600); const w = document.createElement("div"); w.id = "warm"; w.setAttribute("aria-hidden", "true"); w.inert = true; /* its boxes scroll, and Tab stopped at one */ w.innerHTML = `<i><u><b>.</b></u></i><i class="z"></i><svg width="300" height="150"><image href="${GLOW}" width="150" height="150"/>${groundHTML(floorView({ x: 0, y: 0, w: 300, h: 150 })).replace(/ id="[^"]*"/g, "").replace(/<text.*?<\/text>/g, "")}${tableSVG(S.tables[0] || { shape: "round", seats: [], cap: 8 }, { s: .4 })}</svg>`; document.body.append(w); setTimeout(() => w.remove(), 400); for (const t of S.tables) leafWant.add(treeFor(t)); growLeaves(); };
+const warmUp = () => { if (document.hidden) return void setTimeout(warmUp, 600); const w = document.createElement("div"); w.id = "warm"; w.setAttribute("aria-hidden", "true"); w.inert = true; /* its boxes scroll, and Tab stopped at one */ w.innerHTML = `<i><u><b>.</b></u></i><i class="z"></i><svg width="300" height="150"><image href="${GLOW}" width="150" height="150"/>${groundHTML(floorView({ x: 0, y: 0, w: 300, h: 150 })).replace(/ id="[^"]*"/g, "").replace(/<text.*?<\/text>/g, "")}${tableSVG(S.tables[0] || { shape: "round", seats: [], cap: 8 }, { s: .4 })}</svg>`; document.body.append(w); setTimeout(() => w.remove(), 400); };
 let pose = { mode: "none", at: new Map(), V: null, s: 1 };
 
 /* a phone held upright gets the same room turned a quarter, clockwise, so it is never a mirror image */
@@ -488,27 +488,16 @@ const tableSVG = (t, { s, turns = 0, off = [], me = null, hit = null, cls = "", 
   return `<svg class="tsvg ${cls}" width="${f2(w)}" height="${f2(h)}" viewBox="${f2(-w / 2)} ${f2(-h / 2)} ${f2(w)} ${f2(h)}" aria-hidden="true"><g transform="scale(${f2(s)})" style="--z:${f2(s * ds)}">${faceHTML(t, turns, deep)}${chairs(t, turns).map(([x, y], i) => { const st = seatState(t, i, off), p = P[t.seats[i]]; return `<g class="dot ${st}${sm}${me && t.seats[i] && [].concat(me).includes(t.seats[i]) ? " me" : ""}${hit && t.seats[i] === hit ? " hit" : ""}" data-i="${i}" transform="translate(${f2(x)} ${f2(y)}) scale(${f2(ds)})">${dotHTML(st, p)}</g>`; }).join("")}<g class="rt-ties">${s > .5 ? threads(t, turns, s, off, undefined, dots) : ""}</g></g></svg>`;
 };
 /* ----- the leaf a table carries -----
-   The one on its card and on the sign, as light on the dark: the painted leaf turned inside out, so ink is white and bare paper is
-   nothing. The nine the demo begins with are ready made (leaves.mjs) and unpacked before anybody looks. For a table with another name
-   one is made, once, at a moment when nothing is moving, and it fades in where it is wanted */
-const LEAF = [264, 168], leaves = new Map(Object.entries(LEAF_READY).map(([k, v]) => [k, readyLeaf(k, v)])), leafWant = new Set(), leafPic = (k) => leaves.get(k)?.[look()]; // each in both looks (light.js)
-const keepLeaves = () => [...leaves.keys()].map((k) => { const i = document.createElement("img"); i.src = leafPic(k); i.decode?.().catch(() => {}); return i; }); let leafKept = keepLeaves();
-const makeLeaf = (k) => {
-  const art = PRINT.leafArt(k, true), [a, b, c, d] = art.box, w = c - a, h = d - b, z = Math.min(1.1 * Math.min(LEAF[0] / w, LEAF[1] / h), .8 * Math.sqrt(LEAF[0] * LEAF[1] / (w * h)), LEAF[0] / w, LEAF[1] / h);
-  const cv = document.createElement("canvas"); [cv.width, cv.height] = LEAF; const x = cv.getContext("2d", { willReadFrequently: true }); x.translate((LEAF[0] - w * z) / 2, LEAF[1] - h * z); x.scale(z, z); PRINT.paintLeaf(x, art);
-  // the top table has a white flower: turned over it would be a hole between two leaves, so its petals stay light and their edges dark
-  const light = (l) => k === "top" && l > .8 ? .35 + (l - .8) * 3 : (1 - l) * 1.3, was = x.getImageData(0, 0, ...LEAF);
-  /* by day it is as it was painted, in ink on white, and the flower needs no turning. Each look's picture is written when that look asks for it: a leaf costs no more than when there was only one */
-  const of = (day) => { const im = new ImageData(new Uint8ClampedArray(was.data), ...LEAF), q = im.data; for (let i = 0; i < q.length; i += 4) if (q[i + 3]) { const l = (q[i] * .3 + q[i + 1] * .59 + q[i + 2] * .11) / 255; q[i + 3] = Math.min(255, q[i + 3] * (day ? (1 - l) * 1.3 : light(l))); q[i] = q[i + 1] = q[i + 2] = day ? 20 : 255; } x.putImageData(im, 0, 0); return cv.toDataURL(); };
-  const made = {}; return { get dark() { return made.dark ||= of(false); }, get light() { return made.light ||= of(true); } };
-};
-const growLeaves = () => { if (growLeaves.on) return; growLeaves.on = true; const next = () => { const k = leafWant.values().next().value; if (!k) { growLeaves.on = false; return; } leafWant.delete(k); if (!leaves.has(k)) { leaves.set(k, makeLeaf(k)); const u = leafPic(k); $$(`.rt-leaf[data-leaf="${k}"]`).forEach((e) => { e.setAttribute("href", u); if (e.classList.contains("on")) comeUp(e, 0); }); $$(`img[data-leaf="${k}"]`).forEach((e) => { e.src = u; comeUp(e, 0); }); } later(next); }, later = (f) => window.requestIdleCallback ? requestIdleCallback((d) => d.timeRemaining() > 12 || d.didTimeout ? f() : later(f), { timeout: 1500 }) : setTimeout(f, 60); later(next); };
+   The one on its card and on the sign, as light on the dark, and by day in ink. They come in one picture with the tool (host/leaves.mjs), each in both looks and opened before the room is drawn, so a table never stands there without its leaf.
+   On a slow line they can be later than the room. Then they come up in their places all in one frame */
+const LEAF = [264, 168], LEAVES = CORE.core.leaves || { dark: {}, light: {} }, leafPic = (k) => LEAVES[look()][k];
+if (!leafPic("top")) LEAVES.late = () => { for (const e of $$(".rt-leaf[data-leaf], img[data-leaf]")) { e.setAttribute(e.matches("img") ? "src" : "href", leafPic(e.dataset.leaf)); isBack(e); } };
 const treeFor = (t) => PRINT.treeOf(t);
 /* the one on the table itself: it goes where the name goes, at the size of its table, and comes up in its place where there was none */
 const standLeaf = (e, t, q, quiet) => {
   const on = !!q, came = on && !e.classList.contains("on");
   if (on) {
-    const k = treeFor(t), u = leafPic(k); if (!u) { leafWant.add(k); growLeaves(); }
+    const k = treeFor(t), u = leafPic(k);
     if (e.dataset.leaf !== k || (u && !e.hasAttribute("href"))) { e.dataset.leaf = k; if (u) e.setAttribute("href", u); else e.removeAttribute("href"); }
     if (came && !quiet) { e.style.transition = "none"; comeUp(e, 0); requestAnimationFrame(() => requestAnimationFrame(() => { e.style.transition = ""; })); }
     const v = `translate(${f2(q.x)}px,${f2(q.y)}px)${q.r ? ` rotate(${q.r}deg)` : ""} scale(${(q.w / 64).toFixed(4)})`; if (e.style.transform !== v) e.style.transform = v;
@@ -517,7 +506,7 @@ const standLeaf = (e, t, q, quiet) => {
 };
 /* it is where it belongs in this very frame, whatever way it would have gone there */
 const atOnce = (e) => { e.style.transition = "none"; requestAnimationFrame(() => requestAnimationFrame(() => { e.style.transition = ""; })); };
-const leafHTML = (t, w) => { const k = treeFor(t), u = leafPic(k); if (!u) { leafWant.add(k); growLeaves(); } return `<img class="leaf" data-leaf="${k}"${u ? ` src="${u}"` : ""} alt="" width="${f2(w)}" height="${f2(w * LEAF[1] / LEAF[0])}">`; };
+const leafHTML = (t, w) => { const k = treeFor(t), u = leafPic(k); return `<img class="leaf" data-leaf="${k}"${u ? ` src="${u}"` : ""} alt="" width="${f2(w)}" height="${f2(w * LEAF[1] / LEAF[0])}">`; };
 
 /* Undo has put it somewhere else, or made it another shape: it is there in the first frame, and comes up from a little less than the light it has */
 const isBack = (e) => { const o = e && !calm && +getComputedStyle(e).opacity; if (o) anim(e, [{ opacity: o * .6 }, {}], { duration: MS.new }); };

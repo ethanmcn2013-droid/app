@@ -29,6 +29,7 @@ import type { ToolsDoor, WeddingDoc } from "@/lib/wedding/tools/door";
 import { useWaitingRouter } from "@/lib/connection/navigation-wait";
 import { readThemeChoice, subscribeThemeChoice } from "@/lib/theme-mode";
 import { keptFor, tellUnsaved } from "./kept-here";
+import { LEAVES } from "./leaves";
 import { whenLettersAreIn } from "./letters";
 import { showPage, tellSettle, tellToolKeys, tellToolsUp, useIsComing, useToolsFit } from "./shown-page";
 import { glideLight, lightBack, pressLight } from "./sidebar-light";
@@ -164,6 +165,7 @@ export function ToolsHost({ children }: { children: ReactNode }) {
         theme: readThemeChoice(),
         ways: { ...waysFrom(first), menu: () => setMobileOpen(true) },
         venue: first.venue,
+        leaves: LEAVES,
         // Before the browser draws: the shell is right in the same frame.
         changed: (name) => {
           const now = window.location.pathname;
