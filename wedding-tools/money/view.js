@@ -144,7 +144,9 @@ const VIEW = (() => {
   /* once there are cents in the list, a round amount leaves the room for them empty: then the euros stand under each other */
   let inCents = false; const r0 = (n) => inCents && n != null && !(n % 100) ? " r0" : "";
   /* a price that is worked out of one for each person is no field: it has no edge, and a press opens it where that price is */
-  const priceEl = (S, w, k) => w.off ? `<span class="pr still num${r0(w.price)}">${eu(w.price, "price:" + w.id)}</span>` : w.each ? `<button type="button" class="pr still num worked" data-k="${esc(k)}"${act("perHead", w.id)} aria-label="${esc(`${w.name} costs ${fmt(w.each.adult, S.cur)} for each person. Change it.`)}">${eu(w.each.adult, "adult:" + w.id)} each</button>` : w.head ? `<button type="button" class="pr still num worked${r0(w.price)}" data-k="${esc(k)}"${act("perHead", w.id)} aria-label="${esc(`${w.name} costs ${fmt(w.price, S.cur)}, a price for each person. Change it.`)}">${eu(w.price, "price:" + w.id)}</button>`
+  /* On a phone the price stands where the thumb lies, and a press there called the keyboard. One that is known is plain there: all of the line opens the cost, and on its page the price is changed. One that nobody knows yet stays a field, because at the start they type one after the other */
+  const plainEl = (S, w) => `<span class="pr still num${w.about ? " q" : ""}${r0(w.price)}">${w.each ? `${eu(w.each.adult, "adult:" + w.id)} each` : about(w.about) + eu(w.price, "price:" + w.id)}</span>`;
+  const priceEl = (S, w, k) => inPages() && !w.off && (w.each || w.price != null) ? plainEl(S, w) : w.off ? `<span class="pr still num${r0(w.price)}">${eu(w.price, "price:" + w.id)}</span>` : w.each ? `<button type="button" class="pr still num worked" data-k="${esc(k)}"${act("perHead", w.id)} aria-label="${esc(`${w.name} costs ${fmt(w.each.adult, S.cur)} for each person. Change it.`)}">${eu(w.each.adult, "adult:" + w.id)} each</button>` : w.head ? `<button type="button" class="pr still num worked${r0(w.price)}" data-k="${esc(k)}"${act("perHead", w.id)} aria-label="${esc(`${w.name} costs ${fmt(w.price, S.cur)}, a price for each person. Change it.`)}">${eu(w.price, "price:" + w.id)}</button>`
     : box(k, priceText(w), "price:" + w.id, `What ${w.name} costs`, { cls: "pr num" + (w.about ? " guess" : "") + r0(w.price), hint: w.price == null && w.counts ? `${fmt(w.counts, S.cur)} so far` : S.usual && w.usual ? SIGN[S.cur] : "no price yet", money: true, type: "price", n: w.price == null ? "" : "price:" + w.id });
   /* beside a price they are in: what they can type, and then what it makes. Dinner can be a price for each person */
   const beside = (S, k, name, was, t, id) => { const r = readPrice(t.text, was), each = !t.fresh && isFood(name) && r && r.amount && !r.each && r.amount <= 50000 && r.amount !== was; return `<span class="makes" data-k="makes"${t.fresh ? "" : " data-says"}>${t.fresh ? `<span class="q" data-eg>${was != null ? "a new price, or +80" : isFood(name) ? "in all, or “95 each”" : "Not sure? Put “about” in front"}</span>` : saysAt(k, was, () => makes(S, was, t.text))}${each ? `<button type="button" class="small" data-k="each1" data-stay${act("eachHere", id)}>for each person</button>` : ""}</span>`; };
@@ -672,13 +674,14 @@ const VIEW = (() => {
   };
 })();
 
+const priceAt1 = (id) => { if (inPages()) ACT.open(id); return (inPages() ? "p-" : "price-") + id; }; // where a price that is known is changed: on a phone on the cost's own page
 const typeIn = (k, v) => { const f = field(k); f.value = v; TYPE[f.dataset.type](v, f); }; // as their own letters, and not as fill() does it
 const dueFrom = (id) => coming(Store.S).find((x) => x.who === id).id;
 SURE.add("newQuote").add("off").add("who").add("each").add("keepSome"); ELSE.p = "h-adult"; ELSE.aside = "aside-b"; // the price in the ring is words when it is one for each person. It is typed under the payments then. And what is for surprises is worked out when the costs have grown into it: a press on what they said makes it the field again
 SCENES.push(
   ["First look", () => {}],
-  ["Typing a price", () => { focusOn("price-flowers", true); typeIn("price-flowers", "+80"); }],
-  ["€80 more", () => { focusOn("price-flowers", true); fill("price-flowers", "1280"); ACT.price("flowers", null, field("price-flowers")); }],
+  ["Typing a price", () => { const k = priceAt1("flowers"); focusOn(k, true); typeIn(k, "+80"); }],
+  ["€80 more", () => { const k = priceAt1("flowers"); focusOn(k, true); fill(k, "1280"); ACT.price("flowers", null, field(k)); }],
   ["Photographer paid", () => { ACT.pay("photo-p1", null, field("main")); }],
   ["Flowers, opened", () => { ACT.open("flowers"); }],
   ["Mam paid the deposit", () => { ACT.open("cake"); ACT.form("paid"); typeIn("f-amount", "100"); ACT.fFrom("", "mp"); }],
