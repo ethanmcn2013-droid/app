@@ -441,5 +441,5 @@ const tableSheet = () => {
   const hh = nowHH(), h = S.queue[0], cur = offerTable(), can = S.tables.filter((t) => fits(t)), l = [...new Set([cur, ...choicesFor(h), ...can])].filter(Boolean), no = S.tables.filter((t) => !fits(t));
   sheet(`Seat ${hh.short}`, `${l.map((t) => tableRow("sheetpick", t, hh.people, { now: t === cur, seats: offerSeats(t), right: t === cur ? rowText() : t === firstUp() ? "Suggested" : `${free(t)} free` })).join("") || `<p class="bs-none">No table has ${plural(hh.people.length, "free chair")}.</p>`}
     ${hh.people.length > 1 ? `<h5 aria-level="3">Or</h5>${row("sheetsplit", "", "Seat them separately", "", { sub: esc(andList(names(hh.people))) })}` : hh.whole && S.queue.some((q) => q !== h && HH[q].whole === hh.whole) ? `<h5 aria-level="3">Or</h5>${row("sheetsplit", "", "Seat them together", "", { sub: esc(andList(names(HH[hh.whole].people))) })}` : ""}
-    ${no.length ? `<h5 aria-level="3">No room</h5>${no.map((t) => tableRow("sheetlook", t, hh.people, { right: free(t) ? `${free(t)} free` : "Full", sub: "See who is there" })).join("")}` : ""}`, subText(h));
+    ${no.length ? `<h5 aria-level="3">No room</h5>${no.map((t) => tableRow("sheetlook", t, hh.people, { right: free(t) ? `${free(t)} free` : "Full", sub: "See who is there" })).join("")}` : ""}`, subText(h)); $("#sheet").dataset.next = h;
 };

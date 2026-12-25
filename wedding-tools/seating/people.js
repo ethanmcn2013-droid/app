@@ -33,6 +33,11 @@ const closeSheet = (back = true) => {
   anim($(".scrim", s), [{ opacity: 1 }, { opacity: 0 }], { duration: MS.new, fill: "forwards" });
   a ? a.finished.then(() => s.remove(), () => s.remove()) : s.remove(); end?.();
 };
+/* What a sheet is about can go while it is open, when the other one of the two takes a guest or a table away. Nothing in it can be pressed any more then, so it goes too. What was being typed about somebody who has gone goes with them */
+const sheetOver = () => {
+  const s = $("#sheet"), d = s?.dataset; if (!s) return; const who = d.one || $("[data-needs]", s)?.dataset.needs;
+  if (d.pid && !tableOf(d.pid) || who && !P[who] || d.table && !T(d.table) || d.next && S.queue[0] !== d.next || d.going && !S.going) { sheetEnd = null; closeSheet(false); }
+};
 const row = (act, data, main, right, o = {}) => `<button class="bs-row${o.now ? " now" : ""}${o.wrap ? " wrap" : ""}" data-act="${act}" ${data} ${o.off ? "disabled" : ""}>${o.pic || ""}<span class="tx"><b>${main}</b>${o.sub ? `<span>${o.sub}</span>` : ""}</span>${right ? `<span class="rt-tx${o.go ? " go" : ""}">${right}</span>` : ""}</button>`;
 
 /* everybody by their whole name, one they share only once, as in Guests: Ronan, Nessa and Oisín Gallagher. Somebody without a name yet is a guest of the others */
@@ -179,6 +184,8 @@ const onGuest = (pid) => {
 };
 /* what is said in the guest list while somebody is in the hand. They stay there: now the couple can go on and find them a chair */
 const inHand = (f) => { const { carry, from, seen, look, open, rest } = S, done = f(); if (P[carry] && tableOf(carry)) Object.assign(S, { carry, from, seen, look, open, rest }); return done; };
+/* nobody stays in the hand who isn't there any more, or has no chair to be moved from */
+const stillHeld = () => { if (!S.carry || tableOf(S.carry)) return; S.carry = aimed = null; S.rest = false; chip().classList.remove("on"); };
 const handDown = () => { if (!S.carry) return; S.carry = aimed = null; S.rest = false; chipGo(); chip().classList.remove("on"); };
 const keepOff = (a, b) => { S.carry = a; if (!inHand(() => setApart(a, b, !keptFrom(a).includes(b)))) S.note = { text: `${P[a].n} and ${P[b].m} are a couple.` }; drawAll(); };
 const goToGuest = (pid) => {
@@ -314,7 +321,7 @@ const dropCarry = () => { const f = S.from, rest = S.rest, pid = S.seen ? S.carr
 const goHome = (drop) => { const pid = S.carry, t = pid && tableOf(pid), up = t && !calm && (drop || chip().classList.contains("on")); dropCarry(); if (!up) return; here([[t, t.seats.indexOf(pid)]]); };
 /* drop: it was dragged there. Whatever is in the hand goes to its chair from the hand, not from the old chair */
 const moveTo = (toId, i, drop = false) => {
-  const pid = S.carry, to = T(toId), from = tableOf(pid); if (!pid || !to || !from) return;
+  const pid = S.carry, to = T(toId), from = tableOf(pid); if (!pid) return; if (!to || !from) return dropCarry();
   const a = from.seats.indexOf(pid), hand = !calm && (drop || chip().classList.contains("on")), card = S.view === "seat" && hero?.t === from;
   const rest = S.rest && S.view === "room"; if (rest && drop && to === from && (i == null || i === a)) return goHome(drop);
   // the table they sit at already: in Seat they stay there. In the room it opens, for another chair at it

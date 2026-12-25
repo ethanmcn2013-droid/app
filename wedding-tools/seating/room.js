@@ -274,7 +274,7 @@ const nameFoot = () => { const t = isPhone() && S.open && T(S.open), e = t && $(
 /* phone: a table's name and its places, in the sheet */
 const tableEdit = (id) => {
   const t = T(id);
-  sheet("Change " + t.name, `<div class="ed-row"><span>Name</span>${nameField(t)}</div><div class="ed-row"><span>Chairs</span>${stepper(t)}</div><p class="ed-say" role="status"></p>${keptStill() ? "" : row("removeopen", "", `Remove ${esc(inText(t))}`, "", { sub: taken(t) ? `See where ${taken(t) > 1 ? `its ${taken(t)} guests` : "its guest"} would go first` : "Nobody is sitting here" })}`, `${taken(t)} of ${t.cap} taken`);
+  sheet("Change " + t.name, `<div class="ed-row"><span>Name</span>${nameField(t)}</div><div class="ed-row"><span>Chairs</span>${stepper(t)}</div><p class="ed-say" role="status"></p>${keptStill() ? "" : row("removeopen", "", `Remove ${esc(inText(t))}`, "", { sub: taken(t) ? `See where ${taken(t) > 1 ? `its ${taken(t)} guests` : "its guest"} would go first` : "Nobody is sitting here" })}`, `${taken(t)} of ${t.cap} taken`); $("#sheet").dataset.table = id;
 };
 let nameKeys = false, renamedAt = 0; // whether the field was opened with a key, and when it was last shut
 /* one step for however many letters were typed. A name that is empty or taken is refused, with the reason */
@@ -285,7 +285,7 @@ const endRename = (keepIt) => {
   S.renaming = false; renamedAt = performance.now(); i.classList.remove("bad"); if (S.arrange) i.blur(); keys = nameKeys; nameKeys = false; drawAll(); return true;
 };
 const setCap = (id, d) => {
-  const t = T(id), i = t.seats.lastIndexOf(null); if (d < 0 ? i < 0 || t.cap <= 4 : t.cap >= MAXC(t)) return;
+  const t = T(id); if (!t) return; const i = t.seats.lastIndexOf(null); if (d < 0 ? i < 0 || t.cap <= 4 : t.cap >= MAXC(t)) return;
   const s = snap(), was = S.house && { x: t.x, y: t.y, on: hits(t) }; if (d < 0) t.seats.splice(i, 1); else t.seats.push(...Array(d).fill(null)); t.cap += d; if (!was || t.shape !== "round") bound(t);
   // in a venue's room a table may stand closer to another than we would have put it, and it stays there
   let moved = was && hits(t).every((q) => was.on.includes(q)) ? null : clearSpot(t), grew = false; if (keptStill() && (moved || Math.hypot(t.x - was.x, t.y - was.y) > .5)) moved = false; else if (moved === false && makeRoom(t)) { grew = true; moved = null; }
@@ -526,7 +526,7 @@ const goTo = (g) => [...new Set(g.moves.map((m) => m.id))].map((id) => [T(id), g
 /* the same on a phone, where there is no room for names on the floor: each table that takes somebody in, and who they are */
 const goSheet = (g) => {
   const t = T(g.id), n = g.moves.length;
-  sheet(`Remove ${inText(t)}`, goTo(g).map(([x, k]) => { const m = g.moves.filter((q) => q.id === x.id); return `<div class="bs-row flat"><span class="pic">${tableSVG(x, { s: x.shape === "long" ? 50 / longLen(x) : .3, off: m.map((q) => q.seat) })}</span><span class="tx"><b>${esc(x.name)}</b><span>${esc(andList(m.map((q) => P[q.pid].n)))}</span></span><span class="rt-tx num">${k}</span></div>`; }).join(""), n > 1 ? `Its ${n} guests would sit here instead.${goSay(g)}${goNext(g)}` : `${P[g.moves[0].pid].n} would sit here instead.${goNext(g)}`, { end: ACT.staygo, foot: `<button class="btn" data-act="closesheet">Keep ${esc(inText(t))}</button><button class="btn pri" data-act="moveout">Move them and remove it</button>` });
+  sheet(`Remove ${inText(t)}`, goTo(g).map(([x, k]) => { const m = g.moves.filter((q) => q.id === x.id); return `<div class="bs-row flat"><span class="pic">${tableSVG(x, { s: x.shape === "long" ? 50 / longLen(x) : .3, off: m.map((q) => q.seat) })}</span><span class="tx"><b>${esc(x.name)}</b><span>${esc(andList(m.map((q) => P[q.pid].n)))}</span></span><span class="rt-tx num">${k}</span></div>`; }).join(""), n > 1 ? `Its ${n} guests would sit here instead.${goSay(g)}${goNext(g)}` : `${P[g.moves[0].pid].n} would sit here instead.${goNext(g)}`, { end: ACT.staygo, foot: `<button class="btn" data-act="closesheet">Keep ${esc(inText(t))}</button><button class="btn pri" data-act="moveout">Move them and remove it</button>` }); $("#sheet").dataset.going = g.id;
 };
 /* true when everybody who came together goes to one table, false when somebody doesn't, null when nobody did */
 const goKept = (g) => { const l = g.moves.filter((m) => (groupOf(m.pid) || []).some((x) => x !== m.pid && g.moves.some((q) => q.pid === x))); return l.length ? l.every((m) => g.moves.every((q) => q.id === m.id || !groupOf(m.pid).includes(q.pid))) : null; };

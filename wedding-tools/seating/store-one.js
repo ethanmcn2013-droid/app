@@ -40,7 +40,9 @@ const mirror = () => { history.splice(0, history.length, ...D.back.filter((h) =>
 /* "Guests", when the last thing was done there and not here: that is what the button says. What was begun here this moment is the last thing already, although the wedding only gets it when this press is over */
 const undoIn = () => (history.length > known ? null : D.undoIn);
 /* closes the step that is open. Without one it only keeps what is no step: the table that is suggested, or whether every name is shown */
-let own = false; const mine = (f) => { own = true; try { return f(); } finally { own = false; } };
+let own = false, no = ""; const mine = (f) => { own = true; no = ""; try { return f(); } finally { own = false; } };
+/* What the rules refuse is said while it is being put away (refused, in core/store.js), and nothing has changed then. What was on screen already goes back, and those words stand beside Undo, as in Guests and Money */
+const refused = () => { if (!no) return false; S.note = { text: no }; no = ""; S.just = null; drawAll(); return true; };
 const save = () => {
   const l = history.slice(known); if (D.fresh(l.length > 0)) return true; // another window has a newer wedding: what was pressed here was about a room that isn't there any more, and news() has drawn the new one
   /* what is only remembered goes in first, and is no step. Each step then goes from its own beginning to that of the next one, and its sentence is the one that stood there by then */
@@ -55,7 +57,7 @@ const nothingOpen = () => { if ($("#sheet")) closeSheet(false); S.open = S.look 
 /* its tables stand where they stand. An Elm of the one before doesn't go across the room to be another Elm */
 const otherRoom = () => { lastMode = "none"; drawAll(); if (S.view !== "print") comeUp($("#stage")); };
 D.on((V, why) => {
-  if (own && why.op === "net" && why.text) no = why.text; if (own || why.kind === "do") return; cancelDrag(); if (why.kind === "load") nothingOpen(); const was = sitting(), open0 = [...was.keys()].filter((id) => P[id]?.nr), c = S.carry, r = run, on = () => (r.id ? T(r.id) : S.dance), to = r && on() && [on().x, on().y]; mirror(); sit();
+  if (own && why.op === "net" && why.text) no = why.text; if (own || why.kind === "do") return; cancelDrag(); if (why.kind === "load") nothingOpen(); const was = sitting(), open0 = [...was.keys()].filter((id) => P[id]?.nr), c = S.carry, r = run, on = () => (r.id ? T(r.id) : S.dance), to = r && on() && [on().x, on().y]; mirror(); sit(); sheetOver();
   if (c && tableOf(c)) S.carry = c; else if (c) chip().classList.remove("on"); if (to && on()) { Object.assign(r, { s: snap(), x: on().x, y: on().y }); [on().x, on().y] = to; } else run = null;
   /* why: what to say. apart: it is not about the step that Undo would take back */
   const h = NEXT.heard(why), l = h?.line.map((x) => (x.text ? x : { ...x, text: D.words(D.back.at(-1)) })), came = sitting(), said = why.kind === "load" ? [] : open0.filter((id) => P[id] && !P[id].nr && came.has(id));
