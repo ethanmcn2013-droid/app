@@ -11,7 +11,7 @@ import { docOf, type Household, type Wedding } from "@/lib/wedding/tools/wedding
 import { faults, remembered, stepsOf, strangers, type Sent } from "./check";
 import { firstLinks, keptLinks, linksWanted, withLinks } from "./links";
 import { toRows, toWedding, type WeddingRows } from "./rows";
-import { alike, asTyped, digest, mended, onto, paidUp, settle, stepped, wrong } from "./rules";
+import { alike, asTyped, digest, mended, nothingLost, onto, paidUp, settle, stepped, wrong } from "./rules";
 import { lastSaves, newestAnswers, pageSays, type PageSays } from "./says";
 import { doneBy, placeOf, toldTo } from "./told";
 import { isAway, projectSum, readLatest, readStored, readStoredWith, sameRows, writeHouseholdsWith, writeStoredWith, type Stored, type ToolsDatabase } from "./stored";
@@ -56,12 +56,12 @@ function refuse(kind: "shape" | "rules" | "ids", found: readonly string[], befor
   throw new GuestListError("invalid", REFUSED);
 }
 
-/** Each of the two let go of somebody else in it, and now nobody is left: then it goes with the last of them, as on a page. It can be anything that was sent, so nothing is taken for granted. */
+/** Each of the two let go of somebody else in it, and now nobody is left: then it goes with the last of them, as on a page. The same for a family that was taken off the list. It can be anything that was sent, so nothing is taken for granted. */
 function peopled(W: Wedding): Wedding {
-  const households: unknown = W.people?.households;
-  if (!Array.isArray(households)) return W;
-  const left = households.filter((h: Household | null) => !Array.isArray(h?.people) || h.people.length);
-  return left.length === households.length ? W : { ...W, people: { ...W.people, households: left } };
+  const some = <T>(list: T, of: (x: never) => Household | null | undefined): T => (Array.isArray(list) ? (list.filter((x) => { const h = x === null ? null : of(x as never); return !Array.isArray(h?.people) || h.people.length; }) as T) : list);
+  if (!W.people) return W;
+  const { households, off } = W.people;
+  return { ...W, people: { ...W.people, households: some(households, (h: Household) => h), off: some(off, (x: Wedding["people"]["off"][number]) => x.h) } };
 }
 
 /**
@@ -71,9 +71,11 @@ function peopled(W: Wedding): Wedding {
  */
 export function changedWedding(W: Wedding, steps: Sent["steps"], merged: boolean, says: PageSays | null = null, newest: (is: Wedding) => Wedding = (is) => is): Wedding {
   const was = asTyped(W);
-  const sent = merged ? peopled(stepped(W, onto(W, steps, says?.known))) : stepped(W, steps);
-  if (alike(sent, was)) return W;
-  refuse("shape", faults(sent, true), () => faults(was, true));
+  const given = merged ? peopled(stepped(W, onto(W, steps, says?.known))) : stepped(W, steps);
+  if (!merged && alike(given, was)) return W;
+  refuse("shape", faults(given, true), () => faults(was, true));
+  const sent = merged ? nothingLost(was, given, steps, says?.known) : given;
+  if (merged && alike(sent, was)) return W;
   const is = remembered(merged ? newest(paidUp(sent, steps)) : sent, W);
   if (!merged) refuse("ids", strangers(is, W), () => []);
   let N: Wedding | null = null;

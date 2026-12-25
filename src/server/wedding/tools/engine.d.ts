@@ -40,6 +40,11 @@ export function elsewhere(W: Wedding, path: Step[0]): Step[0] | null;
 export type Known = (part: string, id: string) => object | undefined;
 /** The steps for a wedding that has moved on: what comes as a whole takes along what was typed in it since. */
 export function onto(W: Wedding, steps: readonly Step[], was?: Known): Step[];
+/** Nobody got lost by these steps. `old`: the wedding before them, `is`: with them. */
+export function nothingLost(old: Wedding, is: Wedding, steps: readonly Step[], was?: Known): Wedding;
+export function knownIn(W: Wedding): Known;
+/** What a page says it knew of the things its steps are about. */
+export function knownOf(steps: readonly Step[], was: Known): object[];
 /** No price below what was paid. */
 export function paidUp(W: Wedding, steps: readonly Step[]): Wedding;
 export function take(W: Wedding, steps: readonly Step[], was?: Known): Wedding;

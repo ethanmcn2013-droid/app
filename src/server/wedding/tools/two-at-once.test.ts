@@ -1,0 +1,172 @@
+import assert from "node:assert/strict";
+import { before, test } from "node:test";
+import { eq } from "drizzle-orm";
+import type { Household, Person, Wedding } from "@/lib/wedding/tools/wedding";
+import { weddingHouseholds } from "../../db/schema";
+import { generateShareSecret, hashShareToken } from "../../share-token";
+import type { Say } from "./answer";
+import type { Page } from "./net.testkit";
+
+/**
+ * Two people press at nearly the same time, or one of them was offline for an
+ * hour. Whatever they do, nobody they invited gets lost, no payment, no sum of
+ * the budget, and no answer a guest gave.
+ *
+ * Both windows have the tools' own code, and the server is the real one on a
+ * database in a file (`net.testkit.ts`). Invented people.
+ *
+ * Run with: node --import tsx --import ./src/test/register-server-only.mjs --test src/server/wedding/tools/two-at-once.test.ts
+ */
+
+let net: typeof import("./net.testkit");
+let answer: typeof import("./answer");
+before(async () => { [net, answer] = await Promise.all([import("./net.testkit"), import("./answer")]); });
+
+const HOUR = 3_600_000;
+/** By then every open page has asked whether there is anything new, also one that nobody has touched for a while. */
+const HEARD = 70_000;
+type Press = (p: Page) => void;
+type Both = Awaited<ReturnType<typeof two>>;
+
+/** Mara and Finn have the same wedding open, and have heard everything there is. */
+async function two(seed: number, begin: Press = () => {}) {
+  const s = await net.start(seed);
+  const { w, is } = s;
+  const mara = await w.open("mara"), finn = await w.open("finn");
+  begin(mara);
+  await w.run(HEARD);
+  /** Nobody waits for anything, and both pages have what is in the rows. */
+  const all = async (at: string): Promise<Wedding> => {
+    const W = await is();
+    net.same([["the rows", W], ["mara", mara.CORE.core.still], ["finn", finn.CORE.core.still]], [mara, finn], w.nos, at);
+    return W;
+  };
+  /** Neither has heard of the other one's when they press. `late`: the second one was offline, and it comes in an hour later. */
+  const press = async (first: Press, second: Press, late: boolean, at: string): Promise<Wedding> => {
+    if (late) { finn.nav.onLine = false; second(finn); await w.run(1000); first(mara); await w.run(HOUR); finn.nav.onLine = true; finn.tell("online"); }
+    else { first(mara); await w.run(100); second(finn); }
+    await w.run(HEARD);
+    return all(at);
+  };
+  return { ...s, mara, finn, all, press };
+}
+
+/** A guest writes from their own page, at the time it is in the test. */
+async function byLink({ db, now, w }: Both, household: string, say: Say): Promise<void> {
+  const secret = generateShareSecret(), real = Date.now;
+  await db.update(weddingHouseholds).set({ replyTokenHash: hashShareToken(secret) }).where(eq(weddingHouseholds.id, household));
+  Date.now = () => now * 1000 + Math.round(w.time);
+  try {
+    const done = await answer.answerByLink(db, secret, () => ({ say, value: null }));
+    assert.ok(done.ok && done.changed, "what they wrote is in");
+  } finally { Date.now = real; }
+}
+
+/* ---------- who is on which invitation ---------- */
+
+const guests = (op: string, ...a: unknown[]): Press => (p) => { p.wake("guests"); assert.ok(p.G.Store.change(op, ...a), `${op}: nothing has changed`); };
+const undo: Press = (p) => { p.wake("guests"); p.G.Store.undo(); };
+/** An invitation with these on it, by their first names. */
+const invite = (...names: string[]): Press => guests("addHousehold", { people: names.map((first) => ({ first })) });
+const houseOf = (W: Wedding, first: string): Household => W.people.households.find((h) => h.people.some((p) => p.first === first)) ?? assert.fail(`${first} is not on the list`);
+const personOf = (W: Wedding, first: string): Person => houseOf(W, first).people.find((p) => p.first === first)!;
+/** Who shares an invitation with somebody. Or they are off the list, or nowhere at all. */
+const where = (W: Wedding, first: string): string => {
+  const h = W.people.households.find((x) => x.people.some((p) => p.first === first));
+  if (h) return h.people.map((p) => p.first || "a guest").sort().join(" ");
+  return W.people.off.some((x) => x.h.people.some((p) => p.first === first)) ? "off the list" : "nowhere";
+};
+const all = (W: Wedding, names: readonly string[]) => names.map((n) => where(W, n));
+/** Each takes back what they did, one after the other. */
+const back = async ({ w, mara, finn, all }: Both, at: string): Promise<Wedding> => { for (const p of [mara, finn]) { undo(p); await w.run(HEARD); } return all(at); };
+
+test("both change who shares an invitation: nobody is gone, in whatever order it comes in, and Undo takes nobody away", async () => {
+  const begin: Press = (p) => { for (const name of ["Abel", "Berta", "Delia", "Enda", "Cosmo", "Gus", "Hilda"]) invite(name)(p); };
+  const to = (who: string, whom: string): Press => (p) => guests("moveTo", personOf(p.CORE.core.W, who).id, houseOf(p.CORE.core.W, whom).id)(p);
+  const cases: [string, Press, Press, Record<string, string>][] = [
+    ["each moves one to the other", to("Abel", "Berta"), to("Berta", "Abel"), { Abel: "Abel Berta", Berta: "Abel Berta" }],
+    ["one comes to somebody who goes on to a third", to("Cosmo", "Delia"), to("Delia", "Enda"), { Cosmo: "Cosmo", Delia: "Enda Delia", Enda: "Enda Delia" }],
+    ["and the other way round", to("Delia", "Enda"), to("Cosmo", "Delia"), { Cosmo: "Cosmo", Delia: "Delia Enda", Enda: "Delia Enda" }],
+    ["somebody new is written on an invitation that is just being emptied", (p) => guests("addPerson", houseOf(p.CORE.core.W, "Gus").id, { first: "Ada" })(p), to("Gus", "Hilda"), { Ada: "Ada", Gus: "Hilda Gus" }],
+    ["and on one that has just been", to("Gus", "Hilda"), (p) => guests("addPerson", houseOf(p.CORE.core.W, "Gus").id, { first: "Ada" })(p), { Ada: "Ada", Gus: "Gus Hilda" }],
+  ];
+  for (const [i, [at, first, second, expected]] of cases.entries()) for (const late of [false, true]) {
+    const s = await two(700 + i, begin), names = Object.keys(expected);
+    const W = await s.press(first, second, late, at);
+    assert.deepEqual(names.map((n) => [n, where(W, n)]), names.map((n) => [n, expected[n]!.split(" ").sort().join(" ")]), `${at}${late ? ", an hour later" : ""}`);
+    for (const n of names) assert.equal(houseOf(W, n).name.split(/, | and /).sort().join(" "), where(W, n), `${at}: the invitation says who is on it`);
+    const undone = await back(s, `${at}, and back`);
+    assert.deepEqual(names.filter((n) => n !== "Ada").map((n) => where(undone, n)), names.filter((n) => n !== "Ada"), `${at}: both have taken it back`);
+  }
+});
+
+test("both take people of one family off the list: everybody can be put back, with everything about them", async () => {
+  const family = ["Iris", "Jonas", "Klara", "Linus"];
+  const begin: Press = (p) => {
+    invite(...family)(p); invite("Moya", "Nils")(p); invite("Otto")(p); invite("Petra")(p);
+    const id = (n: string) => personOf(p.CORE.core.W, n).id;
+    guests("editPerson", id("Jonas"), { allergy: "sesame" })(p); guests("reply", id("Klara"), "yes")(p); guests("pair", id("Moya"), id("Nils"))(p);
+  };
+  const off = (who: string): Press => (p) => guests("removePerson", personOf(p.CORE.core.W, who).id)(p);
+  const cases: [string, Press, Press, string[]][] = [
+    ["one of the family, and then all of it", off("Iris"), (p) => guests("removeHousehold", houseOf(p.CORE.core.W, "Iris").id)(p), family],
+    ["all of the family, and then one of it", (p) => guests("removeHousehold", houseOf(p.CORE.core.W, "Iris").id)(p), off("Iris"), family],
+    ["one of a couple, and then the other one", off("Moya"), off("Nils"), ["Moya", "Nils"]],
+    ["both the same one", off("Moya"), off("Moya"), ["Moya"]],
+    ["somebody who has just been moved", (p) => guests("moveTo", personOf(p.CORE.core.W, "Otto").id, houseOf(p.CORE.core.W, "Petra").id)(p), off("Otto"), ["Otto"]],
+  ];
+  for (const [i, [at, first, second, gone]] of cases.entries()) for (const late of [false, true]) {
+    const s = await two(720 + i, begin);
+    const W = await s.press(first, second, late, at);
+    assert.deepEqual(all(W, gone), gone.map(() => "off the list"), at);
+    for (let n = 0; n < gone.length && s.mara.CORE.core.W.people.off.length; n++) { guests("putBack", s.mara.CORE.core.W.people.off.length - 1)(s.mara); await s.w.run(3000); }
+    await s.w.run(HEARD);
+    const again = await s.all(`${at}, put back`);
+    assert.deepEqual(all(again, gone), gone.map(() => (gone.length > 1 ? [...gone].sort().join(" ") : gone[0] === "Otto" ? "Otto Petra" : "Moya Nils")), `${at}: put back`);
+    if (gone === family) assert.deepEqual([personOf(again, "Jonas").allergy, personOf(again, "Klara").reply], ["sesame", "yes"], at);
+  }
+});
+
+test("a guest writes a note while they are moved to somebody else's invitation: the couple still have it", async () => {
+  for (const late of [false, true]) {
+    const s = await two(740, (p) => { invite("Abel")(p); invite("Berta")(p); });
+    const W = await s.is(), { id } = houseOf(W, "Abel"), to = houseOf(W, "Berta").id;
+    if (late) s.finn.nav.onLine = false;
+    guests("moveTo", personOf(W, "Abel").id, to)(s.finn);
+    await byLink(s, id, { note: "We land on Friday at nine." });
+    if (late) { await s.w.run(HOUR); s.finn.nav.onLine = true; s.finn.tell("online"); }
+    await s.w.run(HEARD);
+    const is = await s.all("the note");
+    assert.equal(where(is, "Abel"), "Abel Berta");
+    assert.match(houseOf(is, "Abel").ours ?? "", /We land on Friday at nine\./);
+  }
+});
+
+/** Whatever comes to two people who shuffle a few small invitations at the same time, with Undo in between, and one of them offline now and then. */
+test("whatever two of them do to a few invitations at the same time, whoever was invited is on the list or off it", async () => {
+  for (const seed of [751, 752, 753]) {
+    const s = await two(seed, (p) => { invite("Abel", "Berta", "Cosmo")(p); invite("Delia", "Enda")(p); invite("Gus")(p); invite("Hilda")(p); });
+    const { w } = s, { R } = w, any = <T>(l: readonly T[]): T => l[Math.floor(R() * l.length)]!, names = ["Abel", "Berta", "Cosmo", "Delia", "Enda", "Gus", "Hilda"];
+    const some = (p: Page) => {
+      p.wake("guests");
+      const { households, off } = p.CORE.core.W.people, near = households.filter((h) => h.people.some((x) => names.includes(x.first))), i = off.findIndex((x) => x.h.people.some((q) => names.includes(q.first)));
+      const h = near.length ? any(near) : null, other = any(near.filter((x) => x !== h)), who = h && any(h.people).id, does = any(["moveTo", "moveTo", "moveTo", "new", "removePerson", "removeHousehold", "addPerson", "putBack", "putBack", "undo", "undo", "redo"]);
+      if (does === "undo") p.G.Store.undo(); else if (does === "redo") p.G.Store.redo(); else if (does === "putBack") { if (i >= 0) p.G.Store.change("putBack", i); }
+      else if (h && does === "moveTo") { if (other) p.G.Store.change("moveTo", who, other.id); } else if (h && does === "new") p.G.Store.change("moveTo", who, "new");
+      else if (h) p.G.Store.change(does, does === "removePerson" ? who : h.id, ...(does === "addPerson" ? [{ first: any(["Otto", ""]) }] : []));
+    };
+    // From here on, and not before they were invited.
+    for (const p of [s.mara, s.finn]) p.CORE.core.drop();
+    for (let n = 0; n < 14; n++) {
+      const [a, b] = R() < 0.5 ? [s.mara, s.finn] : [s.finn, s.mara], away = R() < 0.3;
+      if (away) b.nav.onLine = false;
+      some(a); await w.run(400 * R()); some(b); if (R() < 0.5) some(b);
+      if (away) { await w.run(20_000); b.nav.onLine = true; b.tell("online"); }
+      await w.run(R() < 0.3 ? 1000 * R() : HEARD);
+      const W = await s.is();
+      for (const [at, X] of [["the rows", W], ["mara", s.mara.CORE.core.W], ["finn", s.finn.CORE.core.W]] as const) assert.deepEqual(names.filter((x) => where(X, x) === "nowhere"), [], `${seed}, round ${n}: ${at}`);
+    }
+    await w.run(200_000);
+    await s.all(`${seed}, in the end`);
+  }
+});
