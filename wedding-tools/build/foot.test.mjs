@@ -3,13 +3,13 @@ import test from "node:test";
 import { part } from "../engine.mjs";
 
 const ROOM = part("seating/room.js"), of = (name) => ROOM.match(new RegExp(`^const ${name} = .*(?:\\{\\n[\\s\\S]*?^\\};|;)$`, "m"))[0];
-const EDGES = 144, ALL_NAMES = 299, CLOSE = 40 + 70, ARRANGE = 187; // as in room.js. A letter is 8 wide here, so "Close" is 40
+const EDGES = 144, REST = 299, ALL_NAMES = 144, CLOSE = 40 + 70, ARRANGE = 187; // as in room.js. A letter is 8 wide here, so "Close" is 40
 
 /** The two at the left of the bar under the room, for a bar so wide in a window so wide: who is next, and the button that seats them. */
-const lead = ({ bar, window: innerWidth, name, words, waiting = [name], widest = words[0], tables = ["Oak", "Rowan"], still = "", bring = [] }) => new Function("innerWidth", "$", "S", "nowHH", "titleIn", "mates", "matesText", "keptStill", "inText", "leadW", "words", "wide", `"use strict";
+const lead = ({ bar, window: innerWidth, name, words, waiting = [name], widest = words[0], tables = ["Oak", "Rowan"], still = "", bring = [], bare = false }) => new Function("innerWidth", "$", "S", "nowHH", "titleIn", "mates", "matesText", "keptStill", "inText", "leadW", "words", "wide", `"use strict";
   const textW = (t) => t.length * 8, fitText = (l, w) => l.find((s) => textW(s) <= w) || l[l.length - 1], KEYED = 84;
   ${["removeWord", "barLess", "leadFits"].map(of).join("\n")}
-  return leadFits(words, wide, "");`)(innerWidth, () => ({ clientWidth: bar }), { open: null, tables }, () => name, String, () => bring.length ? bring : null, (l, w) => l.find((s) => s.length * 8 <= w) || l[l.length - 1], () => still, String, () => Math.max(...waiting.map((n) => Math.min(280, n.length * 8))), words, widest.length * 8 + 84);
+  leadFits.bare = ${bare}; return leadFits(words, wide, "");`)(innerWidth, () => ({ clientWidth: bar }), { open: null, tables }, () => name, String, () => bring.length ? bring : null, (l, w) => l.find((s) => s.length * 8 <= w) || l[l.length - 1], () => still, String, () => Math.max(...waiting.map((n) => Math.min(280, n.length * 8))), words, widest.length * 8 + 84);
 const nameOf = (f) => +/(?:max|min)-width:(\d+)px$/.exec(f.name)[1];
 
 test("with usual names the bar keeps every word and every width it has", () => {
@@ -19,11 +19,11 @@ test("with usual names the bar keeps every word and every width it has", () => {
 
 test("with long names the name and the button leave room for all that comes after them, with a table open and without", () => {
   const names = ["Anne-Marguerite Featherstonehaugh-Cholmondeley and six more", "Mary Murphy", "The people from the house beside the old mill"], tables = ["Oak", "The neighbours from Kilkenny", "Rowan"];
-  let looked = 0; for (let width = 901; width <= 2200; width += 7) for (const name of names) for (const table of tables) for (const still of ["", "Ballyhale House sets the tables in this room."]) {
-    const bar = width - (width > 1200 ? 330 : 120), long = `Seat ${name} at ${table}`, short = `Seat at ${table}`, f = lead({ bar, window: width, name, words: [long, short], widest: `Seat ${names[0]} at ${table}`, tables, still });
-    const open = (still ? 0 : "Remove table".length * 8) + CLOSE + (width > 1500 ? ARRANGE : 0), rest = Math.max(open, ALL_NAMES) + EDGES; looked++;
+  let looked = 0; for (let width = 901; width <= 2200; width += 7) for (const name of names) for (const table of tables) for (const still of ["", "Ballyhale House sets the tables in this room."]) for (const bare of [false, true]) {
+    const bar = width - (width > 1200 ? 330 : 120), long = `Seat ${name} at ${table}`, short = `Seat at ${table}`, f = lead({ bar, window: width, name, words: [long, short], widest: `Seat ${names[0]} at ${table}`, tables, still, bare });
+    const open = EDGES + (still ? 0 : "Remove table".length * 8) + CLOSE + (width > 1500 ? ARRANGE : 0), rest = Math.max(open, REST + (bare ? 0 : ALL_NAMES)); looked++;
     assert.ok(f.wide >= f.words.length * 8 + 84, "the words are on the button as a whole");
-    assert.ok(nameOf(f) + f.wide + rest <= bar + 1 || nameOf(f) === 64, `${width}: ${nameOf(f)} and ${f.wide} leave no room for ${rest} in ${bar}`);
+    assert.ok(nameOf(f) + f.wide + rest <= bar || nameOf(f) === 64, `${width}: ${nameOf(f)} and ${f.wide} leave no room for ${rest} in ${bar}`);
   }
   assert.ok(looked > 3000);
 });
