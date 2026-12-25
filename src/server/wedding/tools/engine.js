@@ -1875,10 +1875,10 @@ const NOTTHERE = /outfit|dress|suit|ring|invit|station|insur|honeymoon|licen[cs]
 const finder = (W) => { const by = new Map(W.people.households.flatMap((h) => h.people.map((p) => [p.id, { id: p.id, name: fullOf(h, p), out: p.reply === "no" }]))); Couple.seats(W.day).forEach((n, i) => by.set(PAIR[i], { id: PAIR[i], name: n, out: false })); return (id) => by.get(id) || null; };
 const fullOf = (h, p) => (p.first ? `${p.first} ${p.last}`.trim() : G.called(h, p)), nameOfId = (W, id) => finder(W)(id)?.name || "";
 const folk = (W) => {
-  const at = new Map(W.room.tables.flatMap((t) => t.seats.flatMap((id) => (id ? [[id, t.name]] : [])))), all = [...W.people.us.map((p, i) => ({ id: PAIR[i], name: Couple.seats(W.day)[i], ...p, reply: "yes", needs: null })), ...[...mayCome(W.people).values()].map(({ h, p }) => ({ ...p, name: fullOf(h, p) }))], name = new Map(all.map((p) => [p.id, p.name])), table = (p) => at.get(p.id) || null;
+  const at = new Map(W.room.tables.flatMap((t) => t.seats.flatMap((id) => (id ? [[id, t.name]] : [])))), all = [...W.people.us.map((p, i) => ({ id: PAIR[i], name: Couple.seats(W.day)[i], ...p, reply: "yes", needs: null })), ...[...mayCome(W.people).values()].map(({ h, p }) => ({ ...p, name: fullOf(h, p) }))], name = new Map(all.map((p) => [p.id, p.name])), table = (p) => at.get(p.id) || null, sure = new Set(all.filter((p) => p.reply === "yes").map((p) => p.id)); // on the sign stands who said yes, and so it is here: whoever hasn't answered may have a chair, but "dinner for 60" with 67 names beside it would make somebody count again
   return {
     food: all.filter((p) => p.diet || p.allergy).map((p) => ({ id: p.id, name: p.name, eats: [p.allergy, p.diet].filter(Boolean).join(", "), allergy: !!p.allergy, table: table(p) })), needs: all.filter((p) => p.needs).map((p) => ({ id: p.id, name: p.name, needs: p.needs, table: table(p) })),
-    tables: W.room.tables.filter((t) => t.seats.some(Boolean)).map((t) => ({ id: t.id, name: t.name, who: t.seats.filter(Boolean).map((id) => name.get(id)).filter(Boolean) })), noChair: at.size > 2 ? all.filter((p) => p.reply === "yes" && !at.has(p.id)).map((p) => p.name) : [],
+    tables: W.room.tables.filter((t) => t.seats.some((id) => sure.has(id))).map((t) => ({ id: t.id, name: t.name, ids: t.seats.filter((id) => sure.has(id)), who: t.seats.filter((id) => sure.has(id)).map((id) => name.get(id)) })), noChair: at.size > 2 ? all.filter((p) => p.reply === "yes" && !at.has(p.id)).map((p) => p.name) : [],
   };
 };
 
@@ -1907,7 +1907,7 @@ const workOut = (W) => {
 /* What goes along when somebody moves this one and what comes after it: up to the next hour that others were told, which is the ceremony, the evening guests, or the end of the night. Those stay, and so does what hangs on the evening guests */
 const behind = (D, id) => { const i = D.list.findIndex((x) => x.id === id), l = D.list.slice(i + 1), end = l.findIndex((x) => ["ceremony", "evening", "last"].includes(x.id)); return i < 0 ? [] : l.slice(0, end < 0 ? l.length : end).filter((x) => !x.fixed && (x.on !== "evening" || D.list[i].on === "evening")).map((x) => x.id); };
 /* "Drinks are at 3:15", "Flowers arrive at 10 o'clock": the thing with its hour, as the start of a sentence. Their own words are taken as they are: "Granny's lift is at 1 o'clock", "Collect the rings at noon" */
-const DOING = /^(?:collect|pick|bring|set|put|call|take|get|light|meet|leave|go|check|give|ring|move|hand|tell|drop|open|close|start|serve|cut|turn|pack|feed|walk|drive|order|on to) | (?:gets?|arrives?|leaves?|goes|collects?|brings?|picks?|sets?|takes?|drives?|meets?|is|are|comes?|begins?|starts?|ends?) /i, PLENTY = ["flowers", "guests", "photos", "drinks", "speeches", "evening"];
+const DOING = /^(?:collect|pick|bring|set|put|call|take|get|light|meet|leave|go|check|give|ring|move|hand|tell|drop|open|close|start|serve|cut|turn|pack|feed|walk|drive|order|on to) | (?:gets?|arrives?|leaves?|goes|collects?|brings?|picks?|sets?|takes?|drives?|meets?|is|are|comes?|begins?|starts?|ends?|needs?|wants?|has|have|will|must|can|sings?|plays?|reads?|says?|speaks?|calls?|rings?|gives?|tells?|opens?|closes?|turns?|moves?|helps?|walks?|waits?|eats?|does|do|makes?|puts?|lights?|cuts?|serves?|drops?|hands?|checks?|sits?|stands?) /i, PLENTY = ["flowers", "guests", "photos", "drinks", "speeches", "evening"];
 const isMany = (x) => (x.own || x.the === x.what ? /[^su'’]s$/i.test(x.what) && !/^(?:the |a |an )?\S+['’]s /i.test(x.what) : PLENTY.includes(x.id)), isAt = (x, m = x.at) => { const verb = !x.own && x.the !== x.what || x.id === "dress" ? (x.what === OF.get(x.id).what ? OF.get(x.id).is || "" : "") : DOING.test(`${x.what} `) ? "" : isMany(x) ? "are" : "is"; return `${x.what}${verb && " " + verb} at ${spoken(m)}`; };
 
 /* ---------- on the day ---------- */
@@ -1923,10 +1923,10 @@ const onDay = (W, ask, who = null) => {
 const saidBy = (D) => (D.late && D.late.who && D.given.find((g) => g.id === D.late.who)?.name) || "", sheetOf = (W, id) => {
   const D = dayOf(W), to = D.given.find((g) => g.id === id); if (!to) return null; const { day } = W, people = W.people.households.flatMap((h) => h.people.map((p) => [p.id, h, p])), firsts = new Map(); for (const [, , p] of people) if (p.first && p.reply !== "no") firsts.set(G.fold(p.first), (firsts.get(G.fold(p.first)) || 0) + 1); for (const n of Couple.named(day)) firsts.set(G.fold(n), (firsts.get(G.fold(n)) || 0) + 1);
   const cut = new Map(people.map(([id, h, p]) => [id, p.first && p.last ? `${p.first} ${[...p.last][0].toUpperCase()}.` : G.called(h, p)])), first = new Map(people.map(([id, h, p]) => [id, p.first && firsts.get(G.fold(p.first)) < 2 ? p.first : cut.get(id)])); Couple.seats(day).forEach((n, i) => { cut.set(PAIR[i], n); first.set(PAIR[i], n); });
-  const goes = (k) => !D.without.includes(k), at = new Map(W.room.tables.map((t) => [t.id, t.seats]));
+  const goes = (k) => !D.without.includes(k);
   return {
     v: 1, to: { name: first.get(id) || to.name }, title: Couple.guest(day), couple: Couple.known(day) ? [...day.couple] : null, day: day.day, place: day.place || "", where: day.where || "", late: D.late && { from: D.late.from, by: D.late.by, ...(saidBy(D) && { who: first.get(D.late.who) || saidBy(D) }) }, dinner: { n: D.dinner.n, children: D.dinner.children }, later: { n: D.later.n },
-    food: goes("food") ? D.food.map(({ id, eats, allergy, table }) => ({ name: cut.get(id), eats, allergy, table: goes("tables") ? table : null })) : [], needs: goes("food") ? D.needs.map(({ id, needs, table }) => ({ name: cut.get(id), needs, table: goes("tables") ? table : null })) : [], tables: goes("tables") ? D.tables.map((t) => ({ name: t.name, who: at.get(t.id).map((id) => cut.get(id)).filter(Boolean) })) : [], calls: D.calls.map(({ name, who, phone, id }) => ({ name, who, phone, id })),
+    food: goes("food") ? D.food.map(({ id, eats, allergy, table }) => ({ name: cut.get(id), eats, allergy, table: goes("tables") ? table : null })) : [], needs: goes("food") ? D.needs.map(({ id, needs, table }) => ({ name: cut.get(id), needs, table: goes("tables") ? table : null })) : [], tables: goes("tables") ? D.tables.map((t) => ({ name: t.name, who: t.ids.map((id) => cut.get(id)) })) : [], calls: D.calls.map(({ name, who, phone, id }) => ({ name, who, phone, id })),
     list: D.list.map((x) => ({ id: x.id, at: x.at, plan: x.plan, late: x.late, long: x.long, end: x.end, usual: x.usual, fixed: x.fixed, what: x.what, where: x.where, who: x.who.filter((p) => !p.out).map((p) => first.get(p.id)), mine: x.who.some((p) => p.id === id), note: x.note, call: x.book?.who && x.book.phone ? { who: x.book.who, phone: x.book.phone } : null, n: x.n, done: x.done })),
   };
 };
@@ -1968,6 +1968,7 @@ return { of, dayOf, nowOf, sheetOf, textOf, faults, tidied, mended, onDay, usual
      sharing     give(id, on, name)  id: a guest, or one of the couple. name: for somebody who isn't on the list, with an id from newOwn()      take(id)      along("tables" | "food", true | false)  whether that goes along to who has it
      on the day  done(id, m | null)      late({ from, by } | null)
    said(was, is)        the sentence for what came from the page of whoever has it. null: nothing one would tell
+   move(S, "ceremony", m, "alone")   only the ceremony, or the evening, gets another hour. Without "alone" all that hangs on it goes along
    movedWith(was, is)   how many things have another time, when another tool changed the hour
    lasts(n)             "30 minutes", "an hour and 30 minutes" */
 const { CHANGE, said, movedWith, newOwn, lasts } = (() => {
@@ -1991,12 +1992,12 @@ const newOwn = () => { const c = globalThis.crypto; if (c.randomUUID) return `wr
 const movedWith = (was, is) => { const old = new Map(dayOf(was).list.map((x) => [x.id, x.plan])); return dayOf(is).list.filter((x) => !onItsOwn(x.id) && old.has(x.id) && old.get(x.id) !== x.plan).length; };
 
 const CHANGE = {
-  hour: (S, which, m) => {
+  hour: (S, which, m, alone = false) => {
     if (!onItsOwn(which) || !minute(m)) return null; const [key, when] = which === "ceremony" ? ["at", "day"] : ["eveningAt", "evening"], words = hourWords(m, when, S.day[key]); if (!words || hourOf(S.day[key], when) === m) return null;
-    const was = { ...S, day: { ...S.day } }; S.day[key] = words; const n = movedWith(was, { ...S }); return `${which === "ceremony" ? "The ceremony is" : "The evening guests come"} at ${spoken(m)} now${n ? `, so ${many(n)} moved with ${which === "ceremony" ? "it" : "them"}` : ""}.`;
+    const was = { ...S, day: { ...S.day } }, D = now(S); S.day[key] = words; if (alone) for (const x of D.list) if (!onItsOwn(x.id)) { const N = now({ ...S }), y = inDay(N, x.id); if (y && y.plan !== x.plan) set(S, x.id, at(S, N, x.id, x.plan)); } const n = alone ? 0 : movedWith(was, { ...S }); return `${which === "ceremony" ? "The ceremony is" : "The evening guests come"} at ${spoken(m)} now${n ? `, so ${many(n)} moved with ${which === "ceremony" ? "it" : "them"}` : alone ? ", and everything else stays" : ""}.`;
   },
   move: (S, id, m, after = false) => {
-    if (onItsOwn(id)) return CHANGE.hour(S, id, m); const D = now(S), x = inDay(D, id), by = x && minute(m) ? m - x.plan : 0; if (!by || !set(S, id, at(S, D, id, m))) return null;
+    if (onItsOwn(id)) return CHANGE.hour(S, id, m, after === "alone"); const D = now(S), x = inDay(D, id), by = x && minute(m) ? m - x.plan : 0; if (!by || !set(S, id, at(S, D, id, m))) return null;
     return `${isAt(x, m)} now${along(after ? shift(S, D, behind(D, id), by) : 0)}.`;
   },
   long: (S, id, minutes, after = false) => {
@@ -2143,7 +2144,7 @@ const filled = (W, left) => {
 const CODE = /<[/\w]/, odd = (g, m) => filled(joined(g, m, roomOf()), 3);
 const joined = (g, m, room) => settle({ rev: 0, day: dayIn(g, m.cur), people: peopleIn(g), money: moneyIn(m), room, run: Run.NONE });
 const ALL = {
-  mara: () => joined(G.WEDDINGS.mara(), M.WEDDINGS.mara(), maraRoom()),
+  mara: () => ({ ...joined(G.WEDDINGS.mara(), M.WEDDINGS.mara(), maraRoom()), run: { ...Run.NONE, list: [["flowers", "p3"], ["dress", "p3"], ["guests", "p72"], ["photos", "p3"], ["tables", "p72"], ["speeches", "p72"], ["cut", "p3"]].map(([id, who]) => ({ id, who: [who] })) } }), // on the day Aoife, her sister, and Liam, his best man, look after these
   empty: () => joined(G.WEDDINGS.empty(), M.WEDDINGS.empty(), roomOf()),
   building: () => joined(G.WEDDINGS.building(), M.WEDDINGS.three(), roomOf()),
   big: () => { const m = M.WEDDINGS.sixty(); m.budget = 9000000; m.costs.unshift(M.WEDDINGS.mara().costs.find((c) => c.id === "dinner")); return filled(joined(G.WEDDINGS.big(), m, roomOf(29)), 12); },

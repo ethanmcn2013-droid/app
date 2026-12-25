@@ -7,6 +7,7 @@
      sharing     give(id, on, name)  id: a guest, or one of the couple. name: for somebody who isn't on the list, with an id from newOwn()      take(id)      along("tables" | "food", true | false)  whether that goes along to who has it
      on the day  done(id, m | null)      late({ from, by } | null)
    said(was, is)        the sentence for what came from the page of whoever has it. null: nothing one would tell
+   move(S, "ceremony", m, "alone")   only the ceremony, or the evening, gets another hour. Without "alone" all that hangs on it goes along
    movedWith(was, is)   how many things have another time, when another tool changed the hour
    lasts(n)             "30 minutes", "an hour and 30 minutes" */
 const { CHANGE, said, movedWith, newOwn, lasts } = (() => {
@@ -30,12 +31,12 @@ const newOwn = () => { const c = globalThis.crypto; if (c.randomUUID) return `wr
 const movedWith = (was, is) => { const old = new Map(dayOf(was).list.map((x) => [x.id, x.plan])); return dayOf(is).list.filter((x) => !onItsOwn(x.id) && old.has(x.id) && old.get(x.id) !== x.plan).length; };
 
 const CHANGE = {
-  hour: (S, which, m) => {
+  hour: (S, which, m, alone = false) => {
     if (!onItsOwn(which) || !minute(m)) return null; const [key, when] = which === "ceremony" ? ["at", "day"] : ["eveningAt", "evening"], words = hourWords(m, when, S.day[key]); if (!words || hourOf(S.day[key], when) === m) return null;
-    const was = { ...S, day: { ...S.day } }; S.day[key] = words; const n = movedWith(was, { ...S }); return `${which === "ceremony" ? "The ceremony is" : "The evening guests come"} at ${spoken(m)} now${n ? `, so ${many(n)} moved with ${which === "ceremony" ? "it" : "them"}` : ""}.`;
+    const was = { ...S, day: { ...S.day } }, D = now(S); S.day[key] = words; if (alone) for (const x of D.list) if (!onItsOwn(x.id)) { const N = now({ ...S }), y = inDay(N, x.id); if (y && y.plan !== x.plan) set(S, x.id, at(S, N, x.id, x.plan)); } const n = alone ? 0 : movedWith(was, { ...S }); return `${which === "ceremony" ? "The ceremony is" : "The evening guests come"} at ${spoken(m)} now${n ? `, so ${many(n)} moved with ${which === "ceremony" ? "it" : "them"}` : alone ? ", and everything else stays" : ""}.`;
   },
   move: (S, id, m, after = false) => {
-    if (onItsOwn(id)) return CHANGE.hour(S, id, m); const D = now(S), x = inDay(D, id), by = x && minute(m) ? m - x.plan : 0; if (!by || !set(S, id, at(S, D, id, m))) return null;
+    if (onItsOwn(id)) return CHANGE.hour(S, id, m, after === "alone"); const D = now(S), x = inDay(D, id), by = x && minute(m) ? m - x.plan : 0; if (!by || !set(S, id, at(S, D, id, m))) return null;
     return `${isAt(x, m)} now${along(after ? shift(S, D, behind(D, id), by) : 0)}.`;
   },
   long: (S, id, minutes, after = false) => {

@@ -9,6 +9,22 @@ const mara = (day = {}) => { const W = Run.of(WEDDINGS.mara()); return { ...W, d
 const does = (W, op, ...a) => { const S = { ...W, run: structuredClone(W.run), day: { ...W.day } }, said = Run.CHANGE[op](S, ...a); same(Run.faults(S.run), []); return [said ? S : W, said]; };
 const all = (W, ...l) => l.reduce((N, [op, ...a]) => { const [S, said] = does(N, op, ...a); assert.ok(said, `${op} ${a.join(" ")} says nothing`); return S; }, W);
 
+test("the ceremony alone: everything else stays where it was, and one word brings it back to usual", () => {
+  const W0 = mara(), was = times(W0), [W, said] = does(W0, "move", "ceremony", h(14, 30), "alone"), is1 = times(W); is(said, "The ceremony is at 2:30 now, and everything else stays."); is(is1.ceremony, "2:30");
+  for (const id of Object.keys(was)) if (id !== "ceremony") is(is1[id], was[id], id); const [B] = does(W, "move", "ceremony", h(14), "alone"); same(times(B), was); same(B.run.list, W0.run.list, "and nothing of it is left behind");
+  const [E, late] = does(W0, "move", "evening", h(20, 30), "alone"); is(late, "The evening guests come at 8:30 now, and everything else stays."); is(times(E).dance, was.dance); const [C] = does(W0, "move", "ceremony", h(14, 30)); is(times(C).drinks === was.drinks, false, "without the word they go along");
+});
+test("a thing that is a sentence already gets no second verb", () => {
+  const says = (typed) => does(mara(), "add", Run.readLine(mara(), typed), "wr-1")[1];
+  is(says("Granny needs a lift at 1, and Rob takes her"), "Granny needs a lift at 1 o'clock."); is(says("Choir sings at 3"), "Choir sings at 3 o'clock."); is(says("Mum has the rings at 1"), "Mum has the rings at 1 o'clock.");
+  is(says("Granny's lift at 1, Rob"), "Granny's lift is at 1 o'clock."); is(says("Sparklers at 10"), "Sparklers are at 10 o'clock."); is(says("Photo of the four at 3"), "Photo of the four is at 3 o'clock."); is(says("Tea and coffee at 11"), "Tea and coffee is at 11 o'clock.");
+});
+test("only who said yes stands at a table, as on the sign, and what anybody can't eat stays complete", () => {
+  const W = all(mara(), ["give", "p3", "2026-07-16"]), D = Run.dayOf(W), s = Run.sheetOf(W, "p3"), n = s.tables.reduce((k, x) => k + x.who.length, 0), people = W.people.households.flatMap((x) => x.people);
+  is(n, D.dinner.n - D.noChair.length); is(D.dinner.waiting > 0, true); const p = people.find((q) => q.reply === "yes" && q.first && W.room.tables.some((x) => x.seats.includes(q.id))), own = `${p.first} ${p.last[0]}.`, count = (o) => o.tables.reduce((k, x) => k + x.who.filter((w) => w === own).length, 0), was = count(s);
+  p.reply = null; p.allergy = "sesame"; const o = Run.sheetOf(structuredClone(W), "p3"); is(count(o), was - 1); is(o.food.some((q) => q.name === own && /sesame/.test(q.eats)), true, "an allergy is never left out");
+  for (const x of W.room.tables[1].seats) { const q = people.find((k) => k.id === x); if (q) q.reply = null; } is(Run.sheetOf(structuredClone(W), "p3").tables.some((x) => x.name === W.room.tables[1].name), false, "a table nobody has said yes for");
+});
 test("a second half that only says who isn't part of the name", () => {
   const W = mara(), of = (x) => { const r = Run.readLine(W, x); return [r.what, r.who.map((id) => (id === PAIR[1] ? "Finn" : W.people.households.flatMap((y) => y.people).find((p) => p.id === id).first)), r.at]; };
   for (const [x, ...is1] of [["Granny needs a lift at 1, and Rob takes her", "Granny needs a lift", ["Rob"], h(13)], ["Granny needs a lift, Rob takes her", "Granny needs a lift", ["Rob"], null], ["Granny needs a lift at 1 and Rob takes her", "Granny needs a lift", ["Rob"], h(13)], ["Granny needs a lift, Rob will drive her at 1", "Granny needs a lift", ["Rob"], h(13)], ["Flowers to the church at 11, Aoife brings them", "Flowers to the church", ["Aoife"], h(11)], ["Chairs to the garden at 12. Liam and Finn carry them", "Chairs to the garden", ["Liam", "Finn"], h(12)], ["Presents to the car, Aoife looks after it", "Presents to the car", ["Aoife"], null],

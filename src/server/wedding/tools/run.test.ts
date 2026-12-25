@@ -44,11 +44,11 @@ const steps = (was: Wedding, is: Wedding, old = false): Step[] => {
 };
 type Given = readonly { p: Wedding["people"]["households"][number]["people"][number]; last: string }[];
 
-/** `onTheDay`: today is their wedding day. */
+/** `onTheDay`: today is their wedding day. In the sample somebody looks after a few things already; here nobody has touched the run sheet yet. */
 async function wedding({ onTheDay = false, run }: { onTheDay?: boolean; run?: (guests: Given) => Partial<RunPart> } = {}) {
   const { db, client, cleanup } = await kit.seeded();
   after(cleanup);
-  const W = example("mara"), now = noon(onTheDay ? W.day.day! : W.day.today);
+  const W: Wedding = { ...example("mara"), run: rows.NO_RUN }, now = noon(onTheDay ? W.day.day! : W.day.today);
   await kit.asProject(db, kit.ONE, W);
   await kit.putWedding(db, kit.ONE, W, now);
   const read = () => kit.weddingIn(db, kit.ONE, "mara", now), guests = W.people.households.flatMap((h) => h.people.filter((p) => p.first && p.last && p.reply === "yes").map((p) => ({ p, last: p.last })));
