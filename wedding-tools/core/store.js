@@ -7,7 +7,7 @@
      Core.told(t, said)          the number the venue was told (venue.js). No step either, and in every older version too
      Core.load(made, how)        another wedding, in all three. A step like any other. Only in the demo
      Core.on(f)                  f(why) after all of these, and after a change made in another window. why.before: the wedding as it was, for followed()
-     Core.met(is, D, tells, known, unsaved)    what somebody else has changed, out of the server's (net.js). No step either, and in every older and newer version too
+     Core.met(is, D, tells, known, unsaved, typed)    what somebody else has changed, out of the server's (net.js). No step either, and in every older and newer version too. unsaved: the presses that weren't on the server before it, and whether they are now. typed: the sums they typed for all of it (budgetedBy, in mend.js)
      Core.say(text, refused)     a few words beside Undo, for a while, in whichever tool is up. why.kind is "say" then, and nothing has changed. refused, without words: what they pressed can't be done, and why stands there for good (shut, in line.js)
    A step: { part, at, text, said, far, was, again, op, a, keep }. part: guests, money or seating. at: the screen it was done on. said: the whole sentence, when text is only what the step is called ("Orla and Tom at
    Rowan"). far: the sentence with the names in it, for the other parts, when text has none. keep: the old quarters, and only those that changed. when: when it was done. quiet: Money only looks at it, see look(). load, name, top: the wedding that was open before */
@@ -87,11 +87,11 @@ const Core = (() => {
      did it (onto, in mend.js). Whoever has two chairs in one of them then keeps the new one. A step that nothing is left of goes: the other one has done the same, or has taken away what it was about. tells(was, is): what the tools are told */
   const LEFT = { money: (q) => asTyped({ money: q }).money, room: (q) => omit(q, ["offer", "mine", "did", "queue", "every", "freed"]) }, empty = (h) => Object.entries(h.keep).every(([k, q]) => { const f = LEFT[k] || ((q) => q); return q === W[k] || alike(f(q), f(W[k])); });
   const twice = (R) => { const l = R.tables.flatMap((t) => t.seats.filter(Boolean)); return new Set(l).size < l.length; }, typedAt = (W) => Math.max(0, ...W.money.costs.map((c) => +c.typed || 0)); // a price says after which change it was typed. The other one counts from another number
-  /* A step that typed a whole sum: the budget, their own money, what somebody gives, or that they give nothing after all. When the other one has changed that sum while this step wasn't on the server yet (unsaved), then nobody here can say how much of
+  /* A step that typed a whole sum: the budget, their own money, what somebody gives, or that they give nothing after all. When the server has put it together with what the other one did to that sum (unsaved has it, with true), then nobody here can say how much of
      what is different now is theirs. Half of the one and half of the other would be a sum that nobody has typed. So it is as it stands now, and nothing is left of the step. For the steps before it, what is new is then what has become of the wedding as
      it was before that step. So it is too with a step that they could do again, when the other one has typed that sum since (typed, as in budgetedBy) */
   const WHOLE = { setBudget: false, weGive: false, gives: true, unhelp: true }, theirs = (h, m, n, unsaved, typed) => {
-    if (!(h.op in WHOLE) || !h.keep.money || m === n) return false; const x = budgeted(m, n).l[0], id = h.a?.[0], mine = !!h.press && !!unsaved?.has(h.press); if (!x) return false;
+    if (!(h.op in WHOLE) || !h.keep.money || m === n) return false; const x = budgeted(m, n).l[0], id = h.a?.[0], mine = unsaved?.get(h.press) === true; if (!x) return false;
     if (!WHOLE[h.op]) return (mine || typed.some((t) => t === "budget" || t === "own")) && !!(x.own || x.none); if (x.gives?.[id]) return mine || typed.includes(id);
     const low = (t) => t.trim().toLowerCase(), name = [h.keep.money, m].flatMap((q) => q.people).find((p) => p.id === id)?.name; return !!name && Object.keys(x.gives || {}).some((g) => low(x.names[g]) === low(name)); // whoever was taken off and written down again has another id
   };
