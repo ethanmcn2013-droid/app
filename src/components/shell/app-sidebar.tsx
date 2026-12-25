@@ -212,12 +212,15 @@ type First = { now: SidebarFirst | null } | { later: Promise<SidebarFirst | null
  * once they do. Until this is there the children draw as they do without it.
  */
 function Said({ by, segment, children }: { by: First; segment: string | null; children: (said: SidebarFirst | null) => ReactNode }) {
-  return <Suspense fallback={children(null)}><Heard by={by} segment={segment}>{children}</Heard></Suspense>;
+  const as = (said: SidebarFirst | null) => children(said && said.segment === segment ? said : null);
+  // Without a boundary: the server may send what is in one behind the first
+  // picture, even when it is ready.
+  if (!by || "now" in by) return as(by && by.now);
+  return <Suspense fallback={children(null)}><Heard later={by.later}>{as}</Heard></Suspense>;
 }
 
-function Heard({ by, segment, children }: Parameters<typeof Said>[0]) {
-  const said = by && ("now" in by ? by.now : use(by.later));
-  return children(said && said.segment === segment ? said : null);
+function Heard({ later, children }: { later: Promise<SidebarFirst | null>; children: (said: SidebarFirst | null) => ReactNode }) {
+  return children(use(later));
 }
 
 export function AppSidebar({

@@ -93,10 +93,10 @@ async function ActiveProjectRuntime({ children }: { children: React.ReactNode })
  * The wedding's name, its colour and its three rows belong to the first
  * picture: what comes a moment later moves what stands. The page asks for the
  * same first and has it from there, so this costs one short query. A database
- * that is slow to answer holds nobody up: then the frame goes out without it,
- * and it comes behind.
+ * that is slow to answer holds nobody up for long: then the frame goes out
+ * without it, and it comes behind.
  */
-const FIRST_PICTURE_MS = 100;
+const FIRST_PICTURE_MS = 200;
 async function inFirstPicture<T>(answer: Promise<T> | null): Promise<{ now: T } | { later: Promise<T> } | null> {
   if (!answer) return null;
   let timer: ReturnType<typeof setTimeout> | undefined;
