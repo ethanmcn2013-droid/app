@@ -31,3 +31,14 @@ export function WeddingCard({ wedding, counts }: { wedding: HomeWedding; counts:
     </section>
   );
 }
+
+/** Its place while Home is on its way, with three lines as long as they mostly are. */
+export function WeddingCardWait() {
+  return (
+    <div className={styles.card}>
+      <ol className={styles.steps} data-waits="">
+        {[244, 442, 60].map((width) => <li key={width}><span className={styles.step}><span className={styles.bone} style={{ width }} /></span></li>)}
+      </ol>
+    </div>
+  );
+}

@@ -127,6 +127,17 @@
   color: var(--v3-text-2);
 }
 
+/* While Home is on its way. */
+.steps[data-waits] .step { cursor: default; }
+.steps[data-waits] .step::after { visibility: hidden; }
+
+.bone {
+  height: 12px;
+  max-width: 100%;
+  border-radius: 999px;
+  background: var(--v3-sunken);
+}
+
 @media (max-width: 1279px) {
   .card { min-height: 0; padding: 16px 20px; }
   .day { padding: 0 24px 0 0; margin-right: 24px; }
@@ -141,6 +152,8 @@
 @media (max-width: 640px) {
   .card { flex-direction: column; padding: 8px 16px; }
   .day { width: auto; margin: 0; padding: 8px 0 12px; border-right: 0; border-bottom: 1px solid var(--v3-border); }
+  /* The replies take two lines here. */
+  .steps[data-waits] li:nth-child(2) .step { min-height: 64px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
