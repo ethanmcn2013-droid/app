@@ -377,7 +377,7 @@ const VIEW = (() => {
   /* What stands under the form is one piece: is it in time, and whose money it is. It makes room for the form, and comes up again behind it, all together (data-piece, motion.js) */
   const budgetPane = (S, f) => {
     const g = givers(S);
-    return `<div class="pane one" data-k="pane-who" data-fly="pane-who" data-turn="side" data-scroll><header><h2>Your budget</h2>${closeBtn("Your budget")}</header>${UI.money ? moneyEl(S, f) : `<p class="two inout" data-k="inout"${part("inout")}>${btn("Add to it", "money:in", { icon: "plus" })}${f.budget ? btn("Take out of it", "money:out", { icon: "minus" }) : ""}</p>`}
+    return `<div class="pane one" data-k="pane-who" data-fly="pane-who" data-turn="side" data-scroll><header><h2>Your budget</h2>${/* on a phone this page lies over the sum, so what all of it comes to stands here as well */ inPages() && f.budget != null ? `<b class="whole1">${eu(f.budget, "budget", "whole1")}</b>` : ""}${closeBtn("Your budget")}</header>${UI.money ? moneyEl(S, f) : `<p class="two inout" data-k="inout"${part("inout")}>${btn("Add to it", "money:in", { icon: "plus" })}${f.budget ? btn("Take out of it", "money:out", { icon: "minus" }) : ""}</p>`}
       <div class="below" data-k="below" data-fly="below" data-quiet data-piece>${timeEl(S, f)}<section class="givers" data-k="givers" data-fly="givers" data-quiet>${giverEl(S, f, "us", g.us)}${g.others.map((x) => giverEl(S, f, x.id, x)).join("")}</section>${coinsEl(S, "who-c")}</div></div>`;
   };
   const printPane = (S) => {
