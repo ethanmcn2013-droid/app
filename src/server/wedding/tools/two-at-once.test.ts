@@ -689,6 +689,64 @@ test("both type the same sum, or one of them says that somebody gives nothing af
   assert.deepEqual(budgetIn(await s.all("Undo of what she did before")), { ...AS_IT_WAS, budget: 26_000, own: 19_000 });
 });
 
+test("one gives a cost to somebody else and the first ones keep something, the other one corrects what was paid to them: it is said once, with the first ones", async () => {
+  const swap = on("Flowers", "swap", { who: "Petal & Co", amount: euro(1500), kept: euro(245) }), paidOne = (W: Wedding) => W.money.costs.filter((c) => c.name === "Flowers").flatMap((c) => c.pays).find((p) => p.paid)!.id;
+  const lines = (W: Wedding) => W.money.costs.filter((c) => c.name === "Flowers").map((c) => ({ who: c.who, state: c.state, kept: c.kept ?? null, paid: c.pays.filter((p) => p.paid).map((p) => [p.paid, p.amount, p.parts.map((x) => [W.money.people.find((y) => y.id === x.from)?.name, x.amount])]), back: (c.backTo ?? []).map((x) => [W.money.people.find((y) => y.id === x.from)?.name, x.amount]) }));
+  for (const [i, [what, correct]] of ([
+    ["the day", (p: Page) => money("payDay", paidOne(p.CORE.core.W), "2026-05-01")(p)],
+    ["who paid", (p: Page) => money("payer", paidOne(p.CORE.core.W), null, "Aunt Rose")(p)],
+    ["how much", (p: Page) => money("paySum", paidOne(p.CORE.core.W), euro(320))(p)],
+  ] as [string, Press][]).entries()) {
+    // As it comes out when the one has heard of the other: first what was paid, and then somebody else.
+    const s = await two(860 + i); correct(s.finn); await s.w.run(HEARD); swap(s.mara); await s.w.run(HEARD);
+    const after = await s.all(what), is = lines(after), sums = budgetIn(after);
+    assert.deepEqual(is.map((c) => [c.who, c.state, c.kept, c.paid.length]), [["Petal & Co", "agreed", null, 0], ["Wild Stem", "cancelled", euro(245), 1]], what);
+    const n = await two(863); swap(n.mara); await n.w.run(HEARD); const only = await n.all("nothing corrected"), alone = [lines(only), budgetIn(only)];
+    for (const turned of [false, true]) for (const late of [false, true]) {
+      const o = await two(864 + i), way = `${what}, ${turned ? "corrected first" : "somebody else first"}${late ? ", an hour later" : ""}`, W = await o.press(turned ? (p) => correct(p) : swap, turned ? swap : correct, late, way, SAVED);
+      assert.deepEqual([lines(W), budgetIn(W)], [is, sums], way);
+      // Whoever corrected it takes that back, and then it is with them as it was.
+      undoMoney(turned ? o.mara : o.finn); await o.w.run(HEARD);
+      const U = await o.all(`${way}, and Undo`);
+      assert.deepEqual([lines(U), budgetIn(U)], alone, `${way}, and Undo`);
+    }
+  }
+});
+
+test("both change what a cost is, in different ways: the last price counts, as a whole", async () => {
+  const price = (name: string, n: number | null) => on(name, "price", n === null ? null : euro(n)), heads = (n: number) => on("Dinner and drinks", "heads", euro(n), euro(40)), is = (c: Cost) => ({ price: c.open ? null : c.head ? "for each" : c.amount, each: c.head?.adult ?? null, state: c.state, paid: c.pays.filter((p) => p.paid).reduce((n, p) => n + p.amount, 0) });
+  const flowers = { each: null, state: "agreed", paid: euro(300) }, dinner = { state: "agreed", paid: euro(1000) };
+  const cases: [string, string, Press, Press, unknown][] = [
+    ["no price, and then one", "Flowers", price("Flowers", null), price("Flowers", 1500), { ...flowers, price: euro(1500) }],
+    ["one, and then no price", "Flowers", price("Flowers", 1500), price("Flowers", null), { ...flowers, price: null }],
+    ["one for all of it, and then for each person", "Dinner and drinks", price("Dinner and drinks", 9000), heads(90), { ...dinner, price: "for each", each: euro(90) }],
+    ["for each person, and then one for all of it", "Dinner and drinks", heads(90), price("Dinner and drinks", 9000), { ...dinner, price: euro(9000), each: null }],
+    ["no price, and then for each person", "Dinner and drinks", price("Dinner and drinks", null), heads(90), { ...dinner, price: "for each", each: euro(90) }],
+  ];
+  for (const [i, [what, name, first, then, after]] of cases.entries()) for (const late of [false, true]) {
+    // Something is paid already, and it is Finn who has paid it, so what Mara takes back can only be her price.
+    const s = await two(870 + i), at = `${what}${late ? ", an hour later" : ""}`; on("Dinner and drinks", "paidIn", { amount: euro(1000) })(s.finn); await s.w.run(HEARD);
+    assert.deepEqual(is(costOf(await s.press(first, then, late, at, SAVED), name)), after, at);
+    undoMoney(s.mara); await s.w.run(HEARD);
+    assert.deepEqual(is(costOf(await s.all(`${at}, and she takes hers back`), name)), after, `${at}, and she takes hers back`);
+  }
+});
+
+test("somebody has paid before their money came, and both add to the budget: no more of it has come than before", async () => {
+  // Finn's parents have paid 1,000 of the 3,000 that they give, so 2,000 are still to come.
+  const day = `${PARENTS}, 2026-09-01`, pays = on("Venue hire", "paidIn", { amount: euro(1000), name: PARENTS }), toCome = { ...AS_IT_WAS, [day]: 2000 };
+  for (const [i, [what, first, then, more]] of ([
+    ["both add something", from("Aunt Rose", 1000), ownMoney(500), { budget: 26_000, own: 18_000, "Aunt Rose": 1000 }],
+    ["one of them types a sum", giver(MAM, "gives", euro(5000)), ownMoney(500), { budget: 26_000, own: 18_000, [MAM]: 5000 }],
+  ] as [string, Press, Press, Record<string, unknown>][]).entries()) for (const late of [false, true]) {
+    const s = await two(880 + i, pays), at = `${what}${late ? ", an hour later" : ""}`;
+    assert.deepEqual(budgetIn(await s.press(first, then, late, at, SAVED)), { ...toCome, ...more }, at);
+    undoMoney(s.finn); await s.w.run(HEARD); undoMoney(s.mara); await s.w.run(HEARD);
+    const { [day]: come, ...rest } = budgetIn(await s.all(`${at}, and both take it back`)), { [day]: _, ...before } = AS_IT_WAS;
+    assert.deepEqual([rest, [2000, 3000].includes(come as number)], [before, true], `${at}, and both take it back: ${String(come)}`); // 3,000 with 1,000 paid is 2,000 to come as well
+  }
+});
+
 test("an open page from the release before gives a cost to somebody else: what was paid to the first ones comes back, or stays with them", async () => {
   for (const kept of [0, 50_000]) {
     const s = await two(851), W0 = asTyped(await s.is());

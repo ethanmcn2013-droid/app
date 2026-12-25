@@ -379,7 +379,7 @@ Object.assign(CHANGE, {
    others: would they still give something if there were no budget? */
 const othersSay = (S) => S.people.slice(1).some((p) => (p.promised || 0) > paidBy(S, p.id));
 /* a change starts from what stands in the column: what they said is still to come becomes what really is */
-const asShown = (S) => { const now = coming(S); for (const p of S.people) p.gifts = [...p.gifts.filter((g) => g.on), ...now.filter((x) => x.who === p.id).map(({ id, amount, due }) => ({ id, amount, due, on: null }))]; };
+const asShown = (S, paid) => { const now = coming(S, paid); for (const p of S.people) p.gifts = [...p.gifts.filter((g) => g.on), ...now.filter((x) => x.who === p.id).map(({ id, amount, due }) => ({ id, amount, due, on: null }))]; };
 /* more that is still to come goes to the last of it, and to the nearest when it is about what has come (near). With nothing there yet it has no day. Less comes off in the same order */
 const moreCome = (p, n, near = false) => { const l = openOf(p), g = near ? l[0] : l.at(-1); if (g) g.amount += n; else if (n > 0) p.gifts.push({ id: newId("g"), amount: n, due: null, on: null }); }, lessCome = (p, n, near = false) => { const l = openOf(p); eat(near ? l : l.reverse(), n); p.gifts = p.gifts.filter((g) => g.on || g.amount > 0); };
 const addCome = (p, n, due) => { const g = openOf(p).find((x) => (x.due || null) === (due || null)); if (g) g.amount += n; else p.gifts.push({ id: newId("g"), amount: n, due: due || null, on: null }); };
@@ -394,8 +394,8 @@ const level = (S) => {
   S.m = 2; S.people.forEach((p, i) => { const come = []; for (const g of openOf(p)) { const same = come.find((x) => x.due === (g.due || null)); if (same) same.amount += g.amount; else come.push({ id: g.id, amount: g.amount, due: g.due || null, on: null }); }
     const here = Math.max((i ? givesOf(S, p) : ownOf(S) || 0) - total(come, (g) => g.amount), usedOf(S, p.id)); p.for = null; p.gifts = [...(here > 0 ? [{ id: p.id + "-here", amount: here, due: null, on: S.today, whole: true }] : []), ...come]; }); return S;
 };
-/* a plan from before money had a day. Nobody spoke of days then, so all of it is here, and what they planned is the price as it stands. again: what is here is made anew all the same, because two of them have changed the budget (mend.js) */
-const renew = (S, again = false) => { if (S.m === 2) return again ? level(S) : S; S.people.forEach((p, i) => { p.promised = i ? promisedOf(p) || null : null; p.gifts = []; }); for (const c of [...S.costs, ...(S.gone || []).map((g) => g.c)]) { c.guess = noPrice(c) ? null : priceOf(S, c); delete c.by; for (const p of c.pays) { delete p.plan; delete p.idle; } } return level(S); };
+/* a plan from before money had a day. Nobody spoke of days then, so all of it is here, and what they planned is the price as it stands. again: what is here is made anew all the same, because two of them have changed the budget (mend.js). "shown": only what is still to come, as it is shown */
+const renew = (S, again = false) => { if (again === "shown") { asShown(S, total(S.costs, (c) => (c.state === "agreed" ? paidOut(c) : keptOf(c)))); return S; } if (S.m === 2) return again ? level(S) : S; S.people.forEach((p, i) => { p.promised = i ? promisedOf(p) || null : null; p.gifts = []; }); for (const c of [...S.costs, ...(S.gone || []).map((g) => g.c)]) { c.guess = noPrice(c) ? null : priceOf(S, c); delete c.by; for (const p of c.pays) { delete p.plan; delete p.idle; } } return level(S); };
 /* after every change, and only once for each. What else came of it is said behind it: money that must have come, and a cost that is done for less than they planned */
 { let inside = false; const MONEY = ["setBudget", "gives", "weGive", "moneyIn", "moneyOut", "hereIs", "came", "comesOn", "unhelp"], sum = (S) => total(coming(S), (x) => x.amount);
   for (const [op, f] of Object.entries(CHANGE)) CHANGE[op] = (S, ...a) => {

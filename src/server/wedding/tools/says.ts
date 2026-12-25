@@ -20,7 +20,13 @@ const isCount = (x: unknown): x is number => Number.isInteger(x) && (x as number
 
 /** An answer that was given for somebody on the page: when, on the server's clock, and what stood there before. */
 type Pressed = Readonly<{ at: number | null; was: Pick<Person, "reply" | "how" | "on"> }>;
-export type PageSays = Readonly<{ from: number; nr: number; after: readonly [page: string, nr: number] | null; known: Known; pressed: ReadonlyMap<string, Pressed>; did: readonly Did[] }>;
+export type PageSays = Readonly<{ from: number; nr: number; after: readonly [page: string, nr: number] | null; known: Known; pressed: ReadonlyMap<string, Pressed>; did: readonly Did[]; /** A sum was typed for all of it (`Did`). */ typed: number }>;
+
+/** What the presses did to the budget stands beside them (`budgeted` in mend.js), and `set` is a sum that was typed. */
+function typedIn(budget: unknown): number {
+  const l = isMap(budget) && Array.isArray(budget.l) ? budget.l.filter(isMap) : [];
+  return l.reduce((n: number, { set }) => (Array.isArray(set) ? n | (["budget", "own"].includes(set[0] as string) ? 1 : 2) : n), 0);
+}
 
 /** Read out of what a page sent. Whatever isn't there, or makes no sense, is left out. */
 export function pageSays(steps: unknown, now: number): PageSays {
@@ -40,7 +46,7 @@ export function pageSays(steps: unknown, now: number): PageSays {
     .map(([id, [when, reply, how, on]]) => [id, { at: at(when), was: { reply, how, on } as Pressed["was"] }] as const);
   return {
     from: isCount(from) && from < nr ? from : nr, nr, after: Array.isArray(after) && typeof after[0] === "string" && isCount(after[1]) ? [short(after[0]), after[1]] : null,
-    known: (_part, id) => things.get(id), pressed: new Map(pressed), did: didOf(did),
+    known: (_part, id) => things.get(id), pressed: new Map(pressed), did: didOf(did), typed: typedIn(things.get("budget")),
   };
 }
 

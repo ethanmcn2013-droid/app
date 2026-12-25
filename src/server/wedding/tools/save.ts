@@ -148,7 +148,7 @@ async function keep(tx: Parameters<typeof writeStoredWith>[0], stored: Stored, a
   let answered = false;
   const N = changedWedding(W, sent.steps, merged, says, (is) => { const now = newest(is); answered ||= now !== is; return now; }, told);
   // An answer that didn't count, because a newer one was here, is nothing to tell.
-  const did = says.did.filter((d) => d.part !== "guests" || d.at === null || !stayed.has(d.at));
+  const did = says.did.filter((d) => d.part !== "guests" || d.at === null || !stayed.has(d.at)).map((d, i, l) => (says.typed && i === l.length - 1 ? { ...d, typed: says.typed } : d));
   const next = N === W && stored.rows.settings ? stored.rows : toRows(N, stored.rows, stored.context, { at: now, by: actor });
   const other = (sum: string) => merged || turned || (sent.sum !== null && sum !== sent.sum);
   // What was done and taken back again is written down all the same: another window may still send only the first half of it.
