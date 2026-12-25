@@ -203,17 +203,20 @@ function useRouteWedding(segment: string | null, skip: boolean): SidebarWedding 
   return read && read.key === segment ? read.wedding : null;
 }
 
+/** With the first picture, or behind it where the database was slow to answer. */
+type First = { now: SidebarFirst | null } | { later: Promise<SidebarFirst | null> } | null;
+
 /**
  * What the server says of the wedding in the address (`sidebar-first.ts`). The
  * page and the list say the same later, one after the other, and count for more
  * once they do. Until this is there the children draw as they do without it.
  */
-function Said({ by, segment, children }: { by: Promise<SidebarFirst | null> | null; segment: string | null; children: (said: SidebarFirst | null) => ReactNode }) {
+function Said({ by, segment, children }: { by: First; segment: string | null; children: (said: SidebarFirst | null) => ReactNode }) {
   return <Suspense fallback={children(null)}><Heard by={by} segment={segment}>{children}</Heard></Suspense>;
 }
 
 function Heard({ by, segment, children }: Parameters<typeof Said>[0]) {
-  const said = by && use(by);
+  const said = by && ("now" in by ? by.now : use(by.later));
   return children(said && said.segment === segment ? said : null);
 }
 
@@ -222,7 +225,7 @@ export function AppSidebar({
   first = null,
 }: {
   waitingCount?: number;
-  first?: Promise<SidebarFirst | null> | null;
+  first?: First;
 } = {}) {
   useFaviconBadge(waitingCount);
   const pathname = useShownPathname();

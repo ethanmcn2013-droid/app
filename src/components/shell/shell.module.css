@@ -126,7 +126,6 @@
 }
 
 .section { display: flex; flex-direction: column; gap: 1px; }
-.section + .section { margin-top: 14px; }
 
 .label {
   display: flex;
@@ -561,8 +560,6 @@
   padding-bottom: 12px;
 }
 
-.section { gap: 1px; }
-.section + .section { margin-top: 18px; }
 
 .item {
   height: 30px;
@@ -659,7 +656,7 @@
 .shell[data-collapsed] .label,
 .shell[data-collapsed] .currentDot,
 .shell[data-collapsed] .chatTag { display: none; }
-.shell[data-collapsed] .section + .section { margin-top: 10px; padding-top: 10px; border-top: 1px solid color-mix(in srgb, var(--v3-text) 8%, transparent); }
+.shell[data-collapsed] .section ~ .section { margin-top: 10px; padding-top: 10px; border-top: 1px solid color-mix(in srgb, var(--v3-text) 8%, transparent); }
 .shell[data-collapsed] .footer { flex-direction: column; }
 .shell[data-collapsed] .footer > .item { flex: none; width: 100%; }
 .shell[data-collapsed] .footerTools { flex-direction: column; }
@@ -841,8 +838,10 @@
   --v3-danger: #f0646a;
   --v3-warning: #e8b64c;
 }
-.section + .section { margin-top: 20px; }
-.section[data-folded] + .section { margin-top: 12px; }
+/* ~ and not +: while a group is on its way from the server something lies
+   between the two, and the group would stand 20px too high until it is there. */
+.section ~ .section { margin-top: 20px; }
+.section[data-folded] ~ .section { margin-top: 12px; }
 .groupBody { display: flex; flex-direction: column; gap: 1px; }
 .labelText {
   display: inline-flex;
@@ -867,12 +866,12 @@
 .comingRow svg,
 .comingRow:hover svg { color: color-mix(in srgb, var(--v3-text) 42%, transparent); }
 .shell[data-collapsed] .comingRow { display: none; }
-.shell[data-collapsed] .section + .section,
-.shell[data-collapsed] .section[data-folded] + .section { margin-top: 10px; }
+.shell[data-collapsed] .section ~ .section,
+.shell[data-collapsed] .section[data-folded] ~ .section { margin-top: 10px; }
 /* The drawer is the full sidebar with a little more room for a thumb. */
 @media (max-width: 899px) {
   .item { height: 36px; }
-  .section + .section { margin-top: 18px; }
+  .section ~ .section { margin-top: 18px; }
 }
 
 /* ── One create button (6 Oct 2026) ──────────────────────────────────

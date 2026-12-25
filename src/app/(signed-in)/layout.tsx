@@ -73,8 +73,7 @@ async function SharedAppGate({ children }: { children: React.ReactNode }) {
  * the provider's projection is written so it can never be painted as a Project
  * name. The authoritative Project arrives per route, from the server, through
  * `ActiveProjectRouteSync`. What the sidebar shows of the wedding in the
- * address before that comes behind the shell, which never waits for it, and is
- * proved as the page proves it (`sidebar-first.ts`).
+ * address before that is proved as the page proves it (`sidebar-first.ts`).
  *
  * The legacy `tasks_active_ws` value is accepted as the bootstrap when the
  * unified cookie is absent — the migration read that ADR 0001 §4 step 3
@@ -89,6 +88,26 @@ async function ActiveProjectRuntime({ children }: { children: React.ReactNode })
     </ActiveProjectProvider>
   );
 }
+
+/**
+ * The wedding's name, its colour and its three rows belong to the first
+ * picture: what comes a moment later moves what stands. The page asks for the
+ * same first and has it from there, so this costs one short query. A database
+ * that is slow to answer holds nobody up: then the frame goes out without it,
+ * and it comes behind.
+ */
+const FIRST_PICTURE_MS = 100;
+async function inFirstPicture<T>(answer: Promise<T> | null): Promise<{ now: T } | { later: Promise<T> } | null> {
+  if (!answer) return null;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const late = new Promise<null>((done) => { timer = setTimeout(done, FIRST_PICTURE_MS, null); });
+  const now = await Promise.race([answer.then((value) => ({ now: value })), late]);
+  clearTimeout(timer);
+  return now ?? { later: answer };
+}
+
+/** Which key the search names. The request says it, so the right one stands from the first picture on. */
+const onMac = (asked: Headers) => /mac|iphone|ipad/i.test(asked.get("sec-ch-ua-platform") ?? asked.get("user-agent") ?? "");
 
 const SKIP_LINK_CLASS =
   // The label rides an --ink fill, so it takes --paper, not white: in dark
@@ -127,13 +146,15 @@ export default async function AppLayout({
 }) {
   // The wedding's folder catches any first word at the root. One the gate
   // never checked is not an address of ours.
-  const segment = (await headers()).get(SIGNED_IN_PAGE_HEADER);
+  const asked = await headers();
+  const segment = asked.get(SIGNED_IN_PAGE_HEADER);
   if (!segment) notFound();
+  const first = await inFirstPicture(readSidebarFirst(segment));
   const shell = (
     <ToastRoot>
     <StudioChromeProvider>
-      {/* First thing in the signed-in document body: the theme resolves before the
-          app paints, and only documents that render THIS layout carry it. */}
+      {/* Keeps the look the document's head has set, and hears what the
+          account says of it. Only documents that render THIS layout carry it. */}
       <ThemeRuntime />
       <ActiveProjectRuntime>
         <SuiteScrollFrame>
@@ -143,12 +164,7 @@ export default async function AppLayout({
           {/* v3 shell (redesign sprint, 24 Sep 2026): one persistent sidebar
               and top bar for every signed-in page. It renders bare on the
               chrome-free routes, exactly as the old gate did. */}
-          <AppShell
-            sidebar={
-              // Not awaited: the chrome never waits for a query.
-              <AppSidebar first={readSidebarFirst(segment)} />
-            }
-          >
+          <AppShell mac={onMac(asked)} sidebar={<AppSidebar first={first} />}>
             <Suspense fallback={<SuiteLoading />}>
               <SharedAppGate>
                 <ConversationSessionRuntime>

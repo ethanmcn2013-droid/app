@@ -7,8 +7,8 @@ import "server-only";
  *
  * It is found and proved for this reader as the page does it, in the same
  * query (`findWedding`), so nothing is shown here that the page would refuse.
- * Nothing waits for it: the shell goes out without it, and it comes behind.
- * Read-only. Null in the demo, whose data isn't in a database.
+ * The shell waits a moment for it, and goes out without it when it is slow
+ * (layout.tsx of the signed-in pages). Read-only. Null in the demo, whose data isn't in a database.
  */
 
 import { isDemoMode } from "@/lib/access-mode";

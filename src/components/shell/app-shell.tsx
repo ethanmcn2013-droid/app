@@ -22,6 +22,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { NavigationWaitProvider, useWaitingRouter } from "@/lib/connection/navigation-wait";
 import { isBareChromePath } from "@/lib/bare-artifact-path";
+import { APP_FRAME_ID } from "@/lib/document-paper";
 import {
   STUDIO_CREATE_EVENT,
   STUDIO_PALETTE_EVENT,
@@ -101,12 +102,14 @@ function subscribeCollapsed(onChange: () => void) {
  * Below 900px the sidebar is a drawer, and a drawer is always the full
  * sidebar: a rail saved on a wide window must not hide the drawer's labels.
  */
-const DRAWER = windowIs("(max-width: 899px)");
+const DRAWER_AT = "(max-width: 899px)";
+const DRAWER = windowIs(DRAWER_AT);
 /**
  * Guests, Money and Seating need the room an open sidebar takes in a window up
  * to this wide. It is folded there while they are up, and has no button for it.
  */
-const TIGHT = windowIs(`(min-width: 900px) and (max-width: ${OPEN_FROM - 1}px)`);
+const TIGHT_AT = `(min-width: 900px) and (max-width: ${OPEN_FROM - 1}px)`;
+const TIGHT = windowIs(TIGHT_AT);
 function windowIs(query: string) {
   return {
     read: () => window.matchMedia(query).matches,
@@ -118,14 +121,24 @@ function windowIs(query: string) {
   };
 }
 
-/** ⌘K on a Mac, Ctrl K everywhere else. The server and first paint say ⌘K. */
 const noSubscribe = () => () => {};
-export function useShortcutLabel(): string {
-  return useSyncExternalStore(
-    noSubscribe,
-    () => (/Mac|iPhone|iPad/.test(navigator.platform) ? "⌘K" : "Ctrl K"),
-    () => "⌘K",
-  );
+
+/** ⌘K on a Mac, Ctrl K everywhere else. The server has it from the request, so it is right from the first picture on. */
+function useShortcutLabel(mac: boolean): string {
+  const onMac = useSyncExternalStore(noSubscribe, () => /Mac|iPhone|iPad/.test(navigator.platform), () => mac);
+  return onMac ? "⌘K" : "Ctrl K";
+}
+
+/**
+ * Only this browser knows that the bar is folded. The server sends it open, so
+ * it is folded here before the first picture, by the rule AppShell goes by, and
+ * a load doesn't begin with a bar that folds. The parser runs it as soon as the
+ * shell's own tag is read; a client navigation never inserts it.
+ */
+const FOLDED_FIRST = `(function(s){try{var is=function(q){return matchMedia(q).matches},tight=s.hasAttribute("data-tools")&&is("${TIGHT_AT}");if(tight)s.setAttribute("data-tight","");if(tight||!is("${DRAWER_AT}")&&localStorage.getItem("${COLLAPSE_KEY}")==="1")s.setAttribute("data-collapsed","")}catch(e){}})(document.currentScript.parentNode)`;
+function FoldedFirst() {
+  const client = useSyncExternalStore(noSubscribe, () => true, () => false);
+  return client ? null : <script dangerouslySetInnerHTML={{ __html: FOLDED_FIRST }} />;
 }
 
 /**
@@ -143,19 +156,23 @@ export function openPalette(query = "") {
 }
 
 export function AppShell({
+  mac,
   sidebar,
   children,
 }: {
+  /** What the request says of the machine. */
+  mac: boolean;
   sidebar: React.ReactNode;
   children: React.ReactNode;
 }) {
   const pathname = usePathname() ?? "";
   const bare = isBareChromePath(pathname);
-  // Saved per browser; the server and first paint render expanded.
+  // Saved per browser. The server renders it open, and FoldedFirst puts it right before the first picture.
   const savedCollapsed = useSyncExternalStore(subscribeCollapsed, readCollapsed, () => false);
   const drawer = useSyncExternalStore(DRAWER.subscribe, DRAWER.read, () => false);
   const small = useSyncExternalStore(TIGHT.subscribe, TIGHT.read, () => false);
-  const tight = useToolsHere() && small;
+  const tools = useToolsHere();
+  const tight = tools && small;
   const collapsed = (savedCollapsed || tight) && !drawer;
   const [mobileOpen, setMobileOpen] = useState(false);
   // Navigating closes the mobile drawer (adjusted during render, not in an effect).
@@ -198,16 +215,22 @@ export function AppShell({
       {/* router.push and router.replace mark a wait here, as sidebar links do. */}
       <NavigationWaitProvider>
         <div
+          // The first picture waits for this one to be read whole (the root layout).
+          id={APP_FRAME_ID}
           className={`${styles.shell} v3-focus`}
           data-shell="v3"
+          data-tools={tools ? "" : undefined}
           data-collapsed={collapsed ? "" : undefined}
           data-tight={tight ? "" : undefined}
           data-mobile-open={mobileOpen ? "" : undefined}
+          // FoldedFirst may have folded it before React came.
+          suppressHydrationWarning
         >
+          <FoldedFirst />
           {sidebar}
           <div className={styles.scrim} onClick={() => setMobileOpen(false)} aria-hidden="true" />
           <div className={styles.main} data-work-panel="">
-            <Topbar />
+            <Topbar mac={mac} />
             <div className={styles.content} data-shell-content="">
               {children}
             </div>
@@ -238,12 +261,12 @@ function useDismiss(open: boolean, close: () => void) {
   return ref;
 }
 
-function Topbar() {
+function Topbar({ mac }: { mac: boolean }) {
   const pathname = useShownPathname();
   const { setMobileOpen } = useShell();
   const to = useWeddingUrl();
   const crumbs = crumbsForPath(pathname);
-  const shortcut = useShortcutLabel();
+  const shortcut = useShortcutLabel(mac);
   // On the Tasks floor the field gives its place to the project's progress
   // and actions; Ctrl K, Ctrl Space and / still open the same palette.
   const tasksFloor = isTasksFloorPath(pathname);
