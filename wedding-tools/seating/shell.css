@@ -26,7 +26,7 @@
   /* every line that is read is 15 in white at .72. 13 is for the words in the drawing of the room and for what stands under a person's name, 12 for the key on a button. A phone keeps its own */
   --read: 15px;
   /* the names the others have for the same things: what is letter for letter theirs reads them */
-  --fg2: var(--fg-2); --fg3: var(--fg-3); --on-fg: var(--ink);
+  --fg2: var(--fg-2); --fg3: var(--fg-3); --faint: rgba(255, 255, 255, .36); --on-fg: var(--ink);
 }
 @media (max-width: 900px) { :root { --read: 13px; } }
 * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -280,16 +280,16 @@ html:not(.anim) *, html:not(.anim) *::before, html:not(.anim) *::after { transit
   :root { --m: 16px; --scrim: var(--v3-scrim, rgba(0, 0, 0, .56)); /* it covers all of the window there, so it is the app's own */ }
   .app { display: block; padding: 0; }
   .sb, .tb { display: none; }
-  .panel { height: 100%; border-radius: 0; box-shadow: none; padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) 0 env(safe-area-inset-left, 0px); }
+  /* the line at the foot (frame/bar.css) has its place from the first visit on, also while nothing has been done yet: the button that seats somebody is under the thumb, and doesn't go up when the line comes */
+  .panel { height: 100%; border-radius: 0; box-shadow: none; padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) calc(56px + var(--foot)) env(safe-area-inset-left, 0px); }
   .head { margin: 0; padding: 0 var(--m); grid-template-columns: 44px minmax(0, 1fr) auto; grid-template-areas: "menu who tools" "tabs tabs tabs" "aside aside aside"; grid-template-rows: 52px 44px 44px; align-items: stretch; box-shadow: none; }
   .menu { grid-area: menu; display: grid; place-items: center; width: 44px; height: 44px; margin: 4px 0 0 -12px; color: var(--fg-2); }
   .menu .ico { width: 20px; height: 20px; }
   .head > .who { align-self: center; min-width: 0; overflow: hidden; } .who h1 { font-size: 17px; }
   .who .meta { display: block; min-width: 0; font-size: 13px; color: var(--fg-3); overflow: hidden; text-overflow: ellipsis; } .meta > span { display: none; }
   .tools { gap: 0; margin-right: -12px; padding: 0; }
-  .undo1, .find-b { width: 44px; height: 44px; margin: 0; padding: 0; display: flex; align-items: center; justify-content: center; border-radius: 8px; color: var(--fg-2); }
-  .undo1 { color: var(--fg); } .undo1 b { display: none; }
-  .undo1 .ico, .find-b .ico { width: 20px; height: 20px; }
+  .find-b { width: 44px; height: 44px; margin: 0; padding: 0; display: flex; align-items: center; justify-content: center; border-radius: 8px; color: var(--fg-2); }
+  .find-b .ico { width: 20px; height: 20px; }
   .head > .tr { display: contents; } .btn.add1 { display: none; }
   .find { display: none; }
   /* + stands at the right of Find, a sign without words, on the same pixels as in Guests and Money (frame/phone.css) */
@@ -306,18 +306,10 @@ html:not(.anim) *, html:not(.anim) *::before, html:not(.anim) *::after { transit
   .tab[aria-selected="true"] { background: var(--picked); box-shadow: var(--picked-edge); }
   .aside { justify-content: space-between; padding: 0; }
  @media (max-width: 345px) { .aside .tail { display: none; } }
-  .said { position: absolute; left: 0; right: 0; bottom: 0; height: 44px; padding: 0 var(--m); display: flex; align-items: center; justify-content: flex-start; text-align: left; line-height: 1.3; color: var(--fg); background: var(--panel); opacity: 0; pointer-events: none; transition: opacity 220ms var(--ease); }
-  .said.on { opacity: 1; } .said.once { color: var(--fg-2); }
-  .head:has(.said.on) .prog p, .head:has(.said.on) .gl-n, .head:has(.said.on) .hint { visibility: hidden; }
   /* arranging takes the place of the three screens until it is done */
   [data-arr] .tabs { display: none; }
   [data-arr] .aside { grid-area: 2 / 1 / 4 / -1; display: grid; grid-template: 44px 44px / minmax(0, 1fr) auto; gap: 0 12px; align-items: center; }
   .arr-t { font-size: 17px; letter-spacing: -.01em; } [data-arr] .aside .hint { grid-area: 2 / 1 / 3 / -1; font-size: 15px; } [data-arr] .aside .btn { height: 40px; } [data-arr] .aside .btn::before { inset: -2px 0; }
-  /* in Seat it stands in for the words only, so the line of households is seen filling */
-  [data-view="seat"] .said:not(.long) { bottom: 14px; height: 28px; }
-  .said.long { top: 96px; bottom: auto; height: auto; min-height: 44px; padding-top: 2px; padding-bottom: 2px; }
-  .head:has(.aside [data-act="closer"]) .said { right: 82px; } .head:has(.aside [data-act="closer"]) .said.long { font-size: 13px; }
-  .said:not(.on) .vh { display: none; }
   .btn { height: 44px; }
   .btn::before { inset: 0; }
   .btn.sq { width: 44px; padding: 0; }
@@ -331,19 +323,14 @@ html:not(.anim) *, html:not(.anim) *::before, html:not(.anim) *::after { transit
   .bs-list h5 { flex-wrap: wrap; row-gap: 0; white-space: nowrap; } /* what doesn't fit beside the heading stands under it, each of them on one line */
   /* the four signs on one line. One that doesn't fit goes under it, out of sight, as in the key at a computer: it was cut in half */
   .gl-k { flex-wrap: wrap; height: 20px; overflow: hidden; font-size: var(--read); }
-  .ph-tells { flex: 1; display: flex; justify-content: space-between; gap: 24px; } .ph-tells .link { min-height: 44px; font-size: 15px; } .ph-tells .link::before { inset: 0 -8px; } .head:has(.said.on) .ph-tells { visibility: hidden; }
+  .ph-tells { flex: 1; display: flex; justify-content: space-between; gap: 24px; } .ph-tells .link { min-height: 44px; font-size: 15px; } .ph-tells .link::before { inset: 0 -8px; }
   .bs-h::before { content: ""; position: absolute; top: 8px; left: 50%; width: 36px; height: 4px; margin-left: -18px; border-radius: 2px; background: var(--rule-2); }
   .anim #sheet:not(.again) .bs { animation: sheetIn 320ms var(--travel); }
   .bs-row { min-height: 52px; }
 }
-/* Nothing can be changed in this wedding (data-my-shut, host/open.mjs), and the words that say why stay. There is no Undo then, so at a computer they end where the list does. On a phone they have the line at the foot that Guests and Money have, and the page ends above it */
+/* Nothing can be changed in this wedding (data-my-shut, host/open.mjs), and the words that say why stay. There is no Undo then, so at a computer they end where the list does. On a phone they stand in the bar at the foot, as in Guests and Money */
 .said a.lnk { color: inherit; }
 @media (min-width: 901px) { :root[data-my-shut] #undoB { display: none; } }
-@media (max-width: 900px) and (min-height: 481px) {
-  :root[data-my-shut] { --shut: calc(56px + env(safe-area-inset-bottom, 0px)); } :root[data-my-shut] .panel { padding-bottom: var(--shut); }
-  :root[data-my-shut] .head .said.said { position: fixed; z-index: 30; inset: auto 0 0; height: auto; min-height: var(--shut); padding: 8px calc(16px + env(safe-area-inset-right, 0px)) calc(8px + env(safe-area-inset-bottom, 0px)) calc(16px + env(safe-area-inset-left, 0px)); font-size: 15px; line-height: 20px; text-wrap: pretty; background: var(--raise); box-shadow: inset 0 1px 0 var(--rule-soft); opacity: 1; pointer-events: auto; } :root[data-my-shut] .said .bit { display: inline; } :root[data-my-shut] .said .lnk::after { inset: -12px -6px; }
-  :root[data-my-shut] .head:has(.said.on) :is(.prog p, .gl-n, .hint, .ph-tells) { visibility: visible; }
-}
 /* a phone on its side: everything above the screen goes on one line */
 @media (max-width: 900px) and (max-height: 480px) {
   .head { grid-template-columns: 44px 210px minmax(0, 1fr) auto; grid-template-areas: "menu tabs aside tools"; grid-template-rows: 48px; column-gap: 12px; align-items: center; }
@@ -352,9 +339,8 @@ html:not(.anim) *, html:not(.anim) *::before, html:not(.anim) *::after { transit
   .tabs { height: 40px; }
   .tab { height: 36px; }
   .tab::before { inset: -4px 0; }
-  .said, .said.long { top: auto; bottom: 0; left: 294px; right: 150px; height: 48px; padding: 0; font-size: 13px; } .head:has(.aside [data-act="closer"]) .said { right: 232px; }
-  [data-arr] .aside { grid-area: 1 / 2 / 2 / 4; grid-template: 48px / auto minmax(0, 1fr) auto; } [data-arr] .aside .hint { grid-area: 1 / 2; font-size: 13px; } [data-arr] .said { left: 204px; right: 190px; }
-  :root[data-my-shut] .said { opacity: 1; pointer-events: auto; } :root[data-my-shut] .head :is(.prog p, .gl-n, .hint, .ph-tells) { visibility: hidden; } /* the words that stay have the place of these */
+  .panel { padding-bottom: calc(48px + var(--foot)); }
+  [data-arr] .aside { grid-area: 1 / 2 / 2 / 4; grid-template: 48px / auto minmax(0, 1fr) auto; } [data-arr] .aside .hint { grid-area: 1 / 2; font-size: 13px; }
 }
 /* Windows contrast themes take every shadow away, and here every edge is one. There they are real lines */
 @media (forced-colors: active) { .panel, .btn, .seg, .find-all, .newtask, .find, .found, .lob, .stepper, .nm-in, .rd-i, .hh, .bs, .btn-keep, .btn-2 { border: 1px solid !important; } .nv[aria-current] { outline: 1px solid; outline-offset: -1px; } .tab::after { forced-color-adjust: none; background: CanvasText; } .btn-keep, .lob[aria-pressed="true"], .seg :is([aria-pressed="true"], [aria-checked="true"], [aria-selected="true"]) { forced-color-adjust: none; background: Highlight !important; color: HighlightText !important; }

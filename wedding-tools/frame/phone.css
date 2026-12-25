@@ -1,11 +1,12 @@
 /* ===== a phone, or a tablet held upright: what Guests and Money have in common there =====
    As wide as Seating has it, with the same line on top: the menu, the name of the part, the days to go, and the signs at the right on the same pixels.
-     --foot   what the bar at the foot of the phone needs   --keys   how high the keyboard on the screen is (phone.js)   --bar   how high the line at the foot is
+   What has just happened, and Undo, are in bar.css, because Seating has them too.
+     --foot   what the bar at the foot of the phone needs (bar.css)   --keys   how high the keyboard on the screen is (phone.js)   --bar   how high the line at the foot is
      --scrim  what lies over the page behind a sheet. Seating's own word for it, and the frame's menu has the same colour */
 .ph-menu, .ph-bar { display: none; }
 html { -webkit-tap-highlight-color: transparent; } /* a line that can be pressed lights up by itself. The browser laid its own blue over it for a moment */
 @media (max-width: 900px) {
-  :root { --m: 16px; --under: 0px; --head: 0px; --foot: env(safe-area-inset-bottom, 0px); --scrim: rgba(15, 15, 16, .5); } :root[data-my-kb] { --foot: 0px; }
+  :root { --m: 16px; --under: 0px; --head: 0px; }
   html:not(.guest), html:not(.guest) body { overflow: hidden; } html:not(.guest) body, #root { min-width: 0; }
   .app { display: block; padding: 0; } .sb, .tb, kbd { display: none; }
   .panel { height: calc(100% - var(--keys, 0px)); border-radius: 0; box-shadow: none; }
@@ -24,16 +25,13 @@ html { -webkit-tap-highlight-color: transparent; } /* a line that can be pressed
   .titlerow[data-my-find] :is(.find, .finder) { position: absolute; z-index: 5; inset: 4px 16px auto; width: auto; padding-left: 12px; gap: 12px; background: var(--raise); box-shadow: var(--ring-field); } .titlerow[data-my-find] :is(.find, .finder):focus-within { box-shadow: var(--ring-on); }
   .titlerow[data-my-find] :is(.find, .finder) > .ico { position: static; flex: none; width: 16px; height: 16px; } .titlerow[data-my-find] :is(.find, .finder) input { opacity: 1; } .titlerow[data-my-find] .fx.fx { display: grid; flex: none; width: 44px; height: 44px; }
 
-  /* what has just happened, and Undo: at the foot, where the thumb is, over the list and over a page alike. Undo stays where it is, and Redo stands left of it */
-  .said { position: fixed; z-index: 30; left: 0; right: 0; bottom: var(--keys, 0px); height: auto; min-height: calc(56px + var(--foot)); padding: 8px calc(var(--steps, 80px) + 12px + env(safe-area-inset-right, 0px)) calc(8px + var(--foot)) calc(16px + env(safe-area-inset-left, 0px)); justify-content: flex-start; text-align: left; text-wrap: pretty; background: var(--raise); box-shadow: inset 0 1px 0 var(--rule-soft); } .said:not(:has(> :not(:empty))) { display: none; } .said .bit { display: inline; }
-  .undo1 { position: fixed; z-index: 31; right: calc(4px + env(safe-area-inset-right, 0px)); bottom: calc(6px + var(--foot) + var(--keys, 0px)); height: 44px; margin: 0; padding: 0 12px; } .undo1.undo1[data-k="undo0"] { visibility: visible !important; color: var(--faint); pointer-events: none; } .undo1[data-k^="redo"] { right: calc(4px + var(--undo, 80px) + env(safe-area-inset-right, 0px)); }
-
   /* a page over the list */
   .ph-page { position: fixed; z-index: 20; inset: 0 0 var(--keys, 0px); display: flex; flex-direction: column; padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) var(--bar, 0px) env(safe-area-inset-left, 0px); background: var(--panel); box-shadow: -1px 0 0 var(--rule); }
   .ph-copy { position: fixed; inset: 0; overflow: hidden; pointer-events: none; }
   .ph-bar { flex: none; display: flex; align-items: center; height: 52px; padding: 0 4px; }
   .ph-back { display: flex; align-items: center; gap: 4px; min-width: 0; min-height: 44px; padding: 0 12px 0 8px; border-radius: 8px; font-size: 17px; line-height: 24px; color: var(--fg2); } .ph-back .ico { flex: none; width: 20px; height: 20px; } .ph-back > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .btn:not(.add1) { min-height: 44px; }
+  /* the one button a page is there for, at the foot, where the thumb is. What the page says ends over it. The line with Undo has its room under it from the start, as in Seating, so the button doesn't move when that comes */ .ph-foot { flex: none; padding: 12px 16px calc(12px + max(0px, 56px + var(--foot) - var(--bar, 0px))); background: var(--panel); box-shadow: inset 0 1px 0 var(--rule-soft); } .ph-page:has(> .ph-foot) > .col { padding-bottom: 24px; } [data-my-kb] .ph-foot { display: none; } /* while they type, what they type needs the room */
+  .btn:not(.add1) { min-height: 44px; } .app .ph-foot .btn.btn { width: 100%; min-height: 52px; font-size: 16px; }
   [data-my-thumb] :focus-visible:not(input, textarea) { outline: none; } /* a finger leaves no ring behind (phone.js) */ :is(.ph-menu, .ph-back, .add1):focus-visible { outline-offset: -2px; } /* these stand at the edge of the glass */
   /* words that can be pressed: as high as a finger, and they look as they did */
   .lnk:not(.btn) { position: relative; } .lnk:not(.btn)::after { content: ""; position: absolute; inset: 50% -6px auto; height: 44px; margin-top: -22px; }
@@ -46,8 +44,8 @@ html { -webkit-tap-highlight-color: transparent; } /* a line that can be pressed
 }
 /* a phone on its side: the sheet is as high as what is in it, and no wider than it has to be */
 @media (max-width: 900px) and (max-height: 480px) {
+  .ph-foot { padding: 6px max(16px, calc(50% - 320px)) calc(6px + max(0px, var(--foot) - var(--bar, 0px))); } .app .ph-foot .btn.btn { min-height: 44px; }
   .titlerow { height: 48px; min-height: 48px; } .ph-bar { height: 48px; } .titlerow[data-my-find] :is(.find, .finder) { inset: 2px 16px auto; }
-  .said { min-height: calc(48px + var(--foot)); padding-top: 4px; padding-bottom: calc(4px + var(--foot)); } .undo1 { bottom: calc(2px + var(--foot) + var(--keys, 0px)); }
   .ph-sh { padding-top: 12px; margin-bottom: 0; } .ph-sh::before { top: 6px; }
 }
 @media (min-width: 560px) and (max-width: 900px) { :is(#root, #ghosts) :is(.cal, .pop) { left: 50% !important; right: auto !important; width: 400px !important; margin-left: -200px; max-height: 100%; overflow: auto; } }

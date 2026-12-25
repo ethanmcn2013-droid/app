@@ -161,7 +161,7 @@
 
 /* a phone: the sheets are a row to swipe */
 @media (max-width: 900px) {
-  .print:is(.on, .bye) { display: flex; flex-direction: column; gap: 0; padding: 0 0 max(12px, env(safe-area-inset-bottom)); }
+  .print:is(.on, .bye) { display: flex; flex-direction: column; gap: 0; padding: 0 0 12px; }
   .print .right { order: 1; flex: 1; container-type: normal; }
   .print .left { order: 2; flex: none; }
   .print .foot, .print .r-head, .spot { display: none; }
