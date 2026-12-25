@@ -256,6 +256,48 @@ test("an answer that is pressed after the guest's own counts, and what the guest
   assert.deepEqual([p.reply, p.how, p.before?.reply], ["yes", "told", "no"]);
 });
 
+test("somebody who is taken off the list just as the other one changes their answer can be put back, with that answer", async () => {
+  const about = (op: string, ...a: unknown[]): Press => (p) => guests(op, personOf(p.CORE.core.W, "Ursel").id, ...a)(p), family = (op: string, ...a: unknown[]): Press => (p) => guests(op, houseOf(p.CORE.core.W, "Ursel").id, ...a)(p);
+  const cases: [string, Press, (string | null)[]][] = [
+    ["she can't come after all", about("reply", "no"), ["no", "yes"]],
+    ["her answer is taken back", about("takeBack"), [null, "yes"]],
+    ["both of theirs are", family("takeBackAll"), [null, null]],
+    ["they are invited for the evening only", family("move", "evening"), [null, null]],
+  ];
+  for (const [i, [what, change, expected]] of cases.entries()) for (const off of [about("removePerson"), family("removeHousehold")]) for (const late of [false, true]) {
+    const s = await two(790 + i, (p) => { invite("Ursel", "Viktor")(p); family("invited")(p); }), W0 = await s.is(), h = houseOf(W0, "Ursel"), at = `${what}${late ? ", an hour later" : ""}`;
+    await byLink(s, h.id, { answers: Object.fromEntries(h.people.map((p) => [p.id, "yes" as const])) });
+    await s.w.run(HEARD);
+    await s.press(off, change, late, at);
+    for (let n = 0; n < 2 && s.mara.CORE.core.W.people.off.length; n++) guests("putBack", s.mara.CORE.core.W.people.off.length - 1)(s.mara);
+    await s.w.run(HEARD);
+    const W = await s.all(`${at}, put back`);
+    assert.deepEqual(["Ursel", "Viktor"].map((n) => personOf(W, n).reply), expected, at);
+  }
+});
+
+test("a copy that was kept wrong before this was mended can be put back too, and a press that the rules refuse says so", async () => {
+  const s = await two(798, (p) => { invite("Ursel", "Viktor")(p); guests("invited", houseOf(p.CORE.core.W, "Ursel").id)(p); }), { mara, w } = s, h = houseOf(await s.is(), "Ursel");
+  // One of the presses on her page does something else here.
+  const rules = mara.G.CHANGE as unknown as Record<string, (S: { off: { h: Household }[]; households: Household[] }) => string>, other = (await s.is()).people.households.find((x) => x.id !== h.id && x.care === null)!;
+  await byLink(s, h.id, { answers: { [h.people[0]!.id]: "yes" } });
+  await w.run(HEARD);
+  guests("removeHousehold", h.id)(mara);
+  // As the release before left it: she has another answer, and it still says that it came from her page.
+  rules.care = (S) => { Object.assign(S.off[0]!.h.people[0]!, { reply: "no", how: "told" }); return "Done."; };
+  guests("care", other.id, 0)(mara);
+  await w.run(HEARD);
+  guests("putBack", 0)(mara);
+  await w.run(HEARD);
+  assert.equal(personOf(await s.all("put back"), "Ursel").reply, "no");
+
+  rules.care = (S) => { S.households[0]!.people[0]!.how = "told"; S.households[0]!.people[0]!.reply = null; return "Done."; };
+  const said = mara.told.length;
+  assert.equal(mara.G.Store.change("care", other.id, 0), null);
+  assert.equal(mara.told.length, said + 1);
+  assert.ok(mara.said.splice(0).length, "and the console says which rule it was");
+});
+
 /* ---------- what has been paid ---------- */
 
 const money = (op: string, ...a: unknown[]): Press => (p) => { p.wake("money"); assert.ok(p.M.Store.change(op, ...a), `${op} ${JSON.stringify(a)}: nothing has changed`); };
