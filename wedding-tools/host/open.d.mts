@@ -1,5 +1,6 @@
-import type { ToolsDoor, WeddingDoc } from "@/lib/wedding/tools/door";
+import type { ToolsCan, ToolsDoor, WeddingDoc } from "@/lib/wedding/tools/door";
 import type { ToolsAddress } from "./address.mjs";
+import type { Besides } from "./besides.mjs";
 import type { Leaves } from "./leaves.mjs";
 import type { ToolsStore } from "./store.mjs";
 
@@ -9,7 +10,7 @@ export type ToolLabel = "Guests" | "Money" | "Seating" | "Run sheet";
 export type ToolsTheme = "light" | "dark";
 
 /** One tool as the build makes it. Nobody but openTools() looks inside. */
-export type WeddingTool = Readonly<{ name: ToolName; title: string; /** The addresses of its pictures. */ pictures: readonly string[]; css: string; make: unknown }>;
+export type WeddingTool<Name extends ToolName | "home" = ToolName> = Readonly<{ name: Name; title: string; /** The addresses of its pictures. */ pictures: readonly string[]; css: string; make: unknown }>;
 export type MakeWhole = { readonly makes: "the frame" };
 export type MakeCore = { readonly makes: "the wedding" };
 
@@ -20,7 +21,7 @@ export type MakeCore = { readonly makes: "the wedding" };
  * the word in a family's own link, while the server gives none. `wedding` is no
  * address: it is what this wedding and this person are kept under in the browser.
  */
-export type ToolWays = Readonly<{ date?: string; name?: string; money?: string; reopen?: string; reply?: string; wedding?: string; menu?: () => void }>;
+export type ToolWays = Readonly<{ date?: string; name?: string; money?: string; reopen?: string; reply?: string; wedding?: string; menu?: () => void; /** Home has links to every page of the wedding: the address of one, such as "/guests", and the way there without a link. */ to?: (page: string) => string; go?: (href: string) => void }>;
 
 /** What Seating shows of the couple's venue, and the three things they can tell it. */
 export type ToolsVenue = Readonly<{ venue: object; door: object }>;
@@ -31,7 +32,7 @@ export type ToolThing = Readonly<{ part: ToolName; id: string }>;
 export type OpenTools = Readonly<{
   host: HTMLElement;
   made: Readonly<{ makeWhole: MakeWhole; makeCore: MakeCore; frameCss: string }>;
-  parts: readonly WeddingTool[];
+  parts: readonly WeddingTool<ToolName | "home">[];
   fetch: (name: ToolName) => Promise<WeddingTool>;
   address: ToolsAddress;
   store: ToolsStore;
@@ -47,6 +48,12 @@ export type OpenTools = Readonly<{
   ways?: ToolWays;
   leaves?: Leaves;
   venue?: ToolsVenue | null;
+  /** Home stands alone: the other tools aren't made with it. */
+  only?: "home";
+  /** With it: what Home knows besides the wedding. */
+  home?: Besides;
+  /** Without a door: whether anything can be changed here. */
+  can?: ToolsCan | null;
   /** Something was pressed that can't be done in this wedding. `words`: why, as the page says it all the time. */
   refused?: (words: string) => void;
   /** A tool can't come up. */
@@ -61,6 +68,8 @@ export type Tools = Readonly<{
   show: (thing: ToolThing) => void;
   venue: (venue: ToolsVenue | null | undefined) => void;
   moved: () => void;
+  /** The wedding has this day. With a door the project has it already, and this waits for the wedding: true when it is here, false when it isn't after six seconds. */
+  day: (iso: string) => Promise<boolean>;
   sidebar: () => void;
   look: (theme: ToolsTheme) => void;
   tell: (type: string) => void;

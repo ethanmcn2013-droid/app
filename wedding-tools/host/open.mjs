@@ -15,6 +15,9 @@
      ways      where things are in the app that the tools only speak of: addresses for { date, name, money, reopen, reply }, and menu(), which brings the app's own menu on a small window
      leaves    the leaves on Seating's tables, LEAVES in host/leaves.mjs. Without them the tables have none
      venue     { venue, door }: what the couple's venue has told them and the way to answer it, for Seating. Or null
+     only      "home": Home stands alone. The other three aren't made with it, and it has no way of its own to them, only links
+     home      with it: what Home knows besides the wedding, see besides.mjs
+     can       without a door: whether anything can be changed here (ToolsCan in src/lib/wedding/tools/door.ts). Everything can when it isn't given
      refused   (words) => something was pressed that can't be done in this wedding any more. words: why, as it stands on the page for as long as that holds. They don't change, so nothing would read them aloud again
      failed    (error) => a tool can't come up */
 import { onPaper } from "./print.mjs";
@@ -30,7 +33,7 @@ const LAST = "wt-body:focus-visible{outline:none}.app{display:block;padding:0}.p
 /* made.makeCore or a tool's make, read through by the browser now, and not on the press that opens the tool. Called with nothing they return at once (build.mjs). A tool is one long function inside another */
 export const readAhead = (make) => { make(null)?.(); };
 
-export const openTools = ({ host, made, parts, fetch, address, store, door = null, sample = null, side, theme = "dark", changed, keys, ways = {}, leaves = null, venue = null, refused, failed }) => {
+export const openTools = ({ host, made, parts, fetch, address, store, door = null, sample = null, side, theme = "dark", changed, keys, ways = {}, leaves = null, venue = null, only = null, home = null, can = null, refused, failed }) => {
   const page = host.ownerDocument, real = page.defaultView, el = (name, more = {}) => Object.assign(page.createElement(name), more), sheet = (css) => el("style", { textContent: css });
   const root = host.shadowRoot || host.attachShadow({ mode: "open" }), head = el("wt-head"), html = el("wt-html"), body = el("wt-body", { tabIndex: -1 }), first = sheet(""), last = sheet(""); let beside = side(), shut = false; const paper = onPaper(page, root);
   html.setAttribute("data-my-root", ""); html.dataset.theme = theme; html.append(body); head.append(first); const ground = el("wt-page"); ground.append(html); root.replaceChildren(head, ground, last);
@@ -46,8 +49,8 @@ export const openTools = ({ host, made, parts, fetch, address, store, door = nul
   const hush = (e) => { const writes = !!e.composedPath()[0].matches?.(WRITES), search = !e.altKey && !e.shiftKey && ((e.ctrlKey || e.metaKey) && e.key?.toLowerCase() === "k" || !writes && e.ctrlKey && !e.metaKey && e.code === "Space"); if (!search && (writes || e.defaultPrevented)) e.stopPropagation(); };
   const KEYS = ["keydown", "keyup", "keypress"]; for (const type of KEYS) host.addEventListener(type, hush);
 
-  const CORE = made.makeCore(W, D, store, door, sample), WHOLE = made.makeWhole(W, D, address.location, { fetch: (name) => fetch(name).then(add), failed });
-  CORE.core.leaves = leaves;
+  const CORE = made.makeCore(W, D, store, door, sample), WHOLE = made.makeWhole(W, D, address.location, { only, doors: !only, fetch: (name) => fetch(name).then(add), failed });
+  CORE.core.leaves = leaves; CORE.core.home = home; if (can) CORE.core.can = can; if (home) CORE.core.start(); /* the three open the wedding when the first of them starts. Home has nothing of its own for that */
   CORE.core.ways = Object.assign(CORE.core.ways || {}, ways); /* What the venue has told them came with the page. Once something has gone through its door that page is an old one, and shut() says so. The look for news sees it too (core/net.js), but only up to 20 seconds later */
   let asked = null; const through = ([name, f]) => [name, (...a) => { const said = f(...a); asked = Promise.allSettled([asked, said]); return said; }], hears = (v) => CORE.core.venue?.set?.(v?.venue ?? null, v?.door ? Object.fromEntries(Object.entries(v.door).map(through)) : null); hears(venue);
   /* Nothing can be changed in this wedding (Core.can). The words that say why stay, and data-my-shut makes room for them. It is told here before the tools are, so they find it when they draw. A press that can't be makes the words blink once, after the tool has drawn */
@@ -73,6 +76,12 @@ export const openTools = ({ host, made, parts, fetch, address, store, door = nul
     show: (thing) => { const { W: w } = CORE, there = { guests: () => w.people.households.some((h) => h.id === thing.id), money: () => w.money.costs.some((c) => c.id === thing.id), seating: () => w.room.tables.some((t) => t.id === thing.id), run: () => !!CORE.door("run", thing.id) }[thing.part]?.(); if (there) WHOLE.to(thing); },
     /** What the couple's venue has told them is something else now. */
     venue: hears,
+    /** The wedding has this day, and what is open can be drawn with it. Without a door that is at once. With one the project has it by now, and the look for news brings it. A promise: true when it is here, false when it still isn't after six seconds */
+    day: async (iso) => {
+      const here = () => CORE.W.day.day === iso; if (here()) return true; if (!door) { CORE.core.note({ ...CORE.W, day: { ...CORE.W.day, day: iso } }); CORE.core.say(""); return true; }
+      const until = Date.now() + 6000; let stop = null, wait = 0; const come = new Promise((then) => { stop = CORE.core.on(() => { if (here()) then(); }); const look = () => { if (shut || here() || Date.now() > until) return then(); tell("visibilitychange"); wait = setTimeout(look, 900); }; look(); });
+      await come; clearTimeout(wait); stop(); return here();
+    },
     /** The app has changed the address: the tools go where it says. */
     moved: () => address.moved?.(tell),
     /** The sidebar has another width, in every frame while it folds. Told before the browser draws, and what they lay out by it is done in the same frame. */

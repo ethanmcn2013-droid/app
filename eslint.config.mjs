@@ -18,8 +18,8 @@ const eslintConfig = defineConfig([
     "experience/output/**",
     // Parts of one static page. They share a scope only once they are built together.
     "experience/timeline-demo/parts/**",
-    // The same for Guests, Money, Seating and Run sheet: wedding-tools/build.mjs puts them together, and checks that they parse.
-    "wedding-tools/{core,frame,guests,made,money,run,seating}/**",
+    // The same for Guests, Money, Seating, Run sheet and Home: wedding-tools/build.mjs puts them together, and checks that they parse.
+    "wedding-tools/{core,frame,guests,home,made,money,run,seating}/**",
     // And for the two pages that open without an account: wedding-tools/reply/build.mjs and wedding-tools/hers/build.mjs.
     "wedding-tools/{hers,reply}/*.js",
     // Made out of them by wedding-tools/engine.mjs. A test holds that it is as new as they are.

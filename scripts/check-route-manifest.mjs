@@ -38,7 +38,7 @@ const MANIFEST = [
   // `(signed-in)` and `(home)` are route groups: folders whose bracketed name
   // never reaches the address.
   "(signed-in)/[wedding]",
-  "(signed-in)/[wedding]/(home)/(overview)",
+  "(signed-in)/[wedding]/(overview)",
   "(signed-in)/[wedding]/(home)/analytics",
   "(signed-in)/[wedding]/(home)/files",
   "(signed-in)/[wedding]/(home)/projects",

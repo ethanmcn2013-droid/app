@@ -17,7 +17,7 @@ const APP = all(), CHECKS = all({ hooks: true });
 
 test("the parts fit together, for the app and for the page of the checks", () => {
   for (const [made, hooks] of [[APP, false], [CHECKS, true]]) {
-    assert.deepEqual(made.tools.map((t) => t.name), ["guests", "money", "run", "seating"]);
+    assert.deepEqual(made.tools.map((t) => t.name), ["guests", "money", "run", "seating", "home"]);
     for (const t of made.tools) assert.equal(/window\.__t\b/.test(t.make), hooks, `${t.name}: the door for the checks`);
     assert.equal(made.tools.some((t) => /UklGR[\w+/]{200}/.test(t.make)), false, "a picture is a file, and not text in a script");
   }

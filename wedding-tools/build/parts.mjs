@@ -12,6 +12,9 @@ export const TOOLS = {
   // mouse: a finger leaves no hover behind it, so a rule for the pointer only counts where there is one
   seating: { title: "Seating", js: ["model-one", "store-one", "light", "stage", "people", "seat", "room", "venue", "daysheet", "save/leaves", "save/photo", "save/drawn", "savedate", "print", "pdf", "alive", "bloom", "garland", "main"], css: ["shell", "../frame/bar", "stage", "seat", "room", "print", "venue", "alive", "bloom", "garland", "light"], mouse: true, begin: "",
     after: "document.fonts?.ready.then(() => drawView());", hook: "window.__t = { S: Object.defineProperties(S, { hhDone: { get: () => S.hhTotal - new Set(S.queue.map((h) => HH[h].whole || h)).size }, hhTotal: { get: () => 1 + D.S.people.households.filter((h) => h.people.some((p) => P[p.id])).length } }), T, P, HH, LAYOUTS, hist: history, snap, counts, placed, offerTable, offerSeats, onSign, hits, reach, clash, taken, free, get vw() { return vw; }, get busy() { return busy; }, undo, get RW() { return RW; }, get RH() { return RH; }, get pose() { return pose; }, save, drawHead, select, clashAt };" },
+  // Home stands alone in its frame, on a page of the app of its own (only: "home", frame/frame.js). It draws with Money's drawings
+  home: { title: "Home", js: ["model", "draw", "stage", "panel", "foot", "acts", "start"], css: ["page", "stage", "panel"], drawings: "../money/art", begin: "START();",
+    hook: "window.__t = { get UI() { return UI; }, ACTS, HomeModel, Stage, Panel, Foot, Head, draw };", scenes: ["samples"] },
 };
 /** The wedding under all of them, with Guests', Money's and Run sheet's rules in it. `lends`: the parts of them that these tools take from there, instead of bringing them once more. Nothing in those may ask for the page (build/build.test.mjs). `stays`: a line in one of them that does, so it stays with the tool */
 export const CORE = {
@@ -20,5 +23,5 @@ export const CORE = {
   money: { js: ["model", "plain", "weddings"], lends: ["model", "plain", "weddings"], stays: { plain: /^const \$ = .*$/m }, gives: "WEDDINGS, CHANGE, faults, facts, priceOf, costOf, paidOut, openPays, payAmount, keptOf, backOf, ownName, fmt, duePays, renew" },
   run: { js: ["words", "model", "changes"], lends: ["words", "model", "changes"], gives: "CHANGE, clock, spoken, hourOf, spanOf, readLine, personOf, LAST, of, dayOf, nowOf, sheetOf, sheet: sheetOf, textOf, faults, tidied, mended, onDay, usualBy, hang, behind, isAt, isMany, NONE, USUAL, liveOn, said, movedWith, stayed, clash, back, newOwn, lasts" },
   js: ["wedding", "weddings", "steps", "mend", "store", "net", "ways", "followed", "doors", "line", "venue"],
-  gives: "guests, money, seating, run, last, newFor, since, line, heard, shut, waiting, beyond, sits, elsewhere: seek, door: way, on, get W() { return Core.W; }, get name() { return Core.name; }, get saved() { return Core.saved; }, heads: () => heads(Core.W), weddings: MENU, core: Core, Couple, clean: G.clean",
+  gives: "guests, money, seating, run, last, newFor, since, line, heard, shut, waiting, beyond, sits, elsewhere: seek, door: way, on, get W() { return Core.W; }, get name() { return Core.name; }, get saved() { return Core.saved; }, heads: () => heads(Core.W), weddings: MENU, core: Core, Couple, clean: G.clean, guestsOf, moneyOf",
 };

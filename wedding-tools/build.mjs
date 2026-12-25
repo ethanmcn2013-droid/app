@@ -1,4 +1,4 @@
-// The wedding tools (Guests, Money, Seating, Run sheet), made ready for the app out of their parts.
+// The wedding tools (Guests, Money, Seating, Run sheet, and Home, which stands alone), made ready for the app out of their parts.
 //   node wedding-tools/build.mjs                  makes wedding-tools/made: a module for each tool, one for the wedding under them and one for the frame. `pnpm dev` and `pnpm build` call it first
 //   node wedding-tools/build.mjs --page <folder>  makes <folder>/index.html: the same in one page without the app, with a bar on the left as wide as the app's. For the checks
 // Nothing in made/ is in Git but its types, so typecheck, lint and the tests need no build. A part that isn't where it should be stops the build.
@@ -25,9 +25,9 @@ const once = (s, a, b) => { const n = s.split(a).length - 1; if (n !== 1) throw 
 /* ---------- their pictures ---------- */
 /* The demo is one file, so its pictures stand in its scripts as text. Here each is a file of its own that the browser fetches and keeps by itself, and in the script stands ART[n], its address */
 const pictures = (js, art) => js.replace(/"(UklGR[\w+/]{200,}={0,2})"/g, (_, text) => `ART[${art.push(Buffer.from(text, "base64")) - 1}]`);
-
 /* The drawings are lines, and each is a file of its own as well: the browser fetches the ones a wedding has, and only when one is shown. In the script stands DRAWN.<name>(), which brings it */
 const drawings = (dir) => Object.fromEntries(fs.readdirSync(at(dir)).filter((f) => f.endsWith(".json")).sort().map((f) => [f.slice(0, -5), read(`${dir}/${f}`)]));
+
 
 /* ---------- what is there once ---------- */
 /* Guests', Money's and Run sheet's rules stand in the wedding under all of them, and that is always there first. In the demo each of these tools brings them once more. Here it takes them from there, so there is less to fetch */

@@ -11,7 +11,7 @@
 import { useMemo, useSyncExternalStore } from "react";
 import { useWeddingUrl } from "@/components/app/use-wedding-url";
 import { WEDDING_HUB_DESTINATION, WEDDING_HUB_ROWS, weddingHubRows, type ShellDestination } from "@/components/shell/shell-nav";
-import { weddingUrl } from "@/lib/projects/wedding-address";
+import { weddingKey, weddingUrl } from "@/lib/projects/wedding-address";
 
 export type HubPage = ShellDestination & Readonly<{ promise: string; searchTerms: string; href: string }>;
 
@@ -64,6 +64,12 @@ export function sayHub(next: Hub | null) {
 function subscribe(listener: () => void) {
   listeners.add(listener);
   return () => void listeners.delete(listener);
+}
+
+/** Whether the project at this address is a wedding. Null until the sidebar knows. */
+export function useIsWedding(segment: string | null): boolean | null {
+  const said = useSyncExternalStore(subscribe, () => hub, () => null);
+  return said && (said.demo || (said.wedding !== null && weddingKey(said.wedding) === weddingKey(segment)));
 }
 
 /** The pages the Wedding hub leads to now; none until the sidebar knows. */

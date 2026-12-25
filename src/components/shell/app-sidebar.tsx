@@ -15,7 +15,7 @@ import { isDemoMode } from "@/lib/access-mode";
  * Settings, help and the theme.
  */
 
-import { Suspense, use, useCallback, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
+import { Fragment, Suspense, use, useCallback, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { SidebarIntentLink } from "./sidebar-intent-link";
 import { useActiveProject } from "@/components/app/active-project-provider";
 import { useOpenWedding, useWeddingUrl } from "@/components/app/use-wedding-url";
@@ -49,6 +49,7 @@ import {
   activeDestinationId,
   FOOTER_DESTINATIONS,
   HOME_DESTINATION,
+  HOME_TABS,
   PRIMARY_DESTINATIONS,
   PROJECTS_TAB,
   sectionIsOpen,
@@ -434,6 +435,9 @@ export function AppSidebar({
   const hubWedding = addressed ?? listedWedding ?? routeWedding;
   const hubSegment = !hubWedding ? null : typeof hubWedding === "string" ? hubWedding : weddingSegment(hubWedding);
   useToolsAhead(segment && !toolIn({ pathname }) ? hubSegment : null);
+  // A wedding's Home has no row of tabs. What stands in the top bar instead has
+  // no room there on a phone, so it is in the drawer (home-pages-links.tsx).
+  const pictured = TOOLS_ON && (isDemoMode() || (openProject ? weddingIds.has(openProject.id) : routeWedding !== null));
   // The search lists what the hub does, once it is known which wedding that is.
   const hubKnown = Boolean(hubSegment) || !activeProject || rows !== null || failed;
   useEffect(() => {
@@ -517,7 +521,14 @@ export function AppSidebar({
       {/* Search lives once, in the top bar (live QA H1): one box, one Ctrl K. */}
       <div className={styles.scroll}>
         <nav className={styles.section} aria-label="Primary" data-group="primary">
-          {PRIMARY_DESTINATIONS.map((destination) => link(destination))}
+          {PRIMARY_DESTINATIONS.map((destination) => destination === HOME_DESTINATION && pictured ? (
+            <Fragment key={destination.id}>
+              {link(destination)}
+              <div className={styles.homePages}>
+                {HOME_TABS.filter((tab) => tab.page !== HOME_DESTINATION.page).map((tab) => <SidebarIntentLink key={tab.id} href={to(tab.page)} onClick={() => setMobileOpen(false)}>{tab.label}</SidebarIntentLink>)}
+              </div>
+            </Fragment>
+          ) : link(destination))}
         </nav>
 
         <Said by={by} segment={segment}>{(said) => {

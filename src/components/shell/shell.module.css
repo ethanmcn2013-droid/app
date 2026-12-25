@@ -272,6 +272,8 @@
 .crumbSlot { display: flex; align-items: center; gap: 6px; min-width: 0; }
 .crumbSlot:has(> .crumbSlotTarget:empty) { display: none; }
 .crumbSlotTarget { display: flex; align-items: center; gap: 8px; min-width: 0; }
+/* The other pages of Home beside a wedding's own (home-pages-links.tsx) are no step of the trail. */
+.crumbSlot:has(> .crumbSlotTarget > [data-home-pages]) > .crumbSep { display: none; }
 
 .topActions { display: flex; align-items: center; gap: 6px; flex: none; }
 /* Page actions sit before the shell's own (bell, apps, New), parted from
@@ -460,6 +462,14 @@
      crumb as well. */
   .crumbSlot { display: none !important; }
   .pageActions::after { margin: 0 2px 0 4px; }
+}
+
+/* There they stand under Home in the drawer. */
+.homePages { display: none; }
+@media (max-width: 599px) {
+  .homePages { display: flex; gap: 4px; padding-left: 26px; }
+  .homePages > a { padding: 12px 8px; border-radius: var(--v3-radius); color: var(--v3-text-3); font-size: 13.5px; font-weight: 500; line-height: 20px; text-decoration: none; }
+  .homePages > a:active { color: var(--v3-text); background: var(--v3-hover); }
 }
 
 /* Narrow phones: a parent cut to "Apps a…" helps nobody, so only the page

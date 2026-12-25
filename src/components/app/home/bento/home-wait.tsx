@@ -2,7 +2,11 @@
 
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
+import { HomePictureWait } from "@/components/app/home/picture/home-picture-ground";
+import { useStays } from "@/components/app/wedding/tools/tools-wait";
+import { TOOLS_ON } from "@/components/app/wedding/tools/which";
 import { HomeTabs } from "@/components/shell/home-tabs";
+import { useIsWedding } from "@/components/shell/hub-pages";
 import { HOME_APP_PATH } from "@/lib/product-urls";
 import { splitWeddingPath } from "@/lib/projects/wedding-address";
 import styles from "./home-bento.module.css";
@@ -56,18 +60,38 @@ export function HomeWait() {
 }
 
 /**
- * For the waits that come before Home's own loading file: the address names
- * Home already, so it stands in its shape and with its tabs from the first
- * picture on, and the three follow each other unseen. Every other page waits
- * as the children say.
+ * While nobody has said whether this is a wedding, both waits are in the page.
+ * The first answer of the server has the sidebar in it, and that has a row for
+ * the guests of the wedding in the address when it is one.
  */
-export function HomeOnItsWay({ children }: { children: ReactNode }) {
-  const { wedding, page } = splitWeddingPath(usePathname() ?? "");
-  if (!wedding || page !== HOME_APP_PATH) return children;
-  return (
-    <div className="flex h-full min-h-0 flex-col">
+const WEDDING = `html:has(nav[data-group="wedding-hub"] a[href$="/guests"])`;
+const SHOW_LIKELY = `[data-home-wait="picture"]{display:none}${WEDDING} [data-home-wait="picture"]{display:block}${WEDDING} [data-home-wait="before"]{display:none}`;
+
+/**
+ * Home is on its way. A wedding's is the picture of its day: from another page
+ * that one stays in sight until the picture is whole, and opened by its address
+ * it waits on the picture's own ground. Any other project's stands in its shape
+ * and with its tabs from the first picture on.
+ */
+export function HomeComing() {
+  const { wedding } = splitWeddingPath(usePathname() ?? "");
+  const said = useIsWedding(wedding), pictured = TOOLS_ON ? said : false;
+  useStays(pictured === true);
+  if (pictured) return <HomePictureWait />;
+  const before = (
+    <div className="flex h-full min-h-0 flex-col" data-home-wait={pictured === null ? "before" : undefined}>
       <HomeTabs />
       <HomeWait />
     </div>
   );
+  return pictured === false ? before : <><style>{SHOW_LIKELY}</style><div data-home-wait="picture"><HomePictureWait /></div>{before}</>;
+}
+
+/**
+ * For the waits that come before Home's own loading file: the same there, so
+ * the three follow each other unseen. Every other page waits as the children say.
+ */
+export function HomeOnItsWay({ children = null }: { children?: ReactNode }) {
+  const { wedding, page } = splitWeddingPath(usePathname() ?? "");
+  return wedding !== null && page === HOME_APP_PATH ? <HomeComing /> : children;
 }
