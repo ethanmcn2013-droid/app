@@ -85,7 +85,8 @@ const SETTLE_WINDOW_MS = 400;
 const FROM_OPACITY = 0.6;
 
 /**
- * The settle, for the path where a component is mounted to run it.
+ * The settle, for the path where a component is mounted to run it: the wait
+ * that goes, or a page that comes without one (home-arrival.tsx).
  *
  * The duration is read from the token rather than typed, so it can never
  * drift from --motion-fast. Read it in whatever unit the stylesheet pipeline
@@ -94,7 +95,7 @@ const FROM_OPACITY = 0.6;
  * animation 0.14 MILLISECONDS long, which is a cut wearing the costume of a
  * settle. Measured on this build, not assumed.
  */
-function playSurfaceSettle(): void {
+export function playSurfaceSettle(): void {
   if (typeof window === "undefined") return;
   if (window.matchMedia("(prefers-reduced-motion:reduce)").matches) return;
   const target = document.querySelector<HTMLElement>(SURFACE);

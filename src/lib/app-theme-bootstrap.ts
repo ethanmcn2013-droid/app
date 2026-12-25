@@ -3,7 +3,7 @@ import { resolveThemeChoice, THEME_EVENT, THEME_STORAGE_KEY, type ThemeChoice } 
 
 type ThemeConfiguration = Readonly<{ event: string; storageKey: string; darkBar: string; lightBar: string; metaProperty: string }>;
 export type AppThemeRuntime = { apply: () => void; retain: () => () => void; dispose: () => void };
-export type AppThemeHost = Pick<Window, "document" | "localStorage" | "matchMedia" | "setTimeout" | "clearTimeout" | "addEventListener" | "removeEventListener" | "dispatchEvent"> & {
+export type AppThemeHost = Pick<Window, "document" | "localStorage" | "requestAnimationFrame" | "addEventListener" | "removeEventListener" | "dispatchEvent"> & {
   Event: typeof Event;
   __signalAppThemeRuntime?: AppThemeRuntime;
 };
@@ -24,7 +24,6 @@ export function installAppTheme(host: AppThemeHost, config: ThemeConfiguration, 
   }
   const document = host.document;
   const element = document.documentElement;
-  const motion = host.matchMedia("(prefers-reduced-motion:reduce)");
   // React includes `property` in a hoistable meta's identity. A data-* marker
   // alone is insufficient: React can adopt that node for Next's ordinary
   // viewport meta, then try to delete it after our cleanup already removed it.
@@ -32,9 +31,19 @@ export function installAppTheme(host: AppThemeHost, config: ThemeConfiguration, 
   // remains a separate resource, including when both colors are identical.
   const metaSelector = `meta[name="theme-color"][property="${config.metaProperty}"][data-app-theme]`;
   let ownedMeta: HTMLMetaElement | null = null;
-  let timer: number | undefined;
+  let turns = 0;
   let owners = 0;
   let disposed = false;
+  // The whole window turns in one frame. While it does nothing in it has a
+  // transition (globals.css): one that lagged was the old look over the new.
+  // What fades under the pointer has its transition back two frames later.
+  function turn() {
+    const mine = ++turns;
+    element.setAttribute("data-look-turns", "");
+    host.requestAnimationFrame(function () {
+      host.requestAnimationFrame(function () { if (mine === turns) element.removeAttribute("data-look-turns"); });
+    });
+  }
   const runtime: AppThemeRuntime = {
     apply() {
       if (disposed) return;
@@ -43,11 +52,7 @@ export function installAppTheme(host: AppThemeHost, config: ThemeConfiguration, 
       const theme = resolve(choice);
       const previous = element.getAttribute("data-theme");
       if (previous !== theme) {
-        if (previous && document.readyState !== "loading" && !motion.matches) {
-          element.classList.add("theme-resolving");
-          host.clearTimeout(timer);
-          timer = host.setTimeout(function () { element.classList.remove("theme-resolving"); timer = undefined; }, 200);
-        }
+        if (previous) turn();
         element.setAttribute("data-theme", theme);
       }
       // Repair metadata even if the theme itself was already correct.
@@ -74,7 +79,7 @@ export function installAppTheme(host: AppThemeHost, config: ThemeConfiguration, 
       if (disposed) return;
       disposed = true;
       host.removeEventListener(config.event, runtime.apply);
-      host.clearTimeout(timer); element.classList.remove("theme-resolving");
+      turns += 1; element.removeAttribute("data-look-turns");
       // Remove only the exact private resource this runtime used. A foreign
       // marker, or a node whose identity changed hands, is not ours to remove.
       if (ownedMeta?.getAttribute("name") === "theme-color"
