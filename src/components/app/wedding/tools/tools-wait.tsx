@@ -6,13 +6,13 @@
  * the three, and their own code is only for the three.
  */
 
-import { useSyncExternalStore, type ReactNode } from "react";
+import { use, useSyncExternalStore, type ReactNode } from "react";
 import { usePathname } from "next/navigation";
 import type { ToolName } from "@wedding-tools/host/open.mjs";
 import "@wedding-tools/made/document.css";
 import { PendingWait } from "@/components/system/pending-wait";
 import { askForLetters } from "./letters";
-import { GROUND_MENU, usePageComing, useToolsFit, useToolsUp } from "./shown-page";
+import { GROUND_MENU, standingPage, usePageComing, useToolsFit, useToolsUp } from "./shown-page";
 import { LABELS, toolIn } from "./tools-address";
 import { SHOW_LIKELY, TOOLS_ON } from "./which";
 import styles from "./tools.module.css";
@@ -71,13 +71,29 @@ export function Before({ tool, fits, waits = false, children }: { tool: ToolName
   );
 }
 
+const NEVER = new Promise<never>(() => {});
+
 /**
- * A page of a wedding is on its way. Where that is one of the three it waits on
- * their ground, and everywhere else as its children say. When the tools are up
- * already they stay, and there is nothing to wait for.
+ * For what stands in the place of a page that is on its way. Whoever comes from
+ * another page keeps that one in sight until the new one is whole, and then it
+ * is one change. What waits here isn't drawn, so React holds the change back,
+ * and the shell says meanwhile that something is on its way. When a page is
+ * opened by its address there is nothing to keep, and the wait is drawn.
+ */
+export function useStays(when = true) {
+  const pathname = usePathname(), from = standingPage();
+  if (when && from !== null && from !== pathname) use(NEVER);
+}
+
+/**
+ * A page of a wedding is on its way. The way into one of the three, and out of
+ * them again, leaves the page before in sight (useStays). Opened by its address
+ * one of the three waits on their ground, and every other page as its children
+ * say. When the tools are up already they stay, and there is nothing to wait for.
  */
 export function ToolsWait({ children }: { children: ReactNode }) {
   const fits = useToolsFit(), pathname = usePathname(), tool = TOOLS_ON && toolIn({ pathname }), up = useToolsUp();
+  useStays(Boolean(tool) || up);
   usePageComing();
   if (tool && up) return null;
   return tool ? <Before tool={tool} fits={fits} waits>{children}</Before> : children;

@@ -38,9 +38,14 @@ const ahead = shared<string | null>(null);
 /** Null once the router has caught up. */
 export const showPage = ahead.set;
 
+/** The page that is drawn. Null until the first one is. */
+let standing: string | null = null;
+export const standingPage = () => standing;
+
 /** `usePathname()`, and a moment ahead of it inside the wedding tools. */
 export function useShownPathname(): string {
   const pathname = usePathname() ?? "";
+  useLayoutEffect(() => { standing = pathname; }, [pathname]);
   const shown = useSyncExternalStore(ahead.subscribe, ahead.get, () => null);
   useEffect(() => { if (shown === pathname) showPage(null); }, [shown, pathname]);
   return shown ?? pathname;
