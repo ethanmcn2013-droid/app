@@ -2,7 +2,7 @@
 
 import type { ToolWord } from "@wedding-tools/host/address.mjs";
 import type { ToolLabel, ToolName, ToolThing, ToolWays } from "@wedding-tools/host/open.mjs";
-import { PROJECT_PAGE_PATH, SETTINGS_APP_PATH, SETTINGS_CURRENCY_ANCHOR, WEDDING_GUESTS_APP_PATH, WEDDING_MONEY_APP_PATH, WEDDING_REPLY_PATH, WEDDING_SEATING_APP_PATH } from "@/lib/product-urls";
+import { SETTINGS_APP_PATH, SETTINGS_CURRENCY_ANCHOR, WEDDING_DATE_PAGE, WEDDING_GUESTS_APP_PATH, WEDDING_MONEY_APP_PATH, WEDDING_REPLY_PATH, WEDDING_SEATING_APP_PATH } from "@/lib/product-urls";
 import { splitWeddingPath, weddingKey, weddingUrl } from "@/lib/projects/wedding-address";
 
 /** Room and Print are views of Seating, so they stand after the question mark. */
@@ -47,12 +47,13 @@ export function addressOf(word: ToolWord, here: Pick<Address, "pathname"> = wind
 /**
  * Where the app keeps what the tools only show: the wedding's date, its name
  * and its currency. And what stands in front of a family's own word in a link.
+ * The Project page has only the date to read for whoever can't set it, so they
+ * get no way there, and the tools say "No date yet" without a link.
  */
-export function waysFrom(here: Pick<URL, "pathname" | "origin"> = window.location): Omit<ToolWays, "menu"> {
+export function waysFrom({ setDate }: Readonly<{ setDate: boolean }>, here: Pick<URL, "pathname" | "origin"> = window.location): Omit<ToolWays, "menu"> {
   const to = (page: string) => weddingUrl(splitWeddingPath(here.pathname).wedding, page);
   return {
-    // A venue's wedding has a form for its date there. Any other has a picker, which opens by itself while there is no date.
-    date: to(`${PROJECT_PAGE_PATH}?set=target#wedding-date`),
+    date: setDate ? to(WEDDING_DATE_PAGE) : undefined,
     name: to(SETTINGS_APP_PATH),
     money: to(`${SETTINGS_APP_PATH}#${SETTINGS_CURRENCY_ANCHOR}`),
     reply: `${here.origin}${WEDDING_REPLY_PATH}/`,

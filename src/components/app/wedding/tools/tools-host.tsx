@@ -52,6 +52,8 @@ export type OpenedTools = Readonly<{
   keep: string | null;
   /** The way to the server. Null in the demo. */
   door: ToolsDoor | null;
+  /** Whether this person can set the wedding's date, which is done on the Project page. */
+  setDate: boolean;
   /** The demo's wedding, and only there. */
   sample?: WeddingDoc;
   /** What the couple's venue has told them, for Seating. */
@@ -160,7 +162,7 @@ export function ToolsHost({ children }: { children: ReactNode }) {
         sample: first.sample,
         side: () => side.current,
         theme: readThemeChoice(),
-        ways: { ...waysFrom(), menu: () => setMobileOpen(true) },
+        ways: { ...waysFrom(first), menu: () => setMobileOpen(true) },
         venue: first.venue,
         // Before the browser draws: the shell is right in the same frame.
         changed: (name) => {
@@ -297,10 +299,10 @@ export function ToolsHost({ children }: { children: ReactNode }) {
  * window or a theme the tools have no look for yet. The server guesses whether
  * they are needed (which.ts), and is asked again when it was wrong.
  */
-export function ToolsPage({ tool, keep, door, sample, venue, children }: OpenedTools & { tool: WeddingTool; children?: ReactNode }) {
+export function ToolsPage({ tool, keep, door, setDate, sample, venue, children }: OpenedTools & { tool: WeddingTool; children?: ReactNode }) {
   const { give, fits } = useContext(HostContext)!;
   const router = useRouter(), pathname = usePathname();
-  useLayoutEffect(() => give({ tool, keep, door, sample, venue }), [give, tool, keep, door, sample, venue]);
+  useLayoutEffect(() => give({ tool, keep, door, setDate, sample, venue }), [give, tool, keep, door, setDate, sample, venue]);
   // They may have gone on to another of the three since, and that was no trip
   // to the server: the screen from before has to be the one in the address.
   const missing = fits === false && (!children || toolIn({ pathname }) !== tool.name);

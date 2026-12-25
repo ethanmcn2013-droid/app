@@ -69,12 +69,18 @@ export async function readSponsoredWeddingDate(database: Reader, input: { projec
  * place where a wedding's date is set: whoever owns the wedding, and with a
  * venue's gift, which has a form there, whoever manages it. Anybody else only
  * reads the date there, so nothing sends them to it.
+ *
+ * Guests, Money and Seating ask this each time they open, so it is one trip to
+ * the database: the three reads go out together.
  */
 export async function maySetWeddingDate(database: Reader, input: { projectId: string; actorUserId: string }): Promise<boolean> {
-  const gift = await readSponsoredWeddingDate(database, input);
-  if (gift) return gift.canManage;
-  const [project] = await database.select({ ownerUserId: workspaces.ownerUserId, archivedAt: workspaces.archivedAt }).from(workspaces).where(eq(workspaces.id, input.projectId)).limit(1);
-  return project !== undefined && project.ownerUserId === input.actorUserId && project.archivedAt === null;
+  const [[project], grant, gifts] = await Promise.all([
+    database.select().from(workspaces).where(eq(workspaces.id, input.projectId)).limit(1),
+    authorizeStoredProject({ storedProjectId: input.projectId, actorUserId: input.actorUserId, capability: "open", archivePolicy: "enforce", executor: database }),
+    sponsoredGrants(database, input.projectId),
+  ]);
+  if (!project || !grant.ok || grant.archived) return false;
+  return isGiftWedding(project) && gifts.length ? grant.capabilities.manageProject : project.ownerUserId === input.actorUserId;
 }
 
 /** The Project page's form. It is for a venue's gift, and refuses a date changed since the form was opened. */

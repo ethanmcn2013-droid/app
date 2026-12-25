@@ -16,7 +16,7 @@ import { openWeddingTools } from "./tools/open";
  */
 export async function toolsFor({ actorUserId, workspaceId }: OpenWedding): Promise<OpenedTools | null> {
   if (!TOOLS_ON) return null;
-  if (isDemoMode()) return { keep: null, door: null, sample: (await import("@wedding-tools/made/sample")).sample };
+  if (isDemoMode()) return { keep: null, door: null, setDate: true, sample: (await import("@wedding-tools/made/sample")).sample };
   return openWeddingTools(actorUserId, workspaceId);
 }
 
