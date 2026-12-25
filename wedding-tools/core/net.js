@@ -110,16 +110,21 @@ if (typeof DOOR !== "undefined" && DOOR) Core.net = (() => {
   /* W: the wedding as the server has it now. has: the last press of every window that is in it. was: how it would be with those and nothing else. So what is different there is theirs, and what is different here isn't saved yet */
   const news = ({ W: N, rev, has: there, day: today, links, did }, quiet = false) => {
     const l = line, inIt = (s) => there?.[s.page.slice(0, 13)] >= s.nr, n = l.findIndex((s) => !inIt(s)), some = l.filter(inIt); line = l.filter((s) => !inIt(s));
-    const was = !some.length ? B : (n < 0 || n === some.length) && last(some).is || on(B, some), own = between(was, here()), D = between(was, N), mine = Core.still.room.every, knew = knownIn(was), new1 = left1((did || []).filter((x) => x.rev > R)); let is = { ...N, rev: Core.W.rev }; if (own.length) is = take(is, own, knew);
+    const was = !some.length ? B : (n < 0 || n === some.length) && last(some).is || on(B, some), own = between(was, here()), D = between(was, N), mine = Core.still.room.every, knew = knownIn(was), told = []; let is = { ...N, rev: Core.W.rev }; if (own.length) is = take(is, own, knew, told);
+    /* what came of the two together, and neither of them pressed, is told to both: here now, and there with the next save. It says all there is to say about that one */
+    const both1 = told.map(({ part, at, text }) => ({ part, at, text, both: true })); if (told.length && line.length) last(line).did = [last(line).did || [], both1].flat();
+    const new1 = left1([...(did || []).filter((x) => x.rev > R && !told.some((t) => t.part === x.part && t.at === x.at)), ...both1.map((x) => ({ ...x, name: null }))]);
     R = rev; day = today ?? day; B = { ...N }; if (links) quiet ? Core.links = links : linked(links); if (D.length && !quiet) { both = WHILE; tick.in(BOTH); }
-    try { if (D.length) Core.met(every(is, mine), D, quiet || over ? null : (a, b) => words(a, b, new1), knew); } finally { for (const k of PARTS) for (const x of [Core.W, was]) if (B[k] !== x[k] && alike(B[k], x[k])) { B[k] = x[k]; break; } moved(); } // the same thing is the same object, so nobody has to look through it again
+    try { if (D.length) Core.met(every(is, mine), D, quiet || over ? null : (a, b) => saved(words(a, b, new1)), knew); } finally { for (const k of PARTS) for (const x of [Core.W, was]) if (B[k] !== x[k] && alike(B[k], x[k])) { B[k] = x[k]; break; } moved(); } // the same thing is the same object, so nobody has to look through it again
   };
   /* A guest has answered, or the other one of the two has done something: that is said, and the light comes on where it was. Several answers at once are one sentence, and of several things they did it is the last one */
   const words = (was, is, did) => {
-    const d = did.at(-1), n = did.reduce((n, x) => n + (x.n || 1), -1), more = n > 0 && `${n} more ${n > 1 ? "changes" : "change"}`, t0 = d && byThem(d.name, d.text), by = d && (!more ? t0 : /[^.]\.$/.test(t0) ? `${t0.slice(0, -1)}, and ${more}.` : `${t0} And ${more}.`);
+    const d = did.at(-1), n = did.reduce((n, x) => n + (x.n || 1), -1), more = n > 0 && `${n} more ${n > 1 ? "changes" : "change"}`, t0 = d && byThem(d.name, d.text), by = d && (!more ? t0 : d.name && /[^.]\.$/.test(t0) ? `${t0.slice(0, -1)}, and ${more}.` : `${t0} And ${more}.`);
     const old = new Map(was.people.households.map((h) => [h.id, h])), l = is.people.households.filter((h) => old.has(h.id) && h.came.length > old.get(h.id).came.length); if (!l.length) return d ? { part: d.part, op: "theirs", a: [d.at], text: by } : {};
     const h = l.at(-1), t = l.length > 1 && folk(was, is) || G.cameIn(old.get(h.id), h), both = (t) => (by ? `${t} ${by}` : t), wider = l.length === 1 && far(t, () => G.cameIn(old.get(h.id), h)).far; return { part: "guests", op: "send", a: [h.id, {}], text: both(t), ...(wider && { far: both(wider) }) };
   };
+  /* whoever was offline reads what the other one did in the meantime, and behind it that everything is saved now. By itself that would take its place at once */
+  const saved = (x) => { if (!x.text || !Core.late || line.length) return x; Core.late = false; return { ...x, text: `${x.text} ${DONE}`, ...(x.far && { far: `${x.far} ${DONE}` }) }; };
   const look = () => {
     if (!B || over || any()) return; /* what isn't saved yet goes first, and its answer says what is new */ if (pulling > 0) { pulling--; return; } /* one at a time, and one that never comes back is forgotten */ const at = R; pulling = 3;
     const got = (r) => { pulling = 0; if (!r?.W || sent || R !== at) return; old = false; news(r); keep.in(LATEST); }; try { post({ rev: old ? -1 : R, day }).then((r) => quietly(() => got(r)), () => { pulling = 0; }); } catch { pulling = 0; }

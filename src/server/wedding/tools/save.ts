@@ -11,9 +11,9 @@ import { docOf, type Household, type Wedding } from "@/lib/wedding/tools/wedding
 import { faults, remembered, stepsOf, strangers, type Sent } from "./check";
 import { firstLinks, keptLinks, linksWanted, withLinks } from "./links";
 import { toRows, toWedding, type WeddingRows } from "./rows";
-import { alike, asTyped, digest, mended, nothingLost, onto, paidUp, settle, stepped, wrong } from "./rules";
+import { alike, asTyped, digest, mended, nothingLost, onto, settle, stepped, wrong, type Told } from "./rules";
 import { lastSaves, newestAnswers, pageSays, type PageSays } from "./says";
-import { doneBy, placeOf, toldTo } from "./told";
+import { doneBy, placeOf, toldTo, type Did } from "./told";
 import { isAway, projectSum, readLatest, readStored, readStoredWith, sameRows, writeHouseholdsWith, writeStoredWith, type Stored, type ToolsDatabase } from "./stored";
 import { LOOK, unsaved } from "./unsaved";
 
@@ -68,15 +68,18 @@ function peopled(W: Wedding): Wedding {
  * The wedding with these steps in it, settled and whole, or a refusal. `merged`:
  * somebody else has changed it since the page saw it. Then it matters how the
  * page knew what it sends, and which of two answers is the newer one (`says.ts`).
+ * `told` gets what came of it that neither of them pressed.
  */
-export function changedWedding(W: Wedding, steps: Sent["steps"], merged: boolean, says: PageSays | null = null, newest: (is: Wedding) => Wedding = (is) => is): Wedding {
+export function changedWedding(W: Wedding, steps: Sent["steps"], merged: boolean, says: PageSays | null = null, newest: (is: Wedding) => Wedding = (is) => is, told: Did[] = []): Wedding {
   const was = asTyped(W);
   const given = merged ? peopled(stepped(W, onto(W, steps, says?.known))) : stepped(W, steps);
   if (!merged && alike(given, was)) return W;
   refuse("shape", faults(given, true), () => faults(was, true));
-  const sent = merged ? nothingLost(was, given, steps, says?.known) : given;
+  const both: Told[] = [];
+  const sent = merged ? nothingLost(was, given, steps, says?.known, both) : given;
+  told.push(...both.map((x) => ({ ...x, both: true as const })));
   if (merged && alike(sent, was)) return W;
-  const is = remembered(merged ? newest(paidUp(sent, steps)) : sent, W);
+  const is = remembered(merged ? newest(sent) : sent, W);
   if (!merged) refuse("ids", strangers(is, W), () => []);
   let N: Wedding | null = null;
   try {
@@ -114,8 +117,9 @@ async function keep(tx: Parameters<typeof writeStoredWith>[0], stored: Stored, a
   const W = toWedding(stored.rows, stored.context);
   const today = projectSum(stored.context);
   const saves = lastSaves(stored.rows.settings?.recentSaves);
+  const told: Did[] = [];
   const everything = (N: Wedding, rows: WeddingRows): Omit<Kept, "rev"> =>
-    ({ W: N, has: { ...saves.all(), ...(sent.mark !== null && { [sent.mark.slice(0, 13)]: Math.max(says.nr, saves.of(sent.mark)?.nr ?? 0) }) }, did: toldTo(actor, rev, stored.done, stored.context), day: today, links: linksOf(rows.households) });
+    ({ W: N, has: { ...saves.all(), ...(sent.mark !== null && { [sent.mark.slice(0, 13)]: Math.max(says.nr, saves.of(sent.mark)?.nr ?? 0) }) }, did: toldTo(actor, rev, [...stored.done, ...doneBy(actor, stored.rev + 1, now, told)], stored.context), day: today, links: linksOf(rows.households) });
   const turned = typeof day === "string" && day !== today;
   const had = sent.mark === null ? null : saves.of(sent.mark);
   if (had && had.nr >= says.nr) {
@@ -129,7 +133,7 @@ async function keep(tx: Parameters<typeof writeStoredWith>[0], stored: Stored, a
   if (says.after && !((saves.of(says.after[0])?.nr ?? 0) >= says.after[1])) return { part: says.from - 1 };
 
   const merged = stored.rev !== rev;
-  const N = changedWedding(W, sent.steps, merged, says, newestAnswers(stored, W, says.pressed));
+  const N = changedWedding(W, sent.steps, merged, says, newestAnswers(stored, W, says.pressed), told);
   const next = N === W && stored.rows.settings ? stored.rows : toRows(N, stored.rows, stored.context, { at: now, by: actor });
   const other = (sum: string) => merged || turned || (sent.sum !== null && sum !== sent.sum);
   // What was done and taken back again is written down all the same: another window may still send only the first half of it.
@@ -142,7 +146,7 @@ async function keep(tx: Parameters<typeof writeStoredWith>[0], stored: Stored, a
   const back = toWedding(rows, stored.context);
   const sum = sumOf(back);
   if (sum !== sumOf(N)) opLog("error", "wedding_tools", "The rows say something else than what was saved", {});
-  const is = await writeStoredWith(tx, stored, rows, actor, { now, recentSaves: sent.mark === null ? undefined : saves.with(sent.mark, says.nr, stored.rev + 1), done: doneBy(actor, stored.rev + 1, now, says.did) });
+  const is = await writeStoredWith(tx, stored, rows, actor, { now, recentSaves: sent.mark === null ? undefined : saves.with(sent.mark, says.nr, stored.rev + 1), done: doneBy(actor, stored.rev + 1, now, [...says.did, ...told]) });
   if (!other(sum)) return { rev: is, ...(Object.keys(links).length && { links }) };
   if (!merged && !turned) opLog("warn", "wedding_tools", "A page had another wedding than its rows", {});
   const all = everything(back, rows);

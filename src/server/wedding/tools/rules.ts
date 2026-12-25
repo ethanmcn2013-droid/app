@@ -12,7 +12,7 @@ import type { Quarter } from "./engine";
  */
 
 export const { alike, apply, asTyped, diff, digest, heads, nothingLost, onto, roomOf, G, M, PAIR, PARTS } = engine;
-export type { Known, MoneyPlan, Quarter } from "./engine";
+export type { Known, MoneyPlan, Quarter, Told } from "./engine";
 
 const YEAR = 366;
 export const addDays = (iso: string, days: number): string => new Date(Date.parse(`${iso}T00:00:00Z`) + days * 864e5).toISOString().slice(0, 10);
@@ -50,8 +50,6 @@ export const mended = (W: Wedding, was: Wedding | null = null): Wedding =>
   withDay(W, (own) => engine.settle(engine.mend(own, was && { ...was, day: ruled(was.day) })));
 /** The steps on this wedding as it was typed, and nothing else done to it yet. What a step is about may be off the list by now: then it is changed there. */
 export const stepped = (W: Wedding, steps: readonly Step[]): Wedding => engine.apply(asTyped(W), steps, engine.elsewhere);
-/** No price below what has been paid, for the costs these steps are about: one of them can have paid while the other one lowered it. */
-export const paidUp = (W: Wedding, steps: readonly Step[]): Wedding => engine.paidUp(W, steps);
 /** The steps on this wedding, whoever changed it in between: settled, and whole. */
 export const taken = (W: Wedding, steps: readonly Step[]): Wedding => withDay(W, (own) => engine.take(own, steps));
 /** A change by its own name, as the tools make it, for example `send`. Null when there was nothing to do. */

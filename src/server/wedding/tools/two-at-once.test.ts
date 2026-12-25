@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { before, test } from "node:test";
 import { eq } from "drizzle-orm";
-import type { Household, Person, Wedding } from "@/lib/wedding/tools/wedding";
+import type { Cost, Household, Person, Wedding } from "@/lib/wedding/tools/wedding";
 import { weddingHouseholds } from "../../db/schema";
 import { generateShareSecret, hashShareToken } from "../../share-token";
 import type { Say } from "./answer";
@@ -188,5 +188,112 @@ test("whatever two of them do to a few invitations at the same time, whoever was
     }
     await w.run(200_000);
     await s.all(`${seed}, in the end`);
+  }
+});
+
+/* ---------- what has been paid ---------- */
+
+const money = (op: string, ...a: unknown[]): Press => (p) => { p.wake("money"); assert.ok(p.M.Store.change(op, ...a), `${op} ${JSON.stringify(a)}: nothing has changed`); };
+const costOf = (W: Wedding, name: string): Cost => W.money.costs.find((c) => c.name === name) ?? assert.fail(`${name} is not on the list`);
+const giverOf = (W: Wedding, name: string) => W.money.people.find((p) => p.name === name);
+/** One thing done to a cost, by its name. */
+const on = (name: string, op: string, ...a: unknown[]): Press => (p) => money(op, costOf(p.CORE.core.W, name).id, ...a)(p);
+const open = (c: Cost) => c.pays.filter((p) => !p.paid);
+/** The next payment of a cost, or the last one. */
+const next = (W: Wedding, name: string): string => (open(costOf(W, name)).find((p) => !p.rest) ?? open(costOf(W, name))[0] ?? assert.fail(`${name}: all of it is paid`)).id;
+const tick = (name: string): Press => (p) => money("payNow", next(p.CORE.core.W, name))(p);
+const each = (...l: Press[]): Press => (p) => { for (const f of l) f(p); };
+/** What a cost comes to, null when it has no price, what has been paid for it, and what is still to pay. */
+const paidFor = (W: Wedding, name: string) => { const c = costOf(W, name); return [c.state, c.open ? null : c.amount, c.pays.filter((p) => p.paid).map((p) => p.amount), open(c).map((p) => (p.rest ? "the rest" : p.amount))]; };
+
+test("what one of them has paid is still there, whatever the other one does to that cost at the same moment", async () => {
+  const pays: Press = each(
+    tick("Photography"), tick("Outfits"), tick("Flowers"), tick("Ceremony"), tick("Venue hire"), tick("Dinner and drinks"),
+    on("Transport", "paidIn", { amount: 60_000 }), on("Cake", "paidIn", { amount: 45_000, name: "Aunt Rose" }), on("Music", "paidIn", { amount: 50_000 }),
+  );
+  const changes: Press = each(
+    on("Photography", "price", 60_000), on("Outfits", "bill", { label: "Fitting", amount: 75_000, due: "2026-09-01" }), on("Flowers", "price", null), (p) => money("dropBill", next(p.CORE.core.W, "Ceremony"))(p), on("Venue hire", "off", 150_000),
+    on("Dinner and drinks", "bill", { amount: 100_000, due: "2026-08-01" }), on("Transport", "off"), on("Cake", "price", 30_000), on("Music", "price", null),
+  );
+  const expected = {
+    Photography: ["agreed", 90_000, [45_000, 45_000], []], // it can't cost less than what has been paid
+    Outfits: ["agreed", 175_000, [100_000, 75_000], []], // the bill was for what is paid by now
+    Flowers: ["agreed", null, [30_000, 90_000], []],
+    Ceremony: ["agreed", 70_000, [35_000, 35_000], []],
+    "Venue hire": ["agreed", 450_000, [150_000, 300_000], []], // nobody can say what they keep of money they didn't know of
+    "Dinner and drinks": ["agreed", null, [643_000], []],
+    Transport: ["agreed", 60_000, [60_000], []],
+    Cake: ["agreed", 45_000, [45_000], []],
+    Music: ["agreed", null, [50_000], []],
+  };
+  const names = Object.keys(expected);
+  for (const [i, [first, second]] of ([[pays, changes], [changes, pays]] as const).entries()) for (const late of [false, true]) {
+    const s = await two(760 + i), at = `${i ? "changed, and then paid" : "paid, and then changed"}${late ? ", an hour later" : ""}`;
+    const W = await s.press(first, second, late, at);
+    const is = Object.fromEntries(names.map((n) => [n, paidFor(W, n)])), dinner = costOf(W, "Dinner and drinks");
+    if (dinner.head) is["Dinner and drinks"]![1] = null; // for each guest, so there is no sum to look at
+    assert.deepEqual(is, expected, at);
+    // Whose money it was, and on what day.
+    assert.deepEqual(costOf(W, "Cake").pays[0]!.parts, [{ from: giverOf(W, "Aunt Rose")?.id, amount: 45_000 }], at);
+    for (const n of names) for (const p of costOf(W, n).pays) assert.ok(p.paid && p.paid <= W.day.today && p.parts.reduce((m, x) => m + x.amount, 0) === p.amount, `${at}: ${n}`);
+    assert.deepEqual((W.money.gone ?? []).map((g) => g.c.name), [], `${at}: nothing is on the list and off it`);
+  }
+});
+
+test("when a press doesn't count because something has been paid, both read the same about it, and nobody that it was done", async () => {
+  const presses: [string, Press, unknown][] = [
+    ["Venue hire", on("Venue hire", "off", 150_000), ["agreed", 450_000, [150_000, 300_000], []]],
+    ["Photography", on("Photography", "price", 60_000), ["agreed", 90_000, [45_000, 45_000], []]],
+  ];
+  const told = ({ mara, finn }: Both, name: string, at: string) => {
+    const [his, hers] = [finn, mara].map((p) => p.heard.map((h) => h.line.split(/(?<=\.) /)[0]!).filter((x) => x.includes(name))), l = [...his!, ...hers!]; // the first sentence. Behind it stands how much more or less that is
+    assert.ok(his!.length, `${at}: he hears why it isn't as he pressed it`);
+    assert.equal(new Set(l).size, 1, `${at}: ${l.join(" | ")}`);
+  };
+  for (const [name, doesnt, expected] of presses) {
+    for (const turned of [false, true]) for (const late of [false, true]) {
+      const s = await two(768), at = `${name}${turned ? ", paid afterwards" : ""}${late ? ", an hour later" : ""}`;
+      // It is Finn's press that doesn't count, whoever comes first.
+      if (!turned) await s.press(tick(name), doesnt, late, at);
+      else { if (late) s.mara.nav.onLine = false; doesnt(s.finn); await s.w.run(100); tick(name)(s.mara); await s.w.run(late ? HOUR : HEARD); s.mara.nav.onLine = true; s.mara.tell("online"); await s.w.run(HEARD); }
+      assert.deepEqual(paidFor(await s.all(at), name), expected, at);
+      told(s, name, at);
+    }
+    // He presses it just as an answer is on its way to him that has the payment in it. Then it is his page that puts the two together.
+    const s = await two(769), at = `${name}, on his page`;
+    let once = false;
+    s.w.spy = (who, body) => { if (who === "finn" && !once && /"steps"/.test(body)) { once = true; doesnt(s.finn); } };
+    tick(name)(s.mara);
+    await s.w.run(1000);
+    on("Music", "rename", "Band")(s.finn);
+    await s.w.run(HEARD);
+    assert.ok(once);
+    assert.deepEqual(paidFor(await s.all(at), name), expected, at);
+    told(s, name, at);
+  }
+});
+
+test("both pay at the same moment: the same bill once, and everything else as well", async () => {
+  for (const late of [false, true]) {
+    const s = await two(764);
+    const W = await s.press(each(tick("Photography"), on("Transport", "paidIn", { amount: 20_000 })), each(tick("Photography"), on("Transport", "paidIn", { amount: 10_000, name: "Granny" })), late, "both pay");
+    assert.deepEqual(paidFor(W, "Photography"), ["agreed", 180_000, [45_000, 45_000], ["the rest"]]);
+    assert.deepEqual([costOf(W, "Transport").amount, costOf(W, "Transport").pays.filter((p) => p.paid).map((p) => p.amount).sort()], [60_000, [10_000, 20_000]]);
+    // One of them takes back what they did, and the other one's stays.
+    for (let n = 0; n < 2; n++) undo(s.mara);
+    await s.w.run(HEARD);
+    assert.deepEqual(costOf(await s.all("taken back"), "Transport").pays.filter((p) => p.paid).map((p) => p.amount), [10_000]);
+  }
+});
+
+test("each takes a cost off the list, the first there is: both of them can be put back", async () => {
+  for (const late of [false, true]) {
+    const s = await two(766);
+    const W = await s.press(on("Cake", "off"), each(on("Music", "detail", "note", "Ask for the first dance."), on("Music", "off")), late, "both take one off");
+    assert.deepEqual((W.money.gone ?? []).map((g) => g.c.name).sort(), ["Cake", "Music"]);
+    for (const { c } of W.money.gone!) money("putBack", c.id)(s.mara);
+    await s.w.run(HEARD);
+    const again = await s.all("both are back");
+    assert.deepEqual([costOf(again, "Cake").amount, costOf(again, "Music").amount, costOf(again, "Music").note], [45_000, 220_000, "Ask for the first dance."]);
   }
 });

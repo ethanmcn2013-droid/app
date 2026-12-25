@@ -39,7 +39,9 @@ const { diff, apply, alike, digest } = (() => {
     } else if (plain(was) && plain(is) && [was, is].some((l) => new Set(l).size < l.length)) { out.push([[...at, "#"], is.length]); is.forEach((x, i) => { if (x !== (i < was.length ? was[i] : null)) out.push([[...at, i], x]); }); return; }
     const steps = [], seen = []; for (const x of was) if (!count(seen, x)) { seen.push(x); const n = count(is, x); if (n < count(was, x)) steps.push([[...at, "-", n], x]); }
     is.forEach((x, i) => { const n = count(is.slice(0, i + 1), x); if (n > count(was, x)) steps.push([[...at, "+", i, n], x]); });
-    if (alike(steps.reduce((l, [path, v]) => inList(l, path.slice(at.length), v), was), is)) out.push(...steps); else out.push([at, is]); // they stand in another order now
+    const fits = (steps) => alike(steps.reduce((l, [path, v]) => inList(l, path.slice(at.length), v), was), is) && !!out.push(...steps); if (fits(steps)) return;
+    /* they stand in another order now: what was moved goes, and comes in where it stands. Only a list that says the same more than once comes as a whole */
+    const to = was.map((x) => is.findIndex((y) => alike(x, y))), kept = to.filter((n) => n >= 0), fine = stay(kept); if (new Set(kept).size < kept.length || !fits([...was.flatMap((x, i) => (fine.has(to[i]) ? [] : [[[...at, "-", 0], x]])), ...is.flatMap((x, i) => (fine.has(i) ? [] : [[[...at, "+", i, count(is.slice(0, i + 1), x)], x]]))])) out.push([at, is]);
   };
   const walk = (was, is, at, out) => {
     if (was === is) return; if (Array.isArray(was) && Array.isArray(is)) { lists(was, is, at, out); return; } if (!map(was) || !map(is)) { if (!alike(was, is)) out.push([at, is]); return; }

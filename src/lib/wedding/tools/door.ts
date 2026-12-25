@@ -76,9 +76,9 @@ export type ToolsLinkAsk = Readonly<{ project: string; link: readonly [household
  *
  * The rest only matters when somebody else has changed the wedding since:
  * `was` is how the page knew what it sends as a whole, somebody who was moved
- * for example, and every invitation somebody comes onto or leaves, or that goes
- * (a page from before 25 December 2026 leaves those out: then whoever the steps
- * name is taken as all it knew of). `said` has each answer it changed by the person's id: when that
+ * for example, every invitation somebody comes onto or leaves, or that goes, and
+ * every cost (a page from before 25 December 2026 leaves those out: then what the
+ * steps name is taken as all it knew of). `said` has each answer it changed by the person's id: when that
  * was done, and what stood there before. `now` is the same clock as it is sent.
  * `did` says in words what was done, for the other one of the two: at most the
  * last five, and 160 letters each.
@@ -89,7 +89,7 @@ export type SaveMark = readonly [path: readonly ["mark"], value: readonly [page:
   after?: readonly [page: string, nr: number];
   was: readonly object[];
   said: Readonly<Record<string, readonly [when: number, reply: string | null, how: string | null, on: string | null]>>;
-  did?: readonly Readonly<{ part: string; text: string; at: string | null; n?: number }>[];
+  did?: readonly Readonly<{ part: string; text: string; at: string | null; n?: number; both?: true }>[];
   now: number;
 }>]];
 
