@@ -28,8 +28,8 @@ const holds = (list, mine, size) => { const all = {}; for (const { under, of, na
 
 test("the ground of a tool has the tool's own lengths, in every window and beside an open and a folded sidebar", () => {
   const its = lines(plain(ground)), theirs = Object.entries(TOOLS).map(([tool, files]) => [tool, files.flatMap((f) => lines(plain(part(f))))]); let looked = 0;
-  const edges = [900, 912, 960, 1100, 1101, ...[1037, 1061, 1142, 1182, 1442, 1514].flatMap((n) => [248, 60].flatMap((side) => [n + side + 10, n + side + 11]))], widths = [...new Set([...edges, ...Array.from({ length: 250 }, (_, i) => DRAWER_BELOW + i * 7)])];
-  for (const width of widths) for (const side of width < OPEN_FROM ? [60] : [248, 60]) for (const h of [640, 700, 770, 800, 979, 1000]) {
+  const edges = [900, 912, 960, 1100, 1101, ...[1037, 1061, 1142, 1182, 1442, 1514].flatMap((n) => [248, 56].flatMap((side) => [n + side + 10, n + side + 11]))], widths = [...new Set([...edges, ...Array.from({ length: 250 }, (_, i) => DRAWER_BELOW + i * 7)])];
+  for (const width of widths) for (const side of width < OPEN_FROM ? [56] : [248, 56]) for (const h of [640, 700, 770, 800, 979, 1000]) {
     const cqw = width - side - 10, mine = holds(its, (of) => of === ".page", { vw: width, cqw, h }), look = lookAt(width, side);
     for (const [tool, list] of theirs) {
       const size = { vw: look, h }, root = holds(list, (of) => of === ":root", size), seat = holds(list, (of) => /^\.seat(\.on|:is\(\.on, \.bye\))/.test(of), size)["grid-template-columns"]?.match(/^((?:\w+\((?:[^()]|\([^()]*\))*\))|\S+) /)[1];
