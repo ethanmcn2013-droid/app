@@ -31,8 +31,8 @@ const midXY = (e) => { const r = e?.getBoundingClientRect(); return r?.width ? [
 let keys = false;
 /* a mouse leaves the keyboard on whatever it pressed, and nobody can see that. True until somebody moves it with the keyboard */
 let handed = true;
-addEventListener("keydown", () => { keys = true; }, true); addEventListener("pointerdown", () => { keys = false; handed = true; }, true); addEventListener("focusin", () => { handed = !keys; }, true);
-const focusOn = (e, hand = !keys) => { e?.focus({ preventScroll: true, focusVisible: !hand }); if (e) handed = hand; };
+addEventListener("keydown", (e) => { if (e.key !== "Escape") keys = true; }, true); /* Escape alone is no going about with the keys: whoever has a mouse in the hand presses it too */ addEventListener("pointerdown", () => { keys = false; handed = true; }, true); addEventListener("focusin", () => { handed = !keys; }, true);
+const focusOn = (e, hand = !keys) => { if (hand && e && e === document.activeElement && !e.matches("input, textarea")) e.blur(); /* it has the keyboard already, and a key was pressed: only anew is it without the ring */ e?.focus({ preventScroll: true, focusVisible: !hand }); if (e) handed = hand; };
 /* whatever is redrawn, the keyboard stays where it was: on the same thing, or on the one named */
 const holdFocus = (root) => {
   const a = document.activeElement; if (!root || a === root || !root.contains(a)) return () => 0;
