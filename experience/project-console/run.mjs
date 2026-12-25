@@ -17,6 +17,7 @@ import { mkdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
+import { toolsDefine, toolsLoader } from "../wedding-tools-in-a-bundle.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const require = createRequire(import.meta.url);
@@ -65,11 +66,11 @@ const bundle = await esbuild.build({
   format: "iife",
   jsx: "automatic",
   alias: { "@": path.join(root, "src") },
-  loader: { ".module.css": "local-css", ".css": "css" },
+  loader: { ".module.css": "local-css", ".css": "css", ...toolsLoader },
   external: ["/fonts/*"],
   plugins: [plugin],
   logLevel: "silent",
-  define: { "process.env.NODE_ENV": '"production"', "process.env": "{}" },
+  define: { "process.env.NODE_ENV": '"production"', "process.env": "{}", ...toolsDefine },
 });
 const js = bundle.outputFiles.find((file) => file.path.endsWith(".js")).text;
 const css = bundle.outputFiles.find((file) => file.path.endsWith(".css")).text;

@@ -1,9 +1,11 @@
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
+import { toolsDefine, toolsLoader } from '../wedding-tools-in-a-bundle.mjs';
 
-export const fixtureDefines = Object.freeze({ 'process.env.NODE_ENV': '"production"', 'process.env': '{}' });
-export const navigationSeamSource = 'import React from "react";export default function Link({href,children,...props}){return <a href={href} {...props}>{children}</a>}';
+export const fixtureDefines = Object.freeze({ 'process.env.NODE_ENV': '"production"', 'process.env': '{}', ...toolsDefine });
+export const fixtureLoader = toolsLoader;
+export const navigationSeamSource = 'import React from "react";export default function Link({href,children,...props}){return <a href={href} {...props}>{children}</a>}export const useLinkStatus=()=>({pending:false});';
 
 export function fixtureInputReceipt(inputs, root) {
   const inputHashes = {}, virtualInputs = {};
