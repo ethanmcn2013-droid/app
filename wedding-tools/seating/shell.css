@@ -2,17 +2,22 @@
 @font-face { font-family: "Geist Mono"; src: url("fonts/GeistMono-Variable.woff2") format("woff2"); font-weight: 100 900; font-display: block; }
 
 :root {
-  /* surfaces are solid because things pass under them; every other grey is white at an alpha. They are the greys of Guests and Money (LOOK.md) */
-  --canvas: #0f0f10; --panel: #141415; --card: #1d1d1f; --raise: #202023; --ink: #111111;
+  /* surfaces are solid because things pass under them; every other grey is white at an alpha. They are the greys of Guests and Money (LOOK.md).
+     The ground is the app's own, read from its variables (src/ds/v3.css): the page (--panel), what lies on it (--card, --raise) and a step under it (--canvas). Behind each comma stands the same value again, for the page without the app.
+     What lies on top has the app's shadow (--drop) and an edge as strong as a button's (--rim). --edge is that edge where there is no button's ground under it */
+  --canvas: var(--v3-sunken, #181818); --panel: var(--v3-canvas, #1c1c1c); --card: var(--v3-surface, #232323); --raise: var(--v3-surface, #232323); --ink: #111111;
+  --rim: var(--rule); --drop: 0 16px 40px rgba(0, 0, 0, .55); --drop-far: 0 24px 60px rgba(0, 0, 0, .55); --edge: rgba(255, 255, 255, .194);
   --fg: #fff; --fg-2: rgba(255, 255, 255, .72); --fg-3: rgba(255, 255, 255, .6);
   --rule: rgba(255, 255, 255, .16); --rule-soft: rgba(255, 255, 255, .09); --rule-2: rgba(255, 255, 255, .36); --wash: rgba(255, 255, 255, .04); --fill: rgba(255, 255, 255, .08); --chosen: rgba(255, 255, 255, .14); --point: rgba(255, 255, 255, .06); --tile: rgba(255, 255, 255, .12);
   --accent: #8b8cf8; --accent-hi: #9a9bfa; --accent-text: #abacfa; --accent-soft: rgba(139, 140, 248, .16);
   --done: #10b981; --wait: #f59e0b; --need: #ef4444;
-  --key: rgba(17, 17, 17, .14); --sel: rgb(139 140 248 / .35); --on-sel: #fff; --edge: #414142; --rim: var(--rule); --drop: 0 16px 40px rgba(0, 0, 0, .5); --drop-far: 0 24px 60px rgba(0, 0, 0, .5); --scrim: rgba(15, 15, 16, .5);
+  --key: rgba(17, 17, 17, .14); --sel: rgb(139 140 248 / .35); --on-sel: #fff; --scrim: rgba(15, 15, 16, .5);
   /* the room and what stands in it: the floor, and the same while a table is open. A table, the large one on the card and that one under the pointer, one in the room under the pointer and one in the hand. Its edge, and that of one that can be moved. Somebody on a chair, somebody who hasn't said, and the ring of the two */
-  --floor: #1b1b1d; --floor-low: var(--floor); --table: #323235; --table-card: #29292b; --table-card-point: var(--table); --table-point: #3c3c40; --table-hand: #46464a; --table-aim: #46464a; --table-edge: var(--rule); --table-loose: rgba(255, 255, 255, .3); --seat: #fff; --seat-none: rgba(255, 255, 255, .72); --two: rgba(255, 255, 255, .66); --tie: rgba(255, 255, 255, .36); --rule-no: rgba(255, 255, 255, .26);
+  /* the floor is as light as a card, and a table is so much white on what it stands on, so both go with the app's ground. No lighter than this, or the words at .72 on a table have less than 7:1 */
+  --floor: var(--v3-surface, #232323); --floor-low: var(--floor); --table: color-mix(in srgb, #fff 9%, var(--floor)); --table-card: color-mix(in srgb, #fff 5.5%, var(--card)); --table-card-point: var(--table); --table-point: color-mix(in srgb, #fff 13.5%, var(--floor)); --table-hand: color-mix(in srgb, #fff 18%, var(--floor)); --table-aim: var(--table-hand);
+  --table-edge: var(--rule); --table-loose: rgba(255, 255, 255, .3); --seat: #fff; --seat-none: rgba(255, 255, 255, .72); --two: rgba(255, 255, 255, .66); --tie: rgba(255, 255, 255, .36); --rule-no: rgba(255, 255, 255, .26);
   --window: rgba(255, 255, 255, .66); --board: rgba(255, 255, 255, .03); --board-line: rgba(255, 255, 255, .08); --grid: rgba(255, 255, 255, .2); --drop-in: rgba(255, 255, 255, .06); --said: rgba(255, 255, 255, .66); --mark: rgba(16, 185, 129, .9); --tip: #111111; --on-tip: var(--fg); --btn: var(--wash); --away: .26; --up: .36; --sheet: 1; --hand: none; --hand-table: none;
-  --well: var(--canvas); --pencil: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23fff' stroke-opacity='.6' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m3.2 12.8.6-2.6 6.9-6.9a1.1 1.1 0 0 1 1.6 0l.4.4a1.1 1.1 0 0 1 0 1.6l-6.9 6.9z'/%3E%3C/svg%3E");
+  --well: var(--panel); --pencil: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23fff' stroke-opacity='.6' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m3.2 12.8.6-2.6 6.9-6.9a1.1 1.1 0 0 1 1.6 0l.4.4a1.1 1.1 0 0 1 0 1.6l-6.9 6.9z'/%3E%3C/svg%3E");
   --written: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23fff' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m3.5 8.3 2.8 2.7 6.2-6.3'/%3E%3C/svg%3E");
   --ring: inset 0 0 0 1px var(--rule); --ring-soft: inset 0 0 0 1px var(--rule-soft); --ring-field: inset 0 0 0 1px var(--rule-2); --ring-on: inset 0 0 0 2px var(--fg);
   --ease: cubic-bezier(0.23, 1, 0.32, 1); --travel: cubic-bezier(0.32, 0.72, 0, 1);
@@ -271,7 +276,7 @@ html:not(.anim) *, html:not(.anim) *::before, html:not(.anim) *::after { transit
 
 /* ---------- a phone, or a tablet held upright ---------- */
 @media (max-width: 900px) {
-  :root { --m: 16px; }
+  :root { --m: 16px; --scrim: var(--v3-scrim, rgba(0, 0, 0, .56)); /* it covers all of the window there, so it is the app's own */ }
   .app { display: block; padding: 0; }
   .sb, .tb { display: none; }
   .panel { height: 100%; border-radius: 0; box-shadow: none; padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) 0 env(safe-area-inset-left, 0px); }
@@ -342,8 +347,8 @@ html:not(.anim) *, html:not(.anim) *::before, html:not(.anim) *::after { transit
 }
 /* Windows contrast themes take every shadow away, and here every edge is one. There they are real lines */
 @media (forced-colors: active) { .panel, .btn, .seg, .find-all, .newtask, .find, .found, .lob, .stepper, .nm-in, .rd-i, .hh, .bs, .btn-keep, .btn-2 { border: 1px solid !important; } .nv[aria-current] { outline: 1px solid; outline-offset: -1px; } .tab::after { forced-color-adjust: none; background: CanvasText; } .btn-keep, .lob[aria-pressed="true"], .seg :is([aria-pressed="true"], [aria-checked="true"], [aria-selected="true"]) { forced-color-adjust: none; background: Highlight !important; color: HighlightText !important; }
-  /* paper stays paper, a drawing keeps its dark ground, and the line of households takes the theme's own colours */
-  .paper, .hero-box, #lens, .lob svg, .legend svg, .segs i { forced-color-adjust: none; } .hero-box, .lob svg, .legend svg { background: #18181a; border-radius: 8px; color: #fff; } #stage #ground.on { opacity: 1; } .segs i { background: GrayText; } .segs .sd { background: CanvasText; } .segs .sp { background: Highlight; } }
+  /* paper stays paper, a drawing keeps the card's ground, which its colours are made for, and the line of households takes the theme's own colours */
+  .paper, .hero-box, #lens, .lob svg, .legend svg, .segs i { forced-color-adjust: none; } .hero-box, .lob svg, .legend svg { background: var(--card); border-radius: 8px; color: var(--fg); } #stage #ground.on { opacity: 1; } .segs i { background: GrayText; } .segs .sd { background: CanvasText; } .segs .sp { background: Highlight; } }
 /* without a day the way to it stands beside the title in a narrow window as well, by itself. Where the tabs are in the same row it makes room for what has just happened */
 @media (min-width: 901px) and (max-width: 1150px) { :root:not([data-arr]) .head:not(:has(.said.long)) .meta:has(> .way) { display: block; font-size: 0; line-height: 0; } .head .meta > .way { font-size: 15px; line-height: 20px; } }
 @media (min-width: 901px) and (max-width: 1150px) and (max-height: 780px) { :root:not([data-arr]) .head.head:has(.said:not(:empty)) .meta:has(> .way) { display: none; } }

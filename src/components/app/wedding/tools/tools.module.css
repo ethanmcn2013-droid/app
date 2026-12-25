@@ -3,9 +3,8 @@
 
 /* It fills the page under the top bar. The shell draws a line around the page,
    the tools drew their own inside their edge: theirs lies under the shell's.
-   The ground is theirs too, and it is there before they are, so nobody sees another colour first. */
-.box, .ground { position: absolute; inset: 0; background: #141415; }
-:global(html[data-theme="light"]) :is(.box, .ground) { background: #fff; }
+   The ground is the app's, as theirs is (wedding-tools/guests/base.css), and it is there before they are, so nobody sees another colour first. */
+.box, .ground { position: absolute; inset: 0; background: var(--v3-canvas); }
 .box { overflow: clip; --wt-edge: 1px; }
 .box[hidden] { display: none; }
 @media (max-width: 899px) { .box { --wt-edge: 0px; } }
