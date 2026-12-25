@@ -6,7 +6,7 @@
 .ph-menu, .ph-bar { display: none; }
 html { -webkit-tap-highlight-color: transparent; } /* a line that can be pressed lights up by itself. The browser laid its own blue over it for a moment */
 @media (max-width: 900px) {
-  :root { --m: 16px; --under: 0px; --head: 0px; --scrim: rgba(15, 15, 16, .5); }
+  :root { --m: 16px; --under: 0px; --head: 0px; }
   html:not(.guest), html:not(.guest) body { overflow: hidden; } html:not(.guest) body, #root { min-width: 0; }
   .app { display: block; padding: 0; } .sb, .tb, kbd { display: none; }
   .panel { height: calc(100% - var(--keys, 0px)); border-radius: 0; box-shadow: none; }
