@@ -7,10 +7,13 @@ const them = (h = nowHH()) => h ? h.short : "";
 /* who they are, by name: it is the title of the card. From four on it is the first two of them, and how many more */
 /* as Guests writes it: the words they were invited by when those name everybody, and otherwise everybody, each surname once. Deirdre and Paul Costello, Fergal Dunne */
 const titleOf = (h) => {
-  const l = h.people.map((id) => P[id]), last = l[0].last, n = l.length, said = (p) => ` ${h.name.replace(/[,&]/g, " ").replace(/\s+/g, " ")} `.includes(` ${p.full.split(" ")[0]} `); if (n < 2 || l.some((p) => p.guest)) return h.name;
-  if (!last || l.some((p) => p.last !== last)) return l.every(said) ? h.name : n > 3 ? `${l[0].n}, ${l[1].n} and ${n - 2} more` : fullNames(h.people);
-  const first = l.map((p) => p.full.slice(0, -last.length - 1)); return n > 3 ? `${first[0]}, ${first[1]} and ${n - 2} more ${h.short.replace(/^the /, "")}` : `${andList(first)} ${last}`;
+  const l = h.people.map((id) => P[id]), last = surname(h), n = l.length, said = (p) => ` ${h.name.replace(/[,&]/g, " ").replace(/\s+/g, " ")} `.includes(` ${p.full.split(" ")[0]} `); if (n < 2 || l.some((p) => p.guest)) return h.name;
+  if (!last) return l.every(said) ? h.name : n > 3 ? `${l[0].n}, ${l[1].n} and ${n - 2} more` : fullNames(h.people);
+  return `${firstNames(h)} ${n > 3 ? h.short.replace(/^the /, "") : last}`;
 };
+/* the one they all have, and the title without it */
+const surname = (h) => { const l = h.people.map((id) => P[id]), last = l[0].last; return last && l.length > 1 && l.every((p) => !p.guest && p.last === last) ? last : ""; };
+const firstNames = (h) => { const l = h.people.map((id) => P[id].full.slice(0, -P[id].last.length - 1)); return l.length > 3 ? `${l[0]}, ${l[1]} and ${l.length - 2} more` : andList(l); };
 /* where a line has to hold more than the name: the first names, when all of it is too long */
 const titleIn = (h) => { const s = titleOf(h); return textW(s, 15, 600) > 280 && h.people.length < 4 ? andList(names(h.people)) : s; };
 const are = (h = nowHH()) => h.people.length > 1 ? "are" : "is";
@@ -178,8 +181,13 @@ const whyText = () => {
 };
 /* what the sign in the corner leaves for the words beside it */
 const besideSign = () => { const hh = $("#hh"); return ($("#page")?.clientWidth || 320) - (isPhone() || !hh ? 0 : parseFloat(getComputedStyle(hh).getPropertyValue("--sh")) * .71 + 16); };
-/* a name too long for one line at its full size is smaller, and the table stays where it is */
-const longName = (s) => { const z = low() ? 20 : 28; return !isPhone() && textW(s, z, 600) - z * .022 * s.length > besideSign(); };
+/* The title is one line, and the table under it never moves. One too long for that is smaller. If it still is, the surname goes into the line over it, before what they are. What is longer than that takes two lines, and their height from the gaps round it (.two).
+     eye: how the line over it begins.   of: what they are.   h: whose names these are, if they are names */
+const fitTitle = (eye, name, of, h) => {
+  const room = besideSign(), [large, small] = low() ? [20, 17] : [28, 20], wide = (s, z) => Math.ceil(textW(s, z, 600) - z * (low() ? .015 : .02) * s.length); /* as close as the letters stand there (seat.css) */ if (isPhone() || wide(name, large) <= room) return [name, "", of && cap1(of)]; if (wide(name, small) <= room) return [name, " long", of && cap1(of)];
+  const last = h && surname(h), over = last && [of && `${last}, ${of}`, last].find((s) => s && textW(eye, 15) + 35 + textW(s, 15) <= room); if (over && wide(firstNames(h), small) <= room) return [firstNames(h), " long", over];
+  const all = h && wide(name, small) > 1.8 * room ? andList(names(h.people)) : name, l = all.split(", "); return [l.length === 2 && l.every((s) => wide(s + ",", small) <= room) ? l.map((s) => s.replace(/ /g, "\u00a0")).join(", ") : all, " long two", of && cap1(of)]; // of two families each has its line
+};
 /* two lines under the table, no more. How to try another chair goes first, then where the one they came with sits, then who would be beside them */
 const fitWhy = () => { const w = $("#page .why"); if (!w || isPhone()) return; for (const q of [".calm", ".tw", ".nb", ".kn"]) { if (w.offsetHeight < 44) return; $(q, w)?.remove(); } };
 const splitBtn = () => {
@@ -198,14 +206,15 @@ const pageHTML = () => {
   const at = c && lookTable(), full = at && !free(at) && at !== tableOf(c.id), own = !ph && !full && (c || p), wide = own && room - tellW(own);
   const says = !p || COUPLE.includes(p.id) ? "" : p.nr ? "No reply yet." : "Coming."; // first of all, or "Can't come" behind it reads like what they have said
   /* a line about one guest, and what can be said about them right behind it. That is one line too, so what the drawing under it shows as well goes first */
+  const link = c || p || l ? "" : splitBtn();
   const about = (...l) => { const s = l.map((a) => a.filter(Boolean).join(" ")); return `<span>${esc(s.find((x) => textW(x, 15) <= wide) ?? s[s.length - 1])}</span>${tellBtns(own, all ? two : undefined)}`; }; // who is beside them stands round the table
   const [eye, name, plain1, told] = c ? ["Moving", full ? `Who swaps with ${c.m}?` : `Where should ${c.m} sit?`, full ? one(`${cap1(inText(at))} is full. Whoever you choose goes to ${c.s} chair at ${inText(tableOf(c.id))}.`, `${cap1(inText(at))} is full. They go to ${c.s} chair at ${inText(tableOf(c.id))}.`, `They go to ${c.s} chair at ${inText(tableOf(c.id))}.`) : one(`At ${inText(tableOf(c.id))} now${by ? `, ${by}` : ""}.`, `At ${inText(tableOf(c.id))} now.`), own && about([`At ${inText(tableOf(c.id))} now.`, c.needs && `${needSaid(c)}.`], [c.needs ? `${needSaid(c)}.` : `At ${inText(tableOf(c.id))} now.`])]
     : p ? [S.just === p.id ? "Moved" : "Having a look", all ? `${andList(names(two))} are at ${inText(l)}` : `${p.n} is at ${inText(l)}`, join(says, !all && by && cap1(by) + ".", needs(two)), own && about([says, needs(two)], [!all && p.needs ? `${needSaid(p)}.` : says])]
     : l ? ["Having a look", `${cap1(inText(l))} ${free(l) ? `has ${plural(free(l), "free chair")}` : "is full"}`, hh && free(l) && !fits(l) ? one(`Not enough for ${them()}.`) : join(`${plural(taken(l), "person", "people")} here.`)]
-    : [movedFrom() ? "Moving" : S.queue.length > 1 ? "Next up" : `The last ${["", "one", "two", "three"][hh.people.length] || "ones"}`, titleOf(hh), `${esc(subText(S.queue[0]))}</span> ${splitBtn()}<span>`];
-  const of = c ? c.of : p ? p.of : l ? kindOf(l)?.g : crowd(hh.people);
-  return `<div class="hh-top"><span class="eyebrow${c || l ? " look" : ""}">${eye}</span>${of ? `<span class="of">${esc(cap1(of))}</span>` : ""}${ph ? `<button class="link" data-act="list">Whole list</button>` : ""}</div>
-    <h2 class="hh-name${longName(name) ? " long" : ""}">${glued(esc(name))}</h2>
+    : [movedFrom() ? "Moving" : S.queue.length > 1 ? "Next up" : `The last ${["", "one", "two", "three"][hh.people.length] || "ones"}`, titleOf(hh), `${esc(subText(S.queue[0], ph ? Infinity : room - (link && textW(link.replace(/<[^>]+>/g, ""), 15) + 8)))}</span> ${link}<span>`];
+  const [title, long, of] = fitTitle(eye, name, c ? c.of : p ? p.of : l ? kindOf(l)?.g : crowd(hh.people), c || l ? null : hh);
+  return `<div class="hh-top"><span class="eyebrow${c || l ? " look" : ""}">${eye}</span>${of ? `<span class="of">${esc(of)}</span>` : ""}${ph ? `<button class="link" data-act="list">Whole list</button>` : ""}</div>
+    <h2 class="hh-name${long}">${glued(esc(title))}</h2>
     <p class="hh-sub"><span>${glued(told || plain1)}</span></p>
     <div class="hero-box"><div class="hero" id="hero">${t ? "" : `<div class="no-t"><svg width="132" height="132" viewBox="-66 -66 132 132" aria-hidden="true"><circle r="38" fill="none" stroke="var(--rule-2)" stroke-dasharray="5 6"/>${Array.from({ length: 8 }, (_, i) => `<circle cx="${f2(56 * Math.cos(i * Math.PI / 4))}" cy="${f2(56 * Math.sin(i * Math.PI / 4))}" r="5.5" fill="none" stroke="var(--rule-no)"/>`).join("")}</svg></div>`}</div></div>
     <p class="why">${glued(whyText())}</p>`;

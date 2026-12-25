@@ -28,7 +28,8 @@
 /* names are picked up here, so a drag never paints the words blue */
 .hh { user-select: none; -webkit-user-select: none; }
 .of { margin: 0 auto 0 10px; padding-left: 11px; box-shadow: inset 1px 0 var(--rule-2); color: var(--fg-2); white-space: nowrap; }
-@media (min-width: 901px) { .hh-name.long { font-size: 20px; line-height: 36px; } } @media (min-width: 901px) and (max-height: 780px) { .hh-name.long { font-size: 17px; line-height: 26px; } }
+@media (min-width: 901px) { .hh-name.long { font-size: 20px; line-height: 36px; } .hh-name.two { margin-top: 6px; line-height: 24px; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; } .two + .hh-sub { margin-top: 2px; } .two ~ .hero-box { margin-top: 8px; } } /* two lines are 12 px higher than one, and the gaps give them */
+@media (min-width: 901px) and (max-height: 780px) { .hh-name.long { font-size: 17px; line-height: 26px; } .hh-name.two { margin-top: 1px; line-height: 20px; } .two + .hh-sub { margin-top: 0; } .two ~ .hero-box { margin-top: 0; } } /* and 14 there */
 .hh-sub { position: relative; z-index: 2; flex: none; margin-top: 4px; font-size: 15px; color: var(--fg-2); text-wrap: pretty; }
 .link > svg { display: inline-block; vertical-align: -3px; margin-right: 5px; }
 .hh-sub:has(> :is(.link, .tell)) { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; } .hh-sub:has(> .tell) > span { margin-right: 8px; } .hh-sub > .tell + .link { margin-left: 4px; }

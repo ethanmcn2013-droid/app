@@ -118,23 +118,27 @@ const WISH = 156, underName = (p, most = WISH, half = 0) => {
   return both && fits(both, 130) ? both : n && fits(n, farOff(p) ? WISH : 130) ? n : p.veg ? "Vegetarian" : p.nr ? "No reply yet" : "";
 };
 const allOf = (p) => [p.al && ALLERGY[p.al], p.veg ? "Vegetarian" : p.diet && cap1(p.diet), p.needs && needSaid(p)].filter(Boolean).map((s, i) => i ? low1(s) : s).join(", ");
-const needs = (ids) => {
+const needList = (ids) => {
   const l = ids.filter((id) => P[id].al).map((id) => ids.length === 1 ? ALLERGY[P[id].al] : `${P[id].n} ${HAS[P[id].al]}`);
   const v = ids.filter((id) => P[id].veg), other = ids.filter((id) => P[id].diet && !P[id].veg);
   if (v.length) l.push(ids.length === 1 ? "Vegetarian" : v.length === ids.length ? "All vegetarian" : `${andList(names(v))} ${v.length > 1 ? "are" : "is"} vegetarian`);
   for (const d of new Set(other.map((id) => P[id].diet))) { const q = other.filter((id) => P[id].diet === d); l.push(ids.length === 1 ? cap1(d) : `${andList(names(q))} ${q.length > 1 ? "are" : "is"} ${d}`); }
   for (const id of ids) if (P[id].needs) l.push(ids.length === 1 ? needSaid(P[id]) : needOf(P[id]));
-  return l.length ? l.join(". ") + "." : "";
+  return l.map((s) => s + ".");
 };
+const needs = (ids) => needList(ids).join(" ");
 /* whoever is looked at: one guest, or the ones of a family who were asked for together. S.two counts as long as S.hi is the first of them */
 const lookedAt = () => !S.hi ? [] : S.two?.length > 1 && S.two[0] === S.hi && S.two.every((id) => P[id] && tableOf(id) && tableOf(id) === tableOf(S.hi)) ? S.two : [S.hi], houseOf = (pid) => Object.keys(HH).find((h) => !HH[h].whole && HH[h].people.includes(pid));
 /* a finger taps, a mouse clicks */
 const press1 = () => isPhone() || matchMedia("(pointer: coarse)").matches ? "Tap" : "Click";
 /* What they said: "Said yes.", "Both said yes.", "All said yes." Their names stand right over it, so they are only said again where one has answered and another hasn't */
-const subText = (h) => {
+const subText = (h, room = Infinity) => {
   const kin = kinOf(h), ids = HH[h].people, yes = ids.filter((id) => !P[id].nr), no = ids.filter((id) => P[id].nr);
-  const said = !no.length ? `${{ 1: "Said", 2: "Both said" }[ids.length] || "All said"} yes` : yes.length ? `${andList(names(yes))} said yes. ${andList(names(no))} ${no.length > 1 ? "haven't" : "hasn't"} replied yet` : no.every((id) => P[id].un) ? "Not invited yet" : "No reply yet";
-  return `${kin.length ? `With ${kin.length > 3 ? `${P[kin[0]].n} and ${kin.length - 1} others` : andList(names(kin))}. ` : ""}${said}. ${needs(ids)}`;
+  const open = `${andList(names(no))} ${no.length > 1 ? "haven't" : "hasn't"} replied yet.`, said = !no.length ? `${{ 1: "Said", 2: "Both said" }[ids.length] || "All said"} yes.` : yes.length ? `${andList(names(yes))} said yes. ${open}` : no.every((id) => P[id].un) ? "Not invited yet." : "No reply yet.";
+  // on the card it is one line, or the table under it would move. What somebody needs goes before that all of them have said yes, and what has no room stands at their chair
+  const l = needList(ids), all = [said, ...l], of = kin.length ? [`With ${kin.length > 3 ? `${P[kin[0]].n} and ${kin.length - 1} others` : andList(names(kin))}.`] : [];
+  const ways = [[...of, ...all], all, ...(no.length ? [[said], ...(yes.length ? [[open], [`${yes.length} of ${ids.length} said yes.`]] : [])] : [...l.map((_, i) => l.slice(0, l.length - i)), [said]])].map((w) => w.join(" "));
+  return ways.find((s) => textW(s, 15) <= room) || ways.at(-1);
 };
 
 /* ===== the room, in its own units ===== */
