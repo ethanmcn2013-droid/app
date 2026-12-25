@@ -1,7 +1,7 @@
 {
   "schemaVersion": "tasks-migration-receipt/1",
   "id": "wedding-run-sheet-2026-12-25",
-  "reviewedBy": "Implementation self-check; independent revision-bound review required before release.",
+  "reviewedBy": "Claude Code review session of 25 December 2026, not the author: SQL, schema, proofs, cascades and limits at 422821d8, approved with a change to the way back (made here). A review at the exact release commit is still required before production.",
   "authorizedBy": "The founder's instruction of 25 December 2026 to add a run sheet to the wedding tools. Migration file only, run against local databases only.",
   "authorizationSource": "Delegated feat/wedding-tools-third build; no production apply.",
   "migrations": [
@@ -10,7 +10,7 @@
       "sha256": "0a0ae3dd4b0835ac586e1fe1b28a1f95900d5ed3a3d7e7f6123f120ba5c66275",
       "reviewedAt": "2026-12-25T00:00:00.000Z",
       "risk": "low (additive only: two new tables and one unique index on one of them). No existing table, column, index or row changes; no backfill. The code that is live before this never names the new tables, so it goes on reading and writing as it did.",
-      "rollbackPlan": "Nothing has to be rolled back for the older code to run. To take it out: DROP TABLE wedding_run_links, then DROP TABLE wedding_run; the index goes with its table and nothing references either. Once the new code has run they hold what couples typed and whom they gave a link, so take a backup first.",
+      "rollbackPlan": "Nothing has to be rolled back for the older code to run, and that is the way back to use: put the older release live and leave the two tables where they are. To take them out as well, first put the older release live, because the new code reads both tables whenever it opens a wedding. Take a backup, because once the new code has run they hold what couples typed and whom they gave a link. Then DROP TABLE wedding_run_links, then DROP TABLE wedding_run; the index goes with its table and nothing references either. The rows of 0054 in signal_schema_migrations and __drizzle_migrations stay, so after the drops the status check fails on its proofs, and migrate does not make the tables again: bringing them back needs a new migration.",
       "postconditions": [
         "wedding_run and wedding_run_links exist, with their columns",
         "both go with their Project: a cascading foreign key to workspaces each",

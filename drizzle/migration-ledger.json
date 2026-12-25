@@ -691,7 +691,7 @@
       "sha256": "0a0ae3dd4b0835ac586e1fe1b28a1f95900d5ed3a3d7e7f6123f120ba5c66275",
       "policy": "forward",
       "receipt": "drizzle/receipts/wedding-run-sheet-2026-12-25.json",
-      "receiptSha256": "108f36982dfbc17891542a2e1040f9a3646ff1150d2f261e2f56c8d1302d6aea"
+      "receiptSha256": "c4fc1c6942aebb8d8adffecc830b8dd9f895829851ad604d8fd5f1db6b0758c3"
     }
   ]
 }
