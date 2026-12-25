@@ -3,6 +3,7 @@ import test from "node:test";
 import { thing } from "../checks/window.mjs";
 import makeWhole from "../frame/frame.js";
 import { byPath } from "./address.mjs";
+import { openTools } from "./open.mjs";
 import { inMemory, keptUnder } from "./store.mjs";
 
 /** A browser's history with the app's router over it, which keeps its own beside what it is given. */
@@ -67,4 +68,23 @@ test("after Back it doesn't come any more, and the way forward is still there", 
   const { whole, stack, press, back, comes } = framed(["guests", "money"]);
   await press("Money"); await press("Seating"); assert.equal(whole.up, "money"); await back(); assert.equal(whole.up, "guests");
   await comes("seating"); assert.equal(whole.up, "guests"); assert.deepEqual(stack, ["#guests", "#money"]);
+});
+
+/** The tools with nothing in them but what the couple's venue has told them. `saved`: whether the server has kept a change of the wedding. */
+const toldBy = (venue, saved = false) => {
+  globalThis.MutationObserver ??= class { observe() {} disconnect() {} };
+  const said = {}, core = { on() {}, venue: { set: (v, door) => Object.assign(said, { venue: v, door }) }, net: { left: async () => saved } };
+  const tools = openTools({ host: thing(), made: { makeWhole: () => ({ tools: {}, add() {}, start() {} }), makeCore: () => ({ core, on() {} }), frameCss: "" }, parts: [], fetch() {}, address: { history: {}, location: {} }, store: inMemory(), side: () => 240, venue });
+  return { tools, said };
+};
+
+test("the app's pages are old once the venue has been told something, and not before its answer is there", async () => {
+  let yes; const door = { answer: () => new Promise((ok) => { yes = ok; }) }, asks = { changed: { id: "barn", version: 2 } };
+  assert.equal(await toldBy({ venue: asks, door }).tools.shut(), false, "nothing was said"); assert.equal(await toldBy(null, true).tools.shut(), true, "the wedding was changed");
+  for (const later of [false, true]) {
+    const { tools, said } = toldBy(later ? null : { venue: asks, door }); if (later) tools.venue({ venue: asks, door });
+    const answer = said.door.answer(false, asks.changed), old = tools.shut(); let is = null; old.then((v) => { is = v; });
+    await new Promise((ok) => { setImmediate(ok); }); assert.equal(is, null); yes({ ok: true, value: "kept" });
+    assert.deepEqual(await answer, { ok: true, value: "kept" }); assert.equal(await old, true);
+  }
 });
