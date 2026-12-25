@@ -386,10 +386,16 @@ const VIEW = (() => {
     return `<div class="pane one" data-k="pane-who" data-fly="pane-who" data-turn="side" data-scroll><header><h2>Your budget</h2>${/* on a phone this page lies over the sum, so what all of it comes to stands here as well */ inPages() && f.budget != null ? `<b class="whole1">${eu(f.budget, "budget", "whole1")}</b>` : ""}${closeBtn("Your budget")}</header>${UI.money ? moneyEl(S, f) : `<p class="two inout" data-k="inout"${part("inout")}>${btn("Add to it", "money:in", { icon: "plus" })}${f.budget ? btn("Take out of it", "money:out", { icon: "minus" }) : ""}</p>`}
       <div class="below" data-k="below" data-fly="below" data-quiet data-piece>${timeEl(S, f)}<section class="givers" data-k="givers" data-fly="givers" data-quiet>${giverEl(S, f, "us", g.us)}${g.others.map((x) => giverEl(S, f, x.id, x)).join("")}</section>${coinsEl(S, "who-c")}</div></div>`;
   };
+  const pageOf1 = (S) => sheetsOf(S).find((x) => x.id === UI.sheet) || sheetsOf(S)[0];
+  /* the button, and what came of it. On a phone both stand at the foot, as in Seating */
+  const saveEl = (S) => {
+    const at = pageOf1(S), busy = UI.did === "saving", s = !busy && UI.saved?.id === at.id ? UI.saved : null, just = s && UI.did === "savePdf", ask = `${ico("save")}Save as PDF`;
+    const does = `<p class="two save1">${btn("", "savePdf", { cls: "pri", k: "main", html: steady("save", busy ? "Saving" : just ? `${ico("tick")}Saved` : ask, ask) })}</p>`, came = `<p class="q where1" data-k="where" role="status">${!s ? "" : s.bad || `Look in your downloads for <span class="bit" data-raw>${esc(s.file)}</span>`}</p>`; return inPages() ? came + does : does + came;
+  };
   const printPane = (S) => {
-    const all = sheetsOf(S), at = all.find((x) => x.id === UI.sheet) || all[0], n = sheetPages(S, at.id).length, busy = UI.did === "saving", s = !busy && UI.saved?.id === at.id ? UI.saved : null, just = s && UI.did === "savePdf", ask = `${ico("save")}Save as PDF`;
+    const all = sheetsOf(S), at = pageOf1(S), n = sheetPages(S, at.id).length;
     return `<div class="pane one print" data-k="pane-print" data-fly="pane-print" data-turn="side" data-scroll><header><h2>Print</h2>${closeBtn("Print")}</header><div class="sheets" role="group" aria-label="Which page">${all.map((x) => `<button type="button" data-k="sh-${esc(x.id)}" aria-pressed="${x.id === at.id}"${act("sheet", x.id)}>${raw(x.name)}</button>`).join("")}</div>
-      <p class="two save1">${btn("", "savePdf", { cls: "pri", k: "main", html: steady("save", busy ? "Saving" : just ? `${ico("tick")}Saved` : ask, ask) })}</p><p class="q where1" data-k="where" role="status">${!s ? "" : s.bad || `Look in your downloads for <span class="bit" data-raw>${esc(s.file)}</span>`}</p>${Array.from({ length: n }, (_, i) => `<div class="paper" data-k="pp-${esc(at.id)}-${i}" data-keep data-sheet="${esc(at.id)}" data-page="${i}"></div>`).join("")}</div>`;
+      ${inPages() ? "" : saveEl(S)}${isPhone() ? `<p class="look1"><button type="button" class="lnk" data-k="closer" data-do="closer">Look closer</button></p>` : ""}${Array.from({ length: n }, (_, i) => `<div class="paper" data-k="pp-${esc(at.id)}-${i}" data-keep data-sheet="${esc(at.id)}" data-page="${i}"${isPhone() ? act("closer", "at") : ""}></div>`).join("")}</div>`;
   };
 
   /* ---------- the column: adding ---------- */
@@ -669,13 +675,13 @@ const VIEW = (() => {
     const grows = was === ofWhat && to[0] > from[0]; shown = from;
     spin = tween(first ? 600 : seenIt ? NEW : WAY, (v) => { shown = from.map((x, i) => x + (to[i] - x) * v); const now = $(".ring svg"); if (now) paintRing(now, to[0] > .9999 && shown[1] < .02 ? to : shown, grows ? [shown[0], to[0]] : [0, 0]); }, { done: () => { spin = null; const now = $(".ring svg"); if (now) paintRing(now, to, will); } });
   });
-  /* the pages, drawn as they will be printed */
-  AFTER.push((S) => $$(".paper").forEach((e) => { const w = e.clientWidth, sig = `${S.rev}-${w}`; if (e.dataset.sig === sig || !w) return; e.dataset.sig = sig; e.replaceChildren(sheetPicture(S, e.dataset.sheet, +e.dataset.page, w)); }));
+  /* the pages, drawn as they will be printed, with as many dots as the screen has: a phone has two or three for each point, and with one the words were blurred */
+  AFTER.push((S) => { const dots = Math.min(3, Math.max(1, window.devicePixelRatio || 1)); $$(".paper").forEach((e) => { const w = e.clientWidth, sig = `${S.rev}-${w}-${dots}`; if (e.dataset.sig === sig || !w) return; e.dataset.sig = sig; e.replaceChildren(sheetPicture(S, e.dataset.sheet, +e.dataset.page, Math.round(w * dots))); }); });
 
   const tools = () => `<label class="finder" data-k="finder">${ico("search")}<input data-k="find" value="${esc(UI.find)}" data-type="find" data-enter="openFirst" data-esc="noFind" spellcheck="false" placeholder="Find a cost" aria-label="Find a cost or name" autocomplete="off">${isPhone() ? NARROW.unfind : UI.find ? `<button type="button" data-k="unfind" data-do="find" aria-label="Show every cost">${ico("cross")}</button>` : ""}</label>${btn("Add a cost", "adding", { icon: "plus", cls: "add1" })}`;
   return (S) => {
     POPS.clear(); if (UI.open && !S.costs.some((c) => c.id === UI.open)) { small(); UI.open = null; } const f = facts(S); if (Store.looking) f.costs--; if (!f.costs) UI.find = ""; /* nothing to look for, and no field to end it in */ const c = UI.open && costIs(UI.open);
-    if (inPages()) return phoneView(S, f, c, { tools: f.costs ? tools() : "", sum: () => sumEl(S, f), ring: () => allCard(S, f), next: () => payPane(S, f, true), list: (...a) => listEl(S, ...a), cost: () => costPane(S, c), add: () => addPane(S), budget: () => budgetPane(S, f), print: () => printPane(S), pays: () => payPane(S, f), guesses: () => guessPane(S) }) + ((pop) => (pop ? NARROW.cover + pop : ""))(popEl(S)) + aloudEl;
+    if (inPages()) return phoneView(S, f, c, { tools: f.costs ? tools() : "", sum: () => sumEl(S, f), ring: () => allCard(S, f), next: () => payPane(S, f, true), list: (...a) => listEl(S, ...a), cost: () => costPane(S, c), add: () => addPane(S), budget: () => budgetPane(S, f), print: () => printPane(S), pays: () => payPane(S, f), guesses: () => guessPane(S), save: () => saveEl(S) }) + ((pop) => (pop ? NARROW.cover + pop : ""))(popEl(S)) + aloudEl;
     return `${titleRow(S, f.costs ? tools() : "")}<div class="duo" data-k="duo"><div class="left" data-k="left">${sumEl(S, f)}${listEl(S)}</div><aside class="col" data-k="col" aria-label="${c ? esc(c.name) : UI.side === "add" ? "Add a cost" : UI.side === "who" ? "Your budget" : UI.side === "print" ? "Print" : "What to pay"}">${c ? costPane(S, c) : UI.side === "add" ? allCard(S, f) + addPane(S) : UI.side === "who" ? allCard(S, f) + budgetPane(S, f) : UI.side === "print" && f.costs ? printPane(S) : allCard(S, f) + payPane(S, f)}</aside></div>${((pop) => (pop && isPhone() ? NARROW.cover : "") + pop)(popEl(S))}${aloudEl}`;
   };
 })();

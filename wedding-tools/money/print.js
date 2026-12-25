@@ -2,8 +2,9 @@
    Where the words of sheets.js stand on A4, black on white, drawn by the same lines for the screen and for the PDF.
      sheetPages(S, id)               [{ words: [{ t, x, y, z, w, f, ink, even }], lines, paths }], in millimetres. As many pages as it takes
      sheetPicture(S, id, i, width)   a canvas of page i, that many dots wide
+     sheetDrawing(S, id, i)          page i once more as live text (SVG), for a closer look: that is sharp at every size
      savePdf(S, id)                  makes the PDF and hands it over. Gives back what saveFile() says: true, "no", "wait" or "here" */
-const { sheetPages, sheetPicture, savePdf } = (() => {
+const { sheetPages, sheetPicture, sheetDrawing, savePdf } = (() => {
 const A4 = [210, 297], EDGE = 18, WIDE = 174, FOOT = 275, INKS = { black: "#141416", grey: "#5f5f66", hair: "#d4d4d8" }, FACE = '"Geist", "Noto Sans", "Microsoft YaHei", "PingFang SC", "Segoe UI", "Geeza Pro", sans-serif';
 let ruler = null; const context = () => (ruler ||= document.createElement("canvas").getContext("2d"));
 const set = (c, z, f, k) => { c.font = `${f} ${z * k}px ${FACE}`; if ("letterSpacing" in c) c.letterSpacing = z > 5 ? `${-.03 * z * k}px` : "0px"; }, widths = new Map();
@@ -64,6 +65,12 @@ const paint = (c, p, k) => {
 };
 const faces = () => document.fonts?.load ? Promise.all([400, 600].map((f) => document.fonts.load(`${f} 20px "Geist"`))).catch(() => 0) : Promise.resolve();
 const sheetPicture = (S, id, i, width) => { const c = document.createElement("canvas"), k = width / A4[0]; c.width = width; c.height = Math.round(A4[1] * k); paint(c.getContext("2d"), sheetPages(S, id)[i], k); return c; };
+const sheetDrawing = (S, id, i) => {
+  const p = sheetPages(S, id)[i], c = context(), n = (mm) => +(mm * 10).toFixed(1); // ten to a millimetre: no letter is smaller than 30 then, and a browser that keeps small letters readable changes none of them
+  const words = p.words.map((w) => { let at = [[w.t, 0]]; if (w.even) { set(c, w.z, w.f, 10); at = evenly(c, w.t).map(([s, x]) => [s, x / 10]); } return `<text y="${n(w.y)}" font-size="${n(w.z)}" font-weight="${w.f}" fill="${INKS[w.ink]}"${w.z > 5 ? ` letter-spacing="${n(-.03 * w.z)}"` : ""}>${at.map(([s, x]) => `<tspan x="${n(w.x + x)}">${esc(s)}</tspan>`).join("")}</text>`; });
+  const line = (d, ink, wide) => `<path d="${d}" fill="none" stroke="${INKS[ink]}" stroke-width="${wide}" vector-effect="non-scaling-stroke"/>`;
+  return `<svg viewBox="0 0 2100 2970" font-family="${esc(FACE)}" aria-hidden="true">${p.lines.map((l) => line(`M${n(l.x)} ${n(l.y)}H${n(l.to)}`, l.ink, 1)).join("")}${p.paths.map((l) => `<g transform="scale(10)">${line(l.d, "black", 1)}</g>`).join("")}${words.join("")}</svg>`;
+};
 /* every line of words is drawn by itself, at 600 dots to the inch, and laid down where it stands */
 const savePdf = async (S, id) => {
   await faces(); widths.clear(); const s = sheetOf(S, id), k = 600 / 25.4, one = document.createElement("canvas"), c = one.getContext("2d", { willReadFrequently: true }), pages = []; let n = 0;
@@ -76,5 +83,5 @@ const savePdf = async (S, id) => {
   }
   one.width = one.height = 1; return saveFile(s.file, new Blob([await makePdf(pages, s.title)], { type: "application/pdf" }), sheetText(S, id));
 };
-return { sheetPages, sheetPicture, savePdf };
+return { sheetPages, sheetPicture, sheetDrawing, savePdf };
 })();

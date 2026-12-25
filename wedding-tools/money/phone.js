@@ -6,7 +6,7 @@
 UI.over = null; NARROW.down = [DOWN, WAY, 0, null, "travel"];
 const SIDES = { add: "Add a cost", who: "Your budget", print: "Print", pays: "All there is to pay", guesses: "Guesses" };
 const lies = (S) => { if (!inPages()) return []; const c = UI.open && costBy(S, UI.open); return [c && UI.over, c ? "one" : UI.side in SIDES && UI.side, c && UI.more && "more"].filter(Boolean); };
-const besides = () => +!!UI.pop + +inFind();
+const besides = () => +!!UI.pop + +inFind() + +!!UI.near; // UI.near: a page of Print, closer (closer.js)
 /* at: what VIEW can make, each of them asked for only when it is shown.  The page stands before the list in the document: whatever looks for the ring, the card or the main button finds the one they are looking at */
 const named1 = (t, html) => `<header class="ph-t" data-k="ph-t"><h2 tabindex="-1">${t}</h2></header>${html}`; // the name of a page that has none at a computer, where it is a part of something else
 const phoneView = (S, f, c, at) => {
@@ -14,7 +14,7 @@ const phoneView = (S, f, c, at) => {
   const next = q ? null : at.next(), over = q ? "" : `<div class="ph-top" data-k="ph-top">${at.sum()}${f.costs || f.budget != null ? at.ring() : ""}${next?.top ? `<div class="ph-next" data-k="ph-next">${next.top}</div>` : ""}${next?.tip || ""}</div>`;
   const home = `<div class="duo" data-k="duo"${top ? " inert" : ""}><div class="left" data-k="left">${at.list(over, !!next?.more)}</div></div>`;
   /* the page scrolls as one, so its panes don't */
-  const page = top ? `<section class="ph-page" data-k="page" aria-label="${esc(SIDES[top] || c.name)}">${backRow(top === "more" ? c.name : SIDES[on.at(-2)] || "Money")}<aside class="col" data-k="col" data-scroll>${what().replaceAll(" data-scroll", "")}</aside></section>` : "";
+  const page = top ? `<section class="ph-page" data-k="page" aria-label="${esc(SIDES[top] || c.name)}">${backRow(top === "more" ? c.name : SIDES[on.at(-2)] || "Money")}<aside class="col" data-k="col" data-scroll>${what().replaceAll(" data-scroll", "")}</aside>${top === "print" ? `<div class="ph-foot" data-k="ph-foot">${at.save()}</div>` : ""}</section>` : "";
   return titleRow(S, at.tools) + page + (top ? home.replaceAll(" data-fly=", " data-lies=") /* under a page nothing moves: it would be seen over it */ : home);
 };
 /* the list is home again: the light is on what is different from when they left it, and a cost that was added meanwhile can be seen */
@@ -29,7 +29,7 @@ NARROW.home = (was) => {
 /* ---------- Back ---------- */
 let added1 = []; // who had just been added when one of them was opened from there
 const stepBack = () => {
-  if (UI.pop) return leavePop(); if (inFind()) return noFinding(); const top = lies(Store.S).at(-1), to = UI.over; if (!top) return; if (top === "more") return ACT.more(); UI.over = null;
+  if (UI.near) return farther(); if (UI.pop) return leavePop(); if (inFind()) return noFinding(); const top = lies(Store.S).at(-1), to = UI.over; if (!top) return; if (top === "more") return ACT.more(); UI.over = null;
   if (!to) return ACT.shut(); ACT.side(to); if (to === "add") { UI.added = added1; draw({ plain: true }); }
 };
 {
